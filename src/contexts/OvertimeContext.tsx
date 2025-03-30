@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react'
 import { OvertimeRequest, OvertimeStatus, DashboardStats, OvertimeByDepartment, OvertimeTrend } from '@/types'
 import { useAuth } from './AuthContext'
@@ -90,18 +91,15 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
         request
       )
       
-      toast({
-        title: "Request submitted",
+      toast.success("Request submitted", {
         description: "Your overtime request has been submitted successfully"
       })
       
       return true
     } catch (error) {
       console.error('Error:', error)
-      toast({
-        title: "Submission failed",
-        description: "There was an error submitting your request",
-        variant: "destructive"
+      toast.error("Submission failed", {
+        description: "There was an error submitting your request"
       })
       return false
     }
@@ -125,18 +123,15 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
       
       const action = status === 'approved' ? 'approved' : 'rejected'
       
-      toast({
-        title: `Request ${action}`,
+      toast.success(`Request ${action}`, {
         description: `The overtime request has been ${action} successfully`
       })
       
       return true
     } catch (error) {
       console.error('Error:', error)
-      toast({
-        title: "Update failed",
-        description: "There was an error updating the request",
-        variant: "destructive"
+      toast.error("Update failed", {
+        description: "There was an error updating the request"
       })
       return false
     }
