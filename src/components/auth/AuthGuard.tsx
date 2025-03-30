@@ -1,5 +1,5 @@
 
-import { ReactNode, useEffect } from "react"
+import { ReactNode } from "react"
 import { useAuth } from "@/contexts/AuthContext"
 import { Navigate, useLocation } from "react-router-dom"
 
@@ -17,21 +17,12 @@ export function AuthGuard({
   const { isAuthenticated, user } = useAuth()
   const location = useLocation()
 
-  // If authentication is required but user is not authenticated
-  if (requireAuth && !isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />
-  }
-
-  // If user is authenticated but the route requires specific roles
+  // For routes that require role-based access
   if (isAuthenticated && allowedRoles && user && !allowedRoles.includes(user.role)) {
     return <Navigate to="/" replace />
   }
 
-  // If user is authenticated and the route is login/signup, redirect to dashboard
-  if (isAuthenticated && ['/login', '/signup'].includes(location.pathname)) {
-    return <Navigate to="/" replace />
-  }
-
+  // Always render children otherwise (since we're auto-authenticated)
   return <>{children}</>
 }
 

@@ -1,5 +1,5 @@
 
-import React, { createContext, useContext, useState, ReactNode } from 'react'
+import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react'
 import { User, UserRole } from '@/types'
 import { useToast } from "@/hooks/use-toast"
 
@@ -59,6 +59,11 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const { toast } = useToast()
+
+  // Auto-login with the employee user
+  useEffect(() => {
+    setUser(mockUsers[0]) // Default to John (employee)
+  }, [])
 
   const login = async (email: string, password: string): Promise<boolean> => {
     // This is a mock implementation that would be replaced with actual API calls
