@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react'
 import { User, UserRole, Notification } from '@/types'
 import { useToast } from "@/hooks/use-toast"
@@ -56,6 +57,7 @@ interface AuthContextType {
   notifications: Notification[]
   markNotificationAsRead: (id: string) => void
   unreadNotificationsCount: number
+  switchRole: (role: UserRole) => void
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -163,6 +165,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
   }
 
+  const switchRole = (role: UserRole) => {
+    if (!user) return;
+    
+    // Find the user with the specified role
+    const targetUser = mockUsers.find(u => u.role === role);
+    if (targetUser) {
+      setupMockUser(targetUser);
+      sonnerToast.success(`Switched to ${targetUser.name} (${role} role)`);
+    }
+  }
+
   const unreadNotificationsCount = notifications.filter(n => !n.read).length
 
   return (
@@ -173,7 +186,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: !!user,
       notifications,
       markNotificationAsRead,
-      unreadNotificationsCount
+      unreadNotificationsCount,
+      switchRole
     }}>
       {children}
     </AuthContext.Provider>

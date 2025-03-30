@@ -18,6 +18,7 @@ import {
 import { BellIcon, UserIcon, CheckIcon } from "lucide-react"
 import { getRoleLabel } from "@/lib/utils"
 import { format, formatDistanceToNow } from "date-fns"
+import RoleSwitch from "@/components/auth/RoleSwitch"
 
 export function Header() {
   const { user, logout, notifications, markNotificationAsRead, unreadNotificationsCount } = useAuth()
@@ -40,6 +41,8 @@ export function Header() {
           <h1 className="font-bold text-xl text-shiftsage-blue">ShiftSage</h1>
         </div>
         <div className="flex items-center gap-4">
+          <RoleSwitch />
+          
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="ghost" size="icon" className="relative">
