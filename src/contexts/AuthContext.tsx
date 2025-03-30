@@ -1,6 +1,5 @@
-
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react'
-import { User, UserRole } from '@/types'
+import { User, UserRole, Notification } from '@/types'
 import { useToast } from "@/hooks/use-toast"
 import { supabase } from "@/integrations/supabase/client"
 
@@ -48,17 +47,49 @@ const mockUsers: User[] = [
   }
 ]
 
+// Mock notifications for initial development
+const mockNotifications: Notification[] = [
+  {
+    id: '1',
+    userId: '1',
+    title: 'Overtime Request Approved',
+    message: 'Your overtime request for March 15 has been approved.',
+    read: false,
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: '2',
+    userId: '1',
+    title: 'Schedule Updated',
+    message: 'Your work schedule for next week has been updated.',
+    read: false,
+    createdAt: new Date(Date.now() - 86400000).toISOString()
+  },
+  {
+    id: '3',
+    userId: '2',
+    title: 'New Overtime Request',
+    message: 'John Employee submitted a new overtime request.',
+    read: false,
+    createdAt: new Date(Date.now() - 172800000).toISOString()
+  }
+]
+
 interface AuthContextType {
   user: User | null
   login: (email: string, password: string) => Promise<boolean>
   logout: () => void
   isAuthenticated: boolean
+  notifications: Notification[]
+  markNotificationAsRead: (id: string) => void
+  unreadNotificationsCount: number
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
+  const [notifications, setNotifications] = useState<Notification[]>([])
   const { toast } = useToast()
 
   // Mock user session creation to work with Supabase RLS
@@ -119,10 +150,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const defaultUser = mockUsers[0]  // Default to John (employee)
       setUser(defaultUser)
       await setupSupabaseUser(defaultUser)
+      
+      // Load notifications for the user
+      loadNotifications(defaultUser.id)
     }
     
     init()
   }, [])
+
+  const loadNotifications = (userId: string) => {
+    // In a real app this would fetch from Supabase
+    // For now using mock data
+    const userNotifications = mockNotifications.filter(
+      notification => notification.userId === userId
+    )
+    setNotifications(userNotifications)
+  }
+
+  const markNotificationAsRead = (id: string) => {
+    setNotifications(prevNotifications => 
+      prevNotifications.map(notification => 
+        notification.id === id 
+          ? { ...notification, read: true } 
+          : notification
+      )
+    )
+    
+    // In a real app, this would update the database
+    // supabase.from('notifications').update({ read: true }).eq('id', id)
+  }
 
   const login = async (email: string, password: string): Promise<boolean> => {
     // This is a mock implementation that would be replaced with actual API calls
@@ -138,6 +194,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         
         // Set up Supabase session for this user
         await setupSupabaseUser(foundUser)
+        
+        // Load notifications for the user
+        loadNotifications(foundUser.id)
         
         toast({
           title: "Login successful",
@@ -168,18 +227,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut()
     
     setUser(null)
+    setNotifications([])
     toast({
       title: "Logged out",
       description: "You have been successfully logged out"
     })
   }
 
+  const unreadNotificationsCount = notifications.filter(n => !n.read).length
+
   return (
     <AuthContext.Provider value={{ 
       user, 
       login, 
       logout, 
-      isAuthenticated: !!user 
+      isAuthenticated: !!user,
+      notifications,
+      markNotificationAsRead,
+      unreadNotificationsCount
     }}>
       {children}
     </AuthContext.Provider>

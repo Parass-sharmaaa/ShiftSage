@@ -65,3 +65,12 @@ export interface OvertimeTrend {
   date: string;
   hours: number;
 }
+
+export interface Notification {
+  id: string;
+  userId: string;
+  title: string;
+  message: string;
+  read: boolean;
+  createdAt: string;
+}
