@@ -1,5 +1,5 @@
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useOvertime } from "@/contexts/OvertimeContext"
 import { useAuth } from "@/contexts/AuthContext"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -8,6 +8,7 @@ import { AlertCircle } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, CartesianGrid, Tooltip, Legend } from "recharts"
+import { Skeleton } from "@/components/ui/skeleton"
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#A569BD', '#5DADE2', '#58D68D'];
 
@@ -21,6 +22,7 @@ const DepartmentAnalytics = () => {
     error 
   } = useOvertime()
   const [activeTab, setActiveTab] = useState("overview")
+  const [chartsReady, setChartsReady] = useState(false)
   
   if (!user) return null
   
@@ -52,6 +54,19 @@ const DepartmentAnalytics = () => {
     }
     return acc
   }, [] as { name: string, hours: number }[])
+  
+  // Sort employee data by hours (descending)
+  employeeOvertimeData.sort((a, b) => b.hours - a.hours)
+  
+  // Simulate a delay to ensure charts render properly
+  useEffect(() => {
+    if (!loading) {
+      const timer = setTimeout(() => {
+        setChartsReady(true)
+      }, 300)
+      return () => clearTimeout(timer)
+    }
+  }, [loading])
   
   if (error) {
     return (
@@ -122,47 +137,56 @@ const DepartmentAnalytics = () => {
               <CardDescription>Breakdown of request status for {user.department}</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-80">
-                <ChartContainer
-                  config={{
-                    approved: { color: "#22c55e" },
-                    pending: { color: "#eab308" },
-                    rejected: { color: "#ef4444" }
-                  }}
-                >
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={statusData}
-                        cx="50%"
-                        cy="50%"
-                        labelLine={false}
-                        outerRadius={80}
-                        fill="#8884d8"
-                        dataKey="value"
-                        nameKey="name"
-                        label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                      >
-                        {statusData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                        ))}
-                      </Pie>
-                      <ChartTooltip
-                        content={
-                          <ChartTooltipContent
-                            labelKey="name"
-                            formatter={(value, name) => [`${value} requests`, name]}
-                          />
-                        }
-                      />
-                      <ChartLegend
-                        content={
-                          <ChartLegendContent className="mt-6" />
-                        }
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </ChartContainer>
+              <div className="h-80 w-full">
+                {!chartsReady ? (
+                  <div className="flex items-center justify-center h-full">
+                    <Skeleton className="h-full w-full rounded-md" />
+                  </div>
+                ) : (
+                  <ChartContainer
+                    config={{
+                      approved: { color: "#22c55e" },
+                      pending: { color: "#eab308" },
+                      rejected: { color: "#ef4444" }
+                    }}
+                  >
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                        <Pie
+                          data={statusData}
+                          cx="50%"
+                          cy="50%"
+                          labelLine={false}
+                          outerRadius={100}
+                          fill="#8884d8"
+                          dataKey="value"
+                          nameKey="name"
+                          label={({ name, percent }) => {
+                            const percentValue = typeof percent === 'number' ? (percent * 100).toFixed(0) : '0';
+                            return `${name}: ${percentValue}%`;
+                          }}
+                        >
+                          {statusData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                          ))}
+                        </Pie>
+                        <ChartTooltip
+                          content={
+                            <ChartTooltipContent
+                              labelKey="name"
+                              formatter={(value, name) => [`${value} requests`, name]}
+                            />
+                          }
+                        />
+                        <ChartLegend
+                          content={
+                            <ChartLegendContent className="mt-6" />
+                          }
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </ChartContainer>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -175,27 +199,33 @@ const DepartmentAnalytics = () => {
               <CardDescription>Total approved overtime hours by employee</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-80">
-                <ChartContainer
-                  config={{
-                    hours: { color: "#3b82f6" }
-                  }}
-                >
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={employeeOvertimeData}>
-                      <XAxis dataKey="name" />
-                      <YAxis />
-                      <ChartTooltip 
-                        content={
-                          <ChartTooltipContent
-                            formatter={(value) => [`${value} hours`, "Overtime"]}
-                          />
-                        }
-                      />
-                      <Bar dataKey="hours" fill="#3b82f6" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </ChartContainer>
+              <div className="h-80 w-full">
+                {!chartsReady ? (
+                  <div className="flex items-center justify-center h-full">
+                    <Skeleton className="h-full w-full rounded-md" />
+                  </div>
+                ) : (
+                  <ChartContainer
+                    config={{
+                      hours: { color: "#3b82f6" }
+                    }}
+                  >
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={employeeOvertimeData} margin={{ top: 20, right: 30, left: 20, bottom: 40 }}>
+                        <XAxis dataKey="name" tick={{ fontSize: 12 }} height={60} interval={0} textAnchor="middle" angle={-15} />
+                        <YAxis />
+                        <ChartTooltip 
+                          content={
+                            <ChartTooltipContent
+                              formatter={(value) => [`${value} hours`, "Overtime"]}
+                            />
+                          }
+                        />
+                        <Bar dataKey="hours" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={40} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </ChartContainer>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -208,29 +238,41 @@ const DepartmentAnalytics = () => {
               <CardDescription>Weekly overtime hours trend</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-80">
-                <ChartContainer
-                  config={{
-                    hours: { color: "#8b5cf6" }
-                  }}
-                >
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={overtimeTrend}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="date" />
-                      <YAxis />
-                      <ChartTooltip
-                        content={
-                          <ChartTooltipContent
-                            formatter={(value) => [`${value} hours`, "Overtime"]}
-                          />
-                        }
-                      />
-                      <Legend />
-                      <Line type="monotone" dataKey="hours" stroke="#8b5cf6" activeDot={{ r: 8 }} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </ChartContainer>
+              <div className="h-80 w-full">
+                {!chartsReady ? (
+                  <div className="flex items-center justify-center h-full">
+                    <Skeleton className="h-full w-full rounded-md" />
+                  </div>
+                ) : (
+                  <ChartContainer
+                    config={{
+                      hours: { color: "#8b5cf6" }
+                    }}
+                  >
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={overtimeTrend} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="date" tick={{ fontSize: 12 }} height={60} interval={0} textAnchor="middle" angle={-15} />
+                        <YAxis />
+                        <ChartTooltip
+                          content={
+                            <ChartTooltipContent
+                              formatter={(value) => [`${value} hours`, "Overtime"]}
+                            />
+                          }
+                        />
+                        <Legend wrapperStyle={{ paddingTop: 20 }} />
+                        <Line 
+                          type="monotone" 
+                          dataKey="hours" 
+                          stroke="#8b5cf6" 
+                          strokeWidth={2}
+                          activeDot={{ r: 8 }} 
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </ChartContainer>
+                )}
               </div>
             </CardContent>
           </Card>
