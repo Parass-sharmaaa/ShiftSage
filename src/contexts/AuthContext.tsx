@@ -1,7 +1,9 @@
+
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react'
 import { User, UserRole, Notification } from '@/types'
 import { useToast } from "@/hooks/use-toast"
 import { supabase } from "@/integrations/supabase/client"
+import { toast as sonnerToast } from "sonner"
 
 // Mock data for initial development
 const mockUsers: User[] = [
@@ -44,34 +46,6 @@ const mockUsers: User[] = [
     shift: 'Day',
     position: 'System Administrator',
     avatar: '/avatar-4.png'
-  }
-]
-
-// Mock notifications for initial development
-const mockNotifications: Notification[] = [
-  {
-    id: '1',
-    userId: '1',
-    title: 'Overtime Request Approved',
-    message: 'Your overtime request for March 15 has been approved.',
-    read: false,
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: '2',
-    userId: '1',
-    title: 'Schedule Updated',
-    message: 'Your work schedule for next week has been updated.',
-    read: false,
-    createdAt: new Date(Date.now() - 86400000).toISOString()
-  },
-  {
-    id: '3',
-    userId: '2',
-    title: 'New Overtime Request',
-    message: 'John Employee submitted a new overtime request.',
-    read: false,
-    createdAt: new Date(Date.now() - 172800000).toISOString()
   }
 ]
 
@@ -158,16 +132,79 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     init()
   }, [])
 
-  const loadNotifications = (userId: string) => {
-    // In a real app this would fetch from Supabase
-    // For now using mock data
-    const userNotifications = mockNotifications.filter(
-      notification => notification.userId === userId
-    )
-    setNotifications(userNotifications)
+  // Setup real-time subscription for notifications
+  useEffect(() => {
+    if (!user) return
+    
+    // Subscribe to notifications table changes
+    const notificationsChannel = supabase
+      .channel('public:notifications')
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'notifications',
+        filter: `user_id=eq.${user.id}`
+      }, (payload) => {
+        const newNotification = {
+          id: payload.new.id,
+          userId: payload.new.user_id,
+          title: payload.new.title,
+          message: payload.new.message,
+          read: payload.new.read,
+          createdAt: payload.new.created_at
+        }
+        
+        // Update notifications state
+        setNotifications(prev => [newNotification, ...prev])
+        
+        // Show a toast notification
+        sonnerToast(newNotification.title, {
+          description: newNotification.message,
+          position: 'top-right'
+        })
+      })
+      .subscribe()
+    
+    // Cleanup subscription on component unmount
+    return () => {
+      supabase.removeChannel(notificationsChannel)
+    }
+  }, [user])
+
+  const loadNotifications = async (userId: string) => {
+    if (!userId) return
+    
+    try {
+      const { data, error } = await supabase
+        .from('notifications')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+      
+      if (error) {
+        console.error('Error loading notifications:', error)
+        return
+      }
+      
+      if (data) {
+        const formattedNotifications: Notification[] = data.map(item => ({
+          id: item.id,
+          userId: item.user_id,
+          title: item.title,
+          message: item.message,
+          read: item.read,
+          createdAt: item.created_at
+        }))
+        
+        setNotifications(formattedNotifications)
+      }
+    } catch (error) {
+      console.error('Error:', error)
+    }
   }
 
-  const markNotificationAsRead = (id: string) => {
+  const markNotificationAsRead = async (id: string) => {
+    // Update locally first for immediate UI feedback
     setNotifications(prevNotifications => 
       prevNotifications.map(notification => 
         notification.id === id 
@@ -176,8 +213,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       )
     )
     
-    // In a real app, this would update the database
-    // supabase.from('notifications').update({ read: true }).eq('id', id)
+    // Update in Supabase
+    try {
+      const { error } = await supabase
+        .from('notifications')
+        .update({ read: true })
+        .eq('id', id)
+      
+      if (error) {
+        console.error('Error marking notification as read:', error)
+        
+        // Revert the local state change if the update failed
+        setNotifications(prevNotifications => 
+          prevNotifications.map(notification => 
+            notification.id === id && notification.read
+              ? { ...notification, read: false } 
+              : notification
+          )
+        )
+      }
+    } catch (error) {
+      console.error('Error:', error)
+    }
   }
 
   const login = async (email: string, password: string): Promise<boolean> => {

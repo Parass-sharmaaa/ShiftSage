@@ -4,6 +4,7 @@ import { OvertimeRequest, OvertimeStatus, DashboardStats, OvertimeByDepartment, 
 import { useAuth } from './AuthContext'
 import { useToast } from "@/hooks/use-toast"
 import { supabase } from "@/integrations/supabase/client"
+import { toast as sonnerToast } from "sonner"
 
 interface OvertimeContextType {
   overtimeRequests: OvertimeRequest[]
@@ -77,6 +78,56 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  // Setup real-time subscription for overtime requests
+  useEffect(() => {
+    if (!user) return
+    
+    // Subscribe to overtime_requests table changes
+    const overtimeChannel = supabase
+      .channel('public:overtime_requests')
+      .on('postgres_changes', {
+        event: '*', // Listen for all events (INSERT, UPDATE, DELETE)
+        schema: 'public',
+        table: 'overtime_requests'
+      }, (payload) => {
+        console.log('Overtime request update:', payload)
+        
+        // Refresh the requests when any change happens
+        fetchOvertimeRequests()
+        
+        // Show notification for status changes
+        if (payload.eventType === 'UPDATE' && 
+            payload.old.status !== payload.new.status) {
+          const requestId = payload.new.id
+          const status = payload.new.status
+          
+          // Notify employee when their request status changes
+          if (user.id === payload.new.employee_id) {
+            sonnerToast(`Request ${status}`, {
+              description: `Your overtime request has been ${status}`,
+              position: 'top-right'
+            })
+          }
+          
+          // Notify managers when a new request is submitted
+          if (payload.eventType === 'INSERT' && 
+              user.role === 'manager' && 
+              user.department === payload.new.department) {
+            sonnerToast('New request', {
+              description: `New overtime request from ${payload.new.employee_name}`,
+              position: 'top-right'
+            })
+          }
+        }
+      })
+      .subscribe()
+    
+    // Cleanup subscription on component unmount
+    return () => {
+      supabase.removeChannel(overtimeChannel)
+    }
+  }, [user])
+
   // Fetch requests when the component mounts or user changes
   useEffect(() => {
     if (user) {
@@ -119,7 +170,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
         return false
       }
       
-      await fetchOvertimeRequests()
+      // No need to call fetchOvertimeRequests() here - the real-time subscription will handle it
       
       toast({
         title: "Request submitted",
@@ -167,7 +218,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
         return false
       }
       
-      await fetchOvertimeRequests()
+      // No need to call fetchOvertimeRequests() here - the real-time subscription will handle it
       
       const action = status === 'approved' ? 'approved' : 'rejected'
       
