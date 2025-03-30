@@ -1,10 +1,10 @@
-
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react'
 import { OvertimeRequest, OvertimeStatus, DashboardStats, OvertimeByDepartment, OvertimeTrend } from '@/types'
 import { useAuth } from './AuthContext'
 import { useToast } from "@/hooks/use-toast"
 import { supabase } from "@/integrations/supabase/client"
 import { toast as sonnerToast } from "sonner"
+import { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
 
 interface OvertimeContextType {
   overtimeRequests: OvertimeRequest[]
@@ -89,7 +89,14 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
         event: '*', // Listen for all events (INSERT, UPDATE, DELETE)
         schema: 'public',
         table: 'overtime_requests'
-      }, (payload) => {
+      }, (payload: RealtimePostgresChangesPayload<{
+        id: string;
+        employee_id: string;
+        employee_name: string;
+        department: string;
+        status: string;
+        date: string;
+      }>) => {
         console.log('Overtime request update:', payload)
         
         // Refresh the requests when any change happens
@@ -97,6 +104,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
         
         // Show notification for status changes
         if (payload.eventType === 'UPDATE' && 
+            payload.old && payload.new &&
             payload.old.status !== payload.new.status) {
           const requestId = payload.new.id
           const status = payload.new.status
@@ -108,16 +116,16 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
               position: 'top-right'
             })
           }
-          
-          // Notify managers when a new request is submitted
-          if (payload.eventType === 'INSERT' && 
-              user.role === 'manager' && 
-              user.department === payload.new.department) {
-            sonnerToast('New request', {
-              description: `New overtime request from ${payload.new.employee_name}`,
-              position: 'top-right'
-            })
-          }
+        }
+        
+        // Notify managers when a new request is submitted
+        if (payload.eventType === 'INSERT' && 
+            user.role === 'manager' && 
+            user.department === payload.new.department) {
+          sonnerToast('New request', {
+            description: `New overtime request from ${payload.new.employee_name}`,
+            position: 'top-right'
+          })
         }
       })
       .subscribe()
