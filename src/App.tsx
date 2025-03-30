@@ -20,6 +20,9 @@ import ApproveRequest from "@/pages/ApproveRequest";
 import RejectRequest from "@/pages/RejectRequest";
 import MySchedule from "@/pages/MySchedule";
 import DepartmentAnalytics from "@/pages/DepartmentAnalytics";
+import Analytics from "@/pages/Analytics";
+import UserManagement from "@/pages/UserManagement";
+import Settings from "@/pages/Settings";
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -69,6 +72,25 @@ const App = () => (
                 <Route path="/department" element={
                   <AuthGuard allowedRoles={['manager', 'senior_management', 'administrator']}>
                     <DepartmentAnalytics />
+                  </AuthGuard>
+                } />
+                
+                {/* Senior Management and above routes */}
+                <Route path="/analytics" element={
+                  <AuthGuard allowedRoles={['senior_management', 'administrator']}>
+                    <Analytics />
+                  </AuthGuard>
+                } />
+                
+                {/* Administrator routes */}
+                <Route path="/users" element={
+                  <AuthGuard allowedRoles={['administrator']}>
+                    <UserManagement />
+                  </AuthGuard>
+                } />
+                <Route path="/settings" element={
+                  <AuthGuard allowedRoles={['administrator']}>
+                    <Settings />
                   </AuthGuard>
                 } />
               </Route>
