@@ -3,13 +3,7 @@ import React, { createContext, useContext, useState, ReactNode, useEffect } from
 import { OvertimeRequest, OvertimeStatus, DashboardStats, OvertimeByDepartment, OvertimeTrend } from '@/types'
 import { useAuth } from './AuthContext'
 import { toast } from "sonner"
-import { useOvertimeSubscription } from "@/hooks/useOvertimeSubscription"
 import { 
-  fetchOvertimeRequests,
-  submitOvertimeRequest,
-  updateRequestStatus 
-} from "@/services/overtimeService"
-import {
   filterUserRequests,
   filterDepartmentRequests,
   filterPendingRequests,
@@ -17,6 +11,57 @@ import {
   calculateOvertimeByDepartment,
   calculateOvertimeTrend
 } from "@/utils/overtimeUtils"
+
+// Mock data for development
+const mockOvertimeRequests: OvertimeRequest[] = [
+  {
+    id: '1',
+    employeeId: '1',
+    employeeName: 'John Employee',
+    department: 'Production',
+    date: '2025-03-25',
+    hours: 2,
+    startTime: '17:00',
+    endTime: '19:00',
+    justification: 'Complete assembly of urgent order',
+    status: 'pending',
+    submittedAt: '2025-03-23T10:00:00Z'
+  },
+  {
+    id: '2',
+    employeeId: '1',
+    employeeName: 'John Employee',
+    department: 'Production',
+    date: '2025-03-20',
+    hours: 3,
+    startTime: '17:00',
+    endTime: '20:00',
+    justification: 'Inventory count',
+    status: 'approved',
+    submittedAt: '2025-03-18T14:30:00Z',
+    updatedAt: '2025-03-19T09:15:00Z',
+    approverId: '2',
+    approverName: 'Mary Manager',
+    approverComment: 'Approved for inventory requirements'
+  },
+  {
+    id: '3',
+    employeeId: '1',
+    employeeName: 'John Employee',
+    department: 'Production',
+    date: '2025-03-15',
+    hours: 2,
+    startTime: '17:00',
+    endTime: '19:00',
+    justification: 'Training new staff',
+    status: 'rejected',
+    submittedAt: '2025-03-12T16:45:00Z',
+    updatedAt: '2025-03-13T11:20:00Z',
+    approverId: '2',
+    approverName: 'Mary Manager',
+    approverComment: 'Training should be scheduled during regular hours'
+  }
+]
 
 interface OvertimeContextType {
   overtimeRequests: OvertimeRequest[]
@@ -43,18 +88,12 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const { user } = useAuth()
 
-  // Fetch requests when the component mounts or user changes
+  // Load mock data on mount
   useEffect(() => {
     if (user) {
       handleFetchOvertimeRequests()
     }
   }, [user])
-
-  // Set up real-time subscription
-  useOvertimeSubscription({
-    user, 
-    onDataChange: handleFetchOvertimeRequests
-  })
 
   async function handleFetchOvertimeRequests() {
     if (!user) return
@@ -62,8 +101,10 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     try {
       setLoading(true)
       setError(null)
-      const data = await fetchOvertimeRequests()
-      setOvertimeRequests(data)
+      // In a real app, we would fetch from Supabase
+      // For now, use mock data
+      setOvertimeRequests(mockOvertimeRequests)
+      console.log('Loaded mock overtime requests')
     } catch (error) {
       console.error('Error:', error)
       setError('Failed to load overtime requests')
@@ -85,11 +126,18 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     if (!user) return false
 
     try {
-      await submitOvertimeRequest(
-        user.id,
-        user.name,
-        request
-      )
+      // Create a new request with a mock ID
+      const newRequest: OvertimeRequest = {
+        id: `${Date.now()}`, // Mock ID
+        employeeId: user.id,
+        employeeName: user.name,
+        status: 'pending',
+        submittedAt: new Date().toISOString(),
+        ...request
+      }
+      
+      // Add to local state
+      setOvertimeRequests(prev => [newRequest, ...prev])
       
       toast.success("Request submitted", {
         description: "Your overtime request has been submitted successfully"
@@ -113,12 +161,20 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     if (!user) return false
 
     try {
-      await updateRequestStatus(
-        requestId,
-        status,
-        user.id,
-        user.name,
-        comment
+      // Update the request in local state
+      setOvertimeRequests(prev => 
+        prev.map(req => 
+          req.id === requestId
+            ? {
+                ...req,
+                status,
+                updatedAt: new Date().toISOString(),
+                approverId: user.id,
+                approverName: user.name,
+                approverComment: comment
+              }
+            : req
+        )
       )
       
       const action = status === 'approved' ? 'approved' : 'rejected'
