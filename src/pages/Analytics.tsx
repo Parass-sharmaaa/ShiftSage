@@ -104,9 +104,11 @@ const Analytics = () => {
                         fill="#8884d8"
                         dataKey="percentage"
                         nameKey="department"
-                        label={({ department, percentage }) => 
-                          `${department}: ${percentage.toFixed(1)}%`
-                        }
+                        label={({ department, percentage }) => {
+                          // Handle the percentage formatting safely
+                          const percentValue = typeof percentage === 'number' ? percentage.toFixed(1) : '0.0';
+                          return `${department}: ${percentValue}%`;
+                        }}
                       >
                         {overtimeByDepartment.map((entry, index) => (
                           <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
@@ -116,7 +118,11 @@ const Analytics = () => {
                         content={
                           <ChartTooltipContent
                             labelFormatter={(label) => `Department: ${label}`}
-                            formatter={(value) => [`${value.toFixed(1)}%`, 'Percentage']}
+                            formatter={(value) => {
+                              // Safely handle the value formatting
+                              const formattedValue = typeof value === 'number' ? `${value.toFixed(1)}%` : `${value}%`;
+                              return [formattedValue, 'Percentage'];
+                            }}
                           />
                         }
                       />
