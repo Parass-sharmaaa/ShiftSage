@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client"
 import { OvertimeRequest, OvertimeStatus } from "@/types"
 import { toast } from "sonner"
@@ -6,6 +5,7 @@ import { toast } from "sonner"
 // Function to fetch overtime requests from Supabase
 export const fetchOvertimeRequests = async () => {
   try {
+    console.log("Fetching overtime requests...")
     const { data, error } = await supabase
       .from('overtime_requests')
       .select('*')
@@ -13,12 +13,13 @@ export const fetchOvertimeRequests = async () => {
     if (error) {
       console.error('Error fetching overtime requests:', error)
       toast.error('Failed to load overtime requests', {
-        description: 'Please try again or contact support',
+        description: error.message || 'Please try again or contact support',
       })
       return []
     }
     
     if (data) {
+      console.log("Successfully fetched overtime requests:", data.length)
       return data.map(item => ({
         id: item.id,
         employeeId: item.employee_id,

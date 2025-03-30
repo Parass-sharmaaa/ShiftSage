@@ -1,8 +1,7 @@
-
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react'
 import { OvertimeRequest, OvertimeStatus, DashboardStats, OvertimeByDepartment, OvertimeTrend } from '@/types'
 import { useAuth } from './AuthContext'
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "sonner"
 import { useOvertimeSubscription } from "@/hooks/useOvertimeSubscription"
 import { 
   fetchOvertimeRequests,
@@ -20,6 +19,8 @@ import {
 
 interface OvertimeContextType {
   overtimeRequests: OvertimeRequest[]
+  loading: boolean
+  error: string | null
   submitOvertimeRequest: (request: Omit<OvertimeRequest, 'id' | 'employeeId' | 'employeeName' | 'status' | 'submittedAt'>) => Promise<boolean>
   approveOvertimeRequest: (requestId: string, comment: string) => Promise<boolean>
   rejectOvertimeRequest: (requestId: string, comment: string) => Promise<boolean>
@@ -37,8 +38,9 @@ const OvertimeContext = createContext<OvertimeContextType | undefined>(undefined
 
 export function OvertimeProvider({ children }: { children: ReactNode }) {
   const [overtimeRequests, setOvertimeRequests] = useState<OvertimeRequest[]>([])
+  const [loading, setLoading] = useState<boolean>(true)
+  const [error, setError] = useState<string | null>(null)
   const { user } = useAuth()
-  const { toast } = useToast()
 
   // Fetch requests when the component mounts or user changes
   useEffect(() => {
@@ -57,15 +59,18 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     if (!user) return
 
     try {
+      setLoading(true)
+      setError(null)
       const data = await fetchOvertimeRequests()
       setOvertimeRequests(data)
     } catch (error) {
       console.error('Error:', error)
-      toast({
-        title: "Failed to load data",
-        description: "There was an error loading your requests",
-        variant: "destructive"
+      setError('Failed to load overtime requests')
+      toast.error('Failed to load overtime requests', { 
+        description: 'Please try refreshing the page or contact support'
       })
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -198,6 +203,8 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
   return (
     <OvertimeContext.Provider value={{
       overtimeRequests,
+      loading,
+      error,
       submitOvertimeRequest: handleSubmitOvertimeRequest,
       approveOvertimeRequest,
       rejectOvertimeRequest,

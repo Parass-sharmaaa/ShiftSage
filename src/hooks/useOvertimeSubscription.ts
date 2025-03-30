@@ -23,6 +23,8 @@ export function useOvertimeSubscription({ user, onDataChange }: UseOvertimeSubsc
   useEffect(() => {
     if (!user) return
     
+    console.log("Setting up overtime subscription for user:", user.id)
+    
     // Subscribe to overtime_requests table changes
     const overtimeChannel = supabase
       .channel('public:overtime_requests')
@@ -31,7 +33,7 @@ export function useOvertimeSubscription({ user, onDataChange }: UseOvertimeSubsc
         schema: 'public',
         table: 'overtime_requests'
       }, (payload: OvertimePayload) => {
-        console.log('Overtime request update:', payload)
+        console.log('Overtime request update received:', payload.eventType)
         
         // Refresh the requests when any change happens
         onDataChange()
@@ -54,19 +56,24 @@ export function useOvertimeSubscription({ user, onDataChange }: UseOvertimeSubsc
         // Notify managers when a new request is submitted
         if (payload.eventType === 'INSERT' && 
             user.role === 'manager' && 
-            payload.new && 
-            user.department === payload.new.department) {
-          toast("New Overtime Request", {
-            description: `New request from ${payload.new.employee_name}`,
-            position: 'top-right',
-            className: "bg-card border border-border shadow-lg"
-          })
+            payload.new) {
+            
+          if (user.department === payload.new.department) {
+            toast("New Overtime Request", {
+              description: `New request from ${payload.new.employee_name}`,
+              position: 'top-right',
+              className: "bg-card border border-border shadow-lg"
+            })
+          }
         }
       })
-      .subscribe()
+      .subscribe((status) => {
+        console.log("Subscription status:", status)
+      })
     
     // Cleanup subscription on component unmount
     return () => {
+      console.log("Cleaning up overtime subscription")
       supabase.removeChannel(overtimeChannel)
     }
   }, [user, onDataChange])

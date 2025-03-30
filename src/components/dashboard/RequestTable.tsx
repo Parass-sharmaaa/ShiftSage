@@ -12,28 +12,54 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { MoreHorizontalIcon, EyeIcon, CheckIcon, XIcon, AlertCircle } from "lucide-react"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { MoreHorizontalIcon, EyeIcon, CheckIcon, XIcon, AlertCircle, PlusIcon } from "lucide-react"
 import { Link } from "react-router-dom"
+import { Skeleton } from "@/components/ui/skeleton"
 
 interface RequestTableProps {
   requests: OvertimeRequest[]
   title: string
   showActions?: boolean
+  isLoading?: boolean
 }
 
-export function RequestTable({ requests, title, showActions = false }: RequestTableProps) {
-  if (requests.length === 0) {
+export function RequestTable({ requests, title, showActions = false, isLoading = false }: RequestTableProps) {
+  if (isLoading) {
     return (
       <Card className="w-full">
         <CardHeader>
           <CardTitle>{title}</CardTitle>
         </CardHeader>
         <CardContent>
-          <Alert variant="default" className="bg-muted/50">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>
-              No overtime requests found.
+          <Skeleton className="h-[300px] w-full" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (requests.length === 0) {
+    return (
+      <Card className="w-full">
+        <CardHeader>
+          <CardTitle>{title}</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-4 px-6">
+          <Alert variant="default" className="bg-muted/50 border-primary/10">
+            <AlertCircle className="h-4 w-4 text-primary" />
+            <AlertTitle>No requests found</AlertTitle>
+            <AlertDescription className="mt-2 text-sm">
+              There are no overtime requests to display.
+              {title.includes("My") && (
+                <div className="mt-4">
+                  <Button asChild size="sm" variant="outline">
+                    <Link to="/submit-request" className="flex items-center">
+                      <PlusIcon className="h-4 w-4 mr-2" />
+                      Submit New Request
+                    </Link>
+                  </Button>
+                </div>
+              )}
             </AlertDescription>
           </Alert>
         </CardContent>
@@ -48,31 +74,31 @@ export function RequestTable({ requests, title, showActions = false }: RequestTa
       </CardHeader>
       <CardContent className="p-0">
         <div className="relative w-full overflow-auto">
-          <table className="data-table">
-            <thead className="data-table-header">
+          <table className="w-full border-collapse">
+            <thead className="bg-muted/50 text-left">
               <tr>
-                <th className="data-table-cell">Employee</th>
-                <th className="data-table-cell">Department</th>
-                <th className="data-table-cell">Date</th>
-                <th className="data-table-cell">Hours</th>
-                <th className="data-table-cell">Status</th>
-                {showActions && <th className="data-table-cell text-right">Actions</th>}
+                <th className="p-3 text-sm font-medium text-muted-foreground">Employee</th>
+                <th className="p-3 text-sm font-medium text-muted-foreground">Department</th>
+                <th className="p-3 text-sm font-medium text-muted-foreground">Date</th>
+                <th className="p-3 text-sm font-medium text-muted-foreground">Hours</th>
+                <th className="p-3 text-sm font-medium text-muted-foreground">Status</th>
+                {showActions && <th className="p-3 text-sm font-medium text-muted-foreground text-right">Actions</th>}
               </tr>
             </thead>
             <tbody>
               {requests.map((request) => (
-                <tr key={request.id} className="hover:bg-muted/50 transition-colors">
-                  <td className="data-table-cell font-medium">{request.employeeName}</td>
-                  <td className="data-table-cell">{request.department}</td>
-                  <td className="data-table-cell">{formatDate(request.date)}</td>
-                  <td className="data-table-cell">{formatHours(request.hours)}</td>
-                  <td className="data-table-cell">
+                <tr key={request.id} className="hover:bg-muted/50 transition-colors border-t border-border">
+                  <td className="p-3 text-sm font-medium">{request.employeeName}</td>
+                  <td className="p-3 text-sm">{request.department}</td>
+                  <td className="p-3 text-sm">{formatDate(request.date)}</td>
+                  <td className="p-3 text-sm">{formatHours(request.hours)}</td>
+                  <td className="p-3 text-sm">
                     <Badge className={getStatusColor(request.status)}>
                       {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
                     </Badge>
                   </td>
                   {showActions && (
-                    <td className="data-table-cell text-right">
+                    <td className="p-3 text-sm text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" className="h-8 w-8 p-0">

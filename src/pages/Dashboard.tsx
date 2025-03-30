@@ -7,8 +7,13 @@ import {
   ClockIcon, 
   CheckCircleIcon, 
   XCircleIcon, 
-  HourglassIcon 
+  HourglassIcon,
+  RefreshCw,
+  AlertCircle
 } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 const Dashboard = () => {
   const { user } = useAuth()
@@ -16,7 +21,10 @@ const Dashboard = () => {
     getUserRequests, 
     getPendingRequests,
     getDepartmentRequests,
-    getDashboardStats 
+    getDashboardStats,
+    refreshRequests,
+    loading,
+    error
   } = useOvertime()
   
   if (!user) return null
@@ -41,50 +49,92 @@ const Dashboard = () => {
   
   const showActionColumn = user.role !== 'employee'
   
+  const handleRefresh = async () => {
+    await refreshRequests()
+  }
+  
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground">
-          Welcome back, {user.name}
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+          <p className="text-muted-foreground">
+            Welcome back, {user.name}
+          </p>
+        </div>
+        
+        <Button 
+          variant="outline" 
+          size="sm" 
+          onClick={handleRefresh}
+          disabled={loading}
+        >
+          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+          Refresh
+        </Button>
       </div>
+      
+      {error && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>
+            {error}. Please try refreshing the page or contact support.
+          </AlertDescription>
+        </Alert>
+      )}
       
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard 
-          title="Total Hours"
-          value={stats.totalHours.toFixed(1)}
-          description="Total overtime hours"
-          icon={<ClockIcon className="h-4 w-4" />}
-        />
-        <StatCard 
-          title="Pending Requests"
-          value={stats.pendingRequests}
-          description="Awaiting approval"
-          icon={<HourglassIcon className="h-4 w-4" />}
-          valueClassName="text-amber-600"
-        />
-        <StatCard 
-          title="Approved Hours"
-          value={stats.approvedHours.toFixed(1)}
-          description="Approved overtime hours"
-          icon={<CheckCircleIcon className="h-4 w-4" />}
-          valueClassName="text-green-600"
-        />
-        <StatCard 
-          title="Rejected Requests"
-          value={stats.rejectedRequests}
-          description="Declined overtime requests"
-          icon={<XCircleIcon className="h-4 w-4" />}
-          valueClassName="text-red-600"
-        />
+        {loading ? (
+          <>
+            <Skeleton className="h-[120px] w-full rounded-md" />
+            <Skeleton className="h-[120px] w-full rounded-md" />
+            <Skeleton className="h-[120px] w-full rounded-md" />
+            <Skeleton className="h-[120px] w-full rounded-md" />
+          </>
+        ) : (
+          <>
+            <StatCard 
+              title="Total Hours"
+              value={stats.totalHours.toFixed(1)}
+              description="Total overtime hours"
+              icon={<ClockIcon className="h-4 w-4" />}
+            />
+            <StatCard 
+              title="Pending Requests"
+              value={stats.pendingRequests}
+              description="Awaiting approval"
+              icon={<HourglassIcon className="h-4 w-4" />}
+              valueClassName="text-amber-600"
+            />
+            <StatCard 
+              title="Approved Hours"
+              value={stats.approvedHours.toFixed(1)}
+              description="Approved overtime hours"
+              icon={<CheckCircleIcon className="h-4 w-4" />}
+              valueClassName="text-green-600"
+            />
+            <StatCard 
+              title="Rejected Requests"
+              value={stats.rejectedRequests}
+              description="Declined overtime requests"
+              icon={<XCircleIcon className="h-4 w-4" />}
+              valueClassName="text-red-600"
+            />
+          </>
+        )}
       </div>
       
-      <RequestTable 
-        requests={recentRequests} 
-        title={recentRequestsTitle}
-        showActions={showActionColumn}
-      />
+      {loading ? (
+        <Skeleton className="h-[300px] w-full rounded-md" />
+      ) : (
+        <RequestTable 
+          requests={recentRequests} 
+          title={recentRequestsTitle}
+          showActions={showActionColumn}
+          isLoading={loading}
+        />
+      )}
     </div>
   )
 }
