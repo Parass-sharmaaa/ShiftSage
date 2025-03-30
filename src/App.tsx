@@ -19,6 +19,7 @@ import PendingRequests from "@/pages/PendingRequests";
 import ApproveRequest from "@/pages/ApproveRequest";
 import RejectRequest from "@/pages/RejectRequest";
 import MySchedule from "@/pages/MySchedule";
+import DepartmentAnalytics from "@/pages/DepartmentAnalytics";
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -63,6 +64,11 @@ const App = () => (
                 <Route path="/reject/:requestId" element={
                   <AuthGuard allowedRoles={['manager', 'senior_management', 'administrator']}>
                     <RejectRequest />
+                  </AuthGuard>
+                } />
+                <Route path="/department" element={
+                  <AuthGuard allowedRoles={['manager', 'senior_management', 'administrator']}>
+                    <DepartmentAnalytics />
                   </AuthGuard>
                 } />
               </Route>

@@ -38,7 +38,7 @@ export function Sidebar({ className }: SidebarProps) {
 
   const managerLinks = [
     { path: "/pending-requests", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Pending Requests" },
-    { path: "/department", icon: <BuildingIcon className="h-4 w-4" />, label: "Department" },
+    { path: "/department", icon: <BuildingIcon className="h-4 w-4" />, label: "Department Analytics" },
   ]
 
   const seniorLinks = [

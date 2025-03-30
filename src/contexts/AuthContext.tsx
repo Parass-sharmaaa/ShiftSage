@@ -86,10 +86,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setNotifications(mockNotifications)
   }
   
-  // Auto-login with the employee user
+  // Auto-login with the manager user instead of employee
   useEffect(() => {
     async function init() {
-      const defaultUser = mockUsers[0]  // Default to John (employee)
+      const defaultUser = mockUsers[1]  // Default to Mary (manager)
       await setupMockUser(defaultUser)
     }
     
