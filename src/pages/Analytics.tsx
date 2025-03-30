@@ -55,20 +55,20 @@ const Analytics = () => {
         </p>
       </div>
       
-      <Tabs defaultValue="departments" value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
+      <Tabs defaultValue="departments" value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="mb-4">
           <TabsTrigger value="departments">Department Analysis</TabsTrigger>
           <TabsTrigger value="trends">Overtime Trends</TabsTrigger>
         </TabsList>
         
         <TabsContent value="departments" className="space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle>Overtime by Department</CardTitle>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-xl font-semibold">Overtime by Department</CardTitle>
               <CardDescription>Distribution of overtime hours across departments</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-80 w-full">
+              <div className="h-[400px] w-full">
                 {!chartsReady ? (
                   <div className="flex items-center justify-center h-full">
                     <Skeleton className="h-full w-full rounded-md" />
@@ -80,17 +80,38 @@ const Analytics = () => {
                     }}
                   >
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={overtimeByDepartment} margin={{ top: 20, right: 30, left: 20, bottom: 40 }}>
-                        <XAxis dataKey="department" tick={{ fontSize: 12 }} height={60} interval={0} textAnchor="middle" angle={-15} />
-                        <YAxis />
+                      <BarChart 
+                        data={overtimeByDepartment} 
+                        margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
+                        barSize={60}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.3} />
+                        <XAxis 
+                          dataKey="department" 
+                          tick={{ fontSize: 12 }} 
+                          height={60} 
+                          tickLine={false}
+                          axisLine={{ stroke: '#E5E7EB', strokeWidth: 1 }}
+                        />
+                        <YAxis 
+                          tickLine={false}
+                          axisLine={{ stroke: '#E5E7EB', strokeWidth: 1 }}
+                          tick={{ fontSize: 12 }}
+                        />
                         <ChartTooltip 
                           content={
                             <ChartTooltipContent
-                              formatter={(value, name) => [`${value} hours`, name]}
+                              formatter={(value) => {
+                                return [`${value} hours`, 'Overtime'];
+                              }}
                             />
                           }
                         />
-                        <Bar dataKey="hours" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={40} />
+                        <Bar 
+                          dataKey="hours" 
+                          fill="#3b82f6" 
+                          radius={[4, 4, 0, 0]} 
+                        />
                       </BarChart>
                     </ResponsiveContainer>
                   </ChartContainer>
@@ -100,12 +121,12 @@ const Analytics = () => {
           </Card>
           
           <Card>
-            <CardHeader>
-              <CardTitle>Department Overtime Distribution</CardTitle>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-xl font-semibold">Department Overtime Distribution</CardTitle>
               <CardDescription>Percentage of total overtime by department</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-80 w-full">
+              <div className="h-[400px] w-full">
                 {!chartsReady ? (
                   <div className="flex items-center justify-center h-full">
                     <Skeleton className="h-full w-full rounded-md" />
@@ -123,14 +144,14 @@ const Analytics = () => {
                           cx="50%"
                           cy="50%"
                           labelLine={false}
-                          outerRadius={100}
+                          outerRadius={120}
                           fill="#8884d8"
                           dataKey="percentage"
                           nameKey="department"
                           label={({ department, percentage }) => {
                             // Handle the percentage formatting safely
-                            const percentValue = typeof percentage === 'number' ? percentage.toFixed(1) : '0.0';
-                            return `${department}: ${percentValue}%`;
+                            const percentValue = typeof percentage === 'number' ? `${percentage.toFixed(1)}%` : '0.0%';
+                            return `${department}`;
                           }}
                         >
                           {overtimeByDepartment.map((entry, index) => (
@@ -140,19 +161,22 @@ const Analytics = () => {
                         <ChartTooltip
                           content={
                             <ChartTooltipContent
-                              labelFormatter={(label) => `Department: ${label}`}
+                              labelFormatter={(label) => `${label}`}
                               formatter={(value) => {
                                 // Safely handle the value formatting
-                                const formattedValue = typeof value === 'number' ? `${value.toFixed(1)}%` : `${value}%`;
-                                return [formattedValue, 'Percentage'];
+                                if (typeof value === 'number') {
+                                  return [`${value.toFixed(1)}%`, 'Percentage'];
+                                }
+                                return [`${value}%`, 'Percentage'];
                               }}
                             />
                           }
                         />
-                        <ChartLegend
-                          content={
-                            <ChartLegendContent className="mt-6" />
-                          }
+                        <Legend 
+                          layout="horizontal" 
+                          verticalAlign="bottom" 
+                          align="center"
+                          margin={{ top: 20 }}
                         />
                       </PieChart>
                     </ResponsiveContainer>
@@ -165,12 +189,12 @@ const Analytics = () => {
         
         <TabsContent value="trends" className="space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle>Company-wide Overtime Trends</CardTitle>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-xl font-semibold">Company-wide Overtime Trends</CardTitle>
               <CardDescription>Weekly overtime hours trend across all departments</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-80 w-full">
+              <div className="h-[400px] w-full">
                 {!chartsReady ? (
                   <div className="flex items-center justify-center h-full">
                     <Skeleton className="h-full w-full rounded-md" />
@@ -178,14 +202,27 @@ const Analytics = () => {
                 ) : (
                   <ChartContainer
                     config={{
-                      hours: { color: "#8b5cf6" }
+                      hours: { color: "#3b82f6" }
                     }}
                   >
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={overtimeTrend} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="date" tick={{ fontSize: 12 }} height={60} interval={0} textAnchor="middle" angle={-15} />
-                        <YAxis />
+                      <LineChart 
+                        data={overtimeTrend} 
+                        margin={{ top: 20, right: 30, left: 20, bottom: 40 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                        <XAxis 
+                          dataKey="date" 
+                          tick={{ fontSize: 12 }} 
+                          height={60} 
+                          tickLine={false}
+                          axisLine={{ stroke: '#E5E7EB', strokeWidth: 1 }}
+                        />
+                        <YAxis 
+                          tickLine={false}
+                          axisLine={{ stroke: '#E5E7EB', strokeWidth: 1 }}
+                          tick={{ fontSize: 12 }}
+                        />
                         <ChartTooltip
                           content={
                             <ChartTooltipContent
@@ -193,13 +230,18 @@ const Analytics = () => {
                             />
                           }
                         />
-                        <Legend wrapperStyle={{ paddingTop: 20 }} />
+                        <Legend 
+                          verticalAlign="top" 
+                          height={36}
+                          wrapperStyle={{ paddingTop: 10 }} 
+                        />
                         <Line 
                           type="monotone" 
                           dataKey="hours" 
-                          stroke="#8b5cf6" 
+                          stroke="#3b82f6" 
                           strokeWidth={2}
                           activeDot={{ r: 8 }} 
+                          name="Overtime Hours"
                         />
                       </LineChart>
                     </ResponsiveContainer>
