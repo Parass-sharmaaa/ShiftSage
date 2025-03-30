@@ -1,5 +1,5 @@
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -31,6 +31,13 @@ export function OvertimeForm() {
   
   const timeOptions = generateTimeOptions()
   
+  // Calculate hours when start time or end time changes
+  useEffect(() => {
+    if (startTime && endTime) {
+      calculateHours()
+    }
+  }, [startTime, endTime])
+  
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user) return
@@ -43,7 +50,7 @@ export function OvertimeForm() {
         date,
         startTime,
         endTime,
-        hours: parseFloat(hours),
+        hours: parseFloat(hours || "0"),
         justification
       })
       
@@ -99,10 +106,7 @@ export function OvertimeForm() {
               <Label htmlFor="startTime">Start Time</Label>
               <Select 
                 value={startTime} 
-                onValueChange={(value) => {
-                  setStartTime(value)
-                  if (endTime) calculateHours()
-                }}
+                onValueChange={setStartTime}
                 required
               >
                 <SelectTrigger id="startTime">
@@ -122,10 +126,7 @@ export function OvertimeForm() {
               <Label htmlFor="endTime">End Time</Label>
               <Select 
                 value={endTime} 
-                onValueChange={(value) => {
-                  setEndTime(value)
-                  if (startTime) calculateHours()
-                }}
+                onValueChange={setEndTime}
                 required
               >
                 <SelectTrigger id="endTime">
