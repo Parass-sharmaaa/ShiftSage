@@ -2,7 +2,7 @@
 import { useEffect } from 'react'
 import { User } from "@/types"
 import { supabase } from "@/integrations/supabase/client"
-import { toast as sonnerToast } from "sonner"
+import { toast } from "sonner"
 import { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
 
 type OvertimePayload = RealtimePostgresChangesPayload<{
@@ -40,14 +40,13 @@ export function useOvertimeSubscription({ user, onDataChange }: UseOvertimeSubsc
         if (payload.eventType === 'UPDATE' && 
             payload.old && payload.new &&
             payload.old.status !== payload.new.status) {
-          const requestId = payload.new.id
-          const status = payload.new.status
           
           // Notify employee when their request status changes
           if (user.id === payload.new.employee_id) {
-            sonnerToast(`Request ${status}`, {
-              description: `Your overtime request has been ${status}`,
-              position: 'top-right'
+            toast("Request Status Updated", {
+              description: `Your overtime request has been ${payload.new.status}`,
+              position: 'top-right',
+              className: "bg-card border border-border shadow-lg"
             })
           }
         }
@@ -55,10 +54,12 @@ export function useOvertimeSubscription({ user, onDataChange }: UseOvertimeSubsc
         // Notify managers when a new request is submitted
         if (payload.eventType === 'INSERT' && 
             user.role === 'manager' && 
+            payload.new && 
             user.department === payload.new.department) {
-          sonnerToast('New request', {
-            description: `New overtime request from ${payload.new.employee_name}`,
-            position: 'top-right'
+          toast("New Overtime Request", {
+            description: `New request from ${payload.new.employee_name}`,
+            position: 'top-right',
+            className: "bg-card border border-border shadow-lg"
           })
         }
       })

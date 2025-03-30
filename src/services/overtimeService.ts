@@ -1,39 +1,51 @@
 
 import { supabase } from "@/integrations/supabase/client"
 import { OvertimeRequest, OvertimeStatus } from "@/types"
+import { toast } from "sonner"
 
 // Function to fetch overtime requests from Supabase
 export const fetchOvertimeRequests = async () => {
-  const { data, error } = await supabase
-    .from('overtime_requests')
-    .select('*')
-  
-  if (error) {
-    console.error('Error fetching overtime requests:', error)
-    throw error
+  try {
+    const { data, error } = await supabase
+      .from('overtime_requests')
+      .select('*')
+    
+    if (error) {
+      console.error('Error fetching overtime requests:', error)
+      toast.error('Failed to load overtime requests', {
+        description: 'Please try again or contact support',
+      })
+      return []
+    }
+    
+    if (data) {
+      return data.map(item => ({
+        id: item.id,
+        employeeId: item.employee_id,
+        employeeName: item.employee_name,
+        department: item.department,
+        date: item.date,
+        hours: item.hours,
+        startTime: item.start_time,
+        endTime: item.end_time,
+        justification: item.justification,
+        status: item.status as OvertimeStatus,
+        submittedAt: item.submitted_at,
+        updatedAt: item.updated_at,
+        approverId: item.approver_id,
+        approverName: item.approver_name,
+        approverComment: item.approver_comment
+      }))
+    }
+    
+    return []
+  } catch (error) {
+    console.error('Unexpected error fetching overtime requests:', error)
+    toast.error('Failed to load overtime requests', {
+      description: 'Please try again or contact support',
+    })
+    return []
   }
-  
-  if (data) {
-    return data.map(item => ({
-      id: item.id,
-      employeeId: item.employee_id,
-      employeeName: item.employee_name,
-      department: item.department,
-      date: item.date,
-      hours: item.hours,
-      startTime: item.start_time,
-      endTime: item.end_time,
-      justification: item.justification,
-      status: item.status as OvertimeStatus,
-      submittedAt: item.submitted_at,
-      updatedAt: item.updated_at,
-      approverId: item.approver_id,
-      approverName: item.approver_name,
-      approverComment: item.approver_comment
-    }))
-  }
-  
-  return []
 }
 
 // Function to submit a new overtime request
@@ -49,27 +61,38 @@ export const submitOvertimeRequest = async (
     justification: string
   }
 ) => {
-  const { data, error } = await supabase
-    .from('overtime_requests')
-    .insert({
-      employee_id: userId,
-      employee_name: userName,
-      department: request.department,
-      date: request.date,
-      hours: request.hours,
-      start_time: request.startTime,
-      end_time: request.endTime,
-      justification: request.justification,
-      status: 'pending'
+  try {
+    const { data, error } = await supabase
+      .from('overtime_requests')
+      .insert({
+        employee_id: userId,
+        employee_name: userName,
+        department: request.department,
+        date: request.date,
+        hours: request.hours,
+        start_time: request.startTime,
+        end_time: request.endTime,
+        justification: request.justification,
+        status: 'pending'
+      })
+      .select()
+    
+    if (error) {
+      console.error('Error submitting request:', error)
+      toast.error('Failed to submit request', {
+        description: error.message || 'Please try again',
+      })
+      throw error
+    }
+    
+    return data
+  } catch (error) {
+    console.error('Unexpected error submitting request:', error)
+    toast.error('Failed to submit request', {
+      description: 'Please try again or contact support',
     })
-    .select()
-  
-  if (error) {
-    console.error('Error submitting request:', error)
     throw error
   }
-  
-  return data
 }
 
 // Function to update request status
@@ -80,21 +103,32 @@ export const updateRequestStatus = async (
   userName: string,
   comment: string
 ) => {
-  const { error } = await supabase
-    .from('overtime_requests')
-    .update({
-      status,
-      updated_at: new Date().toISOString(),
-      approver_id: userId,
-      approver_name: userName,
-      approver_comment: comment
+  try {
+    const { error } = await supabase
+      .from('overtime_requests')
+      .update({
+        status,
+        updated_at: new Date().toISOString(),
+        approver_id: userId,
+        approver_name: userName,
+        approver_comment: comment
+      })
+      .eq('id', requestId)
+    
+    if (error) {
+      console.error(`Error ${status} request:`, error)
+      toast.error(`Failed to ${status} request`, {
+        description: error.message || 'Please try again',
+      })
+      throw error
+    }
+    
+    return true
+  } catch (error) {
+    console.error(`Unexpected error ${status} request:`, error)
+    toast.error(`Failed to ${status} request`, {
+      description: 'Please try again or contact support',
     })
-    .eq('id', requestId)
-  
-  if (error) {
-    console.error(`Error ${status} request:`, error)
     throw error
   }
-  
-  return true
 }
