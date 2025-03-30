@@ -1,89 +1,9 @@
 
-import React, { createContext, useContext, useState, ReactNode } from 'react'
+import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react'
 import { OvertimeRequest, OvertimeStatus, DashboardStats, OvertimeByDepartment, OvertimeTrend } from '@/types'
 import { useAuth } from './AuthContext'
 import { useToast } from "@/hooks/use-toast"
-
-// Mock data for initial development
-const mockOvertimeRequests: OvertimeRequest[] = [
-  {
-    id: '1',
-    employeeId: '1',
-    employeeName: 'John Employee',
-    department: 'Production',
-    date: '2023-05-15',
-    hours: 2,
-    startTime: '17:00',
-    endTime: '19:00',
-    justification: 'Completing urgent order for customer',
-    status: 'approved',
-    submittedAt: '2023-05-14T10:30:00Z',
-    updatedAt: '2023-05-14T14:20:00Z',
-    approverId: '2',
-    approverName: 'Mary Manager',
-    approverComment: 'Approved due to customer deadline'
-  },
-  {
-    id: '2',
-    employeeId: '1',
-    employeeName: 'John Employee',
-    department: 'Production',
-    date: '2023-05-20',
-    hours: 1.5,
-    startTime: '17:00',
-    endTime: '18:30',
-    justification: 'Maintenance of production line',
-    status: 'pending',
-    submittedAt: '2023-05-18T09:15:00Z'
-  },
-  {
-    id: '3',
-    employeeId: '1',
-    employeeName: 'John Employee',
-    department: 'Production',
-    date: '2023-05-10',
-    hours: 1,
-    startTime: '17:00',
-    endTime: '18:00',
-    justification: 'Inventory count',
-    status: 'rejected',
-    submittedAt: '2023-05-09T11:45:00Z',
-    updatedAt: '2023-05-09T16:30:00Z',
-    approverId: '2',
-    approverName: 'Mary Manager',
-    approverComment: 'Not necessary, can be done during regular hours'
-  },
-  {
-    id: '4',
-    employeeId: '5',
-    employeeName: 'Jane Smith',
-    department: 'Production',
-    date: '2023-05-22',
-    hours: 3,
-    startTime: '16:00',
-    endTime: '19:00',
-    justification: 'Emergency order processing',
-    status: 'pending',
-    submittedAt: '2023-05-21T08:30:00Z'
-  },
-  {
-    id: '5',
-    employeeId: '6',
-    employeeName: 'Robert Johnson',
-    department: 'Warehouse',
-    date: '2023-05-18',
-    hours: 2.5,
-    startTime: '17:30',
-    endTime: '20:00',
-    justification: 'Loading shipments for early morning dispatch',
-    status: 'approved',
-    submittedAt: '2023-05-17T14:00:00Z',
-    updatedAt: '2023-05-17T16:45:00Z',
-    approverId: '7',
-    approverName: 'Barbara Wilson',
-    approverComment: 'Approved to meet shipping schedule'
-  }
-]
+import { supabase } from "@/integrations/supabase/client"
 
 interface OvertimeContextType {
   overtimeRequests: OvertimeRequest[]
@@ -97,14 +17,76 @@ interface OvertimeContextType {
   getDashboardStats: () => DashboardStats
   getOvertimeByDepartment: () => OvertimeByDepartment[]
   getOvertimeTrend: () => OvertimeTrend[]
+  refreshRequests: () => Promise<void>
 }
 
 const OvertimeContext = createContext<OvertimeContextType | undefined>(undefined)
 
 export function OvertimeProvider({ children }: { children: ReactNode }) {
-  const [overtimeRequests, setOvertimeRequests] = useState<OvertimeRequest[]>(mockOvertimeRequests)
+  const [overtimeRequests, setOvertimeRequests] = useState<OvertimeRequest[]>([])
   const { user } = useAuth()
   const { toast } = useToast()
+
+  // Function to fetch overtime requests from Supabase
+  const fetchOvertimeRequests = async () => {
+    if (!user) return
+
+    try {
+      const { data, error } = await supabase
+        .from('overtime_requests')
+        .select('*')
+      
+      if (error) {
+        console.error('Error fetching overtime requests:', error)
+        toast({
+          title: "Failed to load data",
+          description: "There was an error loading your requests",
+          variant: "destructive"
+        })
+        return
+      }
+      
+      if (data) {
+        const formattedData: OvertimeRequest[] = data.map(item => ({
+          id: item.id,
+          employeeId: item.employee_id,
+          employeeName: item.employee_name,
+          department: item.department,
+          date: item.date,
+          hours: item.hours,
+          startTime: item.start_time,
+          endTime: item.end_time,
+          justification: item.justification,
+          status: item.status as OvertimeStatus,
+          submittedAt: item.submitted_at,
+          updatedAt: item.updated_at,
+          approverId: item.approver_id,
+          approverName: item.approver_name,
+          approverComment: item.approver_comment
+        }))
+        
+        setOvertimeRequests(formattedData)
+      }
+    } catch (error) {
+      console.error('Error:', error)
+      toast({
+        title: "Failed to load data",
+        description: "There was an error loading your requests",
+        variant: "destructive"
+      })
+    }
+  }
+
+  // Fetch requests when the component mounts or user changes
+  useEffect(() => {
+    if (user) {
+      fetchOvertimeRequests()
+    }
+  }, [user])
+
+  const refreshRequests = async () => {
+    await fetchOvertimeRequests()
+  }
 
   const submitOvertimeRequest = async (
     request: Omit<OvertimeRequest, 'id' | 'employeeId' | 'employeeName' | 'status' | 'submittedAt'>
@@ -112,19 +94,32 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     if (!user) return false
 
     try {
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 800))
+      const { data, error } = await supabase
+        .from('overtime_requests')
+        .insert({
+          employee_id: user.id,
+          employee_name: user.name,
+          department: request.department,
+          date: request.date,
+          hours: request.hours,
+          start_time: request.startTime,
+          end_time: request.endTime,
+          justification: request.justification,
+          status: 'pending'
+        })
+        .select()
       
-      const newRequest: OvertimeRequest = {
-        id: String(Date.now()),
-        employeeId: user.id,
-        employeeName: user.name,
-        status: 'pending',
-        submittedAt: new Date().toISOString(),
-        ...request
+      if (error) {
+        console.error('Error submitting request:', error)
+        toast({
+          title: "Submission failed",
+          description: "There was an error submitting your request",
+          variant: "destructive"
+        })
+        return false
       }
       
-      setOvertimeRequests(prev => [...prev, newRequest])
+      await fetchOvertimeRequests()
       
       toast({
         title: "Request submitted",
@@ -133,6 +128,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
       
       return true
     } catch (error) {
+      console.error('Error:', error)
       toast({
         title: "Submission failed",
         description: "There was an error submitting your request",
@@ -150,24 +146,28 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     if (!user) return false
 
     try {
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 800))
-      
-      setOvertimeRequests(prev => 
-        prev.map(request => {
-          if (request.id === requestId) {
-            return {
-              ...request,
-              status,
-              updatedAt: new Date().toISOString(),
-              approverId: user.id,
-              approverName: user.name,
-              approverComment: comment
-            }
-          }
-          return request
+      const { error } = await supabase
+        .from('overtime_requests')
+        .update({
+          status,
+          updated_at: new Date().toISOString(),
+          approver_id: user.id,
+          approver_name: user.name,
+          approver_comment: comment
         })
-      )
+        .eq('id', requestId)
+      
+      if (error) {
+        console.error(`Error ${status} request:`, error)
+        toast({
+          title: "Update failed",
+          description: "There was an error updating the request",
+          variant: "destructive"
+        })
+        return false
+      }
+      
+      await fetchOvertimeRequests()
       
       const action = status === 'approved' ? 'approved' : 'rejected'
       
@@ -178,6 +178,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
       
       return true
     } catch (error) {
+      console.error('Error:', error)
       toast({
         title: "Update failed",
         description: "There was an error updating the request",
@@ -290,14 +291,37 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
   }
 
   const getOvertimeTrend = (): OvertimeTrend[] => {
-    // Mock data for overtime trends
-    return [
-      { date: '2023-05-01', hours: 12 },
-      { date: '2023-05-08', hours: 18 },
-      { date: '2023-05-15', hours: 15 },
-      { date: '2023-05-22', hours: 20 },
-      { date: '2023-05-29', hours: 16 }
-    ]
+    // Process overtime data to get trends
+    const lastFiveWeeks: OvertimeTrend[] = []
+    
+    // Group approved requests by week
+    const now = new Date()
+    
+    for (let i = 4; i >= 0; i--) {
+      const weekStart = new Date(now)
+      weekStart.setDate(now.getDate() - (i * 7))
+      
+      const weekFormatted = new Date(weekStart).toISOString().split('T')[0]
+      
+      // Sum hours for requests in this week
+      const weeklyHours = overtimeRequests
+        .filter(r => r.status === 'approved')
+        .filter(r => {
+          const requestDate = new Date(r.date)
+          const weekEnd = new Date(weekStart)
+          weekEnd.setDate(weekStart.getDate() + 6)
+          
+          return requestDate >= weekStart && requestDate <= weekEnd
+        })
+        .reduce((sum, r) => sum + r.hours, 0)
+      
+      lastFiveWeeks.push({
+        date: weekFormatted,
+        hours: weeklyHours
+      })
+    }
+    
+    return lastFiveWeeks
   }
 
   return (
@@ -312,7 +336,8 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
       getPendingRequests,
       getDashboardStats,
       getOvertimeByDepartment,
-      getOvertimeTrend
+      getOvertimeTrend,
+      refreshRequests
     }}>
       {children}
     </OvertimeContext.Provider>

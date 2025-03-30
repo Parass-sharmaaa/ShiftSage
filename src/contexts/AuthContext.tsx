@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react'
 import { User, UserRole } from '@/types'
 import { useToast } from "@/hooks/use-toast"
+import { supabase } from "@/integrations/supabase/client"
 
 // Mock data for initial development
 const mockUsers: User[] = [
@@ -60,9 +61,67 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const { toast } = useToast()
 
+  // Mock user session creation to work with Supabase RLS
+  const setupSupabaseUser = async (selectedUser: User) => {
+    // Sign in as the selected user with dummy email/password to initialize session
+    const tempEmail = `${selectedUser.email.split('@')[0]}${Date.now()}@example.com`
+    
+    try {
+      // First ensure we're signed out
+      await supabase.auth.signOut()
+      
+      // Create a new account with the mock user's data
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: selectedUser.email,  // Use the consistent email for login
+        password: 'password',      // Default password for all mock users
+      })
+      
+      if (error) {
+        // If sign in fails because user doesn't exist, sign up
+        if (error.message.includes('Invalid login credentials')) {
+          const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+            email: selectedUser.email,
+            password: 'password',
+            options: {
+              data: {
+                name: selectedUser.name,
+                role: selectedUser.role,
+                department: selectedUser.department,
+                shift: selectedUser.shift,
+                position: selectedUser.position,
+                avatar: selectedUser.avatar
+              }
+            }
+          })
+          
+          if (signUpError) {
+            console.error('Error creating user:', signUpError)
+            return
+          }
+          
+          console.log('Created new user in Supabase')
+        } else {
+          console.error('Error signing in:', error)
+          return
+        }
+      }
+      
+      // If we got this far, we have a Supabase session
+      console.log('Supabase auth session established')
+    } catch (error) {
+      console.error('Supabase auth error:', error)
+    }
+  }
+  
   // Auto-login with the employee user
   useEffect(() => {
-    setUser(mockUsers[0]) // Default to John (employee)
+    async function init() {
+      const defaultUser = mockUsers[0]  // Default to John (employee)
+      setUser(defaultUser)
+      await setupSupabaseUser(defaultUser)
+    }
+    
+    init()
   }, [])
 
   const login = async (email: string, password: string): Promise<boolean> => {
@@ -76,6 +135,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       if (foundUser && password === 'password') { // Simple password check for mock data
         setUser(foundUser)
+        
+        // Set up Supabase session for this user
+        await setupSupabaseUser(foundUser)
+        
         toast({
           title: "Login successful",
           description: `Welcome back, ${foundUser.name}!`,
@@ -90,6 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return false
       }
     } catch (error) {
+      console.error('Login error:', error)
       toast({
         title: "Login error",
         description: "An unexpected error occurred",
@@ -99,7 +163,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const logout = () => {
+  const logout = async () => {
+    // Sign out from Supabase
+    await supabase.auth.signOut()
+    
     setUser(null)
     toast({
       title: "Logged out",

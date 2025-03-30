@@ -9,7 +9,60 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      [_ in never]: never
+      overtime_requests: {
+        Row: {
+          approver_comment: string | null
+          approver_id: string | null
+          approver_name: string | null
+          date: string
+          department: string
+          employee_id: string
+          employee_name: string
+          end_time: string
+          hours: number
+          id: string
+          justification: string
+          start_time: string
+          status: string
+          submitted_at: string
+          updated_at: string | null
+        }
+        Insert: {
+          approver_comment?: string | null
+          approver_id?: string | null
+          approver_name?: string | null
+          date: string
+          department: string
+          employee_id: string
+          employee_name: string
+          end_time: string
+          hours: number
+          id?: string
+          justification: string
+          start_time: string
+          status?: string
+          submitted_at?: string
+          updated_at?: string | null
+        }
+        Update: {
+          approver_comment?: string | null
+          approver_id?: string | null
+          approver_name?: string | null
+          date?: string
+          department?: string
+          employee_id?: string
+          employee_name?: string
+          end_time?: string
+          hours?: number
+          id?: string
+          justification?: string
+          start_time?: string
+          status?: string
+          submitted_at?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
