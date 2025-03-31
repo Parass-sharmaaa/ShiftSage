@@ -12,13 +12,13 @@ interface BarChartCardProps {
 
 const BarChartCard = ({ data, isLoading }: BarChartCardProps) => {
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <CardHeader className="pb-2">
         <CardTitle className="text-xl font-semibold">Overtime by Department</CardTitle>
         <CardDescription>Distribution of overtime hours across departments</CardDescription>
       </CardHeader>
-      <CardContent>
-        <div className="h-[400px] w-full">
+      <CardContent className="pb-6">
+        <div className="h-[350px] w-full">
           {isLoading ? (
             <div className="flex items-center justify-center h-full">
               <Skeleton className="h-full w-full rounded-md" />

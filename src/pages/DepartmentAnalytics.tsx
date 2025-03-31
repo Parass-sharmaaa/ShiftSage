@@ -131,13 +131,13 @@ const DepartmentAnalytics = () => {
             </Card>
           </div>
           
-          <Card>
+          <Card className="overflow-hidden">
             <CardHeader>
               <CardTitle>Request Status Distribution</CardTitle>
               <CardDescription>Breakdown of request status for {user.department}</CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="h-80 w-full">
+            <CardContent className="pb-6">
+              <div className="h-[350px] w-full">
                 {!chartsReady ? (
                   <div className="flex items-center justify-center h-full">
                     <Skeleton className="h-full w-full rounded-md" />
@@ -151,11 +151,11 @@ const DepartmentAnalytics = () => {
                     }}
                   >
                     <ResponsiveContainer width="100%" height="100%">
-                      <PieChart margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                      <PieChart margin={{ top: 20, right: 30, left: 20, bottom: 40 }}>
                         <Pie
                           data={statusData}
                           cx="50%"
-                          cy="50%"
+                          cy="45%"
                           labelLine={false}
                           outerRadius={100}
                           fill="#8884d8"
@@ -193,13 +193,13 @@ const DepartmentAnalytics = () => {
         </TabsContent>
         
         <TabsContent value="employees" className="space-y-6">
-          <Card>
+          <Card className="overflow-hidden">
             <CardHeader>
               <CardTitle>Employee Overtime Hours</CardTitle>
               <CardDescription>Total approved overtime hours by employee</CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="h-80 w-full">
+            <CardContent className="pb-6">
+              <div className="h-[350px] w-full">
                 {!chartsReady ? (
                   <div className="flex items-center justify-center h-full">
                     <Skeleton className="h-full w-full rounded-md" />
@@ -232,13 +232,13 @@ const DepartmentAnalytics = () => {
         </TabsContent>
         
         <TabsContent value="trends" className="space-y-6">
-          <Card>
+          <Card className="overflow-hidden">
             <CardHeader>
               <CardTitle>Overtime Trends</CardTitle>
               <CardDescription>Weekly overtime hours trend</CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="h-80 w-full">
+            <CardContent className="pb-6">
+              <div className="h-[350px] w-full">
                 {!chartsReady ? (
                   <div className="flex items-center justify-center h-full">
                     <Skeleton className="h-full w-full rounded-md" />
@@ -250,7 +250,7 @@ const DepartmentAnalytics = () => {
                     }}
                   >
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={overtimeTrend} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                      <LineChart data={overtimeTrend} margin={{ top: 20, right: 30, left: 20, bottom: 40 }}>
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis dataKey="date" tick={{ fontSize: 12 }} height={60} interval={0} textAnchor="middle" angle={-15} />
                         <YAxis />
@@ -261,7 +261,7 @@ const DepartmentAnalytics = () => {
                             />
                           }
                         />
-                        <Legend wrapperStyle={{ paddingTop: 20 }} />
+                        <Legend wrapperStyle={{ paddingTop: 20, paddingBottom: 10 }} />
                         <Line 
                           type="monotone" 
                           dataKey="hours" 

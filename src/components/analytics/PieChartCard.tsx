@@ -14,13 +14,13 @@ const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#A569BD', '#5DADE2'
 
 const PieChartCard = ({ data, isLoading }: PieChartCardProps) => {
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <CardHeader className="pb-2">
         <CardTitle className="text-xl font-semibold">Department Overtime Distribution</CardTitle>
         <CardDescription>Percentage of total overtime by department</CardDescription>
       </CardHeader>
-      <CardContent>
-        <div className="h-[400px] w-full">
+      <CardContent className="pb-6">
+        <div className="h-[350px] w-full">
           {isLoading ? (
             <div className="flex items-center justify-center h-full">
               <Skeleton className="h-full w-full rounded-md" />
@@ -32,13 +32,13 @@ const PieChartCard = ({ data, isLoading }: PieChartCardProps) => {
               }}
             >
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                <PieChart margin={{ top: 20, right: 30, left: 20, bottom: 40 }}>
                   <Pie
                     data={data}
                     cx="50%"
-                    cy="50%"
+                    cy="45%"
                     labelLine={false}
-                    outerRadius={120}
+                    outerRadius={100}
                     fill="#8884d8"
                     dataKey="percentage"
                     nameKey="department"
@@ -70,7 +70,7 @@ const PieChartCard = ({ data, isLoading }: PieChartCardProps) => {
                     layout="horizontal" 
                     verticalAlign="bottom" 
                     align="center"
-                    margin={{ top: 20 }}
+                    wrapperStyle={{ paddingTop: 20, paddingBottom: 10 }}
                   />
                 </PieChart>
               </ResponsiveContainer>

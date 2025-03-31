@@ -12,13 +12,13 @@ interface LineChartCardProps {
 
 const LineChartCard = ({ data, isLoading }: LineChartCardProps) => {
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <CardHeader className="pb-2">
         <CardTitle className="text-xl font-semibold">Company-wide Overtime Trends</CardTitle>
         <CardDescription>Weekly overtime hours trend across all departments</CardDescription>
       </CardHeader>
-      <CardContent>
-        <div className="h-[400px] w-full">
+      <CardContent className="pb-6">
+        <div className="h-[350px] w-full">
           {isLoading ? (
             <div className="flex items-center justify-center h-full">
               <Skeleton className="h-full w-full rounded-md" />
@@ -57,7 +57,7 @@ const LineChartCard = ({ data, isLoading }: LineChartCardProps) => {
                   <Legend 
                     verticalAlign="top" 
                     height={36}
-                    wrapperStyle={{ paddingTop: 10 }} 
+                    wrapperStyle={{ paddingTop: 10, paddingBottom: 10 }} 
                   />
                   <Line 
                     type="monotone" 
