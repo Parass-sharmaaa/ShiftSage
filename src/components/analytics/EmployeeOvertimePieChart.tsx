@@ -4,8 +4,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend } from "recharts"
+import { PieChart, Pie, Cell, ResponsiveContainer, Label } from "recharts"
 import { OvertimeRequest } from "@/types"
+import { TrendingUp } from "lucide-react"
 
 interface EmployeeOvertimePieChartProps {
   data: OvertimeRequest[]
@@ -14,7 +15,8 @@ interface EmployeeOvertimePieChartProps {
   selectedEmployee: string | null
 }
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#A569BD', '#5DADE2', '#58D68D'];
+// Define colors with HSL variables for better theming compatibility
+const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))', 'hsl(var(--chart-6))', 'hsl(var(--chart-7))'];
 
 const EmployeeOvertimePieChart = ({ 
   data, 
@@ -28,22 +30,25 @@ const EmployeeOvertimePieChart = ({
       const existingEmployee = acc.find(e => e.name === request.employeeName)
       if (existingEmployee) {
         existingEmployee.hours += request.hours
+        existingEmployee.requests += 1
       } else {
         acc.push({ 
           name: request.employeeName, 
           hours: request.hours,
+          requests: 1,
           value: request.hours // for recharts compatibility
         })
       }
     }
     return acc
-  }, [] as { name: string, hours: number, value: number }[])
+  }, [] as { name: string, hours: number, requests: number, value: number }[])
   
   // Sort employee data by hours (descending)
   employeeOvertimeData.sort((a, b) => b.hours - a.hours)
   
-  // Calculate total approved overtime hours
+  // Calculate total approved overtime hours and requests
   const totalOvertimeHours = employeeOvertimeData.reduce((sum, item) => sum + item.hours, 0)
+  const totalApprovedRequests = employeeOvertimeData.reduce((sum, item) => sum + item.requests, 0)
   
   const handlePieClick = (data: any, index: number) => {
     // If the currently selected employee is clicked again, deselect them
@@ -53,60 +58,60 @@ const EmployeeOvertimePieChart = ({
       onEmployeeSelect(data.name)
     }
   }
+
+  // Create chart config object for applying colors
+  const chartConfig = employeeOvertimeData.reduce((config, employee, index) => {
+    const key = employee.name.replace(/\s+/g, '_').toLowerCase()
+    config[key] = {
+      label: employee.name,
+      color: COLORS[index % COLORS.length]
+    }
+    return config
+  }, { hours: { label: "Overtime Hours" } })
   
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="pb-2">
+    <Card className="flex flex-col overflow-hidden">
+      <CardHeader className="items-center pb-2">
         <CardTitle className="text-xl font-semibold">Employee Overtime Distribution</CardTitle>
         <CardDescription>Percentage of total overtime by employee</CardDescription>
       </CardHeader>
-      <CardContent className="pb-6">
-        <div className="h-[300px] w-full">
+      <CardContent className="flex-1 pb-0">
+        <div className="mx-auto aspect-square max-h-[300px]">
           {isLoading ? (
             <div className="flex items-center justify-center h-full">
               <Skeleton className="h-full w-full rounded-md" />
             </div>
           ) : (
             <ChartContainer
-              config={{
-                hours: { color: "#8b5cf6" }
-              }}
+              config={chartConfig}
+              className="mx-auto aspect-square"
             >
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                <PieChart margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
                   <Pie
                     data={employeeOvertimeData}
-                    cx="50%"
-                    cy="45%"
-                    labelLine={false}
-                    outerRadius={100}
-                    fill="#8884d8"
                     dataKey="value"
                     nameKey="name"
-                    label={({ name, value }) => {
-                      const percentage = totalOvertimeHours > 0 
-                        ? `${((value / totalOvertimeHours) * 100).toFixed(1)}%` 
-                        : '0%';
-                      return `${name.split(' ')[0]}: ${percentage}`;
-                    }}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={100}
+                    paddingAngle={2}
                     onClick={handlePieClick}
                     isAnimationActive={true}
                     activeIndex={employeeOvertimeData.findIndex(d => d.name === selectedEmployee)}
                     activeShape={(props) => {
-                      const { cx, cy, midAngle, innerRadius, outerRadius, startAngle, endAngle, fill, name, value } = props;
+                      const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill } = props;
                       return (
                         <g>
-                          <path
-                            d={`M${cx},${cy}L${props.x},${props.y}`}
-                            stroke={fill}
-                            fill="none"
-                          />
-                          {/* Highlight the active slice */}
                           <path
                             d={props.arc}
                             fill={fill}
                             stroke="#fff"
                             strokeWidth={2}
+                            style={{
+                              filter: 'drop-shadow(0px 0px 4px rgba(0,0,0,0.2))'
+                            }}
                           />
                         </g>
                       );
@@ -116,31 +121,62 @@ const EmployeeOvertimePieChart = ({
                       <Cell 
                         key={`cell-${index}`} 
                         fill={COLORS[index % COLORS.length]}
-                        style={{ filter: selectedEmployee && entry.name === selectedEmployee ? 'drop-shadow(0 0 5px rgba(0,0,0,0.3))' : 'none' }}
+                        style={{ 
+                          filter: selectedEmployee && entry.name === selectedEmployee 
+                            ? 'drop-shadow(0 0 5px rgba(0,0,0,0.3))' 
+                            : 'none'
+                        }}
                       />
                     ))}
+                    <Label
+                      content={({ viewBox }) => {
+                        if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                          return (
+                            <text
+                              x={viewBox.cx}
+                              y={viewBox.cy}
+                              textAnchor="middle"
+                              dominantBaseline="middle"
+                            >
+                              <tspan
+                                x={viewBox.cx}
+                                y={viewBox.cy}
+                                className="fill-foreground text-2xl font-bold"
+                              >
+                                {totalApprovedRequests}
+                              </tspan>
+                              <tspan
+                                x={viewBox.cx}
+                                y={(viewBox.cy || 0) + 22}
+                                className="fill-muted-foreground text-xs"
+                              >
+                                Approved Requests
+                              </tspan>
+                            </text>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
                   </Pie>
                   <ChartTooltip
                     content={
                       <ChartTooltipContent
-                        labelFormatter={(label) => `${label}`}
-                        formatter={(value) => {
-                          if (typeof value === 'number') {
+                        formatter={(value, name, entry) => {
+                          if (typeof value === 'number' && entry && entry.payload) {
                             const percentage = totalOvertimeHours > 0 
                               ? `${((value / totalOvertimeHours) * 100).toFixed(1)}%` 
                               : '0%';
-                            return [`${value} hours (${percentage})`, 'Overtime'];
+                            const requests = entry.payload.requests || 0;
+                            return [
+                              `${value} hours (${percentage})`, 
+                              `${requests} request${requests !== 1 ? 's' : ''}`
+                            ];
                           }
                           return [`${value} hours`, 'Overtime'];
                         }}
                       />
                     }
-                  />
-                  <Legend 
-                    layout="horizontal" 
-                    verticalAlign="bottom" 
-                    align="center"
-                    wrapperStyle={{ paddingTop: 20, paddingBottom: 10 }}
                   />
                 </PieChart>
               </ResponsiveContainer>
@@ -148,14 +184,24 @@ const EmployeeOvertimePieChart = ({
           )}
         </div>
       </CardContent>
-      {selectedEmployee && (
-        <CardFooter className="pt-0 pb-4 flex justify-center">
+      {selectedEmployee ? (
+        <CardFooter className="flex-col gap-2 text-sm pt-4 pb-4">
           <Button 
             variant="outline" 
+            size="sm"
             onClick={() => onEmployeeSelect(null)}
           >
             Reset Selection
           </Button>
+          <div className="leading-none text-muted-foreground">
+            Showing overtime data for {selectedEmployee}
+          </div>
+        </CardFooter>
+      ) : (
+        <CardFooter className="flex-col gap-2 text-sm pt-4 pb-4">
+          <div className="leading-none text-muted-foreground">
+            Click on a segment to filter by employee
+          </div>
         </CardFooter>
       )}
     </Card>
