@@ -75,7 +75,7 @@ const CalendarHeatmap = ({ data, isLoading, selectedEmployee }: CalendarHeatmapP
     let days = []
     for (let i = 0; i < firstDayOfMonth; i++) {
       days.push(
-        <div key={`empty-${i}`} className="h-12 rounded-md p-2 text-center"></div>
+        <div key={`empty-${i}`} className="h-14 rounded-md p-2 text-center"></div>
       )
     }
     
@@ -89,7 +89,7 @@ const CalendarHeatmap = ({ data, isLoading, selectedEmployee }: CalendarHeatmapP
         <div 
           key={dateString}
           className={cn(
-            "h-12 rounded-md p-1 text-center flex items-center justify-center relative cursor-pointer hover:ring-2 hover:ring-offset-2 hover:ring-offset-background hover:ring-primary transition-all",
+            "h-14 rounded-md p-1 text-center flex flex-col justify-center items-center relative cursor-pointer hover:ring-2 hover:ring-offset-2 hover:ring-offset-background hover:ring-primary transition-all",
             isToday(day) && "border border-primary",
             overtimeHours > 0 ? "text-foreground" : "text-muted-foreground",
             !isSameMonth(day, currentMonth) && "opacity-50"
@@ -103,7 +103,7 @@ const CalendarHeatmap = ({ data, isLoading, selectedEmployee }: CalendarHeatmapP
         >
           <span className="text-sm font-medium">{format(day, 'd')}</span>
           {overtimeHours > 0 && (
-            <span className="absolute bottom-1 text-[10px] font-medium">
+            <span className="text-xs font-medium mt-1">
               {overtimeHours}h
             </span>
           )}
@@ -126,7 +126,7 @@ const CalendarHeatmap = ({ data, isLoading, selectedEmployee }: CalendarHeatmapP
   }
   
   return (
-    <Card className="overflow-hidden">
+    <Card className="h-full">
       <CardHeader className="pb-2">
         <div className="flex justify-between items-center">
           <div>
@@ -148,7 +148,7 @@ const CalendarHeatmap = ({ data, isLoading, selectedEmployee }: CalendarHeatmapP
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <div className="font-medium">
+            <div className="font-medium min-w-28 text-center">
               {format(currentMonth, 'MMMM yyyy')}
             </div>
             <Button 
@@ -162,8 +162,8 @@ const CalendarHeatmap = ({ data, isLoading, selectedEmployee }: CalendarHeatmapP
           </div>
         </div>
       </CardHeader>
-      <CardContent className="pb-10">
-        <div className="h-[350px] w-full overflow-auto">
+      <CardContent className="pb-8">
+        <div className="h-[420px] w-full overflow-auto py-2">
           {isLoading ? (
             <div className="flex items-center justify-center h-full">
               <Skeleton className="h-full w-full rounded-md" />
