@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react"
 import { useOvertime } from "@/contexts/OvertimeContext"
 import { useAuth } from "@/contexts/AuthContext"
@@ -7,8 +6,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { AlertCircle } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, CartesianGrid, Tooltip, Legend } from "recharts"
+import { PieChart, Pie, Cell, LineChart, Line, CartesianGrid, ResponsiveContainer } from "recharts"
 import { Skeleton } from "@/components/ui/skeleton"
+import CalendarHeatmap from "@/components/analytics/CalendarHeatmap"
+import EmployeeOvertimePieChart from "@/components/analytics/EmployeeOvertimePieChart"
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#A569BD', '#5DADE2', '#58D68D'];
 
@@ -23,6 +24,7 @@ const DepartmentAnalytics = () => {
   } = useOvertime()
   const [activeTab, setActiveTab] = useState("overview")
   const [chartsReady, setChartsReady] = useState(false)
+  const [selectedEmployee, setSelectedEmployee] = useState<string | null>(null)
   
   if (!user) return null
   
@@ -40,25 +42,6 @@ const DepartmentAnalytics = () => {
     { name: 'Pending', value: pendingRequests.length }
   ]
   
-  const employeeOvertimeData = departmentRequests.reduce((acc, request) => {
-    if (request.status === 'approved') {
-      const existingEmployee = acc.find(e => e.name === request.employeeName)
-      if (existingEmployee) {
-        existingEmployee.hours += request.hours
-      } else {
-        acc.push({ 
-          name: request.employeeName, 
-          hours: request.hours 
-        })
-      }
-    }
-    return acc
-  }, [] as { name: string, hours: number }[])
-  
-  // Sort employee data by hours (descending)
-  employeeOvertimeData.sort((a, b) => b.hours - a.hours)
-  
-  // Simulate a delay to ensure charts render properly
   useEffect(() => {
     if (!loading) {
       const timer = setTimeout(() => {
@@ -67,6 +50,10 @@ const DepartmentAnalytics = () => {
       return () => clearTimeout(timer)
     }
   }, [loading])
+  
+  const handleEmployeeSelect = (employeeName: string | null) => {
+    setSelectedEmployee(employeeName)
+  }
   
   if (error) {
     return (
@@ -136,7 +123,7 @@ const DepartmentAnalytics = () => {
               <CardTitle>Request Status Distribution</CardTitle>
               <CardDescription>Breakdown of request status for {user.department}</CardDescription>
             </CardHeader>
-            <CardContent className="pb-6">
+            <CardContent className="pb-10">
               <div className="h-[350px] w-full">
                 {!chartsReady ? (
                   <div className="flex items-center justify-center h-full">
@@ -193,42 +180,20 @@ const DepartmentAnalytics = () => {
         </TabsContent>
         
         <TabsContent value="employees" className="space-y-6">
-          <Card className="overflow-hidden">
-            <CardHeader>
-              <CardTitle>Employee Overtime Hours</CardTitle>
-              <CardDescription>Total approved overtime hours by employee</CardDescription>
-            </CardHeader>
-            <CardContent className="pb-6">
-              <div className="h-[350px] w-full">
-                {!chartsReady ? (
-                  <div className="flex items-center justify-center h-full">
-                    <Skeleton className="h-full w-full rounded-md" />
-                  </div>
-                ) : (
-                  <ChartContainer
-                    config={{
-                      hours: { color: "#3b82f6" }
-                    }}
-                  >
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={employeeOvertimeData} margin={{ top: 20, right: 30, left: 20, bottom: 40 }}>
-                        <XAxis dataKey="name" tick={{ fontSize: 12 }} height={60} interval={0} textAnchor="middle" angle={-15} />
-                        <YAxis />
-                        <ChartTooltip 
-                          content={
-                            <ChartTooltipContent
-                              formatter={(value) => [`${value} hours`, "Overtime"]}
-                            />
-                          }
-                        />
-                        <Bar dataKey="hours" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={40} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </ChartContainer>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <EmployeeOvertimePieChart 
+              data={departmentRequests} 
+              isLoading={!chartsReady}
+              onEmployeeSelect={handleEmployeeSelect}
+              selectedEmployee={selectedEmployee}
+            />
+            
+            <CalendarHeatmap
+              data={departmentRequests}
+              isLoading={!chartsReady}
+              selectedEmployee={selectedEmployee}
+            />
+          </div>
         </TabsContent>
         
         <TabsContent value="trends" className="space-y-6">
@@ -237,7 +202,7 @@ const DepartmentAnalytics = () => {
               <CardTitle>Overtime Trends</CardTitle>
               <CardDescription>Weekly overtime hours trend</CardDescription>
             </CardHeader>
-            <CardContent className="pb-6">
+            <CardContent className="pb-10">
               <div className="h-[350px] w-full">
                 {!chartsReady ? (
                   <div className="flex items-center justify-center h-full">
@@ -250,10 +215,8 @@ const DepartmentAnalytics = () => {
                     }}
                   >
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={overtimeTrend} margin={{ top: 20, right: 30, left: 20, bottom: 40 }}>
+                      <LineChart data={overtimeTrend} margin={{ top: 20, right: 30, left: 20, bottom: 80 }}>
                         <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="date" tick={{ fontSize: 12 }} height={60} interval={0} textAnchor="middle" angle={-15} />
-                        <YAxis />
                         <ChartTooltip
                           content={
                             <ChartTooltipContent
@@ -261,7 +224,6 @@ const DepartmentAnalytics = () => {
                             />
                           }
                         />
-                        <Legend wrapperStyle={{ paddingTop: 20, paddingBottom: 10 }} />
                         <Line 
                           type="monotone" 
                           dataKey="hours" 
