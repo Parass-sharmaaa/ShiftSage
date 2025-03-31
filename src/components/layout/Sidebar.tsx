@@ -69,27 +69,58 @@ export function Sidebar({ className }: SidebarProps) {
       collapsed ? "w-16" : "w-64",
       className
     )}>
-      <div className="flex justify-end px-4 mb-4">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={toggleSidebar}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        >
-          {collapsed ? <PanelLeftIcon className="h-4 w-4" /> : <PanelLeftCloseIcon className="h-4 w-4" />}
-        </Button>
-      </div>
-      
-      <div className="flex-1 overflow-auto">
-        <div className="space-y-4">
+      <div className="space-y-4">
+        <div className={cn("px-4 py-2", collapsed && "px-2")}>
+          {!collapsed ? (
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="text-lg font-semibold tracking-tight">
+                Main Menu
+              </h2>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={toggleSidebar}
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              >
+                <PanelLeftCloseIcon className="h-4 w-4" />
+              </Button>
+            </div>
+          ) : (
+            <div className="flex justify-center mb-2">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={toggleSidebar}
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              >
+                <PanelLeftIcon className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
+          <div className="space-y-1">
+            {employeeLinks.map((link) => (
+              <NavLink
+                key={link.path}
+                to={link.path}
+                className={linkClass(link.path)}
+                title={collapsed ? link.label : undefined}
+              >
+                {link.icon}
+                {!collapsed && <span>{link.label}</span>}
+              </NavLink>
+            ))}
+          </div>
+        </div>
+
+        {(user.role === 'manager' || user.role === 'senior_management' || user.role === 'administrator') && (
           <div className={cn("px-4 py-2", collapsed && "px-2")}>
             {!collapsed && (
               <h2 className="mb-2 px-2 text-lg font-semibold tracking-tight">
-                Main Menu
+                Management
               </h2>
             )}
             <div className="space-y-1">
-              {employeeLinks.map((link) => (
+              {managerLinks.map((link) => (
                 <NavLink
                   key={link.path}
                   to={link.path}
@@ -102,76 +133,53 @@ export function Sidebar({ className }: SidebarProps) {
               ))}
             </div>
           </div>
+        )}
 
-          {(user.role === 'manager' || user.role === 'senior_management' || user.role === 'administrator') && (
-            <div className={cn("px-4 py-2", collapsed && "px-2")}>
-              {!collapsed && (
-                <h2 className="mb-2 px-2 text-lg font-semibold tracking-tight">
-                  Management
-                </h2>
-              )}
-              <div className="space-y-1">
-                {managerLinks.map((link) => (
-                  <NavLink
-                    key={link.path}
-                    to={link.path}
-                    className={linkClass(link.path)}
-                    title={collapsed ? link.label : undefined}
-                  >
-                    {link.icon}
-                    {!collapsed && <span>{link.label}</span>}
-                  </NavLink>
-                ))}
-              </div>
+        {(user.role === 'senior_management' || user.role === 'administrator') && (
+          <div className={cn("px-4 py-2", collapsed && "px-2")}>
+            {!collapsed && (
+              <h2 className="mb-2 px-2 text-lg font-semibold tracking-tight">
+                Reports
+              </h2>
+            )}
+            <div className="space-y-1">
+              {seniorLinks.map((link) => (
+                <NavLink
+                  key={link.path}
+                  to={link.path}
+                  className={linkClass(link.path)}
+                  title={collapsed ? link.label : undefined}
+                >
+                  {link.icon}
+                  {!collapsed && <span>{link.label}</span>}
+                </NavLink>
+              ))}
             </div>
-          )}
+          </div>
+        )}
 
-          {(user.role === 'senior_management' || user.role === 'administrator') && (
-            <div className={cn("px-4 py-2", collapsed && "px-2")}>
-              {!collapsed && (
-                <h2 className="mb-2 px-2 text-lg font-semibold tracking-tight">
-                  Reports
-                </h2>
-              )}
-              <div className="space-y-1">
-                {seniorLinks.map((link) => (
-                  <NavLink
-                    key={link.path}
-                    to={link.path}
-                    className={linkClass(link.path)}
-                    title={collapsed ? link.label : undefined}
-                  >
-                    {link.icon}
-                    {!collapsed && <span>{link.label}</span>}
-                  </NavLink>
-                ))}
-              </div>
+        {user.role === 'administrator' && (
+          <div className={cn("px-4 py-2", collapsed && "px-2")}>
+            {!collapsed && (
+              <h2 className="mb-2 px-2 text-lg font-semibold tracking-tight">
+                Administration
+              </h2>
+            )}
+            <div className="space-y-1">
+              {adminLinks.map((link) => (
+                <NavLink
+                  key={link.path}
+                  to={link.path}
+                  className={linkClass(link.path)}
+                  title={collapsed ? link.label : undefined}
+                >
+                  {link.icon}
+                  {!collapsed && <span>{link.label}</span>}
+                </NavLink>
+              ))}
             </div>
-          )}
-
-          {user.role === 'administrator' && (
-            <div className={cn("px-4 py-2", collapsed && "px-2")}>
-              {!collapsed && (
-                <h2 className="mb-2 px-2 text-lg font-semibold tracking-tight">
-                  Administration
-                </h2>
-              )}
-              <div className="space-y-1">
-                {adminLinks.map((link) => (
-                  <NavLink
-                    key={link.path}
-                    to={link.path}
-                    className={linkClass(link.path)}
-                    title={collapsed ? link.label : undefined}
-                  >
-                    {link.icon}
-                    {!collapsed && <span>{link.label}</span>}
-                  </NavLink>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </aside>
   )
