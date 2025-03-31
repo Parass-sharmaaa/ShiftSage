@@ -1,17 +1,13 @@
+
 import { useState, useEffect } from "react"
 import { useOvertime } from "@/contexts/OvertimeContext"
 import { useAuth } from "@/contexts/AuthContext"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { AlertCircle } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
-import { PieChart, Pie, Cell, LineChart, Line, CartesianGrid, ResponsiveContainer } from "recharts"
-import { Skeleton } from "@/components/ui/skeleton"
-import CalendarHeatmap from "@/components/analytics/CalendarHeatmap"
-import EmployeeOvertimePieChart from "@/components/analytics/EmployeeOvertimePieChart"
-
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#A569BD', '#5DADE2', '#58D68D'];
+import ErrorDisplay from "@/components/analytics/ErrorDisplay"
+import RequestStatusChart from "@/components/analytics/RequestStatusChart"
+import DepartmentEmployeesTab from "@/components/analytics/DepartmentEmployeesTab"
+import DepartmentTrendsTab from "@/components/analytics/DepartmentTrendsTab"
+import DepartmentOverviewTab from "@/components/analytics/DepartmentOverviewTab"
 
 const DepartmentAnalytics = () => {
   const { user } = useAuth()
@@ -24,7 +20,6 @@ const DepartmentAnalytics = () => {
   } = useOvertime()
   const [activeTab, setActiveTab] = useState("overview")
   const [chartsReady, setChartsReady] = useState(false)
-  const [selectedEmployee, setSelectedEmployee] = useState<string | null>(null)
   
   if (!user) return null
   
@@ -51,20 +46,8 @@ const DepartmentAnalytics = () => {
     }
   }, [loading])
   
-  const handleEmployeeSelect = (employeeName: string | null) => {
-    setSelectedEmployee(employeeName)
-  }
-  
   if (error) {
-    return (
-      <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
-        <AlertTitle>Error</AlertTitle>
-        <AlertDescription>
-          {error}. Please try refreshing the page.
-        </AlertDescription>
-      </Alert>
-    )
+    return <ErrorDisplay message={error} />
   }
   
   return (
@@ -84,160 +67,22 @@ const DepartmentAnalytics = () => {
         </TabsList>
         
         <TabsContent value="overview" className="space-y-6">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Total Overtime Requests</CardTitle>
-                <CardDescription>For {user.department} department</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{departmentRequests.length}</div>
-              </CardContent>
-            </Card>
-            
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Total Approved Hours</CardTitle>
-                <CardDescription>Approved overtime hours</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-green-600">
-                  {approvedRequests.reduce((sum, req) => sum + req.hours, 0).toFixed(1)}
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Pending Requests</CardTitle>
-                <CardDescription>Awaiting approval</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-amber-600">{pendingRequests.length}</div>
-              </CardContent>
-            </Card>
-          </div>
-          
-          <Card className="overflow-hidden">
-            <CardHeader>
-              <CardTitle>Request Status Distribution</CardTitle>
-              <CardDescription>Breakdown of request status for {user.department}</CardDescription>
-            </CardHeader>
-            <CardContent className="pb-10">
-              <div className="h-[350px] w-full">
-                {!chartsReady ? (
-                  <div className="flex items-center justify-center h-full">
-                    <Skeleton className="h-full w-full rounded-md" />
-                  </div>
-                ) : (
-                  <ChartContainer
-                    config={{
-                      approved: { color: "#22c55e" },
-                      pending: { color: "#eab308" },
-                      rejected: { color: "#ef4444" }
-                    }}
-                  >
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart margin={{ top: 20, right: 30, left: 20, bottom: 40 }}>
-                        <Pie
-                          data={statusData}
-                          cx="50%"
-                          cy="45%"
-                          labelLine={false}
-                          outerRadius={100}
-                          fill="#8884d8"
-                          dataKey="value"
-                          nameKey="name"
-                          label={({ name, percent }) => {
-                            const percentValue = typeof percent === 'number' ? (percent * 100).toFixed(0) : '0';
-                            return `${name}: ${percentValue}%`;
-                          }}
-                        >
-                          {statusData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <ChartTooltip
-                          content={
-                            <ChartTooltipContent
-                              labelKey="name"
-                              formatter={(value, name) => [`${value} requests`, name]}
-                            />
-                          }
-                        />
-                        <ChartLegend
-                          content={
-                            <ChartLegendContent className="mt-6" />
-                          }
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </ChartContainer>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+          <DepartmentOverviewTab departmentRequests={departmentRequests} />
+          <RequestStatusChart statusData={statusData} isLoading={!chartsReady} />
         </TabsContent>
         
         <TabsContent value="employees" className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <EmployeeOvertimePieChart 
-              data={departmentRequests} 
-              isLoading={!chartsReady}
-              onEmployeeSelect={handleEmployeeSelect}
-              selectedEmployee={selectedEmployee}
-            />
-            
-            <CalendarHeatmap
-              data={departmentRequests}
-              isLoading={!chartsReady}
-              selectedEmployee={selectedEmployee}
-            />
-          </div>
+          <DepartmentEmployeesTab 
+            departmentRequests={departmentRequests} 
+            chartsReady={chartsReady} 
+          />
         </TabsContent>
         
         <TabsContent value="trends" className="space-y-6">
-          <Card className="overflow-hidden">
-            <CardHeader>
-              <CardTitle>Overtime Trends</CardTitle>
-              <CardDescription>Weekly overtime hours trend</CardDescription>
-            </CardHeader>
-            <CardContent className="pb-10">
-              <div className="h-[350px] w-full">
-                {!chartsReady ? (
-                  <div className="flex items-center justify-center h-full">
-                    <Skeleton className="h-full w-full rounded-md" />
-                  </div>
-                ) : (
-                  <ChartContainer
-                    config={{
-                      hours: { color: "#8b5cf6" }
-                    }}
-                  >
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={overtimeTrend} margin={{ top: 20, right: 30, left: 20, bottom: 80 }}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <ChartTooltip
-                          content={
-                            <ChartTooltipContent
-                              formatter={(value) => [`${value} hours`, "Overtime"]}
-                            />
-                          }
-                        />
-                        <Line 
-                          type="monotone" 
-                          dataKey="hours" 
-                          stroke="#8b5cf6" 
-                          strokeWidth={2}
-                          activeDot={{ r: 8 }} 
-                        />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </ChartContainer>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+          <DepartmentTrendsTab 
+            overtimeTrend={overtimeTrend} 
+            chartsReady={chartsReady} 
+          />
         </TabsContent>
       </Tabs>
     </div>
