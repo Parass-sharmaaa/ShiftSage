@@ -6,7 +6,15 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PieChart, Pie, Cell, ResponsiveContainer, Label } from "recharts"
 import { OvertimeRequest } from "@/types"
-import { TrendingUp } from "lucide-react"
+import PieChartCenterLabel from "./PieChartCenterLabel"
+import { 
+  processEmployeeOvertimeData, 
+  calculateTotalOvertimeHours,
+  calculateTotalApprovedRequests,
+  OVERTIME_CHART_COLORS,
+  createChartConfig,
+  EmployeeOvertimeData
+} from "@/utils/employeeOvertimeUtils"
 
 interface EmployeeOvertimePieChartProps {
   data: OvertimeRequest[]
@@ -15,15 +23,6 @@ interface EmployeeOvertimePieChartProps {
   selectedEmployee: string | null
 }
 
-// Define modern, visually appealing colors that match the reference image
-const COLORS = [
-  'hsl(174, 42%, 50%)',   // Teal green
-  'hsl(14, 65%, 65%)',    // Coral/salmon
-  'hsl(204, 35%, 25%)',   // Dark navy blue
-  'hsl(33, 60%, 75%)',    // Tan/sand color
-  'hsl(49, 55%, 65%)'     // Gold/yellow
-];
-
 const EmployeeOvertimePieChart = ({ 
   data, 
   isLoading, 
@@ -31,32 +30,13 @@ const EmployeeOvertimePieChart = ({
   selectedEmployee
 }: EmployeeOvertimePieChartProps) => {
   // Process data to group overtime hours by employee
-  const employeeOvertimeData = data.reduce((acc, request) => {
-    if (request.status === 'approved') {
-      const existingEmployee = acc.find(e => e.name === request.employeeName)
-      if (existingEmployee) {
-        existingEmployee.hours += request.hours
-        existingEmployee.requests += 1
-      } else {
-        acc.push({ 
-          name: request.employeeName, 
-          hours: request.hours,
-          requests: 1,
-          value: request.hours // for recharts compatibility
-        })
-      }
-    }
-    return acc
-  }, [] as { name: string, hours: number, requests: number, value: number }[])
+  const employeeOvertimeData = processEmployeeOvertimeData(data)
   
-  // Sort employee data by hours (descending)
-  employeeOvertimeData.sort((a, b) => b.hours - a.hours)
+  // Calculate totals
+  const totalOvertimeHours = calculateTotalOvertimeHours(employeeOvertimeData)
+  const totalApprovedRequests = calculateTotalApprovedRequests(employeeOvertimeData)
   
-  // Calculate total approved overtime hours and requests
-  const totalOvertimeHours = employeeOvertimeData.reduce((sum, item) => sum + item.hours, 0)
-  const totalApprovedRequests = employeeOvertimeData.reduce((sum, item) => sum + item.requests, 0)
-  
-  const handlePieClick = (data: any, index: number) => {
+  const handlePieClick = (data: EmployeeOvertimeData) => {
     // If the currently selected employee is clicked again, deselect them
     if (selectedEmployee === data.name) {
       onEmployeeSelect(null)
@@ -66,14 +46,7 @@ const EmployeeOvertimePieChart = ({
   }
 
   // Create chart config object for applying colors
-  const chartConfig = employeeOvertimeData.reduce((config, employee, index) => {
-    const key = employee.name.replace(/\s+/g, '_').toLowerCase()
-    config[key] = {
-      label: employee.name,
-      color: COLORS[index % COLORS.length]
-    }
-    return config
-  }, { hours: { label: "Overtime Hours" } })
+  const chartConfig = createChartConfig(employeeOvertimeData)
   
   return (
     <Card className="flex flex-col overflow-hidden">
@@ -126,7 +99,7 @@ const EmployeeOvertimePieChart = ({
                     {employeeOvertimeData.map((entry, index) => (
                       <Cell 
                         key={`cell-${index}`} 
-                        fill={COLORS[index % COLORS.length]}
+                        fill={OVERTIME_CHART_COLORS[index % OVERTIME_CHART_COLORS.length]}
                         strokeWidth={selectedEmployee && entry.name === selectedEmployee ? 2 : 0}
                         stroke="#fff"
                         style={{ 
@@ -137,52 +110,18 @@ const EmployeeOvertimePieChart = ({
                       />
                     ))}
                     <Label
-                      content={({ viewBox }) => {
-                        if (viewBox && "cx" in viewBox && "cy" in viewBox) {
-                          return (
-                            <text
-                              x={viewBox.cx}
-                              y={viewBox.cy}
-                              textAnchor="middle"
-                              dominantBaseline="middle"
-                            >
-                              <tspan
-                                x={viewBox.cx}
-                                y={viewBox.cy}
-                                className="fill-foreground text-3xl font-bold"
-                              >
-                                {totalApprovedRequests}
-                              </tspan>
-                              <tspan
-                                x={viewBox.cx}
-                                y={(viewBox.cy || 0) + 24}
-                                className="fill-muted-foreground text-sm"
-                              >
-                                Approved Requests
-                              </tspan>
-                            </text>
-                          );
-                        }
-                        return null;
-                      }}
+                      content={(props) => (
+                        <PieChartCenterLabel 
+                          viewBox={props.viewBox} 
+                          totalApprovedRequests={totalApprovedRequests} 
+                        />
+                      )}
                     />
                   </Pie>
                   <ChartTooltip
                     content={
-                      <ChartTooltipContent
-                        formatter={(value, name, entry) => {
-                          if (typeof value === 'number' && entry && entry.payload) {
-                            const percentage = totalOvertimeHours > 0 
-                              ? `${((value / totalOvertimeHours) * 100).toFixed(1)}%` 
-                              : '0%';
-                            const requests = entry.payload.requests || 0;
-                            return [
-                              `${value} hours (${percentage})`, 
-                              `${requests} request${requests !== 1 ? 's' : ''}`
-                            ];
-                          }
-                          return [`${value} hours`, 'Overtime'];
-                        }}
+                      <PieChartTooltipContent 
+                        totalOvertimeHours={totalOvertimeHours} 
                       />
                     }
                   />
@@ -192,27 +131,70 @@ const EmployeeOvertimePieChart = ({
           )}
         </div>
       </CardContent>
-      {selectedEmployee ? (
-        <CardFooter className="flex-col gap-2 text-sm pt-4 pb-4">
-          <Button 
-            variant="outline" 
-            size="sm"
-            onClick={() => onEmployeeSelect(null)}
-          >
-            Reset Selection
-          </Button>
-          <div className="leading-none text-muted-foreground">
-            Showing overtime data for {selectedEmployee}
-          </div>
-        </CardFooter>
-      ) : (
-        <CardFooter className="flex-col gap-2 text-sm pt-4 pb-4">
-          <div className="leading-none text-muted-foreground">
-            Click on a segment to filter by employee
-          </div>
-        </CardFooter>
-      )}
+      <ChartFooter 
+        selectedEmployee={selectedEmployee} 
+        onEmployeeSelect={onEmployeeSelect} 
+      />
     </Card>
+  )
+}
+
+// Extracted tooltip content component
+const PieChartTooltipContent = ({ 
+  totalOvertimeHours 
+}: { 
+  totalOvertimeHours: number 
+}) => {
+  return (
+    <ChartTooltipContent
+      formatter={(value, name, entry) => {
+        if (typeof value === 'number' && entry && entry.payload) {
+          const percentage = totalOvertimeHours > 0 
+            ? `${((value / totalOvertimeHours) * 100).toFixed(1)}%` 
+            : '0%';
+          const requests = entry.payload.requests || 0;
+          return [
+            `${value} hours (${percentage})`, 
+            `${requests} request${requests !== 1 ? 's' : ''}`
+          ];
+        }
+        return [`${value} hours`, 'Overtime'];
+      }}
+    />
+  )
+}
+
+// Extracted footer component
+const ChartFooter = ({ 
+  selectedEmployee, 
+  onEmployeeSelect 
+}: { 
+  selectedEmployee: string | null
+  onEmployeeSelect: (employee: string | null) => void
+}) => {
+  if (selectedEmployee) {
+    return (
+      <CardFooter className="flex-col gap-2 text-sm pt-4 pb-4">
+        <Button 
+          variant="outline" 
+          size="sm"
+          onClick={() => onEmployeeSelect(null)}
+        >
+          Reset Selection
+        </Button>
+        <div className="leading-none text-muted-foreground">
+          Showing overtime data for {selectedEmployee}
+        </div>
+      </CardFooter>
+    )
+  }
+  
+  return (
+    <CardFooter className="flex-col gap-2 text-sm pt-4 pb-4">
+      <div className="leading-none text-muted-foreground">
+        Click on a segment to filter by employee
+      </div>
+    </CardFooter>
   )
 }
 
