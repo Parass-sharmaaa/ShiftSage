@@ -17,7 +17,7 @@ const LineChartCard = ({ data, isLoading }: LineChartCardProps) => {
         <CardTitle className="text-xl font-semibold">Company-wide Overtime Trends</CardTitle>
         <CardDescription>Weekly overtime hours trend across all departments</CardDescription>
       </CardHeader>
-      <CardContent className="pb-6">
+      <CardContent className="pb-10">
         <div className="h-[350px] w-full">
           {isLoading ? (
             <div className="flex items-center justify-center h-full">
@@ -32,14 +32,16 @@ const LineChartCard = ({ data, isLoading }: LineChartCardProps) => {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart 
                   data={data} 
-                  margin={{ top: 20, right: 30, left: 20, bottom: 40 }}
+                  margin={{ top: 20, right: 30, left: 20, bottom: 80 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
                   <XAxis 
                     dataKey="date" 
                     tick={{ fontSize: 12 }} 
-                    height={60} 
+                    height={70} 
                     tickLine={false}
+                    angle={-45}
+                    textAnchor="end"
                     axisLine={{ stroke: '#E5E7EB', strokeWidth: 1 }}
                   />
                   <YAxis 

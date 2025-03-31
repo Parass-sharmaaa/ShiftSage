@@ -19,7 +19,7 @@ const PieChartCard = ({ data, isLoading }: PieChartCardProps) => {
         <CardTitle className="text-xl font-semibold">Department Overtime Distribution</CardTitle>
         <CardDescription>Percentage of total overtime by department</CardDescription>
       </CardHeader>
-      <CardContent className="pb-6">
+      <CardContent className="pb-10">
         <div className="h-[350px] w-full">
           {isLoading ? (
             <div className="flex items-center justify-center h-full">
@@ -32,7 +32,7 @@ const PieChartCard = ({ data, isLoading }: PieChartCardProps) => {
               }}
             >
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart margin={{ top: 20, right: 30, left: 20, bottom: 40 }}>
+                <PieChart margin={{ top: 20, right: 30, left: 20, bottom: 80 }}>
                   <Pie
                     data={data}
                     cx="50%"
@@ -70,7 +70,7 @@ const PieChartCard = ({ data, isLoading }: PieChartCardProps) => {
                     layout="horizontal" 
                     verticalAlign="bottom" 
                     align="center"
-                    wrapperStyle={{ paddingTop: 20, paddingBottom: 10 }}
+                    wrapperStyle={{ paddingTop: 20, paddingBottom: 50 }}
                   />
                 </PieChart>
               </ResponsiveContainer>
