@@ -15,8 +15,14 @@ interface EmployeeOvertimePieChartProps {
   selectedEmployee: string | null
 }
 
-// Define colors with HSL variables for better theming compatibility
-const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))', 'hsl(var(--chart-6))', 'hsl(var(--chart-7))'];
+// Define modern, visually appealing colors that match the reference image
+const COLORS = [
+  'hsl(174, 42%, 50%)',   // Teal green
+  'hsl(14, 65%, 65%)',    // Coral/salmon
+  'hsl(204, 35%, 25%)',   // Dark navy blue
+  'hsl(33, 60%, 75%)',    // Tan/sand color
+  'hsl(49, 55%, 65%)'     // Gold/yellow
+];
 
 const EmployeeOvertimePieChart = ({ 
   data, 
@@ -121,6 +127,8 @@ const EmployeeOvertimePieChart = ({
                       <Cell 
                         key={`cell-${index}`} 
                         fill={COLORS[index % COLORS.length]}
+                        strokeWidth={selectedEmployee && entry.name === selectedEmployee ? 2 : 0}
+                        stroke="#fff"
                         style={{ 
                           filter: selectedEmployee && entry.name === selectedEmployee 
                             ? 'drop-shadow(0 0 5px rgba(0,0,0,0.3))' 
@@ -141,14 +149,14 @@ const EmployeeOvertimePieChart = ({
                               <tspan
                                 x={viewBox.cx}
                                 y={viewBox.cy}
-                                className="fill-foreground text-2xl font-bold"
+                                className="fill-foreground text-3xl font-bold"
                               >
                                 {totalApprovedRequests}
                               </tspan>
                               <tspan
                                 x={viewBox.cx}
-                                y={(viewBox.cy || 0) + 22}
-                                className="fill-muted-foreground text-xs"
+                                y={(viewBox.cy || 0) + 24}
+                                className="fill-muted-foreground text-sm"
                               >
                                 Approved Requests
                               </tspan>
