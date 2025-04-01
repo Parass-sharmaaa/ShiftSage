@@ -1,5 +1,6 @@
+export type UserRole = 'employee' | 'manager' | 'senior_management' | 'administrator' | 'hr' | 'department_head' | 'plant_manager' | 'vp';
 
-export type UserRole = 'employee' | 'manager' | 'senior_management' | 'administrator';
+export type WorkerType = 'local' | 'foreign';
 
 export interface User {
   id: string;
@@ -10,9 +11,11 @@ export interface User {
   shift: string;
   position: string;
   avatar?: string;
+  workerType?: WorkerType;
+  overtimeHoursRemaining?: number;
 }
 
-export type OvertimeStatus = 'pending' | 'approved' | 'rejected';
+export type OvertimeStatus = 'pending' | 'approved' | 'rejected' | 'pending_vp_approval';
 
 export interface OvertimeRequest {
   id: string;
@@ -30,6 +33,16 @@ export interface OvertimeRequest {
   approverId?: string;
   approverName?: string;
   approverComment?: string;
+  dayType?: 'normal' | 'sunday' | 'public_holiday';
+  shift?: string;
+  submittedById?: string; // The department head who submitted the request
+  submittedByName?: string;
+  vpApprovalRequired?: boolean;
+  vpApprovalReason?: string;
+  vpApproverId?: string;
+  vpApproverName?: string;
+  vpApproverComment?: string;
+  workerType?: WorkerType;
 }
 
 export interface Department {
@@ -77,7 +90,48 @@ export interface Notification {
   createdAt: string;
 }
 
-// New types for enhanced analytics
+export interface EmployeeOvertimeCompliance {
+  employeeId: string;
+  employeeName: string;
+  department: string;
+  totalHoursThisMonth: number;
+  remainingHours: number; // Before hitting 104 hour limit
+  workerType: WorkerType;
+  daysOffRemaining: number; // Based on worker type (local: 2, foreign: 1)
+}
+
+export interface OvertimeAnalytics {
+  dayWiseDistribution: {
+    date: string;
+    hours: number;
+    employeeCount: number;
+    dayType: 'normal' | 'sunday' | 'public_holiday';
+  }[];
+  shiftWiseDistribution: {
+    shift: string;
+    hours: number;
+    employeeCount: number;
+  }[];
+  publicHolidayOvertime: {
+    date: string;
+    holiday: string;
+    hours: number;
+    employeeCount: number;
+  }[];
+  departmentSummary: {
+    department: string;
+    totalHours: number;
+    employeeCount: number;
+  }[];
+  employeeSummary: {
+    employeeId: string;
+    employeeName: string;
+    department: string;
+    totalHours: number;
+    workerType: WorkerType;
+  }[];
+}
+
 export interface ProductivityMetric {
   month: string;
   productivityIndex: number;

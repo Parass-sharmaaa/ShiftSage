@@ -10,7 +10,11 @@ import {
   AnalyticsSummary,
   DepartmentComparison,
   ShiftOvertimeTrend,
-  ResidencyData
+  ResidencyData,
+  EmployeeOvertimeCompliance,
+  OvertimeAnalytics,
+  WorkerType,
+  User
 } from '@/types'
 
 export interface OvertimeContextType {
@@ -34,4 +38,26 @@ export interface OvertimeContextType {
   getShiftOvertimeTrends: () => ShiftOvertimeTrend[]
   getResidencyData: () => ResidencyData[]
   refreshRequests: () => Promise<void>
+  
+  // New methods for the enhanced overtime approval system
+  submitDepartmentOvertimeRequest: (requests: Array<Omit<OvertimeRequest, 'id' | 'status' | 'submittedAt' | 'submittedById' | 'submittedByName'>>) => Promise<boolean>
+  approveOvertimeRequestAsVP: (requestId: string, comment: string) => Promise<boolean>
+  getEmployeeOvertimeCompliance: (employeeId: string) => EmployeeOvertimeCompliance
+  getDepartmentEmployees: (departmentId: string) => User[]
+  getOvertimeAnalytics: (filters?: {
+    departmentId?: string, 
+    startDate?: string, 
+    endDate?: string,
+    shift?: string
+  }) => OvertimeAnalytics
+  checkEmployeeOvertimeEligibility: (employeeId: string, hours: number) => {
+    eligible: boolean, 
+    reason?: string, 
+    requiresVPApproval?: boolean
+  }
+  uploadWorkerTypeMetadata: (file: File) => Promise<{
+    success: boolean, 
+    message: string, 
+    updatedCount?: number
+  }>
 }
