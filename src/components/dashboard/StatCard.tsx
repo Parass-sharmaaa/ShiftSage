@@ -1,6 +1,7 @@
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
+import { LucideIcon } from "lucide-react"
 
 interface StatCardProps {
   title: string
@@ -9,10 +10,12 @@ interface StatCardProps {
   icon?: React.ReactNode
   trend?: {
     value: number
-    isPositive: boolean
+    label: string
+    isPositive?: boolean
   }
   className?: string
   valueClassName?: string
+  iconBgClassName?: string
 }
 
 export function StatCard({
@@ -22,38 +25,43 @@ export function StatCard({
   icon,
   trend,
   className,
-  valueClassName
+  valueClassName,
+  iconBgClassName
 }: StatCardProps) {
   return (
     <Card className={cn("overflow-hidden", className)}>
-      <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
-        {icon && (
-          <div className="p-2 bg-primary/10 rounded-full">
-            <div className="w-4 h-4 text-primary">{icon}</div>
-          </div>
-        )}
-      </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold mb-1 flex items-center">
-          <span className={cn("text-foreground", valueClassName)}>
-            {value}
-          </span>
-          {trend && (
-            <span
-              className={cn(
-                "ml-2 text-xs font-medium flex items-center rounded-full px-1.5 py-0.5",
-                trend.isPositive ? "text-status-approved bg-status-approved/10" : "text-status-rejected bg-status-rejected/10"
-              )}
-            >
-              {trend.isPositive ? "↑" : "↓"}
-              {trend.value}%
-            </span>
+      <CardContent className="p-6">
+        <div className="flex justify-between items-start mb-3">
+          <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
+          {icon && (
+            <div className={cn("p-2 rounded-full", iconBgClassName || "bg-primary/10")}>
+              <div className="w-4 h-4 text-primary">{icon}</div>
+            </div>
           )}
         </div>
-        {description && (
-          <p className="text-xs text-muted-foreground">{description}</p>
-        )}
+        
+        <div className="space-y-1">
+          <div className={cn("text-3xl font-bold", valueClassName)}>
+            {value}
+          </div>
+          
+          {trend && (
+            <div className="flex items-center text-sm">
+              <span
+                className={cn(
+                  "text-sm",
+                  trend.isPositive !== false ? "text-green-600" : "text-red-600"
+                )}
+              >
+                {trend.isPositive !== false ? "+" : ""}
+                {trend.value}
+              </span>
+              <span className="text-muted-foreground ml-1">
+                {trend.label}
+              </span>
+            </div>
+          )}
+        </div>
       </CardContent>
     </Card>
   )

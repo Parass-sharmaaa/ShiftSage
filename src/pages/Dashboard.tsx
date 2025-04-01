@@ -1,59 +1,74 @@
 
+import { useState } from "react"
 import { useAuth } from "@/contexts/AuthContext"
 import { useOvertime } from "@/contexts/OvertimeContext"
 import StatCard from "@/components/dashboard/StatCard"
-import RequestTable from "@/components/dashboard/RequestTable"
-import { 
-  Clock,
-  CheckCircle,
-  XCircle,
-  HourglassIcon,
-  RefreshCw,
-  AlertCircle,
-  DollarSign,
-  Users
-} from "lucide-react"
+import DashboardTabs from "@/components/dashboard/DashboardTabs"
+import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList"
+import DepartmentOverview from "@/components/dashboard/DepartmentOverview"
+import RecentActivity from "@/components/dashboard/RecentActivity"
+import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { 
+  Clock,
+  AlertCircle,
+  DollarSign,
+  Users,
+  RefreshCw,
+  ClipboardList
+} from "lucide-react"
+import { useNavigate } from "react-router-dom"
 
 const Dashboard = () => {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const { 
     getUserRequests, 
     getPendingRequests,
     getDepartmentRequests,
     getDashboardStats,
+    getOvertimeByDepartment,
+    getOvertimeTrend,
     refreshRequests,
     loading,
     error
   } = useOvertime()
   
+  const [activeTab, setActiveTab] = useState("overview")
+  const [refreshing, setRefreshing] = useState(false)
+  
   if (!user) return null
   
   const stats = getDashboardStats()
+  const departmentData = getOvertimeByDepartment()
+  const trendData = getOvertimeTrend()
   
-  const userRequests = getUserRequests().slice(0, 5)
-  const pendingRequests = getPendingRequests().slice(0, 5)
-  const departmentRequests = getDepartmentRequests().slice(0, 5)
+  const userRequests = getUserRequests()
+  const pendingRequests = getPendingRequests()
+  const departmentRequests = getDepartmentRequests()
   
   // Determine which requests to show based on user role
   let recentRequests = userRequests
-  let recentRequestsTitle = "My Recent Requests"
   
-  if (user.role === 'manager') {
-    recentRequests = departmentRequests
-    recentRequestsTitle = "Recent Department Requests"
-  } else if (user.role === 'senior_management' || user.role === 'administrator') {
-    recentRequests = pendingRequests
-    recentRequestsTitle = "Recent Pending Requests"
+  if (user.role === 'manager' || user.role === 'senior_management' || user.role === 'administrator') {
+    recentRequests = [...departmentRequests].sort((a, b) => {
+      return new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
+    })
   }
-  
-  const showActionColumn = user.role !== 'employee'
   
   const handleRefresh = async () => {
+    setRefreshing(true)
     await refreshRequests()
+    setRefreshing(false)
   }
+  
+  const dashboardTabs = [
+    { id: "overview", label: "Overview" },
+    { id: "analytics", label: "Analytics" },
+    { id: "reports", label: "Reports" }
+  ]
   
   return (
     <div className="space-y-6">
@@ -69,9 +84,9 @@ const Dashboard = () => {
           variant="outline" 
           size="sm" 
           onClick={handleRefresh}
-          disabled={loading}
+          disabled={refreshing}
         >
-          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
           Refresh
         </Button>
       </div>
@@ -86,6 +101,9 @@ const Dashboard = () => {
         </Alert>
       )}
       
+      <DashboardTabs tabs={dashboardTabs} activeTab={activeTab} onChange={setActiveTab} />
+      
+      {/* Stats Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {loading ? (
           <>
@@ -97,51 +115,97 @@ const Dashboard = () => {
         ) : (
           <>
             <StatCard 
-              title="Total Hours"
+              title="Total Overtime Hours"
               value={stats.totalHours.toFixed(1)}
-              description={`+${stats.totalHoursTrend?.toFixed(1) || 0}% from last month`}
               icon={<Clock className="h-4 w-4" />}
-              trend={stats.totalHoursTrend ? {
-                value: Math.abs(stats.totalHoursTrend),
-                isPositive: stats.totalHoursTrend > 0
-              } : undefined}
+              trend={{
+                value: stats.totalHoursTrend ? Number(stats.totalHoursTrend.toFixed(1)) : 0,
+                label: "from last month",
+                isPositive: stats.totalHoursTrend ? stats.totalHoursTrend > 0 : undefined
+              }}
             />
             <StatCard 
-              title="Pending Requests"
+              title="Pending Approvals"
               value={stats.pendingRequests}
-              description="Awaiting approval"
-              icon={<HourglassIcon className="h-4 w-4" />}
-            />
-            <StatCard 
-              title="Approved Hours"
-              value={stats.approvedHours.toFixed(1)}
-              description={`+${stats.approvedHoursTrend?.toFixed(1) || 0}% from last month`}
-              icon={<CheckCircle className="h-4 w-4" />}
-              trend={stats.approvedHoursTrend ? {
-                value: Math.abs(stats.approvedHoursTrend),
-                isPositive: stats.approvedHoursTrend > 0
-              } : undefined}
+              icon={<ClipboardList className="h-4 w-4" />}
+              trend={{
+                value: 4,
+                label: "since yesterday",
+                isPositive: false
+              }}
+              iconBgClassName="bg-amber-100"
             />
             <StatCard 
               title="Cost"
               value={`$${(stats.approvedHours * 25).toLocaleString()}`}
-              description="Estimated overtime cost"
               icon={<DollarSign className="h-4 w-4" />}
+              trend={{
+                value: stats.approvedHoursTrend ? Number(stats.approvedHoursTrend.toFixed(1)) : 0,
+                label: "from last month",
+                isPositive: stats.approvedHoursTrend ? stats.approvedHoursTrend > 0 : undefined
+              }}
+              iconBgClassName="bg-green-100"
+            />
+            <StatCard 
+              title="Active Employees"
+              value="573"
+              icon={<Users className="h-4 w-4" />}
+              trend={{
+                value: 201,
+                label: "since last year",
+                isPositive: true
+              }}
+              iconBgClassName="bg-blue-100"
             />
           </>
         )}
       </div>
       
-      {loading ? (
-        <Skeleton className="h-[300px] w-full rounded-md" />
-      ) : (
-        <RequestTable 
-          requests={recentRequests} 
-          title={recentRequestsTitle}
-          showActions={showActionColumn}
-          isLoading={loading}
-        />
-      )}
+      {/* Main Content - Two Column Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Left Column */}
+        <DepartmentOverview data={departmentData} isLoading={loading} />
+        
+        {/* Right Column - Conditional based on role */}
+        {(user.role === 'manager' || user.role === 'senior_management' || user.role === 'administrator') ? (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-bold">Pending Approvals</h2>
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => navigate("/pending-requests")}
+              >
+                View all
+              </Button>
+            </div>
+            <p className="text-sm text-muted-foreground">Overtime requests awaiting your approval</p>
+            <PendingApprovalsList requests={pendingRequests} loading={loading} />
+          </div>
+        ) : (
+          <OvertimeStatistics data={trendData} isLoading={loading} />
+        )}
+      </div>
+      
+      {/* Bottom Section - Two Column Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <RecentActivity requests={recentRequests} />
+        {(user.role === 'manager' || user.role === 'senior_management' || user.role === 'administrator') ? (
+          <OvertimeStatistics data={trendData} isLoading={loading} />
+        ) : (
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold">My Requests</h2>
+              <Button 
+                onClick={() => navigate("/submit-request")}
+              >
+                New Request
+              </Button>
+            </div>
+            <PendingApprovalsList requests={userRequests.filter(req => req.status === 'pending')} loading={loading} />
+          </div>
+        )}
+      </div>
     </div>
   )
 }
