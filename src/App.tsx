@@ -21,7 +21,6 @@ import RejectRequest from "@/pages/RejectRequest";
 import MySchedule from "@/pages/MySchedule";
 import DepartmentAnalytics from "@/pages/DepartmentAnalytics";
 import Analytics from "@/pages/Analytics";
-import UserManagement from "@/pages/UserManagement";
 import EmployeeManagement from "@/pages/EmployeeManagement";
 import Settings from "@/pages/Settings";
 import NotFound from "@/pages/NotFound";
@@ -84,11 +83,6 @@ const App = () => (
                 } />
                 
                 {/* Administrator routes */}
-                <Route path="/users" element={
-                  <AuthGuard allowedRoles={['administrator']}>
-                    <UserManagement />
-                  </AuthGuard>
-                } />
                 <Route path="/employees" element={
                   <AuthGuard allowedRoles={['administrator']}>
                     <EmployeeManagement />

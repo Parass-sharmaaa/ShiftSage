@@ -13,8 +13,7 @@ import {
   BuildingIcon,
   CalendarIcon,
   PanelLeftCloseIcon,
-  PanelLeftIcon,
-  UserRoundIcon
+  PanelLeftIcon
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
@@ -60,8 +59,7 @@ export function Sidebar({ className }: SidebarProps) {
   ]
 
   const adminLinks = [
-    { path: "/users", icon: <UsersIcon className="h-4 w-4" />, label: "User Management" },
-    { path: "/employees", icon: <UserRoundIcon className="h-4 w-4" />, label: "Employee Management" },
+    { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
     { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Settings" },
   ]
 
