@@ -4,11 +4,13 @@ import { PieLabelRenderProps } from "recharts"
 interface PieChartCenterLabelProps {
   viewBox?: PieLabelRenderProps['viewBox']
   totalApprovedRequests: number
+  label?: string
 }
 
 const PieChartCenterLabel = ({ 
   viewBox, 
-  totalApprovedRequests 
+  totalApprovedRequests,
+  label = "Approved Requests"
 }: PieChartCenterLabelProps) => {
   if (viewBox && "cx" in viewBox && "cy" in viewBox) {
     return (
@@ -30,7 +32,7 @@ const PieChartCenterLabel = ({
           y={(viewBox.cy || 0) + 24}
           className="fill-muted-foreground text-sm"
         >
-          Approved Requests
+          {label}
         </tspan>
       </text>
     );

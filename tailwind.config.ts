@@ -82,6 +82,12 @@ export default {
 					success: '#4caf50',
 					warning: '#ff9800',
 					error: '#f44336'
+				},
+				status: {
+					pending: '#f59e0b',
+					approved: '#10b981',
+					rejected: '#ef4444',
+					completed: '#6366f1'
 				}
 			},
 			borderRadius: {

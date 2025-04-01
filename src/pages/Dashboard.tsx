@@ -4,12 +4,14 @@ import { useOvertime } from "@/contexts/OvertimeContext"
 import StatCard from "@/components/dashboard/StatCard"
 import RequestTable from "@/components/dashboard/RequestTable"
 import { 
-  ClockIcon, 
-  CheckCircleIcon, 
-  XCircleIcon, 
+  Clock,
+  CheckCircle,
+  XCircle,
   HourglassIcon,
   RefreshCw,
-  AlertCircle
+  AlertCircle,
+  DollarSign,
+  Users
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -97,29 +99,34 @@ const Dashboard = () => {
             <StatCard 
               title="Total Hours"
               value={stats.totalHours.toFixed(1)}
-              description="Total overtime hours"
-              icon={<ClockIcon className="h-4 w-4" />}
+              description={`+${stats.totalHoursTrend?.toFixed(1) || 0}% from last month`}
+              icon={<Clock className="h-4 w-4" />}
+              trend={stats.totalHoursTrend ? {
+                value: Math.abs(stats.totalHoursTrend),
+                isPositive: stats.totalHoursTrend > 0
+              } : undefined}
             />
             <StatCard 
               title="Pending Requests"
               value={stats.pendingRequests}
               description="Awaiting approval"
               icon={<HourglassIcon className="h-4 w-4" />}
-              valueClassName="text-amber-600"
             />
             <StatCard 
               title="Approved Hours"
               value={stats.approvedHours.toFixed(1)}
-              description="Approved overtime hours"
-              icon={<CheckCircleIcon className="h-4 w-4" />}
-              valueClassName="text-green-600"
+              description={`+${stats.approvedHoursTrend?.toFixed(1) || 0}% from last month`}
+              icon={<CheckCircle className="h-4 w-4" />}
+              trend={stats.approvedHoursTrend ? {
+                value: Math.abs(stats.approvedHoursTrend),
+                isPositive: stats.approvedHoursTrend > 0
+              } : undefined}
             />
             <StatCard 
-              title="Rejected Requests"
-              value={stats.rejectedRequests}
-              description="Declined overtime requests"
-              icon={<XCircleIcon className="h-4 w-4" />}
-              valueClassName="text-red-600"
+              title="Cost"
+              value={`$${(stats.approvedHours * 25).toLocaleString()}`}
+              description="Estimated overtime cost"
+              icon={<DollarSign className="h-4 w-4" />}
             />
           </>
         )}

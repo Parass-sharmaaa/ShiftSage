@@ -44,13 +44,13 @@ export const calculateTotalApprovedRequests = (
   data: EmployeeOvertimeData[]
 ): number => data.reduce((sum, item) => sum + item.requests, 0)
 
-// Define modern, visually appealing colors
+// Define modern, visually appealing colors based on the design
 export const OVERTIME_CHART_COLORS = [
-  'hsl(174, 42%, 50%)',   // Teal green
-  'hsl(14, 65%, 65%)',    // Coral/salmon
-  'hsl(204, 35%, 25%)',   // Dark navy blue
-  'hsl(33, 60%, 75%)',    // Tan/sand color
-  'hsl(49, 55%, 65%)'     // Gold/yellow
+  '#1976d2',   // Primary blue
+  '#f59e0b',   // Amber
+  '#10b981',   // Green
+  '#6366f1',   // Indigo
+  '#ef4444'    // Red
 ]
 
 // Create chart config object for applying colors
