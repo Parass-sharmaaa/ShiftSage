@@ -9,7 +9,11 @@ import {
   SortDesc,
   ChevronDown,
   Users,
-  Clock
+  Clock,
+  User,
+  Edit,
+  Move,
+  ToggleRight
 } from "lucide-react"
 import { 
   Card, 
@@ -57,6 +61,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { UserRole } from "@/types"
 import DashboardTabs from "@/components/dashboard/DashboardTabs"
 import { toast } from "sonner"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { EmployeeProfile } from "@/components/employee/EmployeeProfile"
+import { EditEmployeeForm } from "@/components/employee/EditEmployeeForm"
+import { OvertimeHistory } from "@/components/employee/OvertimeHistory"
+import { ChangeDepartment } from "@/components/employee/ChangeDepartment"
+import { ChangeStatus } from "@/components/employee/ChangeStatus"
 
 // Mock overtime requests data
 const overtimeRequests = [
@@ -126,6 +136,8 @@ const mockUsers = [
     department: 'Production',
     shift: 'Morning',
     position: 'Assembler',
+    status: 'Active',
+    residency: 'Resident'
   },
   {
     id: '2',
@@ -135,6 +147,8 @@ const mockUsers = [
     department: 'Production',
     shift: 'Morning',
     position: 'Line Manager',
+    status: 'Active',
+    residency: 'Resident'
   },
   {
     id: '3',
@@ -144,6 +158,8 @@ const mockUsers = [
     department: 'Operations',
     shift: 'Day',
     position: 'Operations Director',
+    status: 'Active',
+    residency: 'Resident'
   },
   {
     id: '4',
@@ -153,6 +169,8 @@ const mockUsers = [
     department: 'IT',
     shift: 'Day',
     position: 'System Administrator',
+    status: 'Active',
+    residency: 'Non-resident'
   },
   {
     id: '5',
@@ -162,6 +180,8 @@ const mockUsers = [
     department: 'Production',
     shift: 'Morning',
     position: 'Quality Control',
+    status: 'On Leave',
+    residency: 'Resident'
   },
   {
     id: '6',
@@ -171,6 +191,8 @@ const mockUsers = [
     department: 'Production',
     shift: 'Evening',
     position: 'Machine Operator',
+    status: 'Active',
+    residency: 'Resident'
   },
   {
     id: '7',
@@ -180,6 +202,8 @@ const mockUsers = [
     department: 'Production',
     shift: 'Morning',
     position: 'Logistics Coordinator',
+    status: 'Active',
+    residency: 'Resident'
   },
 ]
 
@@ -191,7 +215,11 @@ const departments = [
   'Finance',
   'Logistics',
   'Customer Service',
-  'Warehouse'
+  'Warehouse',
+  'Assembly',
+  'Packaging',
+  'Quality',
+  'Research'
 ]
 
 const shifts = [
@@ -227,10 +255,17 @@ const EmployeeManagement = () => {
     role: 'employee' as UserRole,
     department: 'Production',
     shift: 'Morning',
-    position: ''
+    position: '',
+    status: 'Active',
+    residency: 'Resident'
   })
   const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false)
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
+  const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false)
+  const [isOvertimeDialogOpen, setIsOvertimeDialogOpen] = useState(false)
+  const [isChangeDeptDialogOpen, setIsChangeDeptDialogOpen] = useState(false)
+  const [isChangeStatusDialogOpen, setIsChangeStatusDialogOpen] = useState(false)
+  const [selectedEmployee, setSelectedEmployee] = useState<null | typeof mockUsers[0]>(null)
 
   // Filter requests based on active tab and search term
   const filteredRequests = overtimeRequests
@@ -309,14 +344,23 @@ const EmployeeManagement = () => {
   }
 
   const getStatusBadge = (status: string) => {
-    switch(status) {
+    switch(status.toLowerCase()) {
       case 'approved':
         return <Badge className="bg-green-600 hover:bg-green-700">Approved</Badge>
       case 'rejected':
         return <Badge className="bg-red-500 hover:bg-red-600">Rejected</Badge>
       case 'pending':
-      default:
         return <Badge variant="outline" className="text-orange-600 border-orange-600">Pending</Badge>
+      case 'active':
+        return <Badge className="bg-green-600">Active</Badge>
+      case 'on leave':
+        return <Badge className="bg-yellow-500">On Leave</Badge>
+      case 'terminated':
+        return <Badge className="bg-red-600">Terminated</Badge>
+      case 'suspended':
+        return <Badge className="bg-orange-500">Suspended</Badge>
+      default:
+        return <Badge variant="outline">{status}</Badge>
     }
   }
   
@@ -336,19 +380,17 @@ const EmployeeManagement = () => {
   }
   
   const handleEditUser = (user: typeof mockUsers[0]) => {
-    setEditUser(user)
+    setSelectedEmployee(user)
     setIsEditDialogOpen(true)
   }
   
-  const saveEditedUser = () => {
-    if (!editUser) return
-    
+  const saveEditedUser = (updatedEmployee: any) => {
     setUsers(users.map(user => 
-      user.id === editUser.id ? editUser : user
+      user.id === updatedEmployee.id ? updatedEmployee : user
     ))
     
     setIsEditDialogOpen(false)
-    toast.success("User information updated successfully")
+    toast.success("Employee information updated successfully")
   }
   
   const createNewUser = () => {
@@ -374,17 +416,55 @@ const EmployeeManagement = () => {
       role: 'employee',
       department: 'Production',
       shift: 'Morning',
-      position: ''
+      position: '',
+      status: 'Active',
+      residency: 'Resident'
     })
     
-    toast.success("New user added successfully")
+    toast.success("New employee added successfully")
   }
   
   const deleteUser = (userId: string) => {
-    if (confirm("Are you sure you want to delete this user?")) {
+    if (confirm("Are you sure you want to delete this employee?")) {
       setUsers(users.filter(user => user.id !== userId))
-      toast.success("User deleted successfully")
+      toast.success("Employee deleted successfully")
     }
+  }
+
+  const viewEmployeeProfile = (employee: typeof mockUsers[0]) => {
+    setSelectedEmployee(employee)
+    setIsProfileDialogOpen(true)
+  }
+
+  const viewOvertimeHistory = (employee: typeof mockUsers[0]) => {
+    setSelectedEmployee(employee)
+    setIsOvertimeDialogOpen(true)
+  }
+
+  const openChangeDepartmentDialog = (employee: typeof mockUsers[0]) => {
+    setSelectedEmployee(employee)
+    setIsChangeDeptDialogOpen(true)
+  }
+
+  const openChangeStatusDialog = (employee: typeof mockUsers[0]) => {
+    setSelectedEmployee(employee)
+    setIsChangeStatusDialogOpen(true)
+  }
+
+  const saveDepartmentChange = (userId: string, newDepartment: string, reason: string) => {
+    setUsers(users.map(user => 
+      user.id === userId ? { ...user, department: newDepartment } : user
+    ))
+    setIsChangeDeptDialogOpen(false)
+    toast.success(`Department changed to ${newDepartment} successfully`)
+  }
+
+  const saveStatusChange = (userId: string, newStatus: string, reason: string) => {
+    setUsers(users.map(user => 
+      user.id === userId ? { ...user, status: newStatus } : user
+    ))
+    setIsChangeStatusDialogOpen(false)
+    toast.success(`Status changed to ${newStatus} successfully`)
   }
 
   return (
@@ -401,7 +481,7 @@ const EmployeeManagement = () => {
           <DialogTrigger asChild>
             <Button>Add New Employee</Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="sm:max-w-[625px]">
             <DialogHeader>
               <DialogTitle>Add New Employee</DialogTitle>
               <DialogDescription>
@@ -492,6 +572,41 @@ const EmployeeManagement = () => {
                   placeholder="Enter position"
                 />
               </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="status">Status</Label>
+                <Select 
+                  value={newUser.status} 
+                  onValueChange={(value: string) => setNewUser({...newUser, status: value})}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Active">Active</SelectItem>
+                    <SelectItem value="On Leave">On Leave</SelectItem>
+                    <SelectItem value="Terminated">Terminated</SelectItem>
+                    <SelectItem value="Suspended">Suspended</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="residency">Residency</Label>
+                <Select 
+                  value={newUser.residency} 
+                  onValueChange={(value: string) => setNewUser({...newUser, residency: value})}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select residency" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Resident">Resident</SelectItem>
+                    <SelectItem value="Non-resident">Non-resident</SelectItem>
+                    <SelectItem value="Contract">Contract</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             
             <DialogFooter>
@@ -529,13 +644,21 @@ const EmployeeManagement = () => {
                     <TableHead>Role</TableHead>
                     <TableHead>Department</TableHead>
                     <TableHead>Position</TableHead>
+                    <TableHead>Status</TableHead>
                     <TableHead>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {users.map(user => (
                     <TableRow key={user.id}>
-                      <TableCell className="font-medium">{user.name}</TableCell>
+                      <TableCell className="font-medium">
+                        <div className="flex items-center gap-2">
+                          <Avatar className="h-8 w-8">
+                            <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                          </Avatar>
+                          {user.name}
+                        </div>
+                      </TableCell>
                       <TableCell>{user.email}</TableCell>
                       <TableCell>
                         <Select 
@@ -553,38 +676,43 @@ const EmployeeManagement = () => {
                           </SelectContent>
                         </Select>
                       </TableCell>
-                      <TableCell>
-                        <Select 
-                          value={user.department} 
-                          onValueChange={(value) => handleDepartmentChange(user.id, value)}
-                        >
-                          <SelectTrigger className="w-32 h-8">
-                            <SelectValue placeholder="Select department" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {departments.map(dept => (
-                              <SelectItem key={dept} value={dept}>{dept}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </TableCell>
+                      <TableCell>{user.department}</TableCell>
                       <TableCell>{user.position}</TableCell>
                       <TableCell>
-                        <div className="flex space-x-2">
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => handleEditUser(user)}
-                          >
-                            Edit
-                          </Button>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => deleteUser(user.id)}
-                          >
-                            Delete
-                          </Button>
+                        {getStatusBadge(user.status || 'Active')}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <MoreHorizontal className="h-4 w-4" />
+                                <span className="sr-only">Open menu</span>
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => viewEmployeeProfile(user)}>
+                                <User className="mr-2 h-4 w-4" />
+                                View Profile
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleEditUser(user)}>
+                                <Edit className="mr-2 h-4 w-4" />
+                                Edit employee
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => viewOvertimeHistory(user)}>
+                                <Clock className="mr-2 h-4 w-4" />
+                                View overtime history
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => openChangeDepartmentDialog(user)}>
+                                <Move className="mr-2 h-4 w-4" />
+                                Change department
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => openChangeStatusDialog(user)}>
+                                <ToggleRight className="mr-2 h-4 w-4" />
+                                Change status
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -784,8 +912,21 @@ const EmployeeManagement = () => {
         </TabsContent>
       </Tabs>
       
+      {/* Employee Profile Dialog */}
+      <Dialog open={isProfileDialogOpen} onOpenChange={setIsProfileDialogOpen}>
+        <DialogContent className="sm:max-w-[900px]">
+          {selectedEmployee && (
+            <EmployeeProfile 
+              employee={selectedEmployee} 
+              onClose={() => setIsProfileDialogOpen(false)} 
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+      
+      {/* Edit Employee Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-[700px]">
           <DialogHeader>
             <DialogTitle>Edit Employee</DialogTitle>
             <DialogDescription>
@@ -793,94 +934,51 @@ const EmployeeManagement = () => {
             </DialogDescription>
           </DialogHeader>
           
-          {editUser && (
-            <div className="grid gap-4 py-4">
-              <div className="grid gap-2">
-                <Label htmlFor="edit-name">Full Name</Label>
-                <Input 
-                  id="edit-name" 
-                  value={editUser.name}
-                  onChange={(e) => setEditUser({...editUser, name: e.target.value})}
-                />
-              </div>
-              
-              <div className="grid gap-2">
-                <Label htmlFor="edit-email">Email</Label>
-                <Input 
-                  id="edit-email" 
-                  type="email"
-                  value={editUser.email}
-                  onChange={(e) => setEditUser({...editUser, email: e.target.value})}
-                />
-              </div>
-              
-              <div className="grid gap-2">
-                <Label htmlFor="edit-role">Role</Label>
-                <Select 
-                  value={editUser.role} 
-                  onValueChange={(value: UserRole) => setEditUser({...editUser, role: value as UserRole})}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select role" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="employee">Employee</SelectItem>
-                    <SelectItem value="manager">Manager</SelectItem>
-                    <SelectItem value="senior_management">Senior Management</SelectItem>
-                    <SelectItem value="administrator">Administrator</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <div className="grid gap-2">
-                <Label htmlFor="edit-department">Department</Label>
-                <Select 
-                  value={editUser.department} 
-                  onValueChange={(value) => setEditUser({...editUser, department: value})}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select department" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {departments.map(dept => (
-                      <SelectItem key={dept} value={dept}>{dept}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <div className="grid gap-2">
-                <Label htmlFor="edit-shift">Shift</Label>
-                <Select 
-                  value={editUser.shift} 
-                  onValueChange={(value) => setEditUser({...editUser, shift: value})}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select shift" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {shifts.map(shift => (
-                      <SelectItem key={shift} value={shift}>{shift}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <div className="grid gap-2">
-                <Label htmlFor="edit-position">Position</Label>
-                <Input 
-                  id="edit-position" 
-                  value={editUser.position}
-                  onChange={(e) => setEditUser({...editUser, position: e.target.value})}
-                />
-              </div>
-            </div>
+          {selectedEmployee && (
+            <EditEmployeeForm 
+              employee={selectedEmployee}
+              onSave={saveEditedUser}
+              onCancel={() => setIsEditDialogOpen(false)}
+            />
           )}
-          
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>Cancel</Button>
-            <Button onClick={saveEditedUser}>Save Changes</Button>
-          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Overtime History Dialog */}
+      <Dialog open={isOvertimeDialogOpen} onOpenChange={setIsOvertimeDialogOpen}>
+        <DialogContent className="sm:max-w-[900px]">
+          {selectedEmployee && (
+            <OvertimeHistory 
+              employee={selectedEmployee}
+              onClose={() => setIsOvertimeDialogOpen(false)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+      
+      {/* Change Department Dialog */}
+      <Dialog open={isChangeDeptDialogOpen} onOpenChange={setIsChangeDeptDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          {selectedEmployee && (
+            <ChangeDepartment 
+              employee={selectedEmployee}
+              onSave={saveDepartmentChange}
+              onCancel={() => setIsChangeDeptDialogOpen(false)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+      
+      {/* Change Status Dialog */}
+      <Dialog open={isChangeStatusDialogOpen} onOpenChange={setIsChangeStatusDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          {selectedEmployee && (
+            <ChangeStatus 
+              employee={selectedEmployee}
+              onSave={saveStatusChange}
+              onCancel={() => setIsChangeStatusDialogOpen(false)}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </div>
@@ -888,4 +986,3 @@ const EmployeeManagement = () => {
 }
 
 export default EmployeeManagement
-
