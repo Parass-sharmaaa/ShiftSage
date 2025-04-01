@@ -14,9 +14,22 @@ import { OvertimeHistory } from "@/components/employee/OvertimeHistory";
 import { ChangeDepartment } from "@/components/employee/ChangeDepartment";
 import { ChangeStatus } from "@/components/employee/ChangeStatus";
 
-// Types and mock data from UserRole
+// Types and mock data
 import { UserRole } from "@/types";
 import { mockUsers } from "@/data/mockData";
+
+// Define Employee type to match what's used in the components
+interface Employee {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  department: string;
+  position: string;
+  status?: string;
+  shift?: string;
+  residency?: string;
+}
 
 const EmployeeManagement = () => {
   const [activeTab, setActiveTab] = useState("employees");
@@ -25,30 +38,30 @@ const EmployeeManagement = () => {
   const [isOvertimeDialogOpen, setIsOvertimeDialogOpen] = useState(false);
   const [isChangeDeptDialogOpen, setIsChangeDeptDialogOpen] = useState(false);
   const [isChangeStatusDialogOpen, setIsChangeStatusDialogOpen] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] = useState<null | typeof mockUsers[0]>(null);
-  const [users, setUsers] = useState(mockUsers);
+  const [selectedEmployee, setSelectedEmployee] = useState<null | Employee>(null);
+  const [users, setUsers] = useState<Employee[]>(mockUsers as Employee[]);
 
-  const viewEmployeeProfile = (employee: typeof mockUsers[0]) => {
+  const viewEmployeeProfile = (employee: Employee) => {
     setSelectedEmployee(employee);
     setIsProfileDialogOpen(true);
   };
 
-  const handleEditUser = (employee: typeof mockUsers[0]) => {
+  const handleEditUser = (employee: Employee) => {
     setSelectedEmployee(employee);
     setIsEditDialogOpen(true);
   };
 
-  const viewOvertimeHistory = (employee: typeof mockUsers[0]) => {
+  const viewOvertimeHistory = (employee: Employee) => {
     setSelectedEmployee(employee);
     setIsOvertimeDialogOpen(true);
   };
 
-  const openChangeDepartmentDialog = (employee: typeof mockUsers[0]) => {
+  const openChangeDepartmentDialog = (employee: Employee) => {
     setSelectedEmployee(employee);
     setIsChangeDeptDialogOpen(true);
   };
 
-  const openChangeStatusDialog = (employee: typeof mockUsers[0]) => {
+  const openChangeStatusDialog = (employee: Employee) => {
     setSelectedEmployee(employee);
     setIsChangeStatusDialogOpen(true);
   };

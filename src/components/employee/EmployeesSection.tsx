@@ -40,7 +40,7 @@ export function EmployeesSection({
   onChangeDepartment,
   onChangeStatus
 }: EmployeesSectionProps) {
-  const [users, setUsers] = useState(mockUsers);
+  const [users, setUsers] = useState<Employee[]>(mockUsers as Employee[]);
   const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
 
   const handleRoleChange = (userId: string, newRole: UserRole) => {
