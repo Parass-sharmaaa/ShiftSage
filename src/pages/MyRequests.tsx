@@ -100,16 +100,36 @@ const MyRequests = () => {
             </TabsList>
             
             <TabsContent value="all">
-              <RequestTable requests={allRequests} hideTitle isLoading={loading} />
+              <RequestTable 
+                requests={allRequests} 
+                title="My Overtime Requests" 
+                hideTitle 
+                isLoading={loading} 
+              />
             </TabsContent>
             <TabsContent value="pending">
-              <RequestTable requests={pendingRequests} hideTitle isLoading={loading} />
+              <RequestTable 
+                requests={pendingRequests} 
+                title="My Pending Requests" 
+                hideTitle 
+                isLoading={loading} 
+              />
             </TabsContent>
             <TabsContent value="approved">
-              <RequestTable requests={approvedRequests} hideTitle isLoading={loading} />
+              <RequestTable 
+                requests={approvedRequests} 
+                title="My Approved Requests" 
+                hideTitle 
+                isLoading={loading} 
+              />
             </TabsContent>
             <TabsContent value="rejected">
-              <RequestTable requests={rejectedRequests} hideTitle isLoading={loading} />
+              <RequestTable 
+                requests={rejectedRequests} 
+                title="My Rejected Requests" 
+                hideTitle 
+                isLoading={loading} 
+              />
             </TabsContent>
           </Tabs>
         </CardContent>

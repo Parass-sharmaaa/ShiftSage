@@ -48,6 +48,7 @@ const PendingRequests = () => {
             requests={pendingRequests} 
             showActions={true}
             isLoading={loading}
+            title="Pending Overtime Requests"
             hideTitle
           />
         </CardContent>

@@ -19,17 +19,24 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 interface RequestTableProps {
   requests: OvertimeRequest[]
-  title: string
+  title?: string // Make title optional
   showActions?: boolean
   isLoading?: boolean
+  hideTitle?: boolean // Add hideTitle prop to match usage in MyRequests.tsx
 }
 
-export function RequestTable({ requests, title, showActions = false, isLoading = false }: RequestTableProps) {
+export function RequestTable({ 
+  requests, 
+  title = "Overtime Requests", // Add default value for title
+  showActions = false, 
+  isLoading = false,
+  hideTitle = false // Default value for hideTitle
+}: RequestTableProps) {
   if (isLoading) {
     return (
       <Card className="w-full">
         <CardHeader>
-          <CardTitle>{title}</CardTitle>
+          {!hideTitle && <CardTitle>{title}</CardTitle>}
         </CardHeader>
         <CardContent>
           <Skeleton className="h-[300px] w-full" />
@@ -42,7 +49,7 @@ export function RequestTable({ requests, title, showActions = false, isLoading =
     return (
       <Card className="w-full">
         <CardHeader>
-          <CardTitle>{title}</CardTitle>
+          {!hideTitle && <CardTitle>{title}</CardTitle>}
         </CardHeader>
         <CardContent className="pt-4 px-6">
           <Alert variant="default" className="bg-muted/50 border-primary/10">
@@ -50,7 +57,7 @@ export function RequestTable({ requests, title, showActions = false, isLoading =
             <AlertTitle>No requests found</AlertTitle>
             <AlertDescription className="mt-2 text-sm">
               There are no overtime requests to display.
-              {title.includes("My") && (
+              {title && title.includes("My") && (
                 <div className="mt-4">
                   <Button asChild size="sm" variant="outline">
                     <Link to="/submit-request" className="flex items-center">
@@ -70,7 +77,7 @@ export function RequestTable({ requests, title, showActions = false, isLoading =
   return (
     <Card className="w-full overflow-hidden border">
       <CardHeader className="bg-muted/30 pb-3">
-        <CardTitle className="text-xl">{title}</CardTitle>
+        {!hideTitle && <CardTitle className="text-xl">{title}</CardTitle>}
       </CardHeader>
       <CardContent className="p-0">
         <div className="relative w-full overflow-auto">
