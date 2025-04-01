@@ -47,13 +47,14 @@ const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentCompar
   }
   
   // Format y-axis ticks based on active tab
-  const formatYAxisTick = (value: number) => {
+  // Modified to ensure it always returns a string
+  const formatYAxisTick = (value: number): string => {
     if (activeTab === "cost") {
       return `$${value}`
     } else if (activeTab === "hours") {
       return `${value}h`
     }
-    return value
+    return value.toString()
   }
   
   // Format tooltip values based on active tab
@@ -65,7 +66,7 @@ const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentCompar
     } else if (activeTab === "per_employee") {
       return `${value} hours/employee`
     }
-    return value
+    return value.toString()
   }
   
   return (
