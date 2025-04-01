@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
-import { format } from "date-fns"
+import { format as formatDate } from "date-fns"
 import { CalendarIcon, Check, Download, FileText, PieChart, Clock, Calendar as CalendarIcon2, Users } from "lucide-react"
 import { toast } from "sonner"
 
@@ -28,7 +28,7 @@ const ReportGenerator = () => {
   const [startDate, setStartDate] = useState<Date | undefined>(new Date())
   const [endDate, setEndDate] = useState<Date | undefined>(new Date())
   const [department, setDepartment] = useState("all")
-  const [format, setFormat] = useState("pdf")
+  const [reportFormat, setReportFormat] = useState("pdf")
   const [selectedReports, setSelectedReports] = useState<string[]>(["daily-overtime", "department-allocation"])
 
   const toggleReportType = (reportId: string) => {
@@ -75,7 +75,7 @@ const ReportGenerator = () => {
               className="w-full justify-start text-left font-normal"
             >
               <CalendarIcon className="mr-2 h-4 w-4" />
-              {startDate ? format(startDate, "MMMM do, yyyy") : "Select date"}
+              {startDate ? formatDate(startDate, "MMMM do, yyyy") : "Select date"}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0">
@@ -84,6 +84,7 @@ const ReportGenerator = () => {
               selected={startDate}
               onSelect={setStartDate}
               initialFocus
+              className="pointer-events-auto"
             />
           </PopoverContent>
         </Popover>
@@ -99,7 +100,7 @@ const ReportGenerator = () => {
               className="w-full justify-start text-left font-normal"
             >
               <CalendarIcon className="mr-2 h-4 w-4" />
-              {endDate ? format(endDate, "MMMM do, yyyy") : "Select date"}
+              {endDate ? formatDate(endDate, "MMMM do, yyyy") : "Select date"}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0">
@@ -108,6 +109,7 @@ const ReportGenerator = () => {
               selected={endDate}
               onSelect={setEndDate}
               initialFocus
+              className="pointer-events-auto"
             />
           </PopoverContent>
         </Popover>
@@ -134,7 +136,7 @@ const ReportGenerator = () => {
       {/* Report Format */}
       <div className="space-y-2">
         <label className="text-sm font-medium">Report Format</label>
-        <Select value={format} onValueChange={setFormat}>
+        <Select value={reportFormat} onValueChange={setReportFormat}>
           <SelectTrigger>
             <SelectValue placeholder="Select format" />
           </SelectTrigger>

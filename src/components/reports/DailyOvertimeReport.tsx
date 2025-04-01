@@ -7,6 +7,7 @@ import { Download } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { exportReportAsPDF } from '@/utils/reportUtils'
+import { format as formatDate } from 'date-fns'
 
 const mockDailyData = [
   {
