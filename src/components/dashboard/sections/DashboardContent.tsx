@@ -2,6 +2,8 @@
 import { User } from "@/types"
 import DepartmentOverview from "@/components/dashboard/DepartmentOverview"
 import RecentActivity from "@/components/dashboard/RecentActivity"
+import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics"
+import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList"
 import ManagerView from "./ManagerView"
 import EmployeeView from "./EmployeeView"
 import { OvertimeByDepartment, OvertimeTrend, OvertimeRequest } from "@/types"
