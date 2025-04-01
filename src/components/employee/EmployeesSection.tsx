@@ -7,7 +7,7 @@ import {
   CardTitle 
 } from "@/components/ui/card";
 import { UserRole } from "@/types";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { mockUsers } from "@/data/mockData";
 import { EmployeeTable } from "./EmployeeTable";
 import { toast } from "sonner";
@@ -43,7 +43,16 @@ export function EmployeesSection({
   const [users, setUsers] = useState<Employee[]>(mockUsers as Employee[]);
   const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
 
+  // Add logging for component lifecycle
+  useEffect(() => {
+    console.log('EmployeesSection mounted');
+    return () => {
+      console.log('EmployeesSection unmounted');
+    };
+  }, []);
+
   const handleRoleChange = (userId: string, newRole: UserRole) => {
+    console.log('Handling role change:', { userId, newRole });
     setUsers(users.map(user => 
       user.id === userId ? { ...user, role: newRole } : user
     ));
@@ -51,6 +60,7 @@ export function EmployeesSection({
   };
   
   const handleDepartmentChange = (userId: string, newDepartment: string) => {
+    console.log('Handling department change:', { userId, newDepartment });
     setUsers(users.map(user => 
       user.id === userId ? { ...user, department: newDepartment } : user
     ));
@@ -58,7 +68,59 @@ export function EmployeesSection({
   };
 
   const addEmployee = (employee: Employee) => {
+    console.log('Adding new employee:', employee);
     setUsers([...users, employee]);
+  };
+
+  // Add handlers with logging for each action
+  const handleViewProfile = (employee: Employee) => {
+    console.log('Opening employee profile:', employee);
+    try {
+      onViewProfile(employee);
+    } catch (error) {
+      console.error('Error viewing employee profile:', error);
+      toast.error('Failed to open employee profile');
+    }
+  };
+
+  const handleEdit = (employee: Employee) => {
+    console.log('Editing employee:', employee);
+    try {
+      onEdit(employee);
+    } catch (error) {
+      console.error('Error editing employee:', error);
+      toast.error('Failed to edit employee');
+    }
+  };
+
+  const handleViewOvertimeHistory = (employee: Employee) => {
+    console.log('Viewing overtime history:', employee);
+    try {
+      onViewOvertimeHistory(employee);
+    } catch (error) {
+      console.error('Error viewing overtime history:', error);
+      toast.error('Failed to view overtime history');
+    }
+  };
+
+  const handleChangeDepartment = (employee: Employee) => {
+    console.log('Changing department:', employee);
+    try {
+      onChangeDepartment(employee);
+    } catch (error) {
+      console.error('Error changing department:', error);
+      toast.error('Failed to change department');
+    }
+  };
+
+  const handleChangeStatus = (employee: Employee) => {
+    console.log('Changing status:', employee);
+    try {
+      onChangeStatus(employee);
+    } catch (error) {
+      console.error('Error changing status:', error);
+      toast.error('Failed to change status');
+    }
   };
 
   return (
@@ -88,11 +150,11 @@ export function EmployeesSection({
             employees={users}
             handleRoleChange={handleRoleChange}
             handleDepartmentChange={handleDepartmentChange}
-            viewEmployeeProfile={onViewProfile}
-            handleEditUser={onEdit}
-            viewOvertimeHistory={onViewOvertimeHistory}
-            openChangeDepartmentDialog={onChangeDepartment}
-            openChangeStatusDialog={onChangeStatus}
+            viewEmployeeProfile={handleViewProfile}
+            handleEditUser={handleEdit}
+            viewOvertimeHistory={handleViewOvertimeHistory}
+            openChangeDepartmentDialog={handleChangeDepartment}
+            openChangeStatusDialog={handleChangeStatus}
           />
         </CardContent>
       </Card>

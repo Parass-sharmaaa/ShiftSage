@@ -1,6 +1,7 @@
-import { useState } from "react";
+
+import { useState, useCallback } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Users, Clock } from "lucide-react";
 import { toast } from "sonner";
 
@@ -40,32 +41,39 @@ const EmployeeManagement = () => {
   const [selectedEmployee, setSelectedEmployee] = useState<null | Employee>(null);
   const [users, setUsers] = useState<Employee[]>(mockUsers as Employee[]);
 
-  const viewEmployeeProfile = (employee: Employee) => {
+  // Wrap dialog handlers in useCallback to prevent unnecessary re-renders
+  const viewEmployeeProfile = useCallback((employee: Employee) => {
+    console.log('Opening employee profile dialog:', employee);
     setSelectedEmployee(employee);
     setIsProfileDialogOpen(true);
-  };
+  }, []);
 
-  const handleEditUser = (employee: Employee) => {
+  const handleEditUser = useCallback((employee: Employee) => {
+    console.log('Opening edit employee dialog:', employee);
     setSelectedEmployee(employee);
     setIsEditDialogOpen(true);
-  };
+  }, []);
 
-  const viewOvertimeHistory = (employee: Employee) => {
+  const viewOvertimeHistory = useCallback((employee: Employee) => {
+    console.log('Opening overtime history dialog:', employee);
     setSelectedEmployee(employee);
     setIsOvertimeDialogOpen(true);
-  };
+  }, []);
 
-  const openChangeDepartmentDialog = (employee: Employee) => {
+  const openChangeDepartmentDialog = useCallback((employee: Employee) => {
+    console.log('Opening change department dialog:', employee);
     setSelectedEmployee(employee);
     setIsChangeDeptDialogOpen(true);
-  };
+  }, []);
 
-  const openChangeStatusDialog = (employee: Employee) => {
+  const openChangeStatusDialog = useCallback((employee: Employee) => {
+    console.log('Opening change status dialog:', employee);
     setSelectedEmployee(employee);
     setIsChangeStatusDialogOpen(true);
-  };
+  }, []);
 
   const saveEditedUser = (updatedEmployee: Employee) => {
+    console.log('Saving edited employee:', updatedEmployee);
     setUsers(users.map(user => 
       user.id === updatedEmployee.id ? updatedEmployee : user
     ));
@@ -75,6 +83,7 @@ const EmployeeManagement = () => {
   };
 
   const saveDepartmentChange = (userId: string, newDepartment: string, reason: string) => {
+    console.log('Saving department change:', { userId, newDepartment, reason });
     setUsers(users.map(user => 
       user.id === userId ? { ...user, department: newDepartment } : user
     ));
@@ -83,6 +92,7 @@ const EmployeeManagement = () => {
   };
 
   const saveStatusChange = (userId: string, newStatus: string, reason: string) => {
+    console.log('Saving status change:', { userId, newStatus, reason });
     setUsers(users.map(user => 
       user.id === userId ? { ...user, status: newStatus } : user
     ));
@@ -91,9 +101,52 @@ const EmployeeManagement = () => {
   };
 
   const deleteUser = (userId: string) => {
+    console.log('Deleting user:', userId);
     if (confirm("Are you sure you want to delete this employee?")) {
       setUsers(users.filter(user => user.id !== userId));
       toast.success("Employee deleted successfully");
+    }
+  };
+
+  // Safe dialog close handlers that clean up state properly
+  const handleProfileDialogClose = (open: boolean) => {
+    console.log('Profile dialog state change:', open);
+    setIsProfileDialogOpen(open);
+    if (!open) {
+      // Small delay to ensure clean state transition
+      setTimeout(() => setSelectedEmployee(null), 300);
+    }
+  };
+
+  const handleEditDialogClose = (open: boolean) => {
+    console.log('Edit dialog state change:', open);
+    setIsEditDialogOpen(open);
+    if (!open) {
+      setTimeout(() => setSelectedEmployee(null), 300);
+    }
+  };
+
+  const handleOvertimeDialogClose = (open: boolean) => {
+    console.log('Overtime dialog state change:', open);
+    setIsOvertimeDialogOpen(open);
+    if (!open) {
+      setTimeout(() => setSelectedEmployee(null), 300);
+    }
+  };
+
+  const handleChangeDeptDialogClose = (open: boolean) => {
+    console.log('Change department dialog state change:', open);
+    setIsChangeDeptDialogOpen(open);
+    if (!open) {
+      setTimeout(() => setSelectedEmployee(null), 300);
+    }
+  };
+
+  const handleChangeStatusDialogClose = (open: boolean) => {
+    console.log('Change status dialog state change:', open);
+    setIsChangeStatusDialogOpen(open);
+    if (!open) {
+      setTimeout(() => setSelectedEmployee(null), 300);
     }
   };
 
@@ -127,63 +180,78 @@ const EmployeeManagement = () => {
       </Tabs>
       
       {/* Employee Profile Dialog */}
-      <Dialog open={isProfileDialogOpen} onOpenChange={setIsProfileDialogOpen}>
+      <Dialog open={isProfileDialogOpen} onOpenChange={handleProfileDialogClose}>
         <DialogContent className="sm:max-w-[900px]">
+          <DialogHeader>
+            <DialogTitle>Employee Profile</DialogTitle>
+          </DialogHeader>
           {selectedEmployee && (
             <EmployeeProfile 
               employee={selectedEmployee} 
-              onClose={() => setIsProfileDialogOpen(false)} 
+              onClose={() => handleProfileDialogClose(false)} 
             />
           )}
         </DialogContent>
       </Dialog>
       
       {/* Edit Employee Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+      <Dialog open={isEditDialogOpen} onOpenChange={handleEditDialogClose}>
         <DialogContent className="sm:max-w-[700px]">
+          <DialogHeader>
+            <DialogTitle>Edit Employee</DialogTitle>
+          </DialogHeader>
           {selectedEmployee && (
             <EditEmployeeForm 
               employee={selectedEmployee}
               onSave={saveEditedUser}
-              onCancel={() => setIsEditDialogOpen(false)}
+              onCancel={() => handleEditDialogClose(false)}
             />
           )}
         </DialogContent>
       </Dialog>
       
       {/* Overtime History Dialog */}
-      <Dialog open={isOvertimeDialogOpen} onOpenChange={setIsOvertimeDialogOpen}>
+      <Dialog open={isOvertimeDialogOpen} onOpenChange={handleOvertimeDialogClose}>
         <DialogContent className="sm:max-w-[900px]">
+          <DialogHeader>
+            <DialogTitle>Overtime History</DialogTitle>
+          </DialogHeader>
           {selectedEmployee && (
             <OvertimeHistory 
               employee={selectedEmployee}
-              onClose={() => setIsOvertimeDialogOpen(false)}
+              onClose={() => handleOvertimeDialogClose(false)}
             />
           )}
         </DialogContent>
       </Dialog>
       
       {/* Change Department Dialog */}
-      <Dialog open={isChangeDeptDialogOpen} onOpenChange={setIsChangeDeptDialogOpen}>
+      <Dialog open={isChangeDeptDialogOpen} onOpenChange={handleChangeDeptDialogClose}>
         <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Change Department</DialogTitle>
+          </DialogHeader>
           {selectedEmployee && (
             <ChangeDepartment 
               employee={selectedEmployee}
               onSave={saveDepartmentChange}
-              onCancel={() => setIsChangeDeptDialogOpen(false)}
+              onCancel={() => handleChangeDeptDialogClose(false)}
             />
           )}
         </DialogContent>
       </Dialog>
       
       {/* Change Status Dialog */}
-      <Dialog open={isChangeStatusDialogOpen} onOpenChange={setIsChangeStatusDialogOpen}>
+      <Dialog open={isChangeStatusDialogOpen} onOpenChange={handleChangeStatusDialogClose}>
         <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Change Status</DialogTitle>
+          </DialogHeader>
           {selectedEmployee && (
             <ChangeStatus 
               employee={selectedEmployee}
               onSave={saveStatusChange}
-              onCancel={() => setIsChangeStatusDialogOpen(false)}
+              onCancel={() => handleChangeStatusDialogClose(false)}
             />
           )}
         </DialogContent>

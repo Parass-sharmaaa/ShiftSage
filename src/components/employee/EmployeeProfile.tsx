@@ -1,5 +1,5 @@
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
@@ -93,8 +93,53 @@ interface EmployeeProfileProps {
 }
 
 export function EmployeeProfile({ employee, onClose }: EmployeeProfileProps) {
+  const [activeTab, setActiveTab] = useState("overview");
+  
+  // Add logging for component lifecycle and error tracking
+  useEffect(() => {
+    console.log('EmployeeProfile mounted:', employee?.id);
+    
+    return () => {
+      console.log('EmployeeProfile unmounting:', employee?.id);
+    };
+  }, [employee]);
+
+  // Safely handle tab changes
+  const handleTabChange = (value: string) => {
+    console.log('Changing tab to:', value);
+    try {
+      setActiveTab(value);
+    } catch (error) {
+      console.error('Error changing tab:', error);
+    }
+  };
+
   const handleExport = () => {
-    toast.success("Employee profile exported successfully")
+    console.log('Exporting employee profile:', employee?.id);
+    try {
+      // Export logic here
+      toast.success("Employee profile exported successfully");
+    } catch (error) {
+      console.error('Error exporting profile:', error);
+      toast.error("Failed to export employee profile");
+    }
+  };
+
+  // Safely handle close
+  const handleClose = () => {
+    console.log('Closing employee profile:', employee?.id);
+    try {
+      onClose();
+    } catch (error) {
+      console.error('Error closing profile:', error);
+      toast.error("Error closing dialog");
+    }
+  };
+
+  // Safety check in case employee is null
+  if (!employee) {
+    console.error('Employee profile rendered with null employee');
+    return <div className="p-4">Employee data not available</div>;
   }
 
   return (
@@ -121,7 +166,7 @@ export function EmployeeProfile({ employee, onClose }: EmployeeProfileProps) {
         </div>
       </div>
 
-      <Tabs defaultValue="overview">
+      <Tabs defaultValue="overview" value={activeTab} onValueChange={handleTabChange}>
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="personal">Personal Details</TabsTrigger>
@@ -277,9 +322,9 @@ export function EmployeeProfile({ employee, onClose }: EmployeeProfileProps) {
       </Tabs>
       
       <div className="flex justify-end gap-2 mt-6">
-        <Button variant="outline" onClick={onClose}>Close</Button>
+        <Button variant="outline" onClick={handleClose}>Close</Button>
         <Button onClick={handleExport}>Export Profile</Button>
       </div>
     </div>
-  )
+  );
 }
