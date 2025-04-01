@@ -1,7 +1,7 @@
 
 import { Button } from "@/components/ui/button"
-import { Alert, AlertCircle, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { RefreshCw } from "lucide-react"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { AlertCircle, RefreshCw } from "lucide-react"
 import { User } from "@/types"
 
 interface DashboardHeaderProps {
