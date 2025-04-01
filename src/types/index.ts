@@ -53,6 +53,8 @@ export interface DashboardStats {
   rejectedRequests: number;
   totalHours: number;
   approvedHours: number;
+  totalHoursTrend?: number;
+  approvedHoursTrend?: number;
 }
 
 export interface OvertimeByDepartment {

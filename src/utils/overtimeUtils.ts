@@ -44,13 +44,20 @@ export const calculateDashboardStats = (requests: OvertimeRequest[]): DashboardS
     .filter(r => r.status === 'approved')
     .reduce((sum, r) => sum + r.hours, 0)
   
+  // Calculate trend values (mock data for demonstration)
+  // In a real app, you would compare with previous period data
+  const totalHoursTrend = 5.8  // Sample value: 5.8% increase from last month
+  const approvedHoursTrend = 3.2  // Sample value: 3.2% increase from last month
+  
   return {
     totalRequests,
     pendingRequests,
     approvedRequests,
     rejectedRequests,
     totalHours,
-    approvedHours
+    approvedHours,
+    totalHoursTrend,
+    approvedHoursTrend
   }
 }
 
