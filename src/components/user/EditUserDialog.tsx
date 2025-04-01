@@ -28,6 +28,8 @@ interface User {
   department: string;
   position: string;
   shift: string;
+  status: string;
+  residency: string;
 }
 
 interface EditUserDialogProps {

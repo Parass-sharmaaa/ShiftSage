@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -18,7 +17,7 @@ import { ChangeStatus } from "@/components/employee/ChangeStatus";
 import { UserRole } from "@/types";
 import { mockUsers } from "@/data/mockData";
 
-// Define Employee type to match what's used in the components
+// Define Employee type with all required properties
 interface Employee {
   id: string;
   name: string;
@@ -26,9 +25,9 @@ interface Employee {
   role: UserRole;
   department: string;
   position: string;
-  status?: string;
-  shift?: string;
-  residency?: string;
+  status: string;
+  shift: string;
+  residency: string;
 }
 
 const EmployeeManagement = () => {
@@ -66,7 +65,7 @@ const EmployeeManagement = () => {
     setIsChangeStatusDialogOpen(true);
   };
 
-  const saveEditedUser = (updatedEmployee: any) => {
+  const saveEditedUser = (updatedEmployee: Employee) => {
     setUsers(users.map(user => 
       user.id === updatedEmployee.id ? updatedEmployee : user
     ));

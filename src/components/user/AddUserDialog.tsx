@@ -31,12 +31,14 @@ interface User {
   department: string;
   position: string;
   shift: string;
+  status: string;
+  residency: string;
 }
 
 interface AddUserDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAddUser: (user: Omit<User, 'id'>) => void;
+  onAddUser: (user: Omit<User, 'id' | 'status' | 'residency'>) => void;
 }
 
 export const AddUserDialog = ({

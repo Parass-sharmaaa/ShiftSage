@@ -20,9 +20,9 @@ interface Employee {
   role: UserRole;
   department: string;
   position: string;
-  status?: string;
-  shift?: string;
-  residency?: string;
+  status: string;
+  shift: string;
+  residency: string;
 }
 
 interface EmployeesSectionProps {

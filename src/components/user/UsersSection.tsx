@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { UserRole } from "@/types";
 import { mockUsers } from "@/data/mockData";
 
+// Updated User interface to include all required properties
 interface User {
   id: string;
   name: string;
@@ -22,10 +23,12 @@ interface User {
   department: string;
   position: string;
   shift: string;
+  status: string;
+  residency: string;
 }
 
 export const UsersSection = () => {
-  const [users, setUsers] = useState(mockUsers);
+  const [users, setUsers] = useState<User[]>(mockUsers as User[]);
   const [editUser, setEditUser] = useState<null | User>(null);
   const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -60,11 +63,13 @@ export const UsersSection = () => {
     toast.success("User information updated successfully");
   };
   
-  const createNewUser = (userData: Omit<User, 'id'>) => {
-    // Create new user with mock ID
-    const user = {
+  const createNewUser = (userData: Omit<User, 'id' | 'status' | 'residency'>) => {
+    // Create new user with mock ID and default values for status and residency
+    const user: User = {
       ...userData,
-      id: `${Date.now()}`
+      id: `${Date.now()}`,
+      status: 'Active',
+      residency: 'Resident'
     };
     
     setUsers([...users, user]);
