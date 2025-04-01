@@ -76,3 +76,50 @@ export interface Notification {
   read: boolean;
   createdAt: string;
 }
+
+// New types for enhanced analytics
+export interface ProductivityMetric {
+  month: string;
+  productivityIndex: number;
+  unitsProduced: number;
+}
+
+export interface CostAnalysisData {
+  month: string;
+  actualCost: number;
+  budget: number;
+  variance: number;
+}
+
+export interface AnalyticsSummary {
+  totalOvertimeCost: number;
+  totalOvertimeCostTrend: number;
+  avgOvertimeHoursPerEmployee: number;
+  avgOvertimeHoursTrend: number;
+  productivityIndex: number;
+  productivityIndexTrend: number;
+  overtimeApprovalRate: number;
+  overtimeApprovalRateTrend: number;
+}
+
+export interface DepartmentComparison {
+  department: string;
+  hours: number;
+  cost: number;
+  perEmployee: number;
+  color: string;
+}
+
+export interface ShiftOvertimeTrend {
+  month: string;
+  morningShift: number;
+  afternoonShift: number;
+  nightShift: number;
+}
+
+export interface ResidencyData {
+  category: string;
+  value: number;
+  percentage: number;
+  color: string;
+}

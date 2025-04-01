@@ -1,6 +1,18 @@
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react'
-import { OvertimeRequest, OvertimeStatus, DashboardStats, OvertimeByDepartment, OvertimeTrend } from '@/types'
+import { 
+  OvertimeRequest, 
+  OvertimeStatus, 
+  DashboardStats, 
+  OvertimeByDepartment, 
+  OvertimeTrend,
+  ProductivityMetric,
+  CostAnalysisData,
+  AnalyticsSummary,
+  DepartmentComparison,
+  ShiftOvertimeTrend,
+  ResidencyData
+} from '@/types'
 import { useAuth } from './AuthContext'
 import { toast } from "sonner"
 import { 
@@ -9,7 +21,13 @@ import {
   filterPendingRequests,
   calculateDashboardStats,
   calculateOvertimeByDepartment,
-  calculateOvertimeTrend
+  calculateOvertimeTrend,
+  generateProductivityMetrics,
+  generateCostAnalysisData,
+  generateDepartmentComparison,
+  generateShiftOvertimeTrends,
+  generateResidencyData,
+  generateAnalyticsSummary
 } from "@/utils/overtimeUtils"
 
 // Mock data for development
@@ -169,6 +187,12 @@ interface OvertimeContextType {
   getDashboardStats: () => DashboardStats
   getOvertimeByDepartment: () => OvertimeByDepartment[]
   getOvertimeTrend: () => OvertimeTrend[]
+  getProductivityMetrics: () => ProductivityMetric[]
+  getCostAnalysisData: () => CostAnalysisData[]
+  getAnalyticsSummary: () => AnalyticsSummary
+  getDepartmentComparison: () => DepartmentComparison[]
+  getShiftOvertimeTrends: () => ShiftOvertimeTrend[]
+  getResidencyData: () => ResidencyData[]
   refreshRequests: () => Promise<void>
 }
 
@@ -343,6 +367,31 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     return calculateOvertimeTrend(overtimeRequests)
   }
 
+  // New methods for enhanced analytics
+  const getProductivityMetrics = (): ProductivityMetric[] => {
+    return generateProductivityMetrics()
+  }
+
+  const getCostAnalysisData = (): CostAnalysisData[] => {
+    return generateCostAnalysisData()
+  }
+
+  const getAnalyticsSummary = (): AnalyticsSummary => {
+    return generateAnalyticsSummary()
+  }
+
+  const getDepartmentComparison = (): DepartmentComparison[] => {
+    return generateDepartmentComparison()
+  }
+
+  const getShiftOvertimeTrends = (): ShiftOvertimeTrend[] => {
+    return generateShiftOvertimeTrends()
+  }
+
+  const getResidencyData = (): ResidencyData[] => {
+    return generateResidencyData()
+  }
+
   return (
     <OvertimeContext.Provider value={{
       overtimeRequests,
@@ -358,6 +407,12 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
       getDashboardStats,
       getOvertimeByDepartment,
       getOvertimeTrend,
+      getProductivityMetrics,
+      getCostAnalysisData,
+      getAnalyticsSummary,
+      getDepartmentComparison,
+      getShiftOvertimeTrends,
+      getResidencyData,
       refreshRequests
     }}>
       {children}
