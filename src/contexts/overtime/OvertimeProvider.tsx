@@ -4,17 +4,24 @@ import { OvertimeRequest, OvertimeStatus, EmployeeOvertimeCompliance, WorkerType
 import { useAuth } from '../AuthContext'
 import { OvertimeContextType } from './OvertimeContextTypes'
 import { mockOvertimeRequests } from '@/data/mockOvertimeData'
+import { toast } from "sonner"
+
+// Import utility functions
 import { 
   calculateDashboardStats,
   calculateOvertimeByDepartment,
-  calculateOvertimeTrend,
-  generateProductivityMetrics,
-  generateCostAnalysisData,
-  generateDepartmentComparison,
-  generateShiftOvertimeTrends,
-  generateResidencyData,
-  generateAnalyticsSummary
-} from "@/utils/overtimeUtils"
+  calculateOvertimeTrend
+} from "./utils/dashboardUtils"
+
+import { 
+  getProductivityMetrics,
+  getCostAnalysisData,
+  getAnalyticsSummary,
+  getDepartmentComparison,
+  getShiftOvertimeTrends,
+  getResidencyData,
+  getOvertimeAnalytics
+} from "./utils/analyticsUtils"
 
 import { 
   filterUserRequests, 
@@ -34,15 +41,11 @@ import {
   getEmployeeOvertimeCompliance
 } from './utils/eligibilityUtils'
 
-import { toast } from "sonner"
-
-const mockEmployees: User[] = [
-  { id: '1', name: 'John Doe', email: 'john@example.com', role: 'department_head', department: 'Production', shift: 'Morning', position: 'Operator', workerType: 'local' },
-  { id: '2', name: 'Jane Smith', email: 'jane@example.com', role: 'department_head', department: 'Production', shift: 'Evening', position: 'Technician', workerType: 'foreign' },
-  { id: '3', name: 'Sam Wilson', email: 'sam@example.com', role: 'department_head', department: 'Logistics', shift: 'Night', position: 'Coordinator', workerType: 'local' },
-  { id: '4', name: 'Tom Harris', email: 'tom@example.com', role: 'department_head', department: 'Logistics', shift: 'Morning', position: 'Driver', workerType: 'foreign' },
-  { id: '5', name: 'Sarah Kim', email: 'sarah@example.com', role: 'department_head', department: 'Production', shift: 'Morning', position: 'Quality Control', workerType: 'local' },
-]
+import {
+  mockEmployees,
+  getDepartmentEmployees as getDepEmployees,
+  uploadWorkerTypeMetadata as uploadWorkerTypeMeta
+} from './utils/employeeUtils'
 
 export const OvertimeContext = createContext<OvertimeContextType | undefined>(undefined)
 
@@ -139,30 +142,6 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     return calculateOvertimeTrend(overtimeRequests)
   }
 
-  const getProductivityMetrics = () => {
-    return generateProductivityMetrics()
-  }
-
-  const getCostAnalysisData = () => {
-    return generateCostAnalysisData()
-  }
-
-  const getAnalyticsSummary = () => {
-    return generateAnalyticsSummary()
-  }
-
-  const getDepartmentComparison = () => {
-    return generateDepartmentComparison()
-  }
-
-  const getShiftOvertimeTrends = () => {
-    return generateShiftOvertimeTrends()
-  }
-
-  const getResidencyData = () => {
-    return generateResidencyData()
-  }
-
   const submitOvertimeRequest = (
     request: Omit<OvertimeRequest, 'id' | 'employeeId' | 'employeeName' | 'status' | 'submittedAt'>
   ): Promise<boolean> => {
@@ -180,7 +159,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
   }
 
   const getDepartmentEmployees = (departmentId: string): User[] => {
-    return employees.filter(emp => emp.department === departmentId);
+    return getDepEmployees(employees, departmentId);
   };
 
   const handleSubmitDepartmentRequest = (
@@ -193,31 +172,8 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     return approveOvertimeRequestAsVP(user, setOvertimeRequests, requestId, comment);
   };
 
-  const getOvertimeAnalytics = (filters?: {
-    departmentId?: string, 
-    startDate?: string, 
-    endDate?: string,
-    shift?: string
-  }): OvertimeAnalytics => {
-    return {
-      dayWiseDistribution: [],
-      shiftWiseDistribution: [],
-      publicHolidayOvertime: [],
-      departmentSummary: [],
-      employeeSummary: []
-    };
-  };
-
-  const uploadWorkerTypeMetadata = async (file: File): Promise<{
-    success: boolean, 
-    message: string, 
-    updatedCount?: number
-  }> => {
-    return {
-      success: true,
-      message: `Successfully processed worker type metadata`,
-      updatedCount: 0
-    };
+  const uploadWorkerTypeMetadata = async (file: File) => {
+    return uploadWorkerTypeMeta(file);
   };
 
   return (
