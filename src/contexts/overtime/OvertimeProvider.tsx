@@ -167,7 +167,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     if (user.role === 'super_admin') {
       return overtimeRequests.filter(req => 
         req.status === 'pending_vp_approval' || 
-        (req.vpApprovalRequired === true)  // Fixed the comparison here
+        req.vpApprovalRequired === true
       );
     }
     
@@ -175,7 +175,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     if (user.role === 'plant_manager') {
       return overtimeRequests.filter(req => 
         req.status === 'pending' && 
-        (!req.vpApprovalRequired)  // Fixed the comparison here
+        !req.vpApprovalRequired
       );
     }
     
@@ -263,7 +263,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
       return { 
         eligible: true, 
         requiresVPApproval: true,
-        reason: `Employee has ${remainingHours} hours remaining before hitting the 104 hour limit. This request requires Super Admin approval.`
+        reason: `Employee has ${remainingHours.toFixed(1)} hours remaining before hitting the 104 hour limit. This request requires Super Admin approval.`
       };
     }
     
