@@ -1,5 +1,4 @@
-
-export type UserRole = 'manager' | 'senior_management' | 'administrator' | 'hr' | 'department_head' | 'plant_manager' | 'vp';
+export type UserRole = 'department_head' | 'plant_manager' | 'hr' | 'super_admin';
 
 export type WorkerType = 'local' | 'foreign';
 

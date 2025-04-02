@@ -122,10 +122,8 @@ export const AddUserDialog = ({
               <SelectContent>
                 <SelectItem value="department_head">Department Head</SelectItem>
                 <SelectItem value="plant_manager">Plant Manager</SelectItem>
-                <SelectItem value="senior_management">Senior Management</SelectItem>
                 <SelectItem value="hr">HR</SelectItem>
-                <SelectItem value="vp">VP</SelectItem>
-                <SelectItem value="administrator">Administrator</SelectItem>
+                <SelectItem value="super_admin">Super Admin</SelectItem>
               </SelectContent>
             </Select>
           </div>

@@ -11,8 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
-import { Users, Building } from "lucide-react"
-import { getRoleLabel } from "@/lib/utils"
+import { Users, Building, ListChecks, ShieldCheck } from "lucide-react"
 
 export function RoleSwitch() {
   const { user, switchRole } = useAuth()
@@ -27,7 +26,7 @@ export function RoleSwitch() {
     setIsOpen(false)
   }
 
-  // Quick switch between department_head and plant_manager (replaces employee/manager)
+  // Quick switch between department_head and plant_manager
   const handleQuickSwitch = () => {
     const newRole = user.role === 'department_head' ? 'plant_manager' : 'department_head'
     switchRole(newRole)
@@ -51,7 +50,7 @@ export function RoleSwitch() {
         />
         
         <Users 
-          className={`h-4 w-4 ${user.role !== 'department_head' ? 'text-primary' : 'text-muted-foreground'}`}
+          className={`h-4 w-4 ${user.role === 'plant_manager' ? 'text-primary' : 'text-muted-foreground'}`}
         />
       </div>
       
@@ -73,24 +72,14 @@ export function RoleSwitch() {
             {user.role === 'plant_manager' && <span className="ml-2 text-xs text-muted-foreground">(current)</span>}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => handleRoleChange('hr')}>
-            <Users className="mr-2 h-4 w-4" />
+            <ListChecks className="mr-2 h-4 w-4" />
             <span>HR</span>
             {user.role === 'hr' && <span className="ml-2 text-xs text-muted-foreground">(current)</span>}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => handleRoleChange('senior_management')}>
-            <Users className="mr-2 h-4 w-4" />
-            <span>Senior Management</span>
-            {user.role === 'senior_management' && <span className="ml-2 text-xs text-muted-foreground">(current)</span>}
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => handleRoleChange('vp')}>
-            <Users className="mr-2 h-4 w-4" />
-            <span>VP</span>
-            {user.role === 'vp' && <span className="ml-2 text-xs text-muted-foreground">(current)</span>}
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => handleRoleChange('administrator')}>
-            <Users className="mr-2 h-4 w-4" />
-            <span>Administrator</span>
-            {user.role === 'administrator' && <span className="ml-2 text-xs text-muted-foreground">(current)</span>}
+          <DropdownMenuItem onClick={() => handleRoleChange('super_admin')}>
+            <ShieldCheck className="mr-2 h-4 w-4" />
+            <span>Super Admin</span>
+            {user.role === 'super_admin' && <span className="ml-2 text-xs text-muted-foreground">(current)</span>}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

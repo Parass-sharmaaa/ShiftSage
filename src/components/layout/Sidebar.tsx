@@ -14,7 +14,9 @@ import {
   CalendarIcon,
   PanelLeftCloseIcon,
   PanelLeftIcon,
-  FileTextIcon
+  FileTextIcon,
+  ListChecks,
+  ShieldCheck
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
@@ -56,17 +58,18 @@ export function Sidebar({ className }: SidebarProps) {
   ]
   
   const hrLinks = [
+    { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
+    { path: "/users", icon: <UsersIcon className="h-4 w-4" />, label: "User Management" },
     { path: "/analytics", icon: <PieChartIcon className="h-4 w-4" />, label: "Analytics" },
     { path: "/reports", icon: <FileTextIcon className="h-4 w-4" />, label: "Reports" },
+    { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Company Settings" },
   ]
 
-  const vpLinks = [
-    { path: "/pending-requests", icon: <CheckSquareIcon className="h-4 w-4" />, label: "VP Approvals" },
-    { path: "/analytics", icon: <PieChartIcon className="h-4 w-4" />, label: "Analytics" },
-  ]
-
-  const adminLinks = [
+  const superAdminLinks = [
+    { path: "/pending-requests", icon: <ShieldCheck className="h-4 w-4" />, label: "Approvals" },
     { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
+    { path: "/users", icon: <UsersIcon className="h-4 w-4" />, label: "User Management" },
+    { path: "/analytics", icon: <PieChartIcon className="h-4 w-4" />, label: "Analytics" },
     { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Settings" },
   ]
 
@@ -130,7 +133,7 @@ export function Sidebar({ className }: SidebarProps) {
           </div>
         </div>
 
-        {(user.role === 'plant_manager' || user.role === 'senior_management' || user.role === 'administrator') && (
+        {user.role === 'plant_manager' && (
           <div className={cn("px-4 py-2", collapsed && "px-2")}>
             {!collapsed && (
               <h2 className="mb-2 px-2 text-lg font-semibold tracking-tight">
@@ -176,50 +179,7 @@ export function Sidebar({ className }: SidebarProps) {
           </div>
         )}
 
-        {user.role === 'vp' && (
-          <div className={cn("px-4 py-2", collapsed && "px-2")}>
-            {!collapsed && (
-              <h2 className="mb-2 px-2 text-lg font-semibold tracking-tight">
-                VP Approvals
-              </h2>
-            )}
-            <div className="space-y-1">
-              {vpLinks.map((link) => (
-                <NavLink
-                  key={link.path}
-                  to={link.path}
-                  className={linkClass(link.path)}
-                  title={collapsed ? link.label : undefined}
-                >
-                  {link.icon}
-                  {!collapsed && <span>{link.label}</span>}
-                </NavLink>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {(user.role === 'senior_management' || user.role === 'vp') && (
-          <div className={cn("px-4 py-2", collapsed && "px-2")}>
-            {!collapsed && (
-              <h2 className="mb-2 px-2 text-lg font-semibold tracking-tight">
-                Reports
-              </h2>
-            )}
-            <div className="space-y-1">
-              <NavLink
-                to="/analytics"
-                className={linkClass("/analytics")}
-                title={collapsed ? "Analytics" : undefined}
-              >
-                <PieChartIcon className="h-4 w-4" />
-                {!collapsed && <span>Analytics</span>}
-              </NavLink>
-            </div>
-          </div>
-        )}
-
-        {user.role === 'administrator' && (
+        {user.role === 'super_admin' && (
           <div className={cn("px-4 py-2", collapsed && "px-2")}>
             {!collapsed && (
               <h2 className="mb-2 px-2 text-lg font-semibold tracking-tight">
@@ -227,7 +187,7 @@ export function Sidebar({ className }: SidebarProps) {
               </h2>
             )}
             <div className="space-y-1">
-              {adminLinks.map((link) => (
+              {superAdminLinks.map((link) => (
                 <NavLink
                   key={link.path}
                   to={link.path}

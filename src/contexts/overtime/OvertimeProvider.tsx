@@ -161,7 +161,25 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
 
   const getPendingRequests = (): OvertimeRequest[] => {
     if (!user) return []
-    return filterPendingRequests(overtimeRequests, user)
+    
+    // For super_admin, show all requests that require VP approval (over 104 hours)
+    if (user.role === 'super_admin') {
+      return overtimeRequests.filter(req => 
+        req.status === 'pending_vp_approval' || 
+        req.vpApprovalRequired === true
+      );
+    }
+    
+    // For plant_manager, show normal pending requests from their departments
+    if (user.role === 'plant_manager') {
+      return overtimeRequests.filter(req => 
+        req.status === 'pending' && 
+        (!req.vpApprovalRequired || req.vpApprovalRequired === false)
+      );
+    }
+    
+    // Default case (should not normally happen)
+    return [];
   }
 
   const getDashboardStats = () => {
@@ -244,7 +262,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
       return { 
         eligible: true, 
         requiresVPApproval: true,
-        reason: `Employee has ${remainingHours} hours remaining before hitting the 104 hour limit. This request requires VP approval.`
+        reason: `Employee has ${remainingHours} hours remaining before hitting the 104 hour limit. This request requires Super Admin approval.`
       };
     }
     
@@ -351,9 +369,9 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     comment: string
   ): Promise<boolean> => {
     if (!user) return false;
-    if (user.role !== 'vp' && user.role !== 'administrator') {
+    if (user.role !== 'super_admin') {
       toast.error("Unauthorized", {
-        description: "Only VP level users can approve these requests"
+        description: "Only Super Admin users can approve these requests"
       });
       return false;
     }
@@ -375,7 +393,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
       );
       
       toast.success("Request approved", {
-        description: "The overtime request has been approved by VP"
+        description: "The overtime request exceeding 104 hours has been approved"
       });
       
       return true;

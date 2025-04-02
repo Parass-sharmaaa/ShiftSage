@@ -75,55 +75,62 @@ const App = () => (
                   </AuthGuard>
                 }>
                   <Route path="/" element={<Dashboard />} />
-                  <Route path="/my-requests" element={<MyRequests />} />
-                  <Route path="/submit-request" element={<SubmitRequest />} />
-                  <Route path="/request/:requestId" element={<RequestDetails />} />
-                  <Route path="/schedule" element={<MySchedule />} />
                   
-                  {/* Manager and above routes */}
+                  {/* Department Head routes */}
+                  <Route path="/submit-request" element={
+                    <AuthGuard allowedRoles={['department_head', 'super_admin']}>
+                      <SubmitRequest />
+                    </AuthGuard>
+                  } />
+                  <Route path="/schedule" element={
+                    <AuthGuard allowedRoles={['department_head', 'plant_manager', 'hr', 'super_admin']}>
+                      <MySchedule />
+                    </AuthGuard>
+                  } />
+                  <Route path="/request/:requestId" element={<RequestDetails />} />
+                  
+                  {/* Plant Manager and Super Admin routes */}
                   <Route path="/pending-requests" element={
-                    <AuthGuard allowedRoles={['manager', 'senior_management', 'administrator']}>
+                    <AuthGuard allowedRoles={['plant_manager', 'super_admin']}>
                       <PendingRequests />
                     </AuthGuard>
                   } />
                   <Route path="/approve/:requestId" element={
-                    <AuthGuard allowedRoles={['manager', 'senior_management', 'administrator']}>
+                    <AuthGuard allowedRoles={['plant_manager', 'super_admin']}>
                       <ApproveRequest />
                     </AuthGuard>
                   } />
                   <Route path="/reject/:requestId" element={
-                    <AuthGuard allowedRoles={['manager', 'senior_management', 'administrator']}>
+                    <AuthGuard allowedRoles={['plant_manager', 'super_admin']}>
                       <RejectRequest />
                     </AuthGuard>
                   } />
                   <Route path="/department" element={
-                    <AuthGuard allowedRoles={['manager', 'senior_management', 'administrator']}>
+                    <AuthGuard allowedRoles={['department_head', 'plant_manager', 'hr', 'super_admin']}>
                       <DepartmentAnalytics />
                     </AuthGuard>
                   } />
                   
-                  {/* Senior Management and above routes */}
+                  {/* HR and Super Admin routes */}
                   <Route path="/analytics" element={
-                    <AuthGuard allowedRoles={['senior_management', 'administrator']}>
+                    <AuthGuard allowedRoles={['hr', 'super_admin']}>
                       <Analytics />
                     </AuthGuard>
                   } />
-                  
-                  {/* Administrator routes */}
                   <Route path="/employees" element={
-                    <AuthGuard allowedRoles={['administrator']}>
+                    <AuthGuard allowedRoles={['hr', 'super_admin']}>
                       <ErrorBoundary>
                         <EmployeeManagement />
                       </ErrorBoundary>
                     </AuthGuard>
                   } />
                   <Route path="/users" element={
-                    <AuthGuard allowedRoles={['administrator']}>
+                    <AuthGuard allowedRoles={['hr', 'super_admin']}>
                       <UserManagement />
                     </AuthGuard>
                   } />
                   <Route path="/settings" element={
-                    <AuthGuard allowedRoles={['administrator']}>
+                    <AuthGuard allowedRoles={['hr', 'super_admin']}>
                       <Settings />
                     </AuthGuard>
                   } />

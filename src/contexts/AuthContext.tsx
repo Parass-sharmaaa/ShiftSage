@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react'
 import { User, UserRole, Notification } from '@/types'
 import { useToast } from "@/hooks/use-toast"
@@ -29,33 +28,23 @@ const mockUsers: User[] = [
   },
   {
     id: '3',
-    name: 'Steve Senior',
-    email: 'steve@example.com',
-    role: 'senior_management',
-    department: 'Operations',
+    name: 'Harry HR',
+    email: 'harry@example.com',
+    role: 'hr',
+    department: 'Human Resources',
     shift: 'Day',
-    position: 'Operations Director',
+    position: 'HR Director',
     avatar: '/avatar-3.png'
   },
   {
     id: '4',
-    name: 'Admin User',
+    name: 'Super Admin',
     email: 'admin@example.com',
-    role: 'administrator',
-    department: 'IT',
+    role: 'super_admin',
+    department: 'Administration',
     shift: 'Day',
-    position: 'System Administrator',
+    position: 'Administrator',
     avatar: '/avatar-4.png'
-  },
-  {
-    id: '5',
-    name: 'VP User',
-    email: 'vp@example.com',
-    role: 'vp',
-    department: 'Executive',
-    shift: 'Day',
-    position: 'Vice President',
-    avatar: '/avatar-5.png'
   }
 ]
 
