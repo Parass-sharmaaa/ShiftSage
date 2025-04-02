@@ -36,6 +36,9 @@ const RecentActivity = ({ requests }: RecentActivityProps) => {
                   {request.status === 'pending' && (
                     <span className="text-muted-foreground"> requested </span>
                   )}
+                  {request.status === 'pending_vp_approval' && (
+                    <span className="text-muted-foreground"> requested VP approval for </span>
+                  )}
                   {request.status === 'approved' && (
                     <span className="text-muted-foreground"> approved </span>
                   )}
@@ -60,9 +63,12 @@ const RecentActivity = ({ requests }: RecentActivityProps) => {
   )
 }
 
-const StatusBadge = ({ status }: { status: 'pending' | 'approved' | 'rejected' }) => {
+const StatusBadge = ({ status }: { status: OvertimeRequest['status'] }) => {
   if (status === 'pending') {
     return <Badge variant="outline" className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100">pending</Badge>
+  }
+  if (status === 'pending_vp_approval') {
+    return <Badge variant="outline" className="bg-purple-100 text-purple-800 hover:bg-purple-100">pending VP</Badge>
   }
   if (status === 'approved') {
     return <Badge variant="outline" className="bg-green-100 text-green-800 hover:bg-green-100">approved</Badge>

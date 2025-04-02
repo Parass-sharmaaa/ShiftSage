@@ -1,3 +1,4 @@
+
 import React, { createContext, useState, ReactNode, useEffect } from 'react'
 import { OvertimeRequest, OvertimeStatus, EmployeeOvertimeCompliance, WorkerType, User, OvertimeAnalytics } from '@/types'
 import { useAuth } from '../AuthContext'
@@ -249,7 +250,12 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     }
     
     const workerType = employee.workerType || 'local';
+    // Calculate days off required based on worker type
     const daysOffRequired = workerType === 'local' ? 2 : 1;
+    
+    // Determine available days off - this is mocked for now
+    // In a real app, you'd check the employee's schedule
+    const daysOffRemaining = daysOffRequired; // Mocked for this demo
     
     if (daysOffRemaining < daysOffRequired) {
       return { 

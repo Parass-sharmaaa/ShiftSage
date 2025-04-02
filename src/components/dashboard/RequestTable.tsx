@@ -100,9 +100,7 @@ export function RequestTable({
                   <td className="p-3 text-sm">{formatDate(request.date)}</td>
                   <td className="p-3 text-sm">{formatHours(request.hours)}</td>
                   <td className="p-3 text-sm">
-                    <Badge className={getStatusColor(request.status)}>
-                      {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
-                    </Badge>
+                    <StatusBadge status={request.status} />
                   </td>
                   {showActions && (
                     <td className="p-3 text-sm text-right">
@@ -121,7 +119,7 @@ export function RequestTable({
                               <span>View Details</span>
                             </Link>
                           </DropdownMenuItem>
-                          {request.status === 'pending' && (
+                          {(request.status === 'pending' || request.status === 'pending_vp_approval') && (
                             <>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem asChild className="cursor-pointer">
@@ -150,6 +148,21 @@ export function RequestTable({
       </CardContent>
     </Card>
   )
+}
+
+const StatusBadge = ({ status }: { status: OvertimeRequest['status'] }) => {
+  switch (status) {
+    case 'approved':
+      return <Badge className="bg-green-600 hover:bg-green-700">Approved</Badge>
+    case 'rejected':
+      return <Badge className="bg-red-500 hover:bg-red-600">Rejected</Badge>
+    case 'pending':
+      return <Badge variant="outline" className="text-orange-600 border-orange-600">Pending</Badge>
+    case 'pending_vp_approval':
+      return <Badge variant="outline" className="text-purple-600 border-purple-600">Pending VP</Badge>
+    default:
+      return <Badge variant="outline">{status}</Badge>
+  }
 }
 
 export default RequestTable

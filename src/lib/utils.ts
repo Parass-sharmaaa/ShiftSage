@@ -40,6 +40,8 @@ export function getStatusColor(status: OvertimeStatus): string {
   switch (status) {
     case 'pending':
       return 'status-pending'
+    case 'pending_vp_approval':
+      return 'status-pending-vp'
     case 'approved':
       return 'status-approved'
     case 'rejected':
