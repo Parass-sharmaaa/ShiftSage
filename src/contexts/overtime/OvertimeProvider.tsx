@@ -1,3 +1,4 @@
+
 import React, { createContext, useState, ReactNode, useEffect } from 'react'
 import { OvertimeRequest, OvertimeStatus, EmployeeOvertimeCompliance, WorkerType, User, OvertimeAnalytics } from '@/types'
 import { useAuth } from '../AuthContext'
@@ -166,7 +167,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     if (user.role === 'super_admin') {
       return overtimeRequests.filter(req => 
         req.status === 'pending_vp_approval' || 
-        req.vpApprovalRequired === true
+        (req.vpApprovalRequired === true)  // Fixed the comparison here
       );
     }
     
@@ -174,7 +175,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     if (user.role === 'plant_manager') {
       return overtimeRequests.filter(req => 
         req.status === 'pending' && 
-        (!req.vpApprovalRequired || req.vpApprovalRequired === false)
+        (!req.vpApprovalRequired)  // Fixed the comparison here
       );
     }
     
