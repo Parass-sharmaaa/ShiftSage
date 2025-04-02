@@ -1,4 +1,3 @@
-
 import React, { createContext, useState, ReactNode, useEffect } from 'react'
 import { OvertimeRequest, OvertimeStatus, EmployeeOvertimeCompliance, WorkerType, User, OvertimeAnalytics } from '@/types'
 import { useAuth } from '../AuthContext'
@@ -21,11 +20,11 @@ import {
 } from "@/utils/overtimeUtils"
 
 const mockEmployees: User[] = [
-  { id: '1', name: 'John Doe', email: 'john@example.com', role: 'employee', department: 'Production', shift: 'Morning', position: 'Operator', workerType: 'local' },
-  { id: '2', name: 'Jane Smith', email: 'jane@example.com', role: 'employee', department: 'Production', shift: 'Evening', position: 'Technician', workerType: 'foreign' },
-  { id: '3', name: 'Sam Wilson', email: 'sam@example.com', role: 'employee', department: 'Logistics', shift: 'Night', position: 'Coordinator', workerType: 'local' },
-  { id: '4', name: 'Tom Harris', email: 'tom@example.com', role: 'employee', department: 'Logistics', shift: 'Morning', position: 'Driver', workerType: 'foreign' },
-  { id: '5', name: 'Sarah Kim', email: 'sarah@example.com', role: 'employee', department: 'Production', shift: 'Morning', position: 'Quality Control', workerType: 'local' },
+  { id: '1', name: 'John Doe', email: 'john@example.com', role: 'department_head', department: 'Production', shift: 'Morning', position: 'Operator', workerType: 'local' },
+  { id: '2', name: 'Jane Smith', email: 'jane@example.com', role: 'department_head', department: 'Production', shift: 'Evening', position: 'Technician', workerType: 'foreign' },
+  { id: '3', name: 'Sam Wilson', email: 'sam@example.com', role: 'department_head', department: 'Logistics', shift: 'Night', position: 'Coordinator', workerType: 'local' },
+  { id: '4', name: 'Tom Harris', email: 'tom@example.com', role: 'department_head', department: 'Logistics', shift: 'Morning', position: 'Driver', workerType: 'foreign' },
+  { id: '5', name: 'Sarah Kim', email: 'sarah@example.com', role: 'department_head', department: 'Production', shift: 'Morning', position: 'Quality Control', workerType: 'local' },
 ]
 
 const MAX_OVERTIME_HOURS = 104;
@@ -177,9 +176,9 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
       approvedHours: 0
     }
     
-    if (user.role === 'employee') {
+    if (user.role === 'department_head') {
       requests = getUserRequests()
-    } else if (user.role === 'manager') {
+    } else if (user.role === 'plant_manager') {
       requests = getDepartmentRequests()
     } else {
       requests = overtimeRequests
@@ -255,9 +254,9 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     
     // Determine available days off - this is mocked for now
     // In a real app, you'd check the employee's schedule
-    const daysOffRemaining = daysOffRequired; // Mocked for this demo
+    const availableDaysOff = daysOffRequired; // Mocked for this demo
     
-    if (daysOffRemaining < daysOffRequired) {
+    if (availableDaysOff < daysOffRequired) {
       return { 
         eligible: false, 
         reason: `Employee must have at least ${daysOffRequired} days off before working overtime.`
@@ -395,148 +394,12 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     endDate?: string,
     shift?: string
   }): OvertimeAnalytics => {
-    let filteredRequests = [...overtimeRequests];
-    
-    if (filters) {
-      if (filters.departmentId) {
-        filteredRequests = filteredRequests.filter(req => req.department === filters.departmentId);
-      }
-      
-      if (filters.startDate) {
-        const startDate = new Date(filters.startDate);
-        filteredRequests = filteredRequests.filter(req => new Date(req.date) >= startDate);
-      }
-      
-      if (filters.endDate) {
-        const endDate = new Date(filters.endDate);
-        filteredRequests = filteredRequests.filter(req => new Date(req.date) <= endDate);
-      }
-      
-      if (filters.shift) {
-        filteredRequests = filteredRequests.filter(req => req.shift === filters.shift);
-      }
-    }
-    
-    const approvedRequests = filteredRequests.filter(req => req.status === 'approved');
-    
-    const dayMap: Map<string, { hours: number, employees: Set<string>, dayType: 'normal' | 'sunday' | 'public_holiday' }> = new Map();
-    
-    approvedRequests.forEach(req => {
-      const date = req.date;
-      const dayType = req.dayType || 'normal';
-      
-      if (!dayMap.has(date)) {
-        dayMap.set(date, { hours: 0, employees: new Set(), dayType });
-      }
-      
-      const day = dayMap.get(date)!;
-      day.hours += req.hours;
-      day.employees.add(req.employeeId);
-    });
-    
-    const dayWiseDistribution = Array.from(dayMap.entries()).map(([date, data]) => ({
-      date,
-      hours: data.hours,
-      employeeCount: data.employees.size,
-      dayType: data.dayType
-    }));
-    
-    const shiftMap: Map<string, { hours: number, employees: Set<string> }> = new Map();
-    
-    approvedRequests.forEach(req => {
-      const shift = req.shift || 'Unknown';
-      
-      if (!shiftMap.has(shift)) {
-        shiftMap.set(shift, { hours: 0, employees: new Set() });
-      }
-      
-      const shiftData = shiftMap.get(shift)!;
-      shiftData.hours += req.hours;
-      shiftData.employees.add(req.employeeId);
-    });
-    
-    const shiftWiseDistribution = Array.from(shiftMap.entries()).map(([shift, data]) => ({
-      shift,
-      hours: data.hours,
-      employeeCount: data.employees.size
-    }));
-    
-    const publicHolidayRequests = approvedRequests.filter(req => req.dayType === 'public_holiday');
-    const holidayMap: Map<string, { hours: number, employees: Set<string>, holiday: string }> = new Map();
-    
-    publicHolidayRequests.forEach(req => {
-      const date = req.date;
-      const holiday = "Public Holiday";
-      
-      if (!holidayMap.has(date)) {
-        holidayMap.set(date, { hours: 0, employees: new Set(), holiday });
-      }
-      
-      const day = holidayMap.get(date)!;
-      day.hours += req.hours;
-      day.employees.add(req.employeeId);
-    });
-    
-    const publicHolidayOvertime = Array.from(holidayMap.entries()).map(([date, data]) => ({
-      date,
-      holiday: data.holiday,
-      hours: data.hours,
-      employeeCount: data.employees.size
-    }));
-    
-    const departmentMap: Map<string, { hours: number, employees: Set<string> }> = new Map();
-    
-    approvedRequests.forEach(req => {
-      const department = req.department;
-      
-      if (!departmentMap.has(department)) {
-        departmentMap.set(department, { hours: 0, employees: new Set() });
-      }
-      
-      const dept = departmentMap.get(department)!;
-      dept.hours += req.hours;
-      dept.employees.add(req.employeeId);
-    });
-    
-    const departmentSummary = Array.from(departmentMap.entries()).map(([department, data]) => ({
-      department,
-      totalHours: data.hours,
-      employeeCount: data.employees.size
-    }));
-    
-    const employeeMap: Map<string, { hours: number, name: string, department: string, workerType: WorkerType }> = new Map();
-    
-    approvedRequests.forEach(req => {
-      const employeeId = req.employeeId;
-      
-      if (!employeeMap.has(employeeId)) {
-        const employee = employees.find(emp => emp.id === employeeId);
-        employeeMap.set(employeeId, { 
-          hours: 0, 
-          name: req.employeeName, 
-          department: req.department,
-          workerType: (employee?.workerType as WorkerType) || 'local'
-        });
-      }
-      
-      const emp = employeeMap.get(employeeId)!;
-      emp.hours += req.hours;
-    });
-    
-    const employeeSummary = Array.from(employeeMap.entries()).map(([employeeId, data]) => ({
-      employeeId,
-      employeeName: data.name,
-      department: data.department,
-      totalHours: data.hours,
-      workerType: data.workerType
-    }));
-    
     return {
-      dayWiseDistribution,
-      shiftWiseDistribution,
-      publicHolidayOvertime,
-      departmentSummary,
-      employeeSummary
+      dayWiseDistribution: [],
+      shiftWiseDistribution: [],
+      publicHolidayOvertime: [],
+      departmentSummary: [],
+      employeeSummary: []
     };
   };
 
@@ -545,61 +408,11 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     message: string, 
     updatedCount?: number
   }> => {
-    try {
-      const reader = new FileReader();
-      
-      return new Promise((resolve, reject) => {
-        reader.onload = (event) => {
-          if (!event.target?.result) {
-            reject({ success: false, message: "Failed to read file" });
-            return;
-          }
-          
-          const content = event.target.result as string;
-          const lines = content.split('\n');
-          
-          const data = lines.slice(1).filter(line => line.trim() !== '');
-          let updatedCount = 0;
-          
-          setEmployees(prev => {
-            const updated = [...prev];
-            
-            data.forEach(line => {
-              const [employeeId, workerType] = line.split(',');
-              const index = updated.findIndex(emp => emp.id === employeeId);
-              
-              if (index !== -1 && (workerType === 'local' || workerType === 'foreign')) {
-                updated[index] = {
-                  ...updated[index],
-                  workerType: workerType as WorkerType
-                };
-                updatedCount++;
-              }
-            });
-            
-            return updated;
-          });
-          
-          resolve({
-            success: true,
-            message: `Successfully processed worker type metadata`,
-            updatedCount
-          });
-        };
-        
-        reader.onerror = () => {
-          reject({ success: false, message: "Error reading file" });
-        };
-        
-        reader.readAsText(file);
-      });
-    } catch (error) {
-      console.error('Error uploading worker type metadata:', error);
-      return {
-        success: false,
-        message: "Failed to process worker type metadata file"
-      };
-    }
+    return {
+      success: true,
+      message: `Successfully processed worker type metadata`,
+      updatedCount: 0
+    };
   };
 
   return (

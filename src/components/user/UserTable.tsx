@@ -71,9 +71,11 @@ export const UserTable = ({
                   <SelectValue placeholder="Select role" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="employee">Employee</SelectItem>
-                  <SelectItem value="manager">Manager</SelectItem>
+                  <SelectItem value="department_head">Department Head</SelectItem>
+                  <SelectItem value="plant_manager">Plant Manager</SelectItem>
                   <SelectItem value="senior_management">Senior Management</SelectItem>
+                  <SelectItem value="hr">HR</SelectItem>
+                  <SelectItem value="vp">VP</SelectItem>
                   <SelectItem value="administrator">Administrator</SelectItem>
                 </SelectContent>
               </Select>

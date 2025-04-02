@@ -49,7 +49,7 @@ export const AddUserDialog = ({
   const [newUser, setNewUser] = useState({
     name: '',
     email: '',
-    role: 'employee' as UserRole,
+    role: 'department_head' as UserRole,
     department: 'Production',
     shift: 'Morning',
     position: ''
@@ -68,7 +68,7 @@ export const AddUserDialog = ({
     setNewUser({
       name: '',
       email: '',
-      role: 'employee',
+      role: 'department_head',
       department: 'Production',
       shift: 'Morning',
       position: ''
@@ -120,9 +120,11 @@ export const AddUserDialog = ({
                 <SelectValue placeholder="Select role" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="employee">Employee</SelectItem>
-                <SelectItem value="manager">Manager</SelectItem>
+                <SelectItem value="department_head">Department Head</SelectItem>
+                <SelectItem value="plant_manager">Plant Manager</SelectItem>
                 <SelectItem value="senior_management">Senior Management</SelectItem>
+                <SelectItem value="hr">HR</SelectItem>
+                <SelectItem value="vp">VP</SelectItem>
                 <SelectItem value="administrator">Administrator</SelectItem>
               </SelectContent>
             </Select>
