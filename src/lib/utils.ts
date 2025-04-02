@@ -1,3 +1,4 @@
+
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { OvertimeRequest, OvertimeStatus, User, UserRole } from "@/types"
@@ -61,18 +62,18 @@ export function calculateApprovedHours(requests: OvertimeRequest[]): number {
 }
 
 export function canApproveOvertime(user: User): boolean {
-  return ['plant_manager', 'senior_management', 'administrator', 'vp'].includes(user.role)
+  return ['plant_manager', 'super_admin'].includes(user.role)
 }
 
 export function canEditRequest(user: User, request: OvertimeRequest): boolean {
-  if (user.role === 'administrator') return true
+  if (user.role === 'super_admin') return true
   
-  if (user.role === 'plant_manager' || user.role === 'senior_management' || user.role === 'vp') {
+  if (user.role === 'plant_manager') {
     const requestDate = new Date(request.date)
     const yesterday = new Date()
     yesterday.setDate(yesterday.getDate() - 1)
     
-    // Managers can edit requests from their department if the request is from yesterday or earlier
+    // Plant managers can edit requests from their department if the request is from yesterday or earlier
     return user.department === request.department && 
       requestDate.toDateString() === yesterday.toDateString()
   }
@@ -87,14 +88,10 @@ export function getRoleLabel(role: UserRole): string {
       return 'Department Head'
     case 'plant_manager':
       return 'Plant Manager'
-    case 'senior_management':
-      return 'Senior Management'
-    case 'vp':
-      return 'VP'
     case 'hr':
       return 'HR'
-    case 'administrator':
-      return 'Administrator'
+    case 'super_admin':
+      return 'Super Admin'
     default:
       return role
   }

@@ -1,4 +1,3 @@
-
 import { OvertimeRequest, OvertimeTrend, OvertimeByDepartment, DashboardStats, ProductivityMetric, CostAnalysisData, AnalyticsSummary, DepartmentComparison, ShiftOvertimeTrend, ResidencyData } from "@/types"
 import { User } from "@/types"
 
@@ -19,11 +18,11 @@ export const filterPendingRequests = (
 ): OvertimeRequest[] => {
   if (!user) return []
   
-  if (user.role === 'administrator' || user.role === 'senior_management') {
+  if (user.role === 'super_admin' || user.role === 'hr') {
     return requests.filter(request => request.status === 'pending')
   }
   
-  if (user.role === 'manager') {
+  if (user.role === 'plant_manager') {
     return requests.filter(
       request => request.status === 'pending' && request.department === user.department
     )

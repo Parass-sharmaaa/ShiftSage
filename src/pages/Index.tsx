@@ -52,7 +52,7 @@ const Index = () => {
               </CardFooter>
             </Card>
 
-            {(user.role === 'manager' || user.role === 'senior_management' || user.role === 'administrator') && (
+            {(user.role === 'plant_manager' || user.role === 'super_admin') && (
               <Card>
                 <CardHeader className="pb-2">
                   <div className="bg-status-pending/10 p-2 rounded-full w-fit mb-2">
@@ -69,7 +69,7 @@ const Index = () => {
               </Card>
             )}
 
-            {(user.role === 'senior_management' || user.role === 'administrator') && (
+            {(user.role === 'hr' || user.role === 'super_admin') && (
               <Card>
                 <CardHeader className="pb-2">
                   <div className="bg-status-completed/10 p-2 rounded-full w-fit mb-2">
