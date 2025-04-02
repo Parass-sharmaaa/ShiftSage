@@ -1,4 +1,3 @@
-
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { OvertimeRequest, OvertimeStatus, User, UserRole } from "@/types"
@@ -62,13 +61,13 @@ export function calculateApprovedHours(requests: OvertimeRequest[]): number {
 }
 
 export function canApproveOvertime(user: User): boolean {
-  return ['manager', 'senior_management', 'administrator'].includes(user.role)
+  return ['plant_manager', 'senior_management', 'administrator', 'vp'].includes(user.role)
 }
 
 export function canEditRequest(user: User, request: OvertimeRequest): boolean {
   if (user.role === 'administrator') return true
   
-  if (user.role === 'manager' || user.role === 'senior_management') {
+  if (user.role === 'plant_manager' || user.role === 'senior_management' || user.role === 'vp') {
     const requestDate = new Date(request.date)
     const yesterday = new Date()
     yesterday.setDate(yesterday.getDate() - 1)
@@ -78,18 +77,22 @@ export function canEditRequest(user: User, request: OvertimeRequest): boolean {
       requestDate.toDateString() === yesterday.toDateString()
   }
   
-  // Employees can edit their own pending requests
-  return user.id === request.employeeId && request.status === 'pending'
+  // Department heads can edit their own pending requests
+  return user.role === 'department_head' && request.status === 'pending'
 }
 
 export function getRoleLabel(role: UserRole): string {
   switch (role) {
-    case 'employee':
-      return 'Employee'
-    case 'manager':
-      return 'Manager'
+    case 'department_head':
+      return 'Department Head'
+    case 'plant_manager':
+      return 'Plant Manager'
     case 'senior_management':
       return 'Senior Management'
+    case 'vp':
+      return 'VP'
+    case 'hr':
+      return 'HR'
     case 'administrator':
       return 'Administrator'
     default:

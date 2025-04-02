@@ -13,7 +13,8 @@ import {
   BuildingIcon,
   CalendarIcon,
   PanelLeftCloseIcon,
-  PanelLeftIcon
+  PanelLeftIcon,
+  FileTextIcon
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
@@ -42,19 +43,25 @@ export function Sidebar({ className }: SidebarProps) {
     )
   }
 
-  const employeeLinks = [
+  const departmentHeadLinks = [
     { path: "/", icon: <HomeIcon className="h-4 w-4" />, label: "Dashboard" },
-    { path: "/my-requests", icon: <ClockIcon className="h-4 w-4" />, label: "My Requests" },
-    { path: "/submit-request", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Submit Request" },
-    { path: "/schedule", icon: <CalendarIcon className="h-4 w-4" />, label: "My Schedule" },
+    { path: "/submit-request", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Submit Overtime" },
+    { path: "/department", icon: <BuildingIcon className="h-4 w-4" />, label: "Department View" },
+    { path: "/schedule", icon: <CalendarIcon className="h-4 w-4" />, label: "Department Schedule" },
   ]
 
-  const managerLinks = [
+  const plantManagerLinks = [
     { path: "/pending-requests", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Pending Requests" },
     { path: "/department", icon: <BuildingIcon className="h-4 w-4" />, label: "Department Analytics" },
   ]
+  
+  const hrLinks = [
+    { path: "/analytics", icon: <PieChartIcon className="h-4 w-4" />, label: "Analytics" },
+    { path: "/reports", icon: <FileTextIcon className="h-4 w-4" />, label: "Reports" },
+  ]
 
-  const seniorLinks = [
+  const vpLinks = [
+    { path: "/pending-requests", icon: <CheckSquareIcon className="h-4 w-4" />, label: "VP Approvals" },
     { path: "/analytics", icon: <PieChartIcon className="h-4 w-4" />, label: "Analytics" },
   ]
 
@@ -98,7 +105,18 @@ export function Sidebar({ className }: SidebarProps) {
             </div>
           )}
           <div className="space-y-1">
-            {employeeLinks.map((link) => (
+            {/* Common dashboard link for all roles */}
+            <NavLink
+              to="/"
+              className={linkClass("/")}
+              title={collapsed ? "Dashboard" : undefined}
+            >
+              <HomeIcon className="h-4 w-4" />
+              {!collapsed && <span>Dashboard</span>}
+            </NavLink>
+            
+            {/* Department Head specific links */}
+            {user.role === 'department_head' && departmentHeadLinks.slice(1).map((link) => (
               <NavLink
                 key={link.path}
                 to={link.path}
@@ -112,7 +130,7 @@ export function Sidebar({ className }: SidebarProps) {
           </div>
         </div>
 
-        {(user.role === 'manager' || user.role === 'senior_management' || user.role === 'administrator') && (
+        {(user.role === 'plant_manager' || user.role === 'senior_management' || user.role === 'administrator') && (
           <div className={cn("px-4 py-2", collapsed && "px-2")}>
             {!collapsed && (
               <h2 className="mb-2 px-2 text-lg font-semibold tracking-tight">
@@ -120,7 +138,7 @@ export function Sidebar({ className }: SidebarProps) {
               </h2>
             )}
             <div className="space-y-1">
-              {managerLinks.map((link) => (
+              {plantManagerLinks.map((link) => (
                 <NavLink
                   key={link.path}
                   to={link.path}
@@ -135,15 +153,15 @@ export function Sidebar({ className }: SidebarProps) {
           </div>
         )}
 
-        {(user.role === 'senior_management' || user.role === 'administrator') && (
+        {user.role === 'hr' && (
           <div className={cn("px-4 py-2", collapsed && "px-2")}>
             {!collapsed && (
               <h2 className="mb-2 px-2 text-lg font-semibold tracking-tight">
-                Reports
+                HR Tools
               </h2>
             )}
             <div className="space-y-1">
-              {seniorLinks.map((link) => (
+              {hrLinks.map((link) => (
                 <NavLink
                   key={link.path}
                   to={link.path}
@@ -154,6 +172,49 @@ export function Sidebar({ className }: SidebarProps) {
                   {!collapsed && <span>{link.label}</span>}
                 </NavLink>
               ))}
+            </div>
+          </div>
+        )}
+
+        {user.role === 'vp' && (
+          <div className={cn("px-4 py-2", collapsed && "px-2")}>
+            {!collapsed && (
+              <h2 className="mb-2 px-2 text-lg font-semibold tracking-tight">
+                VP Approvals
+              </h2>
+            )}
+            <div className="space-y-1">
+              {vpLinks.map((link) => (
+                <NavLink
+                  key={link.path}
+                  to={link.path}
+                  className={linkClass(link.path)}
+                  title={collapsed ? link.label : undefined}
+                >
+                  {link.icon}
+                  {!collapsed && <span>{link.label}</span>}
+                </NavLink>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {(user.role === 'senior_management' || user.role === 'vp') && (
+          <div className={cn("px-4 py-2", collapsed && "px-2")}>
+            {!collapsed && (
+              <h2 className="mb-2 px-2 text-lg font-semibold tracking-tight">
+                Reports
+              </h2>
+            )}
+            <div className="space-y-1">
+              <NavLink
+                to="/analytics"
+                className={linkClass("/analytics")}
+                title={collapsed ? "Analytics" : undefined}
+              >
+                <PieChartIcon className="h-4 w-4" />
+                {!collapsed && <span>Analytics</span>}
+              </NavLink>
             </div>
           </div>
         )}

@@ -9,22 +9,22 @@ import { toast as sonnerToast } from "sonner"
 const mockUsers: User[] = [
   {
     id: '1',
-    name: 'John Employee',
-    email: 'john@example.com',
-    role: 'employee',
+    name: 'Joseph Department',
+    email: 'joseph@example.com',
+    role: 'department_head',
     department: 'Production',
     shift: 'Morning',
-    position: 'Assembler',
+    position: 'Department Head',
     avatar: '/avatar-1.png'
   },
   {
     id: '2',
-    name: 'Mary Manager',
-    email: 'mary@example.com',
-    role: 'manager',
+    name: 'Wong Manager',
+    email: 'wong@example.com',
+    role: 'plant_manager',
     department: 'Production',
     shift: 'Morning',
-    position: 'Line Manager',
+    position: 'Plant Manager',
     avatar: '/avatar-2.png'
   },
   {
@@ -46,6 +46,16 @@ const mockUsers: User[] = [
     shift: 'Day',
     position: 'System Administrator',
     avatar: '/avatar-4.png'
+  },
+  {
+    id: '5',
+    name: 'VP User',
+    email: 'vp@example.com',
+    role: 'vp',
+    department: 'Executive',
+    shift: 'Day',
+    position: 'Vice President',
+    avatar: '/avatar-5.png'
   }
 ]
 
@@ -88,10 +98,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setNotifications(mockNotifications)
   }
   
-  // Auto-login with the manager user instead of employee
+  // Auto-login with the plant manager instead of employee
   useEffect(() => {
     async function init() {
-      const defaultUser = mockUsers[1]  // Default to Mary (manager)
+      const defaultUser = mockUsers[1]  // Default to Wong (plant manager)
       await setupMockUser(defaultUser)
     }
     
