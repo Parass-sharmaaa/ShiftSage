@@ -41,6 +41,7 @@ export function OvertimeForm() {
   const [isLoading, setIsLoading] = useState(false)
   
   const [selectedEmployeeId, setSelectedEmployeeId] = useState("")
+  const [selectedEmployeeName, setSelectedEmployeeName] = useState("")
   const [date, setDate] = useState("")
   const [startTime, setStartTime] = useState("")
   const [endTime, setEndTime] = useState("")
@@ -94,9 +95,14 @@ export function OvertimeForm() {
       let success = false
       
       if (user?.role === 'department_head' && selectedEmployeeId) {
+        // Find the selected employee's name
+        const employee = departmentEmployees.find(emp => emp.id === selectedEmployeeId)
+        const employeeName = employee ? employee.name : selectedEmployeeName
+        
         // Department head submitting for employee
         const request = {
           employeeId: selectedEmployeeId,
+          employeeName: employeeName, // Add the employeeName property here
           department: user.department,
           date,
           startTime,
@@ -147,6 +153,17 @@ export function OvertimeForm() {
     const calculatedHours = Math.round((diff / (1000 * 60 * 60)) * 2) / 2
     setHours(calculatedHours.toString())
   }
+
+  // Update selectedEmployeeName when selectedEmployeeId changes
+  const handleEmployeeSelect = (employeeId: string) => {
+    setSelectedEmployeeId(employeeId)
+    
+    // Find the employee's name from the department employees array
+    const employee = departmentEmployees.find(emp => emp.id === employeeId)
+    if (employee) {
+      setSelectedEmployeeName(employee.name)
+    }
+  }
   
   return (
     <>
@@ -167,7 +184,7 @@ export function OvertimeForm() {
                 <Label htmlFor="employee">Employee</Label>
                 <Select 
                   value={selectedEmployeeId} 
-                  onValueChange={setSelectedEmployeeId}
+                  onValueChange={handleEmployeeSelect}
                   required
                 >
                   <SelectTrigger id="employee">
