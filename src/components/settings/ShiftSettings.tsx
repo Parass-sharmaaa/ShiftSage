@@ -42,6 +42,7 @@ export function ShiftSettings() {
   const [shiftName, setShiftName] = useState("")
   const [startTime, setStartTime] = useState("")
   const [endTime, setEndTime] = useState("")
+  const [validationError, setValidationError] = useState("")
   
   // Fetch shifts from Supabase
   useEffect(() => {
@@ -85,6 +86,7 @@ export function ShiftSettings() {
     setStartTime("")
     setEndTime("")
     setEditingShift(null)
+    setValidationError("")
   }
   
   // Open dialog for editing a shift
@@ -93,6 +95,7 @@ export function ShiftSettings() {
     setShiftName(shift.name)
     setStartTime(shift.startTime)
     setEndTime(shift.endTime)
+    setValidationError("")
     setDialogOpen(true)
   }
   
@@ -101,17 +104,58 @@ export function ShiftSettings() {
     resetForm()
     setDialogOpen(true)
   }
+
+  // Check if shifts overlap
+  const checkShiftsOverlap = (newStart: string, newEnd: string, currentShiftId?: string): boolean => {
+    // Convert times to minutes for easier comparison
+    const newStartMinutes = convertTimeToMinutes(newStart);
+    const newEndMinutes = convertTimeToMinutes(newEnd);
+    
+    // Loop through existing shifts
+    for (const shift of shifts) {
+      // Skip the current shift if we're editing
+      if (currentShiftId && shift.id === currentShiftId) continue;
+      
+      const shiftStartMinutes = convertTimeToMinutes(shift.startTime);
+      const shiftEndMinutes = convertTimeToMinutes(shift.endTime);
+      
+      // Check for overlap
+      if (
+        (newStartMinutes >= shiftStartMinutes && newStartMinutes < shiftEndMinutes) ||
+        (newEndMinutes > shiftStartMinutes && newEndMinutes <= shiftEndMinutes) ||
+        (newStartMinutes <= shiftStartMinutes && newEndMinutes >= shiftEndMinutes)
+      ) {
+        return true;
+      }
+    }
+    
+    return false;
+  }
+
+  // Convert HH:MM time to minutes for comparison
+  const convertTimeToMinutes = (time: string): number => {
+    const [hours, minutes] = time.split(':').map(Number);
+    return hours * 60 + minutes;
+  }
   
   // Save the current shift (add or update)
   const saveShift = async () => {
     // Validation
     if (!shiftName || !startTime || !endTime) {
-      toast.error("Please fill out all fields")
-      return
+      setValidationError("Please fill out all fields");
+      return;
+    }
+    
+    // Check if shifts overlap
+    const overlaps = checkShiftsOverlap(startTime, endTime, editingShift?.id);
+    if (overlaps) {
+      setValidationError("This shift overlaps with an existing shift. Please adjust the time.");
+      return;
     }
     
     try {
       setIsSaving(true)
+      setValidationError("")
       
       if (editingShift) {
         // Update existing shift in Supabase
@@ -307,6 +351,10 @@ export function ShiftSettings() {
                 />
               </div>
             </div>
+            
+            {validationError && (
+              <div className="text-sm text-destructive">{validationError}</div>
+            )}
           </div>
           
           <DialogFooter>

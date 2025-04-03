@@ -29,8 +29,7 @@ import { CompanySettings as CompanySettingsType } from "@/types"
 const companyFormSchema = z.object({
   companyName: z.string().min(1, "Company name is required"),
   maxOvertimeHours: z.string().min(1, "Max overtime hours is required"),
-  weekStartDay: z.string(),
-  defaultDepartment: z.string()
+  weekStartDay: z.string()
 })
 
 type CompanyFormValues = z.infer<typeof companyFormSchema>
@@ -42,8 +41,7 @@ export function CompanySettings() {
   const defaultValues: Partial<CompanyFormValues> = {
     companyName: "",
     maxOvertimeHours: "",
-    weekStartDay: "monday",
-    defaultDepartment: "Production"
+    weekStartDay: "monday"
   }
 
   // Initialize the form
@@ -75,8 +73,7 @@ export function CompanySettings() {
           form.reset({
             companyName: settings.company_name,
             maxOvertimeHours: settings.max_overtime_hours.toString(),
-            weekStartDay: settings.week_start_day,
-            defaultDepartment: settings.default_department
+            weekStartDay: settings.week_start_day
           })
         }
       } catch (error) {
@@ -115,8 +112,7 @@ export function CompanySettings() {
           .update({
             company_name: data.companyName,
             max_overtime_hours: parseFloat(data.maxOvertimeHours),
-            week_start_day: data.weekStartDay,
-            default_department: data.defaultDepartment
+            week_start_day: data.weekStartDay
           })
           .eq('id', existingSettings[0].id)
         
@@ -128,8 +124,7 @@ export function CompanySettings() {
           .insert({
             company_name: data.companyName,
             max_overtime_hours: parseFloat(data.maxOvertimeHours),
-            week_start_day: data.weekStartDay,
-            default_department: data.defaultDepartment
+            week_start_day: data.weekStartDay
           })
         
         saveError = error
@@ -211,32 +206,6 @@ export function CompanySettings() {
                   </FormControl>
                   <FormDescription>
                     The day on which the work week begins for scheduling
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="defaultDepartment"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Default Department</FormLabel>
-                  <FormControl>
-                    <select 
-                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2"
-                      {...field}
-                    >
-                      <option value="Production">Production</option>
-                      <option value="Operations">Operations</option>
-                      <option value="IT">IT</option>
-                      <option value="HR">HR</option>
-                      <option value="Finance">Finance</option>
-                    </select>
-                  </FormControl>
-                  <FormDescription>
-                    The default department for new employees
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
