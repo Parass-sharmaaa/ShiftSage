@@ -8,16 +8,25 @@ export interface EmployeeOvertimeData {
   value: number // for recharts compatibility
 }
 
-// Process data to group overtime hours by employee
+/**
+ * Process data to group overtime hours by employee
+ * @param data - Array of overtime requests
+ * @returns Processed employee overtime data suitable for charts and tables
+ */
 export const processEmployeeOvertimeData = (
   data: OvertimeRequest[]
 ): EmployeeOvertimeData[] => {
+  if (!data || data.length === 0) {
+    return [];
+  }
+
   const employeeOvertimeData = data.reduce((acc, request) => {
     if (request.status === 'approved') {
       const existingEmployee = acc.find(e => e.name === request.employeeName)
       if (existingEmployee) {
         existingEmployee.hours += request.hours
         existingEmployee.requests += 1
+        existingEmployee.value = existingEmployee.hours // Update value for recharts
       } else {
         acc.push({ 
           name: request.employeeName, 
@@ -34,27 +43,53 @@ export const processEmployeeOvertimeData = (
   return employeeOvertimeData.sort((a, b) => b.hours - a.hours)
 }
 
-// Calculate total approved overtime hours
+/**
+ * Calculate total approved overtime hours
+ * @param data - Array of employee overtime data
+ * @returns Sum of all overtime hours
+ */
 export const calculateTotalOvertimeHours = (
   data: EmployeeOvertimeData[]
-): number => data.reduce((sum, item) => sum + item.hours, 0)
+): number => {
+  if (!data || data.length === 0) {
+    return 0;
+  }
+  return data.reduce((sum, item) => sum + item.hours, 0)
+}
 
-// Calculate total approved overtime requests
+/**
+ * Calculate total approved overtime requests
+ * @param data - Array of employee overtime data
+ * @returns Count of all overtime requests
+ */
 export const calculateTotalApprovedRequests = (
   data: EmployeeOvertimeData[]
-): number => data.reduce((sum, item) => sum + item.requests, 0)
+): number => {
+  if (!data || data.length === 0) {
+    return 0;
+  }
+  return data.reduce((sum, item) => sum + item.requests, 0)
+}
 
 // Define modern, visually appealing colors based on the design
 export const OVERTIME_CHART_COLORS = [
-  '#1976d2',   // Primary blue
-  '#f59e0b',   // Amber
-  '#10b981',   // Green
-  '#6366f1',   // Indigo
-  '#ef4444'    // Red
+  '#4F46E5',   // Primary blue
+  '#F59E0B',   // Amber
+  '#10B981',   // Green
+  '#6366F1',   // Indigo
+  '#EF4444'    // Red
 ]
 
-// Create chart config object for applying colors
+/**
+ * Create chart configuration object for applying colors
+ * @param data - Array of employee overtime data
+ * @returns Chart configuration with color mappings
+ */
 export const createChartConfig = (data: EmployeeOvertimeData[]) => {
+  if (!data || data.length === 0) {
+    return { hours: { label: "Overtime Hours" } };
+  }
+  
   return data.reduce((config, employee, index) => {
     const key = employee.name.replace(/\s+/g, '_').toLowerCase()
     config[key] = {

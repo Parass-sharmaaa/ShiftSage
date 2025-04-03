@@ -1,7 +1,11 @@
 
 import { OvertimeRequest, OvertimeByDepartment, OvertimeTrend, DashboardStats } from "@/types"
 
-// Calculate dashboard statistics based on filtered requests
+/**
+ * Calculate dashboard statistics based on filtered overtime requests
+ * @param requests - Array of overtime requests
+ * @returns Dashboard statistics including totals and trends
+ */
 export const calculateDashboardStats = (requests: OvertimeRequest[]): DashboardStats => {
   const totalRequests = requests.length
   const pendingRequests = requests.filter(r => r.status === 'pending').length
@@ -15,8 +19,8 @@ export const calculateDashboardStats = (requests: OvertimeRequest[]): DashboardS
   
   // Calculate trend values (mock data for demonstration)
   // In a real app, you would compare with previous period data
-  const totalHoursTrend = 5.8  // Sample value: 5.8% increase from last month
-  const approvedHoursTrend = 3.2  // Sample value: 3.2% increase from last month
+  const totalHoursTrend = 5.8
+  const approvedHoursTrend = 3.2
   
   return {
     totalRequests,
@@ -30,7 +34,11 @@ export const calculateDashboardStats = (requests: OvertimeRequest[]): DashboardS
   }
 }
 
-// Calculate overtime by department
+/**
+ * Calculate overtime distribution by department
+ * @param requests - Array of overtime requests
+ * @returns Department overtime distribution including percentages
+ */
 export const calculateOvertimeByDepartment = (requests: OvertimeRequest[]): OvertimeByDepartment[] => {
   // Group overtime hours by department
   const departmentMap = new Map<string, number>()
@@ -51,7 +59,11 @@ export const calculateOvertimeByDepartment = (requests: OvertimeRequest[]): Over
   }))
 }
 
-// Calculate overtime trends
+/**
+ * Calculate overtime trends over the last five weeks
+ * @param requests - Array of overtime requests
+ * @returns Weekly overtime trend data
+ */
 export const calculateOvertimeTrend = (requests: OvertimeRequest[]): OvertimeTrend[] => {
   const lastFiveWeeks: OvertimeTrend[] = []
   

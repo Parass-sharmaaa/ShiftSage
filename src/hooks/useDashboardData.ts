@@ -1,9 +1,12 @@
 
 import { useAuth } from "@/contexts/AuthContext"
 import { useOvertime } from "@/contexts/OvertimeContext"
-import { OvertimeRequest } from "@/types"
 import { useState } from "react"
 
+/**
+ * Hook to fetch and prepare all dashboard-related data
+ * @returns Dashboard data, state, and refresh function
+ */
 export const useDashboardData = () => {
   const { user } = useAuth()
   const { 
@@ -43,7 +46,6 @@ export const useDashboardData = () => {
   // Determine which requests to show based on user role
   let recentRequests = userRequests
   
-  // Updated role check to use valid roles
   if (user.role === 'plant_manager' || user.role === 'super_admin' || user.role === 'hr') {
     recentRequests = [...departmentRequests].sort((a, b) => {
       return new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
