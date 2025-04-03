@@ -99,6 +99,9 @@ export const submitDepartmentOvertimeRequest = async (
       );
       const status = eligibility.requiresVPApproval ? 'pending_vp_approval' : 'pending';
       
+      // Safe type casting for workerType
+      const workerTypeValue = (employee?.workerType || 'local') as WorkerType;
+      
       return {
         id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         status,
@@ -107,7 +110,7 @@ export const submitDepartmentOvertimeRequest = async (
         submittedByName: user.name,
         employeeName: employee?.name || 'Unknown Employee',
         vpApprovalRequired: eligibility.requiresVPApproval || false,
-        workerType: employee?.workerType as WorkerType || 'local',
+        workerType: workerTypeValue,
         ...request
       } as OvertimeRequest;
     });

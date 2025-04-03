@@ -60,7 +60,7 @@ export function NotificationsDropdown() {
                 </div>
                 <p className="text-sm text-muted-foreground">{notification.message}</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
+                  {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
                 </p>
               </div>
             ))}

@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react'
 import { User, UserRole, Notification } from '@/types'
 import { useToast } from "@/hooks/use-toast"
@@ -9,42 +10,54 @@ const mockUsers: User[] = [
   {
     id: '1',
     name: 'Joseph Department',
+    firstName: 'Joseph',
+    lastName: 'Department',
     email: 'joseph@example.com',
     role: 'department_head',
     department: 'Production',
     shift: 'Morning',
     position: 'Department Head',
-    avatar: '/avatar-1.png'
+    avatar: '/avatar-1.png',
+    isActive: true
   },
   {
     id: '2',
     name: 'Wong Manager',
+    firstName: 'Wong',
+    lastName: 'Manager',
     email: 'wong@example.com',
     role: 'plant_manager',
     department: 'Production',
     shift: 'Morning',
     position: 'Plant Manager',
-    avatar: '/avatar-2.png'
+    avatar: '/avatar-2.png',
+    isActive: true
   },
   {
     id: '3',
     name: 'Harry HR',
+    firstName: 'Harry',
+    lastName: 'HR',
     email: 'harry@example.com',
     role: 'hr',
     department: 'Human Resources',
     shift: 'Day',
     position: 'HR Director',
-    avatar: '/avatar-3.png'
+    avatar: '/avatar-3.png',
+    isActive: true
   },
   {
     id: '4',
     name: 'Super Admin',
+    firstName: 'Super',
+    lastName: 'Admin',
     email: 'admin@example.com',
     role: 'super_admin',
     department: 'Administration',
     shift: 'Day',
     position: 'Administrator',
-    avatar: '/avatar-4.png'
+    avatar: '/avatar-4.png',
+    isActive: true
   }
 ]
 
@@ -76,11 +89,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const mockNotifications: Notification[] = [
       {
         id: '1',
-        userId: selectedUser.id,
+        user_id: selectedUser.id,
         title: 'Welcome',
         message: 'Welcome to ShiftSage Overtime Management',
         read: false,
-        createdAt: new Date().toISOString()
+        created_at: new Date().toISOString()
       }
     ]
     

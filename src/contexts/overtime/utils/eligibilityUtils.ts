@@ -78,8 +78,9 @@ export const getEmployeeOvertimeCompliance = (
   const totalHoursThisMonth = thisMonthRequests.reduce((sum, req) => sum + req.hours, 0);
   const remainingHours = MAX_OVERTIME_HOURS - totalHoursThisMonth;
   
-  const workerType = employee.workerType || 'local';
-  const daysOffRequired = workerType === 'local' ? 2 : 1;
+  // Safe type casting since workerType should be a valid WorkerType
+  const workerTypeValue = (employee.workerType || 'local') as WorkerType;
+  const daysOffRequired = workerTypeValue === 'local' ? 2 : 1;
   
   return {
     employeeId,
@@ -87,7 +88,7 @@ export const getEmployeeOvertimeCompliance = (
     department: employee.department,
     totalHoursThisMonth,
     remainingHours,
-    workerType: workerType as WorkerType,
+    workerType: workerTypeValue,
     daysOffRemaining: daysOffRequired
   };
 };
