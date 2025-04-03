@@ -1,58 +1,32 @@
-
-import { useState } from "react"
-import { useAuth } from "@/contexts/AuthContext"
-import { UserRole } from "@/types"
-import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Switch } from "@/components/ui/switch"
-import { Label } from "@/components/ui/label"
-import { Users, Building, ListChecks, ShieldCheck } from "lucide-react"
-
+import { useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { UserRole } from "@/types";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Users, Building, ListChecks, ShieldCheck } from "lucide-react";
 export function RoleSwitch() {
-  const { user, switchRole } = useAuth()
-  const [isOpen, setIsOpen] = useState(false)
-  
-  if (!user) return null
-  
+  const {
+    user,
+    switchRole
+  } = useAuth();
+  const [isOpen, setIsOpen] = useState(false);
+  if (!user) return null;
   const handleRoleChange = (role: UserRole) => {
     if (role !== user.role) {
-      switchRole(role)
+      switchRole(role);
     }
-    setIsOpen(false)
-  }
+    setIsOpen(false);
+  };
 
   // Quick switch between department_head and plant_manager
   const handleQuickSwitch = () => {
-    const newRole = user.role === 'department_head' ? 'plant_manager' : 'department_head'
-    switchRole(newRole)
-  }
-  
-  return (
-    <div className="flex items-center gap-2">
-      <div className="flex items-center gap-2 mr-2 border rounded-md p-2">
-        <Label htmlFor="role-toggle" className="text-xs text-muted-foreground hidden sm:inline-block">
-          {user.role === 'department_head' ? 'Department Head' : 'Plant Manager'}
-        </Label>
-        
-        <Switch
-          id="role-toggle"
-          checked={user.role !== 'department_head'}
-          onCheckedChange={handleQuickSwitch}
-        />
-        
-        <Building 
-          className={`h-4 w-4 ${user.role === 'department_head' ? 'text-primary' : 'text-muted-foreground'}`}
-        />
-        
-        <Users 
-          className={`h-4 w-4 ${user.role === 'plant_manager' ? 'text-primary' : 'text-muted-foreground'}`}
-        />
-      </div>
+    const newRole = user.role === 'department_head' ? 'plant_manager' : 'department_head';
+    switchRole(newRole);
+  };
+  return <div className="flex items-center gap-2">
+      
       
       <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
         <DropdownMenuTrigger asChild>
@@ -83,8 +57,6 @@ export function RoleSwitch() {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-    </div>
-  )
+    </div>;
 }
-
-export default RoleSwitch
+export default RoleSwitch;
