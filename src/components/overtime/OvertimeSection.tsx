@@ -20,6 +20,7 @@ import DashboardTabs from "@/components/dashboard/DashboardTabs";
 import { useState } from "react";
 import { OvertimeRequestsTable } from "./OvertimeRequestsTable";
 import { overtimeTabs, overtimeRequests } from "@/data/mockData";
+import { OvertimeRequest } from "@/types";
 
 export function OvertimeSection() {
   const [overtimeActiveTab, setOvertimeActiveTab] = useState("all");
@@ -38,9 +39,9 @@ export function OvertimeSection() {
       if (searchTerm.trim() !== "") {
         const term = searchTerm.toLowerCase();
         return (
-          request.employee.toLowerCase().includes(term) ||
+          request.employeeName.toLowerCase().includes(term) ||
           request.department.toLowerCase().includes(term) ||
-          request.reason.toLowerCase().includes(term) ||
+          request.justification?.toLowerCase().includes(term) ||
           request.id.toLowerCase().includes(term)
         );
       }
@@ -52,8 +53,8 @@ export function OvertimeSection() {
       
       if (sortField === "employee") {
         return sortDirection === "asc" 
-          ? a.employee.localeCompare(b.employee)
-          : b.employee.localeCompare(a.employee);
+          ? a.employeeName.localeCompare(b.employeeName)
+          : b.employeeName.localeCompare(a.employeeName);
       }
       
       if (sortField === "date") {
@@ -170,13 +171,10 @@ export function OvertimeSection() {
           </div>
           
           <OvertimeRequestsTable
-            requests={filteredRequests}
+            filteredRequests={filteredRequests}
             selectedRequests={selectedRequests}
             toggleSelectRequest={toggleSelectRequest}
             toggleSelectAll={toggleSelectAll}
-            sortField={sortField}
-            sortDirection={sortDirection}
-            toggleSort={toggleSort}
           />
         </CardContent>
       </Card>

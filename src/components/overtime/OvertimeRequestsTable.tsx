@@ -81,10 +81,11 @@ export function OvertimeRequestsTable({
                 <TableCell>
                   <Badge 
                     variant={
-                      request.status === "approved" ? "success" : 
+                      request.status === "approved" ? "default" : 
                       request.status === "rejected" ? "destructive" : 
                       "outline"
                     }
+                    className={request.status === "approved" ? "bg-green-500 hover:bg-green-600" : ""}
                   >
                     {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
                   </Badge>

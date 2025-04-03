@@ -24,6 +24,7 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { supabase } from "@/integrations/supabase/client"
+import { CompanySettings as CompanySettingsType } from "@/types"
 
 const companyFormSchema = z.object({
   companyName: z.string().min(1, "Company name is required"),
@@ -70,11 +71,12 @@ export function CompanySettings() {
         
         if (data) {
           // Update form with the fetched data
+          const settings = data as CompanySettingsType
           form.reset({
-            companyName: data.company_name,
-            maxOvertimeHours: data.max_overtime_hours.toString(),
-            weekStartDay: data.week_start_day,
-            defaultDepartment: data.default_department
+            companyName: settings.company_name,
+            maxOvertimeHours: settings.max_overtime_hours.toString(),
+            weekStartDay: settings.week_start_day,
+            defaultDepartment: settings.default_department
           })
         }
       } catch (error) {
