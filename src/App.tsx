@@ -14,7 +14,6 @@ import ErrorBoundary from "@/components/common/ErrorBoundary";
 import Dashboard from "@/pages/Dashboard";
 import Login from "@/pages/Login";
 import MyRequests from "@/pages/MyRequests";
-import SubmitRequest from "@/pages/SubmitRequest";
 import RequestDetails from "@/pages/RequestDetails";
 import PendingRequests from "@/pages/PendingRequests";
 import ApproveRequest from "@/pages/ApproveRequest";
@@ -78,11 +77,6 @@ const App = () => (
                   <Route path="/" element={<Dashboard />} />
                   
                   {/* Department Head routes */}
-                  <Route path="/submit-request" element={
-                    <AuthGuard allowedRoles={['department_head', 'super_admin']}>
-                      <SubmitRequest />
-                    </AuthGuard>
-                  } />
                   <Route path="/schedule" element={
                     <AuthGuard allowedRoles={['department_head', 'plant_manager', 'hr', 'super_admin']}>
                       <MySchedule />

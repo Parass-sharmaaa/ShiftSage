@@ -11,7 +11,11 @@ import { JustificationInput } from "./form/JustificationInput"
 import { ApprovalDialog } from "./form/ApprovalDialog"
 import { OvertimeFormActions } from "./form/OvertimeFormActions"
 
-export function OvertimeForm() {
+interface OvertimeFormProps {
+  onRequestSubmitted?: () => void;
+}
+
+export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { 
@@ -118,7 +122,12 @@ export function OvertimeForm() {
       }
       
       if (success) {
-        navigate('/my-requests')
+        // If onRequestSubmitted prop is provided, call it instead of navigating
+        if (onRequestSubmitted) {
+          onRequestSubmitted();
+        } else {
+          navigate('/my-requests');
+        }
       }
     } finally {
       setIsLoading(false)
@@ -130,53 +139,46 @@ export function OvertimeForm() {
     handleFinalSubmit()
   }
   
-  return (
+  // Determine whether to show card wrapper based on context (dialog or standalone page)
+  const isInDialog = !!onRequestSubmitted;
+  
+  const FormContent = () => (
     <>
-      <Card className="max-w-2xl mx-auto">
-        <CardHeader>
-          <CardTitle>Submit Overtime Request</CardTitle>
-          <CardDescription>
-            {user?.role === 'department_head' 
-              ? "Submit an overtime request for an employee in your department" 
-              : "Fill out this form to request overtime hours"
-            }
-          </CardDescription>
-        </CardHeader>
-        <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-4">
-            {user?.role === 'department_head' && (
-              <EmployeeSelect 
-                departmentEmployees={departmentEmployees}
-                selectedEmployeeId={selectedEmployeeId}
-                onEmployeeSelect={handleEmployeeSelect}
-              />
-            )}
-            
-            <TimeSelection
-              date={date}
-              startTime={startTime}
-              endTime={endTime}
-              hours={hours}
-              timeOptions={timeOptions}
-              onDateChange={setDate}
-              onStartTimeChange={setStartTime}
-              onEndTimeChange={setEndTime}
-              onCalculateHours={calculateHours}
+      <form onSubmit={handleSubmit}>
+        <div className="space-y-4">
+          {user?.role === 'department_head' && (
+            <EmployeeSelect 
+              departmentEmployees={departmentEmployees}
+              selectedEmployeeId={selectedEmployeeId}
+              onEmployeeSelect={handleEmployeeSelect}
             />
-            
-            <JustificationInput
-              justification={justification}
-              onJustificationChange={setJustification}
-            />
-          </CardContent>
-          <CardFooter>
-            <OvertimeFormActions
-              isLoading={isLoading}
-              onCancel={() => navigate(-1)}
-            />
-          </CardFooter>
-        </form>
-      </Card>
+          )}
+          
+          <TimeSelection
+            date={date}
+            startTime={startTime}
+            endTime={endTime}
+            hours={hours}
+            timeOptions={timeOptions}
+            onDateChange={setDate}
+            onStartTimeChange={setStartTime}
+            onEndTimeChange={setEndTime}
+            onCalculateHours={calculateHours}
+          />
+          
+          <JustificationInput
+            justification={justification}
+            onJustificationChange={setJustification}
+          />
+        </div>
+        
+        <div className="mt-6 flex justify-end gap-2">
+          <OvertimeFormActions
+            isLoading={isLoading}
+            onCancel={onRequestSubmitted ? onRequestSubmitted : () => navigate(-1)}
+          />
+        </div>
+      </form>
       
       <ApprovalDialog
         isOpen={showVpApprovalDialog}
@@ -185,7 +187,30 @@ export function OvertimeForm() {
         onContinue={handleVpApprovalContinue}
       />
     </>
-  )
+  );
+  
+  // If form is used inside a dialog, don't wrap it in a Card
+  if (isInDialog) {
+    return <FormContent />;
+  }
+  
+  // For standalone page, wrap in a Card
+  return (
+    <Card className="max-w-2xl mx-auto">
+      <CardHeader>
+        <CardTitle>Submit Overtime Request</CardTitle>
+        <CardDescription>
+          {user?.role === 'department_head' 
+            ? "Submit an overtime request for an employee in your department" 
+            : "Fill out this form to request overtime hours"
+          }
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <FormContent />
+      </CardContent>
+    </Card>
+  );
 }
 
-export default OvertimeForm
+export default OvertimeForm;

@@ -29,11 +29,14 @@ import { Plus, ChevronDown, MoreHorizontal } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useOvertime } from "@/contexts/OvertimeContext";
 import { formatDate } from "@/lib/utils";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import OvertimeForm from "@/components/overtime/OvertimeForm";
 
 const OvertimeManagement = () => {
   const [activeTab, setActiveTab] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedRequests, setSelectedRequests] = useState<string[]>([]);
+  const [showRequestForm, setShowRequestForm] = useState(false);
   const { overtimeRequests } = useOvertime();
 
   // Filter requests based on active tab and search term
@@ -92,10 +95,8 @@ const OvertimeManagement = () => {
     <div className="container mx-auto py-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold">Overtime Management</h1>
-        <Button asChild>
-          <Link to="/submit-request">
-            <Plus className="mr-2 h-4 w-4" /> New Request
-          </Link>
+        <Button onClick={() => setShowRequestForm(true)}>
+          <Plus className="mr-2 h-4 w-4" /> New Request
         </Button>
       </div>
 
@@ -127,13 +128,6 @@ const OvertimeManagement = () => {
           className="rounded-md flex-1"
         >
           Rejected
-        </Button>
-        <Button 
-          variant="ghost"
-          asChild
-          className="rounded-md flex-1"
-        >
-          <Link to="/submit-request">New Request</Link>
         </Button>
       </div>
 
@@ -269,6 +263,19 @@ const OvertimeManagement = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Dialog for New Request Form */}
+      <Dialog open={showRequestForm} onOpenChange={setShowRequestForm}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Submit Overtime Request</DialogTitle>
+            <DialogDescription>
+              Fill out this form to submit a new overtime request
+            </DialogDescription>
+          </DialogHeader>
+          <OvertimeForm onRequestSubmitted={() => setShowRequestForm(false)} />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
