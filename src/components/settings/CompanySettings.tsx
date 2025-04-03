@@ -1,5 +1,5 @@
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { 
   Card, 
   CardContent, 
@@ -23,6 +23,7 @@ import {
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { supabase } from "@/integrations/supabase/client"
 
 const companyFormSchema = z.object({
   companyName: z.string().min(1, "Company name is required"),
@@ -34,10 +35,12 @@ const companyFormSchema = z.object({
 type CompanyFormValues = z.infer<typeof companyFormSchema>
 
 export function CompanySettings() {
-  // Default values for the form
+  const [isLoading, setIsLoading] = useState(false)
+  
+  // Initialize the form with empty values
   const defaultValues: Partial<CompanyFormValues> = {
-    companyName: "ShiftSage Inc.",
-    maxOvertimeHours: "20",
+    companyName: "",
+    maxOvertimeHours: "",
     weekStartDay: "monday",
     defaultDepartment: "Production"
   }
@@ -48,9 +51,101 @@ export function CompanySettings() {
     defaultValues
   })
 
-  const onSubmit = (data: CompanyFormValues) => {
-    console.log("Company settings saved:", data)
-    toast.success("Company settings saved successfully")
+  // Fetch existing settings on component mount
+  useEffect(() => {
+    async function fetchCompanySettings() {
+      try {
+        setIsLoading(true)
+        const { data, error } = await supabase
+          .from('company_settings')
+          .select('*')
+          .limit(1)
+          .single()
+        
+        if (error) {
+          console.error("Error fetching company settings:", error)
+          toast.error("Failed to load company settings")
+          return
+        }
+        
+        if (data) {
+          // Update form with the fetched data
+          form.reset({
+            companyName: data.company_name,
+            maxOvertimeHours: data.max_overtime_hours.toString(),
+            weekStartDay: data.week_start_day,
+            defaultDepartment: data.default_department
+          })
+        }
+      } catch (error) {
+        console.error("Error in fetchCompanySettings:", error)
+        toast.error("An error occurred while loading settings")
+      } finally {
+        setIsLoading(false)
+      }
+    }
+    
+    fetchCompanySettings()
+  }, [form])
+
+  const onSubmit = async (data: CompanyFormValues) => {
+    try {
+      setIsLoading(true)
+      
+      // Check if we have existing settings to update
+      const { data: existingSettings, error: checkError } = await supabase
+        .from('company_settings')
+        .select('id')
+        .limit(1)
+      
+      if (checkError) {
+        console.error("Error checking existing settings:", checkError)
+        toast.error("Failed to save company settings")
+        return
+      }
+      
+      let saveError
+      
+      if (existingSettings && existingSettings.length > 0) {
+        // Update existing settings
+        const { error } = await supabase
+          .from('company_settings')
+          .update({
+            company_name: data.companyName,
+            max_overtime_hours: parseFloat(data.maxOvertimeHours),
+            week_start_day: data.weekStartDay,
+            default_department: data.defaultDepartment
+          })
+          .eq('id', existingSettings[0].id)
+        
+        saveError = error
+      } else {
+        // Insert new settings (shouldn't happen in normal case because we inserted defaults in the migration)
+        const { error } = await supabase
+          .from('company_settings')
+          .insert({
+            company_name: data.companyName,
+            max_overtime_hours: parseFloat(data.maxOvertimeHours),
+            week_start_day: data.weekStartDay,
+            default_department: data.defaultDepartment
+          })
+        
+        saveError = error
+      }
+      
+      if (saveError) {
+        console.error("Error saving company settings:", saveError)
+        toast.error("Failed to save company settings")
+        return
+      }
+      
+      toast.success("Company settings saved successfully")
+    } catch (error) {
+      console.error("Error in onSubmit:", error)
+      toast.error("An error occurred while saving settings")
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -146,7 +241,9 @@ export function CompanySettings() {
               )}
             />
 
-            <Button type="submit">Save Company Settings</Button>
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? "Saving..." : "Save Company Settings"}
+            </Button>
           </form>
         </Form>
       </CardContent>

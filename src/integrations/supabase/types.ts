@@ -9,6 +9,36 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      company_settings: {
+        Row: {
+          company_name: string
+          created_at: string
+          default_department: string
+          id: string
+          max_overtime_hours: number
+          updated_at: string
+          week_start_day: string
+        }
+        Insert: {
+          company_name?: string
+          created_at?: string
+          default_department?: string
+          id?: string
+          max_overtime_hours?: number
+          updated_at?: string
+          week_start_day?: string
+        }
+        Update: {
+          company_name?: string
+          created_at?: string
+          default_department?: string
+          id?: string
+          max_overtime_hours?: number
+          updated_at?: string
+          week_start_day?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
@@ -87,6 +117,33 @@ export type Database = {
           status?: string
           submitted_at?: string
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      shifts: {
+        Row: {
+          created_at: string
+          end_time: string
+          id: string
+          name: string
+          start_time: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          end_time: string
+          id?: string
+          name: string
+          start_time: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          end_time?: string
+          id?: string
+          name?: string
+          start_time?: string
+          updated_at?: string
         }
         Relationships: []
       }

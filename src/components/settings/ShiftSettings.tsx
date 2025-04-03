@@ -1,5 +1,5 @@
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { 
   Card, 
   CardContent, 
@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Plus, Trash2, Edit2 } from "lucide-react"
+import { Plus, Trash2, Edit2, Loader2 } from "lucide-react"
 import {
   Dialog,
   DialogContent,
@@ -31,14 +31,12 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Shift } from "@/types"
+import { supabase } from "@/integrations/supabase/client"
 
 export function ShiftSettings() {
-  const [shifts, setShifts] = useState<Shift[]>([
-    { id: "1", name: "Morning", startTime: "07:00", endTime: "15:00" },
-    { id: "2", name: "Afternoon", startTime: "15:00", endTime: "23:00" },
-    { id: "3", name: "Night", startTime: "23:00", endTime: "07:00" }
-  ])
-  
+  const [shifts, setShifts] = useState<Shift[]>([])
+  const [isLoading, setIsLoading] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingShift, setEditingShift] = useState<Shift | null>(null)
   
@@ -46,6 +44,42 @@ export function ShiftSettings() {
   const [shiftName, setShiftName] = useState("")
   const [startTime, setStartTime] = useState("")
   const [endTime, setEndTime] = useState("")
+  
+  // Fetch shifts from Supabase
+  useEffect(() => {
+    async function fetchShifts() {
+      try {
+        setIsLoading(true)
+        const { data, error } = await supabase
+          .from('shifts')
+          .select('*')
+          .order('name', { ascending: true })
+        
+        if (error) {
+          console.error("Error fetching shifts:", error)
+          toast.error("Failed to load shifts")
+          return
+        }
+        
+        // Map the Supabase data to our Shift type
+        const mappedShifts: Shift[] = data.map(shift => ({
+          id: shift.id,
+          name: shift.name,
+          startTime: shift.start_time,
+          endTime: shift.end_time
+        }))
+        
+        setShifts(mappedShifts)
+      } catch (error) {
+        console.error("Error in fetchShifts:", error)
+        toast.error("An error occurred while loading shifts")
+      } finally {
+        setIsLoading(false)
+      }
+    }
+    
+    fetchShifts()
+  }, [])
   
   // Reset form
   const resetForm = () => {
@@ -71,42 +105,105 @@ export function ShiftSettings() {
   }
   
   // Save the current shift (add or update)
-  const saveShift = () => {
+  const saveShift = async () => {
     // Validation
     if (!shiftName || !startTime || !endTime) {
       toast.error("Please fill out all fields")
       return
     }
     
-    if (editingShift) {
-      // Update existing shift
-      setShifts(shifts.map(s => 
-        s.id === editingShift.id 
-          ? { ...s, name: shiftName, startTime, endTime } 
-          : s
-      ))
-      toast.success("Shift updated successfully")
-    } else {
-      // Add new shift
-      const newShift: Shift = {
-        id: Date.now().toString(),
-        name: shiftName,
-        startTime,
-        endTime
+    try {
+      setIsSaving(true)
+      
+      if (editingShift) {
+        // Update existing shift in Supabase
+        const { error } = await supabase
+          .from('shifts')
+          .update({
+            name: shiftName,
+            start_time: startTime,
+            end_time: endTime
+          })
+          .eq('id', editingShift.id)
+        
+        if (error) {
+          console.error("Error updating shift:", error)
+          toast.error("Failed to update shift")
+          return
+        }
+        
+        // Update local state
+        setShifts(shifts.map(s => 
+          s.id === editingShift.id 
+            ? { ...s, name: shiftName, startTime, endTime } 
+            : s
+        ))
+        
+        toast.success("Shift updated successfully")
+      } else {
+        // Add new shift to Supabase
+        const { data, error } = await supabase
+          .from('shifts')
+          .insert({
+            name: shiftName,
+            start_time: startTime,
+            end_time: endTime
+          })
+          .select()
+        
+        if (error) {
+          console.error("Error adding shift:", error)
+          toast.error("Failed to add shift")
+          return
+        }
+        
+        // Add the new shift to local state
+        if (data && data[0]) {
+          const newShift: Shift = {
+            id: data[0].id,
+            name: data[0].name,
+            startTime: data[0].start_time,
+            endTime: data[0].end_time
+          }
+          
+          setShifts([...shifts, newShift])
+          toast.success("New shift added successfully")
+        }
       }
-      setShifts([...shifts, newShift])
-      toast.success("New shift added successfully")
+      
+      setDialogOpen(false)
+      resetForm()
+    } catch (error) {
+      console.error("Error in saveShift:", error)
+      toast.error("An error occurred while saving the shift")
+    } finally {
+      setIsSaving(false)
     }
-    
-    setDialogOpen(false)
-    resetForm()
   }
   
   // Delete a shift
-  const deleteShift = (id: string) => {
+  const deleteShift = async (id: string) => {
     if (confirm("Are you sure you want to delete this shift?")) {
-      setShifts(shifts.filter(s => s.id !== id))
-      toast.success("Shift deleted successfully")
+      try {
+        // Delete from Supabase
+        const { error } = await supabase
+          .from('shifts')
+          .delete()
+          .eq('id', id)
+        
+        if (error) {
+          console.error("Error deleting shift:", error)
+          toast.error("Failed to delete shift")
+          return
+        }
+        
+        // Update local state
+        setShifts(shifts.filter(s => s.id !== id))
+        toast.success("Shift deleted successfully")
+      } catch (error) {
+        console.error("Error in deleteShift:", error)
+        toast.error("An error occurred while deleting the shift")
+      }
     }
   }
   
@@ -119,55 +216,53 @@ export function ShiftSettings() {
               <CardTitle>Shift Configuration</CardTitle>
               <CardDescription>Configure the shifts for your organization</CardDescription>
             </div>
-            <Button onClick={openAddDialog}>
+            <Button onClick={openAddDialog} disabled={isLoading}>
               <Plus className="mr-2 h-4 w-4" /> Add Shift
             </Button>
           </div>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Shift Name</TableHead>
-                <TableHead>Start Time</TableHead>
-                <TableHead>End Time</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {shifts.map((shift) => (
-                <TableRow key={shift.id}>
-                  <TableCell className="font-medium">{shift.name}</TableCell>
-                  <TableCell>{shift.startTime}</TableCell>
-                  <TableCell>{shift.endTime}</TableCell>
-                  <TableCell className="text-right space-x-2">
-                    <Button variant="ghost" size="icon" onClick={() => openEditDialog(shift)}>
-                      <Edit2 className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={() => deleteShift(shift.id)}>
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {shifts.length === 0 && (
+          {isLoading ? (
+            <div className="flex justify-center items-center h-40">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center py-4 text-muted-foreground">
-                    No shifts configured. Click "Add Shift" to create your first shift.
-                  </TableCell>
+                  <TableHead>Shift Name</TableHead>
+                  <TableHead>Start Time</TableHead>
+                  <TableHead>End Time</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
-              )}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {shifts.map((shift) => (
+                  <TableRow key={shift.id}>
+                    <TableCell className="font-medium">{shift.name}</TableCell>
+                    <TableCell>{shift.startTime}</TableCell>
+                    <TableCell>{shift.endTime}</TableCell>
+                    <TableCell className="text-right space-x-2">
+                      <Button variant="ghost" size="icon" onClick={() => openEditDialog(shift)}>
+                        <Edit2 className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => deleteShift(shift.id)}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {shifts.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center py-4 text-muted-foreground">
+                      No shifts configured. Click "Add Shift" to create your first shift.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
-        <CardFooter className="flex justify-between border-t pt-6">
-          <p className="text-sm text-muted-foreground">
-            Configure shifts to help organize employee schedules and overtime.
-          </p>
-          <Button onClick={() => toast.success("Shift configuration saved")}>
-            Save Changes
-          </Button>
-        </CardFooter>
       </Card>
       
       {/* Add/Edit Shift Dialog */}
@@ -217,11 +312,18 @@ export function ShiftSettings() {
           </div>
           
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+            <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={isSaving}>
               Cancel
             </Button>
-            <Button onClick={saveShift}>
-              {editingShift ? "Update Shift" : "Add Shift"}
+            <Button onClick={saveShift} disabled={isSaving}>
+              {isSaving ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {editingShift ? "Updating..." : "Adding..."}
+                </>
+              ) : (
+                editingShift ? "Update Shift" : "Add Shift"
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
