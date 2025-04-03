@@ -133,10 +133,9 @@ export function CompanySettings() {
       if (saveError) {
         console.error("Error saving company settings:", saveError)
         toast.error("Failed to save company settings")
-        return
+      } else {
+        toast.success("Company settings saved successfully")
       }
-      
-      toast.success("Company settings saved successfully")
     } catch (error) {
       console.error("Error in onSubmit:", error)
       toast.error("An error occurred while saving settings")
