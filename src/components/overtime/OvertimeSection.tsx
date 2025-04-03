@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
-import { ArrowDownIcon, ArrowUpIcon, CheckCircledIcon, CrossCircledIcon, ClockIcon } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, CheckCircleIcon, XCircleIcon, ClockIcon } from "lucide-react"
 import { OvertimeRequestsTable } from "./OvertimeRequestsTable"
 
 interface OvertimeSectionProps {

@@ -1,5 +1,5 @@
 
-import { OvertimeRequest, OvertimeStatus, User, WorkerType } from '@/types'
+import { OvertimeRequest, OvertimeStatus, User } from '@/types'
 import { toast } from "sonner"
 import { checkEmployeeOvertimeEligibility } from './eligibilityUtils'
 
@@ -99,8 +99,8 @@ export const submitDepartmentOvertimeRequest = async (
       );
       const status = eligibility.requiresVPApproval ? 'pending_vp_approval' : 'pending';
       
-      // Safe type casting for workerType
-      const workerTypeValue = (employee?.workerType || 'local') as WorkerType;
+      // Get worker type safely
+      const workerTypeValue = (employee?.workerType || 'local');
       
       return {
         id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,

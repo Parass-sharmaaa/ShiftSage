@@ -1,4 +1,3 @@
-
 export interface CompanySettings {
   id: string;
   company_name: string;
@@ -19,6 +18,8 @@ export interface Shift {
 }
 
 export type OvertimeStatus = 'pending' | 'pending_vp_approval' | 'approved' | 'rejected';
+
+export type WorkerType = string;
 
 export interface OvertimeRequest {
   id: string;
@@ -136,14 +137,6 @@ export interface ResidencyData {
   value: number;
   percentage: number;
   color: string;
-}
-
-export interface WorkerType {
-  id: string;
-  name: string;
-  max_overtime_hours: number;
-  requires_vp_approval_threshold: number;
-  requires_approval: boolean;
 }
 
 export interface EmployeeOvertimeCompliance {
