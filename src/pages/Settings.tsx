@@ -1,10 +1,13 @@
 
 import { useState } from "react"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useAuth } from "@/contexts/AuthContext"
 import { CompanySettings } from "@/components/settings/CompanySettings"
+import { ShiftSettings } from "@/components/settings/ShiftSettings"
 
 const Settings = () => {
+  const [activeTab, setActiveTab] = useState("company")
   const { user } = useAuth()
   const canEditSettings = user?.role === 'hr' || user?.role === 'super_admin'
   
@@ -12,15 +15,15 @@ const Settings = () => {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Company Settings</h1>
+          <h1 className="text-2xl font-bold tracking-tight">System Settings</h1>
           <p className="text-muted-foreground">
-            Configure company information and policies
+            Configure application settings and preferences
           </p>
         </div>
         
         <Alert>
           <AlertDescription>
-            Only HR and Administrators can access and modify company settings.
+            Only HR and Administrators can access and modify system settings.
           </AlertDescription>
         </Alert>
       </div>
@@ -30,13 +33,26 @@ const Settings = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Company Settings</h1>
+        <h1 className="text-2xl font-bold tracking-tight">System Settings</h1>
         <p className="text-muted-foreground">
-          Configure company information and policies
+          Configure application settings and preferences
         </p>
       </div>
       
-      <CompanySettings />
+      <Tabs defaultValue="company" value={activeTab} onValueChange={setActiveTab}>
+        <TabsList>
+          <TabsTrigger value="company">Company</TabsTrigger>
+          <TabsTrigger value="shifts">Shifts</TabsTrigger>
+        </TabsList>
+        
+        <TabsContent value="company" className="space-y-6">
+          <CompanySettings />
+        </TabsContent>
+        
+        <TabsContent value="shifts" className="space-y-6">
+          <ShiftSettings />
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }
