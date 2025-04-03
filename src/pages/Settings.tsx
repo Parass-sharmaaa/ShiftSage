@@ -1,5 +1,5 @@
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { 
   Card, 
   CardContent, 
@@ -21,15 +21,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { useAuth } from "@/contexts/AuthContext"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { CompanySettings } from "@/components/settings/CompanySettings"
+import { ShiftSettings } from "@/components/settings/ShiftSettings"
 
 const Settings = () => {
-  const [activeTab, setActiveTab] = useState("general")
-  
-  // General settings
-  const [companyName, setCompanyName] = useState("ShiftSage Inc.")
-  const [weekStartDay, setWeekStartDay] = useState("monday")
-  const [defaultDepartment, setDefaultDepartment] = useState("Production")
-  const [maxOvertimeHours, setMaxOvertimeHours] = useState("20")
+  const [activeTab, setActiveTab] = useState("company")
+  const { user } = useAuth()
+  const canEditSettings = user?.role === 'hr' || user?.role === 'super_admin'
   
   // Email settings
   const [emailNotifications, setEmailNotifications] = useState(true)
@@ -43,11 +43,6 @@ const Settings = () => {
   const [dataRetentionPeriod, setDataRetentionPeriod] = useState("365")
   const [maintenanceMode, setMaintenanceMode] = useState(false)
   const [debugMode, setDebugMode] = useState(false)
-  
-  const saveGeneralSettings = () => {
-    // In a real app, this would send the data to the server
-    toast.success("General settings saved successfully")
-  }
   
   const saveEmailSettings = () => {
     // In a real app, this would send the data to the server
@@ -66,6 +61,25 @@ const Settings = () => {
     }
   }
   
+  if (!canEditSettings) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">System Settings</h1>
+          <p className="text-muted-foreground">
+            Configure application settings and preferences
+          </p>
+        </div>
+        
+        <Alert>
+          <AlertDescription>
+            Only HR and Administrators can access and modify system settings.
+          </AlertDescription>
+        </Alert>
+      </div>
+    )
+  }
+  
   return (
     <div className="space-y-6">
       <div>
@@ -75,78 +89,20 @@ const Settings = () => {
         </p>
       </div>
       
-      <Tabs defaultValue="general" value={activeTab} onValueChange={setActiveTab}>
+      <Tabs defaultValue="company" value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
-          <TabsTrigger value="general">General</TabsTrigger>
+          <TabsTrigger value="company">Company</TabsTrigger>
+          <TabsTrigger value="shifts">Shifts</TabsTrigger>
           <TabsTrigger value="email">Email</TabsTrigger>
           <TabsTrigger value="system">System</TabsTrigger>
         </TabsList>
         
-        <TabsContent value="general" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>General Settings</CardTitle>
-              <CardDescription>Configure basic application settings</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid gap-3">
-                <Label htmlFor="company-name">Company Name</Label>
-                <Input 
-                  id="company-name" 
-                  value={companyName}
-                  onChange={(e) => setCompanyName(e.target.value)}
-                />
-              </div>
-              
-              <div className="grid gap-3">
-                <Label htmlFor="week-start">Week Start Day</Label>
-                <Select 
-                  value={weekStartDay} 
-                  onValueChange={setWeekStartDay}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select start day" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="sunday">Sunday</SelectItem>
-                    <SelectItem value="monday">Monday</SelectItem>
-                    <SelectItem value="saturday">Saturday</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <div className="grid gap-3">
-                <Label htmlFor="default-department">Default Department</Label>
-                <Select 
-                  value={defaultDepartment} 
-                  onValueChange={setDefaultDepartment}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select department" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Production">Production</SelectItem>
-                    <SelectItem value="Operations">Operations</SelectItem>
-                    <SelectItem value="IT">IT</SelectItem>
-                    <SelectItem value="HR">HR</SelectItem>
-                    <SelectItem value="Finance">Finance</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <div className="grid gap-3">
-                <Label htmlFor="max-overtime">Max Overtime Hours (per week)</Label>
-                <Input 
-                  id="max-overtime" 
-                  type="number" 
-                  value={maxOvertimeHours}
-                  onChange={(e) => setMaxOvertimeHours(e.target.value)}
-                />
-              </div>
-              
-              <Button onClick={saveGeneralSettings}>Save General Settings</Button>
-            </CardContent>
-          </Card>
+        <TabsContent value="company" className="space-y-6">
+          <CompanySettings />
+        </TabsContent>
+        
+        <TabsContent value="shifts" className="space-y-6">
+          <ShiftSettings />
         </TabsContent>
         
         <TabsContent value="email" className="space-y-6">
