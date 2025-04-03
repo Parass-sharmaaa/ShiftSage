@@ -37,7 +37,7 @@ export function TopNavbar() {
     { 
       label: "Overtime", 
       icon: <ClockIcon className="h-5 w-5" />, 
-      href: "/submit-request",
+      href: "/overtime",
       roles: ['department_head', 'plant_manager', 'super_admin']
     },
     { 

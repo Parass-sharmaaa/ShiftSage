@@ -26,6 +26,7 @@ import EmployeeManagement from "@/pages/EmployeeManagement";
 import UserManagement from "@/pages/UserManagement";
 import Settings from "@/pages/Settings";
 import NotFound from "@/pages/NotFound";
+import OvertimeManagement from "@/pages/OvertimeManagement";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -88,6 +89,13 @@ const App = () => (
                     </AuthGuard>
                   } />
                   <Route path="/request/:requestId" element={<RequestDetails />} />
+                  
+                  {/* Overtime Management */}
+                  <Route path="/overtime" element={
+                    <AuthGuard allowedRoles={['department_head', 'plant_manager', 'super_admin']}>
+                      <OvertimeManagement />
+                    </AuthGuard>
+                  } />
                   
                   {/* Plant Manager and Super Admin routes */}
                   <Route path="/pending-requests" element={
