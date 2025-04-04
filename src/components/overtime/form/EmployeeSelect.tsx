@@ -9,53 +9,54 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { User } from "@/types"
-import { EmployeeOvertimeHistory } from "../EmployeeOvertimeHistory"
+import { User as UserIcon } from "lucide-react"
 
 interface EmployeeSelectProps {
-  departmentEmployees: User[]
+  employees: User[]
   selectedEmployeeId: string
   onEmployeeSelect: (employeeId: string, employeeName: string) => void
+  isManager?: boolean
 }
 
 export function EmployeeSelect({
-  departmentEmployees,
+  employees,
   selectedEmployeeId,
-  onEmployeeSelect
+  onEmployeeSelect,
+  isManager = false
 }: EmployeeSelectProps) {
   
   const handleEmployeeSelect = (employeeId: string) => {
-    // Find the employee's name from the department employees array
-    const employee = departmentEmployees.find(emp => emp.id === employeeId)
+    // Find the employee's name from the employees array
+    const employee = employees.find(emp => emp.id === employeeId)
     if (employee) {
       onEmployeeSelect(employeeId, employee.name)
     }
   }
   
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="employee">Employee</Label>
-        <Select 
-          value={selectedEmployeeId} 
-          onValueChange={handleEmployeeSelect}
-          required
-        >
-          <SelectTrigger id="employee">
-            <SelectValue placeholder="Select employee" />
-          </SelectTrigger>
-          <SelectContent>
-            {departmentEmployees.map((employee) => (
-              <SelectItem key={employee.id} value={employee.id}>
-                {employee.name} - {employee.position}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      
-      {selectedEmployeeId && (
-        <EmployeeOvertimeHistory employeeId={selectedEmployeeId} />
-      )}
+    <div className="space-y-2">
+      <Label htmlFor="employee">
+        {isManager ? "Select Employee" : "Employee"}
+      </Label>
+      <Select 
+        value={selectedEmployeeId} 
+        onValueChange={handleEmployeeSelect}
+        required
+      >
+        <SelectTrigger id="employee">
+          <SelectValue placeholder="Select employee" />
+        </SelectTrigger>
+        <SelectContent>
+          {employees.map((employee) => (
+            <SelectItem key={employee.id} value={employee.id}>
+              <div className="flex items-center gap-2">
+                <UserIcon className="h-4 w-4 text-muted-foreground" />
+                <span>{employee.name} - {employee.position || employee.department}</span>
+              </div>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   )
 }

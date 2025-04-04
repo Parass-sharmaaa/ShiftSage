@@ -1,0 +1,49 @@
+
+import { Label } from "@/components/ui/label"
+import { 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Shift } from "@/types"
+import { Clock } from "lucide-react"
+
+interface ShiftSelectionProps {
+  shifts: Shift[]
+  selectedShift: string
+  onShiftSelect: (shiftId: string) => void
+}
+
+export function ShiftSelection({
+  shifts,
+  selectedShift,
+  onShiftSelect
+}: ShiftSelectionProps) {
+  
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="shift">Shift</Label>
+      <Select 
+        value={selectedShift} 
+        onValueChange={onShiftSelect}
+        required
+      >
+        <SelectTrigger id="shift" className="w-full">
+          <SelectValue placeholder="Select a shift" />
+        </SelectTrigger>
+        <SelectContent>
+          {shifts.map((shift) => (
+            <SelectItem key={shift.id} value={shift.id}>
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-muted-foreground" />
+                <span>{shift.name} ({shift.startTime} - {shift.endTime})</span>
+              </div>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
+}

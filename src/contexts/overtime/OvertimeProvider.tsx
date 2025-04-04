@@ -1,6 +1,6 @@
 
 import React, { createContext, useState, ReactNode, useEffect } from 'react'
-import { OvertimeRequest, OvertimeStatus, EmployeeOvertimeCompliance, WorkerType, User, OvertimeAnalytics } from '@/types'
+import { OvertimeRequest, OvertimeStatus, EmployeeOvertimeCompliance, WorkerType, User, OvertimeAnalytics, Shift } from '@/types'
 import { useAuth } from '../AuthContext'
 import { OvertimeContextType } from './OvertimeContextTypes'
 import { mockOvertimeRequests } from '@/data/mockOvertimeData'
@@ -37,20 +37,28 @@ import {
 
 import {
   checkEmployeeOvertimeEligibility,
-  getEmployeeOvertimeCompliance
+  getEmployeeOvertimeCompliance,
+  getEmployeeMonthlyOvertimeHours
 } from './utils/eligibilityUtils'
 
 import {
   mockEmployees,
   getDepartmentEmployees as getDepEmployees,
+  getAllEmployees as getAllEmps,
   uploadWorkerTypeMetadata as uploadWorkerTypeMeta
 } from './utils/employeeUtils'
+
+import {
+  mockShifts,
+  getShifts as getAvailableShifts
+} from './utils/shiftUtils'
 
 export const OvertimeContext = createContext<OvertimeContextType | undefined>(undefined)
 
 export function OvertimeProvider({ children }: { children: ReactNode }) {
   const [overtimeRequests, setOvertimeRequests] = useState<OvertimeRequest[]>([])
   const [employees, setEmployees] = useState<User[]>(mockEmployees)
+  const [shifts, setShifts] = useState<Shift[]>(mockShifts)
   const [loading, setLoading] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
   const { user } = useAuth()
@@ -161,6 +169,18 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     return getDepEmployees(employees, departmentId);
   };
 
+  const getAllEmployees = (): User[] => {
+    return getAllEmps(employees);
+  };
+
+  const getShifts = (): Shift[] => {
+    return getAvailableShifts(shifts);
+  };
+
+  const getMonthlyOvertimeHours = (employeeId: string, month: number, year: number): number => {
+    return getEmployeeMonthlyOvertimeHours(employeeId, month, year, overtimeRequests);
+  };
+
   const handleSubmitDepartmentRequest = (
     requests: Array<Omit<OvertimeRequest, 'id' | 'status' | 'submittedAt' | 'submittedById' | 'submittedByName'>>
   ): Promise<boolean> => {
@@ -201,9 +221,12 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
       approveOvertimeRequestAsVP: handleApproveAsVP,
       getEmployeeOvertimeCompliance: getCompliance,
       getDepartmentEmployees,
+      getAllEmployees,
       getOvertimeAnalytics,
       checkEmployeeOvertimeEligibility: checkEligibility,
-      uploadWorkerTypeMetadata
+      uploadWorkerTypeMetadata,
+      getShifts,
+      getEmployeeMonthlyOvertimeHours: getMonthlyOvertimeHours
     }}>
       {children}
     </OvertimeContext.Provider>

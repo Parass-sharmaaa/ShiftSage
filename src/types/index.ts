@@ -40,6 +40,7 @@ export interface OvertimeRequest {
   approverName?: string;
   approverComment?: string;
   vpApprovalRequired?: boolean;
+  shiftId?: string;
 }
 
 export type UserRole = 'department_head' | 'plant_manager' | 'hr' | 'super_admin';

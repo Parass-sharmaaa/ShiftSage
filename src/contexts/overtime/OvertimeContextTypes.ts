@@ -1,5 +1,5 @@
 
-import { OvertimeRequest, OvertimeStatus, User, OvertimeAnalytics, EmployeeOvertimeCompliance } from '@/types'
+import { OvertimeRequest, OvertimeStatus, User, OvertimeAnalytics, EmployeeOvertimeCompliance, Shift } from '@/types'
 
 export interface OvertimeContextType {
   overtimeRequests: OvertimeRequest[]
@@ -54,6 +54,7 @@ export interface OvertimeContextType {
   approveOvertimeRequestAsVP: (requestId: string, comment: string) => Promise<boolean>
   getEmployeeOvertimeCompliance: (employeeId: string) => EmployeeOvertimeCompliance
   getDepartmentEmployees: (departmentId: string) => User[]
+  getAllEmployees: () => User[]
   getOvertimeAnalytics: (filters?: { departmentId?: string, startDate?: string, endDate?: string, shift?: string }) => OvertimeAnalytics
   checkEmployeeOvertimeEligibility: (employeeId: string, hours: number) => { 
     eligible: boolean
@@ -61,4 +62,6 @@ export interface OvertimeContextType {
     requiresVPApproval?: boolean
   }
   uploadWorkerTypeMetadata: (file: File) => Promise<{ success: boolean, message: string, updatedCount?: number }>
+  getShifts: () => Shift[]
+  getEmployeeMonthlyOvertimeHours: (employeeId: string, month: number, year: number) => number
 }

@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useCallback } from "react"
 import { useNavigate } from "react-router-dom"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -6,10 +5,13 @@ import { useOvertime } from "@/contexts/OvertimeContext"
 import { useAuth } from "@/contexts/AuthContext"
 import { generateTimeOptions } from "@/lib/utils"
 import { EmployeeSelect } from "./form/EmployeeSelect"
-import { TimeSelection } from "./form/TimeSelection"
+import { ShiftSelection } from "./form/ShiftSelection"
 import { JustificationInput } from "./form/JustificationInput"
 import { ApprovalDialog } from "./form/ApprovalDialog"
 import { OvertimeFormActions } from "./form/OvertimeFormActions"
+import { OvertimeStats } from "./form/OvertimeStats"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { AlertCircle } from "lucide-react"
 
 interface OvertimeFormProps {
   onRequestSubmitted?: () => void;
@@ -20,59 +22,91 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
   const { user } = useAuth()
   const { 
     submitOvertimeRequest, 
-    getDepartmentEmployees, 
+    getDepartmentEmployees,
+    getAllEmployees,
     checkEmployeeOvertimeEligibility,
-    submitDepartmentOvertimeRequest
+    submitDepartmentOvertimeRequest,
+    getShifts
   } = useOvertime()
   const [isLoading, setIsLoading] = useState(false)
   
   const [selectedEmployeeId, setSelectedEmployeeId] = useState("")
   const [selectedEmployeeName, setSelectedEmployeeName] = useState("")
   const [date, setDate] = useState("")
-  const [startTime, setStartTime] = useState("")
-  const [endTime, setEndTime] = useState("")
+  const [selectedShift, setSelectedShift] = useState("")
   const [hours, setHours] = useState("")
   const [justification, setJustification] = useState("")
-  const [departmentEmployees, setDepartmentEmployees] = useState([])
+  const [employees, setEmployees] = useState([])
+  const [shifts, setShifts] = useState([])
   const [showVpApprovalDialog, setShowVpApprovalDialog] = useState(false)
   const [vpApprovalMessage, setVpApprovalMessage] = useState("")
-  
-  const timeOptions = generateTimeOptions()
+  const [requiresSuperAdminApproval, setRequiresSuperAdminApproval] = useState(false)
   
   useEffect(() => {
-    if (user && user.department) {
-      const employees = getDepartmentEmployees(user.department)
-      setDepartmentEmployees(employees)
+    if (user) {
+      if (user.role === 'department_head' && user.department) {
+        const departmentEmployees = getDepartmentEmployees(user.department)
+        setEmployees(departmentEmployees)
+      } else {
+        const allEmployees = getAllEmployees()
+        setEmployees(allEmployees)
+      }
+      
+      const availableShifts = getShifts()
+      setShifts(availableShifts)
     }
-  }, [user, getDepartmentEmployees])
+  }, [user, getDepartmentEmployees, getAllEmployees, getShifts])
   
-  const calculateHours = useCallback(() => {
-    if (!startTime || !endTime) return
-    
-    const start = new Date(`2000-01-01T${startTime}:00`)
-    const end = new Date(`2000-01-01T${endTime}:00`)
-    
-    // If end time is before start time, assume it's the next day
-    let diff = end.getTime() - start.getTime()
-    if (diff < 0) {
-      diff += 24 * 60 * 60 * 1000
+  useEffect(() => {
+    if (selectedShift) {
+      const selectedShiftObj = shifts.find(shift => shift.id === selectedShift)
+      if (selectedShiftObj) {
+        const startHour = parseInt(selectedShiftObj.startTime.split(':')[0])
+        const endHour = parseInt(selectedShiftObj.endTime.split(':')[0])
+        let calculatedHours = endHour - startHour
+        
+        if (calculatedHours <= 0) {
+          calculatedHours += 24
+        }
+        
+        setHours(calculatedHours.toString())
+      }
     }
+  }, [selectedShift, shifts])
+  
+  useEffect(() => {
+    if (selectedEmployeeId) {
+      checkEligibility()
+    }
+  }, [selectedEmployeeId])
+  
+  const checkEligibility = () => {
+    if (!selectedEmployeeId) return
     
-    // Convert milliseconds to hours and round to nearest 0.5
-    const calculatedHours = Math.round((diff / (1000 * 60 * 60)) * 2) / 2
-    setHours(calculatedHours.toString())
-  }, [startTime, endTime])
+    const eligibilityCheck = checkEmployeeOvertimeEligibility(selectedEmployeeId, parseFloat(hours || "0"))
+    setRequiresSuperAdminApproval(!!eligibilityCheck.requiresVPApproval)
+  }
   
   const handleEmployeeSelect = (employeeId: string, employeeName: string) => {
     setSelectedEmployeeId(employeeId)
     setSelectedEmployeeName(employeeName)
   }
   
+  const handleShiftSelect = (shiftId: string) => {
+    setSelectedShift(shiftId)
+    
+    if (selectedEmployeeId) {
+      checkEligibility()
+    }
+  }
+  
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user) return
     
-    // For department head submitting for an employee
+    const shift = shifts.find(s => s.id === selectedShift)
+    if (!shift) return
+    
     if (user.role === 'department_head' && selectedEmployeeId) {
       const eligibilityCheck = checkEmployeeOvertimeEligibility(selectedEmployeeId, parseFloat(hours || "0"))
       
@@ -82,47 +116,45 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
         return
       }
       
-      await handleFinalSubmit()
+      await handleFinalSubmit(shift)
     } else {
-      // For other users submitting for themselves
-      await handleFinalSubmit()
+      await handleFinalSubmit(shift)
     }
   }
   
-  const handleFinalSubmit = async () => {
+  const handleFinalSubmit = async (shift) => {
     setIsLoading(true)
     
     try {
       let success = false
       
       if (user?.role === 'department_head' && selectedEmployeeId) {
-        // Department head submitting for employee
         const request = {
           employeeId: selectedEmployeeId,
           employeeName: selectedEmployeeName,
           department: user.department,
           date,
-          startTime,
-          endTime,
+          startTime: shift.startTime,
+          endTime: shift.endTime,
           hours: parseFloat(hours || "0"),
-          justification
+          justification,
+          shiftId: shift.id
         }
         
         success = await submitDepartmentOvertimeRequest([request])
       } else {
-        // User submitting for themselves
         success = await submitOvertimeRequest({
           department: user.department,
           date,
-          startTime,
-          endTime,
+          startTime: shift.startTime,
+          endTime: shift.endTime,
           hours: parseFloat(hours || "0"),
-          justification
+          justification,
+          shiftId: shift.id
         })
       }
       
       if (success) {
-        // If onRequestSubmitted prop is provided, call it instead of navigating
         if (onRequestSubmitted) {
           onRequestSubmitted();
         } else {
@@ -136,35 +168,70 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
   
   const handleVpApprovalContinue = () => {
     setShowVpApprovalDialog(false)
-    handleFinalSubmit()
+    const shift = shifts.find(s => s.id === selectedShift)
+    if (shift) {
+      handleFinalSubmit(shift)
+    }
   }
   
-  // Determine whether to show card wrapper based on context (dialog or standalone page)
   const isInDialog = !!onRequestSubmitted;
   
   const FormContent = () => (
     <>
       <form onSubmit={handleSubmit}>
         <div className="space-y-4">
-          {user?.role === 'department_head' && (
-            <EmployeeSelect 
-              departmentEmployees={departmentEmployees}
-              selectedEmployeeId={selectedEmployeeId}
-              onEmployeeSelect={handleEmployeeSelect}
-            />
+          <EmployeeSelect 
+            employees={employees}
+            selectedEmployeeId={selectedEmployeeId}
+            onEmployeeSelect={handleEmployeeSelect}
+            isManager={user?.role === 'department_head'}
+          />
+          
+          {selectedEmployeeId && (
+            <OvertimeStats employeeId={selectedEmployeeId} />
           )}
           
-          <TimeSelection
-            date={date}
-            startTime={startTime}
-            endTime={endTime}
-            hours={hours}
-            timeOptions={timeOptions}
-            onDateChange={setDate}
-            onStartTimeChange={setStartTime}
-            onEndTimeChange={setEndTime}
-            onCalculateHours={calculateHours}
+          <div className="space-y-2">
+            <label htmlFor="date" className="text-sm font-medium">Date</label>
+            <input
+              id="date"
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+              min={new Date().toISOString().split('T')[0]}
+              required
+            />
+          </div>
+          
+          <ShiftSelection 
+            shifts={shifts}
+            selectedShift={selectedShift}
+            onShiftSelect={handleShiftSelect}
           />
+          
+          <div className="space-y-2">
+            <label htmlFor="hours" className="text-sm font-medium">Total Hours</label>
+            <input
+              id="hours"
+              type="number"
+              value={hours}
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              readOnly
+            />
+            <p className="text-sm text-muted-foreground">
+              Hours are calculated automatically based on the selected shift
+            </p>
+          </div>
+          
+          {requiresSuperAdminApproval && (
+            <Alert variant="warning" className="bg-amber-50 text-amber-800 border-amber-200">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                This request will be sent to the Super Admin for approval as it exceeds 104 overtime hours for the current month.
+              </AlertDescription>
+            </Alert>
+          )}
           
           <JustificationInput
             justification={justification}
@@ -189,12 +256,10 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
     </>
   );
   
-  // If form is used inside a dialog, don't wrap it in a Card
   if (isInDialog) {
     return <FormContent />;
   }
   
-  // For standalone page, wrap in a Card
   return (
     <Card className="max-w-2xl mx-auto">
       <CardHeader>

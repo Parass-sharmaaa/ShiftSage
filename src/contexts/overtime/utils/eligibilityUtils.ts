@@ -28,7 +28,8 @@ export const checkEmployeeOvertimeEligibility = (
   const totalHoursThisMonth = thisMonthRequests.reduce((sum, req) => sum + req.hours, 0);
   const remainingHours = MAX_OVERTIME_HOURS - totalHoursThisMonth;
   
-  if (totalHoursThisMonth + hours > MAX_OVERTIME_HOURS) {
+  // Check if this request will exceed 105 hours (104 + buffer)
+  if (totalHoursThisMonth + hours > 105) {
     return { 
       eligible: true, 
       requiresVPApproval: true,
@@ -91,4 +92,29 @@ export const getEmployeeOvertimeCompliance = (
     workerType: workerTypeValue,
     daysOffRemaining: daysOffRequired
   };
+};
+
+/**
+ * Get employee's overtime hours for a specific month and year
+ * @param employeeId - Employee ID
+ * @param month - Month (0-11)
+ * @param year - Year
+ * @param overtimeRequests - Array of overtime requests
+ * @returns Total overtime hours for that month
+ */
+export const getEmployeeMonthlyOvertimeHours = (
+  employeeId: string,
+  month: number,
+  year: number,
+  overtimeRequests: OvertimeRequest[]
+): number => {
+  const monthRequests = overtimeRequests.filter(req => {
+    const requestDate = new Date(req.date);
+    return req.employeeId === employeeId && 
+      requestDate.getMonth() === month && 
+      requestDate.getFullYear() === year &&
+      req.status === 'approved';  // Only count approved requests
+  });
+  
+  return monthRequests.reduce((sum, req) => sum + req.hours, 0);
 };
