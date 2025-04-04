@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Tooltip } from "recharts"
 import { OvertimeByDepartment } from "@/types"
@@ -11,14 +11,11 @@ interface DepartmentOverviewProps {
 }
 
 const DepartmentOverview = ({ data, isLoading = false }: DepartmentOverviewProps) => {
-  const [chartData, setChartData] = useState<any[]>([])
-  
-  useEffect(() => {
-    if (data && data.length > 0) {
-      // Sort data by hours (descending)
-      const sortedData = [...data].sort((a, b) => b.hours - a.hours)
-      setChartData(sortedData)
-    }
+  // Memoize the sorted data to prevent unnecessary re-calculations
+  const chartData = useMemo(() => {
+    if (!data || data.length === 0) return []
+    // Sort data by hours (descending)
+    return [...data].sort((a, b) => b.hours - a.hours)
   }, [data])
   
   return (

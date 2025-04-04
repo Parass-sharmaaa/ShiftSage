@@ -1,5 +1,5 @@
 
-import { useState } from "react"
+import { useState, memo } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import BarChartCard from "./BarChartCard"
 import PieChartCard from "./PieChartCard"
@@ -12,11 +12,11 @@ interface TabsContainerProps {
   chartsReady: boolean
 }
 
-const TabsContainer = ({ 
+const TabsContainer = memo(function TabsContainer({ 
   overtimeByDepartment,
   overtimeTrend,
   chartsReady
-}: TabsContainerProps) => {
+}: TabsContainerProps) {
   const [activeTab, setActiveTab] = useState("departments")
   
   return (
@@ -46,6 +46,6 @@ const TabsContainer = ({
       </TabsContent>
     </Tabs>
   )
-}
+});
 
 export default TabsContainer

@@ -1,4 +1,5 @@
 
+import { memo } from "react"
 import DepartmentComparisonChart from "@/components/analytics/DepartmentComparisonChart"
 import ShiftOvertimeChart from "@/components/analytics/ShiftOvertimeChart"
 import ResidencyPieChart from "@/components/analytics/ResidencyPieChart"
@@ -15,14 +16,14 @@ interface DashboardAnalyticsProps {
   costAnalysisData: CostAnalysisData[]
 }
 
-const DashboardAnalytics = ({
+const DashboardAnalytics = memo(function DashboardAnalytics({
   loading,
   departmentComparison,
   shiftOvertimeTrends,
   residencyData,
   productivityMetrics,
   costAnalysisData
-}: DashboardAnalyticsProps) => {
+}: DashboardAnalyticsProps) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-6">
@@ -40,6 +41,6 @@ const DashboardAnalytics = ({
       </div>
     </div>
   )
-}
+});
 
 export default DashboardAnalytics

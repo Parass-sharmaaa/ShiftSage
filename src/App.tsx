@@ -1,4 +1,5 @@
 
+import { Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -10,28 +11,37 @@ import AuthGuard from "@/components/auth/AuthGuard";
 import AppLayout from "@/components/layout/AppLayout";
 import ErrorBoundary from "@/components/common/ErrorBoundary";
 
-// Pages
-import Dashboard from "@/pages/Dashboard";
-import Login from "@/pages/Login";
-import MyRequests from "@/pages/MyRequests";
-import RequestDetails from "@/pages/RequestDetails";
-import PendingRequests from "@/pages/PendingRequests";
-import ApproveRequest from "@/pages/ApproveRequest";
-import RejectRequest from "@/pages/RejectRequest";
-import MySchedule from "@/pages/MySchedule";
-import DepartmentAnalytics from "@/pages/DepartmentAnalytics";
-import Analytics from "@/pages/Analytics";
-import EmployeeManagement from "@/pages/EmployeeManagement";
-import UserManagement from "@/pages/UserManagement";
-import Settings from "@/pages/Settings";
-import NotFound from "@/pages/NotFound";
-import OvertimeManagement from "@/pages/OvertimeManagement";
+// Lazy load pages for code splitting
+const Dashboard = lazy(() => import("@/pages/Dashboard"));
+const Login = lazy(() => import("@/pages/Login"));
+const MyRequests = lazy(() => import("@/pages/MyRequests"));
+const RequestDetails = lazy(() => import("@/pages/RequestDetails"));
+const PendingRequests = lazy(() => import("@/pages/PendingRequests"));
+const ApproveRequest = lazy(() => import("@/pages/ApproveRequest"));
+const RejectRequest = lazy(() => import("@/pages/RejectRequest"));
+const MySchedule = lazy(() => import("@/pages/MySchedule"));
+const DepartmentAnalytics = lazy(() => import("@/pages/DepartmentAnalytics"));
+const Analytics = lazy(() => import("@/pages/Analytics"));
+const EmployeeManagement = lazy(() => import("@/pages/EmployeeManagement"));
+const UserManagement = lazy(() => import("@/pages/UserManagement"));
+const Settings = lazy(() => import("@/pages/Settings"));
+const NotFound = lazy(() => import("@/pages/NotFound"));
+const OvertimeManagement = lazy(() => import("@/pages/OvertimeManagement"));
+
+// Loading fallback
+const LoadingFallback = () => (
+  <div className="flex h-screen w-screen items-center justify-center">
+    <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+  </div>
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 1,
       refetchOnWindowFocus: false,
+      staleTime: 60000, // 1 minute
+      cacheTime: 300000, // 5 minutes
     },
   },
 });
@@ -65,7 +75,9 @@ const App = () => (
               <Routes>
                 <Route path="/login" element={
                   <AuthGuard requireAuth={false}>
-                    <Login />
+                    <Suspense fallback={<LoadingFallback />}>
+                      <Login />
+                    </Suspense>
                   </AuthGuard>
                 } />
                 
@@ -74,71 +86,103 @@ const App = () => (
                     <AppLayout />
                   </AuthGuard>
                 }>
-                  <Route path="/" element={<Dashboard />} />
+                  <Route path="/" element={
+                    <Suspense fallback={<LoadingFallback />}>
+                      <Dashboard />
+                    </Suspense>
+                  } />
                   
                   {/* Department Head routes */}
                   <Route path="/schedule" element={
                     <AuthGuard allowedRoles={['department_head', 'plant_manager', 'hr', 'super_admin']}>
-                      <MySchedule />
+                      <Suspense fallback={<LoadingFallback />}>
+                        <MySchedule />
+                      </Suspense>
                     </AuthGuard>
                   } />
-                  <Route path="/request/:requestId" element={<RequestDetails />} />
+                  <Route path="/request/:requestId" element={
+                    <Suspense fallback={<LoadingFallback />}>
+                      <RequestDetails />
+                    </Suspense>
+                  } />
                   
                   {/* Overtime Management */}
                   <Route path="/overtime" element={
                     <AuthGuard allowedRoles={['department_head', 'plant_manager', 'super_admin']}>
-                      <OvertimeManagement />
+                      <Suspense fallback={<LoadingFallback />}>
+                        <OvertimeManagement />
+                      </Suspense>
                     </AuthGuard>
                   } />
                   
                   {/* Plant Manager and Super Admin routes */}
                   <Route path="/pending-requests" element={
                     <AuthGuard allowedRoles={['plant_manager', 'super_admin']}>
-                      <PendingRequests />
+                      <Suspense fallback={<LoadingFallback />}>
+                        <PendingRequests />
+                      </Suspense>
                     </AuthGuard>
                   } />
                   <Route path="/approve/:requestId" element={
                     <AuthGuard allowedRoles={['plant_manager', 'super_admin']}>
-                      <ApproveRequest />
+                      <Suspense fallback={<LoadingFallback />}>
+                        <ApproveRequest />
+                      </Suspense>
                     </AuthGuard>
                   } />
                   <Route path="/reject/:requestId" element={
                     <AuthGuard allowedRoles={['plant_manager', 'super_admin']}>
-                      <RejectRequest />
+                      <Suspense fallback={<LoadingFallback />}>
+                        <RejectRequest />
+                      </Suspense>
                     </AuthGuard>
                   } />
                   <Route path="/department" element={
                     <AuthGuard allowedRoles={['department_head', 'plant_manager', 'hr', 'super_admin']}>
-                      <DepartmentAnalytics />
+                      <Suspense fallback={<LoadingFallback />}>
+                        <DepartmentAnalytics />
+                      </Suspense>
                     </AuthGuard>
                   } />
                   
                   {/* HR and Super Admin routes */}
                   <Route path="/analytics" element={
                     <AuthGuard allowedRoles={['hr', 'super_admin']}>
-                      <Analytics />
+                      <Suspense fallback={<LoadingFallback />}>
+                        <Analytics />
+                      </Suspense>
                     </AuthGuard>
                   } />
                   <Route path="/employees" element={
                     <AuthGuard allowedRoles={['hr', 'super_admin']}>
                       <ErrorBoundary>
-                        <EmployeeManagement />
+                        <Suspense fallback={<LoadingFallback />}>
+                          <EmployeeManagement />
+                        </Suspense>
                       </ErrorBoundary>
                     </AuthGuard>
                   } />
                   <Route path="/users" element={
                     <AuthGuard allowedRoles={['hr', 'super_admin']}>
-                      <UserManagement />
+                      <Suspense fallback={<LoadingFallback />}>
+                        <UserManagement />
+                      </Suspense>
                     </AuthGuard>
                   } />
                   <Route path="/settings" element={
                     <AuthGuard allowedRoles={['hr', 'super_admin']}>
-                      <Settings />
+                      <Suspense fallback={<LoadingFallback />}>
+                        <Settings />
+                      </Suspense>
                     </AuthGuard>
                   } />
                 </Route>
                 
-                <Route path="*" element={<NotFound />} />
+                <Route path="*" element={
+                  <Suspense fallback={<LoadingFallback />}>
+                    <NotFound />
+                  </Suspense>
+                } />
               </Routes>
             </BrowserRouter>
           </TooltipProvider>

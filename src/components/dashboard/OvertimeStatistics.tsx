@@ -1,4 +1,5 @@
 
+import { memo, useMemo } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import { OvertimeTrend } from "@/types"
@@ -10,9 +11,9 @@ interface OvertimeStatisticsProps {
   isLoading?: boolean
 }
 
-const OvertimeStatistics = ({ data, isLoading = false }: OvertimeStatisticsProps) => {
-  // Generate consistent monthly data
-  const generateMonthlyData = () => {
+const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = false }: OvertimeStatisticsProps) {
+  // Generate consistent monthly data with memoization
+  const chartData = useMemo(() => {
     const now = new Date()
     const sixMonthsAgo = addMonths(now, -5)
     
@@ -33,9 +34,7 @@ const OvertimeStatistics = ({ data, isLoading = false }: OvertimeStatisticsProps
         hours: existingData ? existingData.hours : 0
       }
     })
-  }
-  
-  const chartData = generateMonthlyData()
+  }, [data]);
   
   return (
     <Card>
@@ -83,6 +82,6 @@ const OvertimeStatistics = ({ data, isLoading = false }: OvertimeStatisticsProps
       </CardContent>
     </Card>
   )
-}
+});
 
 export default OvertimeStatistics

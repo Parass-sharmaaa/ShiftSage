@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react"
+import { memo } from "react"
 import { Shift, User } from "@/types"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { AlertCircle } from "lucide-react"
@@ -30,7 +30,7 @@ interface FormContentProps {
   onSubmit: (e: React.FormEvent) => void
 }
 
-export function FormContent({
+export const FormContent = memo(function FormContent({
   user,
   employees,
   shifts,
@@ -109,4 +109,4 @@ export function FormContent({
       </div>
     </form>
   )
-}
+});

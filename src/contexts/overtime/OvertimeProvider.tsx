@@ -1,5 +1,5 @@
 
-import React, { createContext, useState, ReactNode, useEffect } from 'react'
+import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react'
 import { OvertimeRequest, OvertimeStatus, EmployeeOvertimeCompliance, WorkerType, User, OvertimeAnalytics, Shift } from '@/types'
 import { useAuth } from '../AuthContext'
 import { OvertimeContextType } from './OvertimeContextTypes'
@@ -53,6 +53,7 @@ import {
   getShifts as getAvailableShifts
 } from './utils/shiftUtils'
 
+// Use memoization for expensive operations
 export const OvertimeContext = createContext<OvertimeContextType | undefined>(undefined)
 
 export function OvertimeProvider({ children }: { children: ReactNode }) {
@@ -63,13 +64,15 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const { user } = useAuth()
 
+  // Fetch data when user changes
   useEffect(() => {
     if (user) {
       handleFetchOvertimeRequests()
     }
   }, [user])
 
-  async function handleFetchOvertimeRequests() {
+  // Memoized fetch function
+  const handleFetchOvertimeRequests = useCallback(async () => {
     if (!user) return
 
     try {
@@ -86,39 +89,41 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false)
     }
-  }
+  }, [user])
 
-  const refreshRequests = async () => {
+  const refreshRequests = useCallback(async () => {
     await handleFetchOvertimeRequests()
-  }
+  }, [handleFetchOvertimeRequests])
 
-  const approveOvertimeRequest = (requestId: string, comment: string): Promise<boolean> => {
+  // Request management functions
+  const approveOvertimeRequest = useCallback((requestId: string, comment: string): Promise<boolean> => {
     return handleUpdateRequestStatus(user, setOvertimeRequests, requestId, 'approved', comment)
-  }
+  }, [user])
 
-  const rejectOvertimeRequest = (requestId: string, comment: string): Promise<boolean> => {
+  const rejectOvertimeRequest = useCallback((requestId: string, comment: string): Promise<boolean> => {
     return handleUpdateRequestStatus(user, setOvertimeRequests, requestId, 'rejected', comment)
-  }
+  }, [user])
 
-  const getOvertimeRequestById = (requestId: string): OvertimeRequest | undefined => {
+  // Memoized data getters
+  const getOvertimeRequestById = useCallback((requestId: string): OvertimeRequest | undefined => {
     return overtimeRequests.find(request => request.id === requestId)
-  }
+  }, [overtimeRequests])
 
-  const getUserRequests = (): OvertimeRequest[] => {
+  const getUserRequests = useCallback((): OvertimeRequest[] => {
     if (!user) return []
     return filterUserRequests(overtimeRequests, user.id)
-  }
+  }, [user, overtimeRequests])
 
-  const getDepartmentRequests = (): OvertimeRequest[] => {
+  const getDepartmentRequests = useCallback((): OvertimeRequest[] => {
     if (!user) return []
     return filterDepartmentRequests(overtimeRequests, user.department)
-  }
+  }, [user, overtimeRequests])
 
-  const getPendingRequests = (): OvertimeRequest[] => {
+  const getPendingRequests = useCallback((): OvertimeRequest[] => {
     return filterPendingRequests(overtimeRequests, user)
-  }
+  }, [overtimeRequests, user])
 
-  const getDashboardStats = () => {
+  const getDashboardStats = useCallback(() => {
     let requests = []
     
     if (!user) return {
@@ -139,95 +144,124 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     }
     
     return calculateDashboardStats(requests)
-  }
+  }, [user, getUserRequests, getDepartmentRequests, overtimeRequests])
 
-  const getOvertimeByDepartment = () => {
+  const getOvertimeByDepartment = useCallback(() => {
     return calculateOvertimeByDepartment(overtimeRequests)
-  }
+  }, [overtimeRequests])
 
-  const getOvertimeTrend = () => {
+  const getOvertimeTrend = useCallback(() => {
     return calculateOvertimeTrend(overtimeRequests)
-  }
+  }, [overtimeRequests])
 
-  const submitOvertimeRequest = (
-    request: Omit<OvertimeRequest, 'id' | 'employeeId' | 'employeeName' | 'status' | 'submittedAt'>
-  ): Promise<boolean> => {
-    return handleSubmitOvertimeRequest(user, overtimeRequests, setOvertimeRequests, request)
-  }
+  const submitOvertimeRequest = useCallback(
+    (request: Omit<OvertimeRequest, 'id' | 'employeeId' | 'employeeName' | 'status' | 'submittedAt'>): Promise<boolean> => {
+      return handleSubmitOvertimeRequest(user, overtimeRequests, setOvertimeRequests, request)
+    }, 
+    [user, overtimeRequests]
+  )
 
-  const checkEligibility = (employeeId: string, hours: number) => {
+  const checkEligibility = useCallback((employeeId: string, hours: number) => {
     const employee = employees.find(emp => emp.id === employeeId);
     return checkEmployeeOvertimeEligibility(employee, employeeId, hours, overtimeRequests);
-  }
+  }, [employees, overtimeRequests])
 
-  const getCompliance = (employeeId: string): EmployeeOvertimeCompliance => {
+  const getCompliance = useCallback((employeeId: string): EmployeeOvertimeCompliance => {
     const employee = employees.find(emp => emp.id === employeeId);
     return getEmployeeOvertimeCompliance(employee, employeeId, overtimeRequests);
-  }
+  }, [employees, overtimeRequests])
 
-  const getDepartmentEmployees = (departmentId: string): User[] => {
+  const getDepartmentEmployees = useCallback((departmentId: string): User[] => {
     return getDepEmployees(employees, departmentId);
-  };
+  }, [employees])
 
-  const getAllEmployees = (): User[] => {
+  const getAllEmployees = useCallback((): User[] => {
     return getAllEmps(employees);
-  };
+  }, [employees])
 
-  const getShifts = (): Shift[] => {
+  const getShifts = useCallback((): Shift[] => {
     return getAvailableShifts(shifts);
-  };
+  }, [shifts])
 
-  const getMonthlyOvertimeHours = (employeeId: string, month: number, year: number): number => {
+  const getMonthlyOvertimeHours = useCallback((employeeId: string, month: number, year: number): number => {
     return getEmployeeMonthlyOvertimeHours(employeeId, month, year, overtimeRequests);
-  };
+  }, [overtimeRequests])
 
-  const handleSubmitDepartmentRequest = (
-    requests: Array<Omit<OvertimeRequest, 'id' | 'status' | 'submittedAt' | 'submittedById' | 'submittedByName'>>
-  ): Promise<boolean> => {
-    return submitDepartmentOvertimeRequest(user, employees, overtimeRequests, setOvertimeRequests, requests);
-  };
+  const handleSubmitDepartmentRequest = useCallback(
+    (requests: Array<Omit<OvertimeRequest, 'id' | 'status' | 'submittedAt' | 'submittedById' | 'submittedByName'>>): Promise<boolean> => {
+      return submitDepartmentOvertimeRequest(user, employees, overtimeRequests, setOvertimeRequests, requests);
+    },
+    [user, employees, overtimeRequests]
+  )
 
-  const handleApproveAsVP = (requestId: string, comment: string): Promise<boolean> => {
+  const handleApproveAsVP = useCallback((requestId: string, comment: string): Promise<boolean> => {
     return approveOvertimeRequestAsVP(user, setOvertimeRequests, requestId, comment);
-  };
+  }, [user])
 
-  const uploadWorkerTypeMetadata = async (file: File) => {
+  const uploadWorkerTypeMetadata = useCallback(async (file: File) => {
     return uploadWorkerTypeMeta(file);
-  };
+  }, [])
+
+  // Memoize context value to prevent unnecessary renders
+  const contextValue = useMemo(() => ({
+    overtimeRequests,
+    loading,
+    error,
+    submitOvertimeRequest,
+    approveOvertimeRequest,
+    rejectOvertimeRequest,
+    getOvertimeRequestById,
+    getUserRequests,
+    getDepartmentRequests,
+    getPendingRequests,
+    getDashboardStats,
+    getOvertimeByDepartment,
+    getOvertimeTrend,
+    getProductivityMetrics,
+    getAnalyticsSummary,
+    getDepartmentComparison,
+    getShiftOvertimeTrends,
+    getResidencyData,
+    refreshRequests,
+    
+    submitDepartmentOvertimeRequest: handleSubmitDepartmentRequest,
+    approveOvertimeRequestAsVP: handleApproveAsVP,
+    getEmployeeOvertimeCompliance: getCompliance,
+    getDepartmentEmployees,
+    getAllEmployees,
+    getOvertimeAnalytics,
+    checkEmployeeOvertimeEligibility: checkEligibility,
+    uploadWorkerTypeMetadata,
+    getShifts,
+    getEmployeeMonthlyOvertimeHours: getMonthlyOvertimeHours
+  }), [
+    overtimeRequests,
+    loading,
+    error,
+    submitOvertimeRequest,
+    approveOvertimeRequest,
+    rejectOvertimeRequest,
+    getOvertimeRequestById,
+    getUserRequests,
+    getDepartmentRequests,
+    getPendingRequests,
+    getDashboardStats,
+    getOvertimeByDepartment,
+    getOvertimeTrend,
+    refreshRequests,
+    handleSubmitDepartmentRequest,
+    handleApproveAsVP,
+    getCompliance,
+    getDepartmentEmployees,
+    getAllEmployees,
+    checkEligibility,
+    uploadWorkerTypeMetadata,
+    getShifts,
+    getMonthlyOvertimeHours
+  ])
 
   return (
-    <OvertimeContext.Provider value={{
-      overtimeRequests,
-      loading,
-      error,
-      submitOvertimeRequest,
-      approveOvertimeRequest,
-      rejectOvertimeRequest,
-      getOvertimeRequestById,
-      getUserRequests,
-      getDepartmentRequests,
-      getPendingRequests,
-      getDashboardStats,
-      getOvertimeByDepartment,
-      getOvertimeTrend,
-      getProductivityMetrics,
-      getAnalyticsSummary,
-      getDepartmentComparison,
-      getShiftOvertimeTrends,
-      getResidencyData,
-      refreshRequests,
-      
-      submitDepartmentOvertimeRequest: handleSubmitDepartmentRequest,
-      approveOvertimeRequestAsVP: handleApproveAsVP,
-      getEmployeeOvertimeCompliance: getCompliance,
-      getDepartmentEmployees,
-      getAllEmployees,
-      getOvertimeAnalytics,
-      checkEmployeeOvertimeEligibility: checkEligibility,
-      uploadWorkerTypeMetadata,
-      getShifts,
-      getEmployeeMonthlyOvertimeHours: getMonthlyOvertimeHours
-    }}>
+    <OvertimeContext.Provider value={contextValue}>
       {children}
     </OvertimeContext.Provider>
   )

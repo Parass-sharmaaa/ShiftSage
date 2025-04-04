@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo, useCallback } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { OvertimeRequest, OvertimeStatus } from "@/types"
 import { Input } from "@/components/ui/input"
@@ -64,70 +64,90 @@ export function OvertimeSection({}: OvertimeSectionProps) {
   const [requests, setRequests] = useState<OvertimeRequest[]>([])
   
   useEffect(() => {
-    // Fetch requests
-    const fetchedRequests = getMockRequests()
-    setRequests(fetchedRequests)
-  }, [])
-  
-  // Filter requests based on search, status, and department filters
-  const filteredRequests = requests.filter(request => {
-    const matchesSearch = request.employeeName.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          request.department.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          request.justification.toLowerCase().includes(searchQuery.toLowerCase())
+    // Fetch requests - use an AbortController for cleanup
+    const controller = new AbortController();
+    const fetchRequests = async () => {
+      try {
+        // In a real app, you'd use the signal with your fetch
+        // const response = await fetch('/api/requests', { signal: controller.signal });
+        const fetchedRequests = getMockRequests();
+        setRequests(fetchedRequests);
+      } catch (err) {
+        if (!(err instanceof DOMException && err.name === 'AbortError')) {
+          console.error('Failed to fetch requests', err);
+        }
+      }
+    };
     
-    const matchesStatus = statusFilter === "all" || request.status === statusFilter
-    const matchesDepartment = departmentFilter === "all" || request.department === departmentFilter
+    fetchRequests();
     
-    return matchesSearch && matchesStatus && matchesDepartment
-  })
+    return () => {
+      controller.abort();
+    };
+  }, []);
   
-  // Sort filtered requests
-  const sortedRequests = [...filteredRequests].sort((a, b) => {
-    if (sortField === "employee") {
+  // Memoize filtered and sorted results
+  const filteredRequests = useMemo(() => {
+    return requests.filter(request => {
+      const matchesSearch = request.employeeName.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                            request.department.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            request.justification.toLowerCase().includes(searchQuery.toLowerCase())
+      
+      const matchesStatus = statusFilter === "all" || request.status === statusFilter
+      const matchesDepartment = departmentFilter === "all" || request.department === departmentFilter
+      
+      return matchesSearch && matchesStatus && matchesDepartment
+    }).sort((a, b) => {
+      if (sortField === "employee") {
+        return sortDirection === "asc" 
+          ? a.employeeName.localeCompare(b.employeeName)
+          : b.employeeName.localeCompare(a.employeeName)
+      }
+      if (sortField === "department") {
+        return sortDirection === "asc" 
+          ? a.department.localeCompare(b.department)
+          : b.department.localeCompare(a.department)
+      }
+      // Default sort by date
       return sortDirection === "asc" 
-        ? a.employeeName.localeCompare(b.employeeName)
-        : b.employeeName.localeCompare(a.employeeName)
-    }
-    if (sortField === "department") {
-      return sortDirection === "asc" 
-        ? a.department.localeCompare(b.department)
-        : b.department.localeCompare(a.department)
-    }
-    // Add more sort fields as needed
-    
-    // Default sort by date
-    return sortDirection === "asc" 
-      ? new Date(a.date).getTime() - new Date(b.date).getTime()
-      : new Date(b.date).getTime() - new Date(a.date).getTime()
-  })
+        ? new Date(a.date).getTime() - new Date(b.date).getTime()
+        : new Date(b.date).getTime() - new Date(a.date).getTime()
+    });
+  }, [requests, searchQuery, statusFilter, departmentFilter, sortField, sortDirection]);
   
-  const toggleSelectRequest = (requestId: string) => {
+  // Memoize unique departments
+  const departments = useMemo(() => {
+    return Array.from(new Set(requests.map(req => req.department)));
+  }, [requests]);
+  
+  // Event handlers using useCallback
+  const toggleSelectRequest = useCallback((requestId: string) => {
     setSelectedRequests(prev => 
       prev.includes(requestId) 
         ? prev.filter(id => id !== requestId)
         : [...prev, requestId]
     )
-  }
+  }, []);
   
-  const toggleSelectAll = () => {
+  const toggleSelectAll = useCallback(() => {
     if (selectedRequests.length === filteredRequests.length) {
       setSelectedRequests([])
     } else {
       setSelectedRequests(filteredRequests.map(req => req.id))
     }
-  }
+  }, [selectedRequests.length, filteredRequests]);
   
-  const toggleSort = (field: string) => {
-    if (sortField === field) {
-      setSortDirection(prev => prev === "asc" ? "desc" : "asc")
-    } else {
-      setSortField(field)
-      setSortDirection("asc")
-    }
-  }
-  
-  // Get unique departments for filter
-  const departments = Array.from(new Set(requests.map(req => req.department)))
+  const toggleSort = useCallback((field: string) => {
+    setSortField(prevField => {
+      if (prevField === field) {
+        setSortDirection(prev => prev === "asc" ? "desc" : "asc");
+        return field;
+      } else {
+        setSortDirection("asc");
+        return field;
+      }
+    });
+  }, []);
   
   return (
     <Card className="w-full">
@@ -207,7 +227,7 @@ export function OvertimeSection({}: OvertimeSectionProps) {
           
           {/* Table */}
           <OvertimeRequestsTable 
-            filteredRequests={sortedRequests}
+            filteredRequests={filteredRequests}
             selectedRequests={selectedRequests}
             toggleSelectRequest={toggleSelectRequest}
             toggleSelectAll={toggleSelectAll}

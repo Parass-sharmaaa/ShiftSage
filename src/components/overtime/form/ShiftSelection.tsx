@@ -1,4 +1,5 @@
 
+import { memo } from "react"
 import { Label } from "@/components/ui/label"
 import { 
   Select,
@@ -17,7 +18,7 @@ interface ShiftSelectionProps {
   className?: string
 }
 
-export function ShiftSelection({
+export const ShiftSelection = memo(function ShiftSelection({
   shifts,
   selectedShift,
   onShiftSelect,
@@ -48,4 +49,4 @@ export function ShiftSelection({
       </Select>
     </div>
   )
-}
+});

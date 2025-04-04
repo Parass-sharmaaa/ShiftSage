@@ -1,10 +1,23 @@
+
 import { supabase } from "@/integrations/supabase/client"
 import { OvertimeRequest, OvertimeStatus } from "@/types"
 import { toast } from "sonner"
 
-// Function to fetch overtime requests from Supabase
+// Cache for overtime requests
+let requestsCache: OvertimeRequest[] | null = null;
+let lastFetchTime: number | null = null;
+const CACHE_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
+
+// Function to fetch overtime requests from Supabase with caching
 export const fetchOvertimeRequests = async () => {
   try {
+    // Return cached data if available and not expired
+    const now = Date.now();
+    if (requestsCache && lastFetchTime && now - lastFetchTime < CACHE_EXPIRY_MS) {
+      console.log("Using cached overtime requests");
+      return requestsCache;
+    }
+    
     console.log("Fetching overtime requests...")
     const { data, error } = await supabase
       .from('overtime_requests')
@@ -20,7 +33,9 @@ export const fetchOvertimeRequests = async () => {
     
     if (data) {
       console.log("Successfully fetched overtime requests:", data.length)
-      return data.map(item => ({
+      
+      // Transform and cache the data
+      const transformedData = data.map(item => ({
         id: item.id,
         employeeId: item.employee_id,
         employeeName: item.employee_name,
@@ -36,7 +51,12 @@ export const fetchOvertimeRequests = async () => {
         approverId: item.approver_id,
         approverName: item.approver_name,
         approverComment: item.approver_comment
-      }))
+      }));
+      
+      requestsCache = transformedData;
+      lastFetchTime = now;
+      
+      return transformedData;
     }
     
     return []
@@ -47,6 +67,12 @@ export const fetchOvertimeRequests = async () => {
     })
     return []
   }
+}
+
+// Function to invalidate cache
+const invalidateCache = () => {
+  requestsCache = null;
+  lastFetchTime = null;
 }
 
 // Function to submit a new overtime request
@@ -86,6 +112,9 @@ export const submitOvertimeRequest = async (
       throw error
     }
     
+    // Invalidate cache after successful submission
+    invalidateCache();
+    
     return data
   } catch (error) {
     console.error('Unexpected error submitting request:', error)
@@ -123,6 +152,9 @@ export const updateRequestStatus = async (
       })
       throw error
     }
+    
+    // Invalidate cache after successful update
+    invalidateCache();
     
     return true
   } catch (error) {

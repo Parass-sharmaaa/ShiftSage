@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react"
+import { memo } from "react"
 import { Label } from "@/components/ui/label"
 import { 
   Select,
@@ -18,7 +18,7 @@ interface EmployeeSelectProps {
   isManager?: boolean
 }
 
-export function EmployeeSelect({
+export const EmployeeSelect = memo(function EmployeeSelect({
   employees,
   selectedEmployeeId,
   onEmployeeSelect,
@@ -59,4 +59,4 @@ export function EmployeeSelect({
       </Select>
     </div>
   )
-}
+});

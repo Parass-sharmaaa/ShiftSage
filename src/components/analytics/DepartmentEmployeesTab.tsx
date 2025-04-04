@@ -1,5 +1,5 @@
 
-import { useState } from "react"
+import { useState, memo } from "react"
 import { OvertimeRequest } from "@/types"
 import EmployeeOvertimePieChart from "./EmployeeOvertimePieChart"
 import CalendarHeatmap from "./CalendarHeatmap"
@@ -9,10 +9,10 @@ interface DepartmentEmployeesTabProps {
   chartsReady: boolean
 }
 
-const DepartmentEmployeesTab = ({ 
+const DepartmentEmployeesTab = memo(function DepartmentEmployeesTab({ 
   departmentRequests, 
   chartsReady 
-}: DepartmentEmployeesTabProps) => {
+}: DepartmentEmployeesTabProps) {
   const [selectedEmployee, setSelectedEmployee] = useState<string | null>(null)
   
   const handleEmployeeSelect = (employeeName: string | null) => {
@@ -35,6 +35,6 @@ const DepartmentEmployeesTab = ({
       />
     </div>
   )
-}
+});
 
 export default DepartmentEmployeesTab
