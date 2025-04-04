@@ -1,4 +1,6 @@
+
 import { OvertimeRequest, User, WorkerType, EmployeeOvertimeCompliance } from '@/types'
+import { mockEmployees } from './employeeUtils'
 
 const MAX_OVERTIME_HOURS = 104;
 
@@ -47,7 +49,6 @@ export const checkEmployeeOvertimeEligibility = (
   const daysOffRequired = workerType === 'local' ? 2 : 1;
   
   // Determine available days off - this is mocked for now
-  // In a real app, you'd check the employee's schedule
   const availableDaysOff = daysOffRequired; // Mocked for this demo
   
   if (availableDaysOff < daysOffRequired) {

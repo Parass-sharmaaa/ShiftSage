@@ -43,7 +43,7 @@ export interface OvertimeRequest {
   shiftId?: string;
 }
 
-export type UserRole = 'department_head' | 'plant_manager' | 'hr' | 'super_admin';
+export type UserRole = 'department_head' | 'plant_manager' | 'hr' | 'super_admin' | 'employee';
 
 export interface User {
   id: string;
@@ -61,6 +61,7 @@ export interface User {
   created_at?: string;
   updated_at?: string;
   workerType?: string;
+  overtimeHours?: number;
 }
 
 export interface Notification {
@@ -90,8 +91,6 @@ export interface DashboardStats {
   rejectedRequests: number;
   totalHours: number;
   approvedHours: number;
-  totalHoursTrend?: number;
-  approvedHoursTrend?: number;
 }
 
 export interface ProductivityMetric {
@@ -166,4 +165,11 @@ export interface OvertimeAnalytics {
   publicHolidayOvertime?: any[];
   departmentSummary?: any[];
   employeeSummary?: any[];
+}
+
+export interface CostAnalysisData {
+  month: string;
+  actualCost: number;
+  budget: number;
+  variance: number;
 }
