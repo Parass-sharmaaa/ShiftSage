@@ -1,10 +1,11 @@
 
 // Import jest-dom matchers
 import '@testing-library/jest-dom';
+import React from 'react';
 
 // Mock for Lucide icons
 jest.mock('lucide-react', () => ({
-  User: () => <div data-testid="mock-user-icon" />,
+  User: () => React.createElement('div', { 'data-testid': 'mock-user-icon' }),
   // Add other icons as needed
 }));
 
