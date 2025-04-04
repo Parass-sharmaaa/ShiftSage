@@ -1,5 +1,5 @@
 
-import { OvertimeRequest, OvertimeAnalytics, ProductivityMetric, CostAnalysisData, AnalyticsSummary, DepartmentComparison, ShiftOvertimeTrend, ResidencyData } from "@/types"
+import { OvertimeRequest, OvertimeAnalytics, ProductivityMetric, AnalyticsSummary, DepartmentComparison, ShiftOvertimeTrend, ResidencyData } from "@/types"
 
 export const getProductivityMetrics = (): ProductivityMetric[] => {
   // Mock data for productivity metrics
@@ -13,27 +13,15 @@ export const getProductivityMetrics = (): ProductivityMetric[] => {
   ]
 }
 
-export const getCostAnalysisData = (): CostAnalysisData[] => {
-  // Mock data for cost analysis
-  return [
-    { month: 'Jan', actualCost: 42000, budget: 40000, variance: 5.0 },
-    { month: 'Feb', actualCost: 39000, budget: 40000, variance: -2.5 },
-    { month: 'Mar', actualCost: 41000, budget: 40000, variance: 2.5 },
-    { month: 'Apr', actualCost: 40000, budget: 40000, variance: 0 },
-    { month: 'May', actualCost: 44000, budget: 40000, variance: 10.0 },
-    { month: 'Jun', actualCost: 45231, budget: 40000, variance: 13.1 },
-  ]
-}
-
 export const getDepartmentComparison = (): DepartmentComparison[] => {
   // Mock data for department comparison with colors
   return [
-    { department: 'Production', hours: 135, cost: 28350, perEmployee: 11.3, color: '#4F46E5' },
-    { department: 'Logistics', hours: 95, cost: 19950, perEmployee: 9.5, color: '#38BDF8' },
-    { department: 'Customer Service', hours: 75, cost: 15750, perEmployee: 6.8, color: '#8B5CF6' },
-    { department: 'Warehouse', hours: 65, cost: 13650, perEmployee: 8.1, color: '#EC4899' },
-    { department: 'Administration', hours: 45, cost: 9450, perEmployee: 5.6, color: '#F97316' },
-    { department: 'Marketing', hours: 40, cost: 8400, perEmployee: 5.0, color: '#A3E635' },
+    { department: 'Production', hours: 135, perEmployee: 11.3, color: '#4F46E5' },
+    { department: 'Logistics', hours: 95, perEmployee: 9.5, color: '#38BDF8' },
+    { department: 'Customer Service', hours: 75, perEmployee: 6.8, color: '#8B5CF6' },
+    { department: 'Warehouse', hours: 65, perEmployee: 8.1, color: '#EC4899' },
+    { department: 'Administration', hours: 45, perEmployee: 5.6, color: '#F97316' },
+    { department: 'Marketing', hours: 40, perEmployee: 5.0, color: '#A3E635' },
   ]
 }
 
@@ -60,8 +48,6 @@ export const getResidencyData = (): ResidencyData[] => {
 export const getAnalyticsSummary = (): AnalyticsSummary => {
   // Mock data for analytics summary
   return {
-    totalOvertimeCost: 45231,
-    totalOvertimeCostTrend: 19,
     avgOvertimeHoursPerEmployee: 8.2,
     avgOvertimeHoursTrend: 2.1,
     productivityIndex: 0.87,

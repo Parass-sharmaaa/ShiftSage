@@ -3,11 +3,11 @@ import { useState } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { 
   ProductivityMetric, 
-  CostAnalysisData, 
   AnalyticsSummary,
   DepartmentComparison,
   ShiftOvertimeTrend,
-  ResidencyData
+  ResidencyData,
+  OvertimeTrend
 } from "@/types"
 import StatMetricCard from "./StatMetricCard"
 import AnalyticsTabs from "./AnalyticsTabs"
@@ -19,7 +19,7 @@ import ResidencyPieChart from "./ResidencyPieChart"
 
 interface EnhancedAnalyticsContainerProps {
   productivityMetrics: ProductivityMetric[]
-  costAnalysisData: CostAnalysisData[]
+  overtimeTrendData: OvertimeTrend[]
   analyticsSummary: AnalyticsSummary
   departmentComparison: DepartmentComparison[]
   shiftOvertimeTrends: ShiftOvertimeTrend[]
@@ -29,7 +29,7 @@ interface EnhancedAnalyticsContainerProps {
 
 const EnhancedAnalyticsContainer = ({
   productivityMetrics,
-  costAnalysisData,
+  overtimeTrendData,
   analyticsSummary,
   departmentComparison,
   shiftOvertimeTrends,
@@ -49,7 +49,6 @@ const EnhancedAnalyticsContainer = ({
   const secondaryTabs = [
     { id: "overtime_trends", label: "Overtime Trends" },
     { id: "department_analysis", label: "Department Analysis" },
-    { id: "cost_analysis", label: "Cost Analysis" },
     { id: "productivity", label: "Productivity" }
   ]
   
@@ -77,17 +76,7 @@ const EnhancedAnalyticsContainer = ({
       </div>
       
       {/* Analytics Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StatMetricCard
-          title="Total Overtime Cost"
-          value={`$${analyticsSummary.totalOvertimeCost.toLocaleString()}`}
-          trend={{
-            value: analyticsSummary.totalOvertimeCostTrend,
-            label: "from last month",
-            isPositive: analyticsSummary.totalOvertimeCostTrend > 0
-          }}
-          icon="cost"
-        />
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <StatMetricCard
           title="Avg. Overtime Hours/Employee"
           value={analyticsSummary.avgOvertimeHoursPerEmployee}
@@ -148,12 +137,6 @@ const EnhancedAnalyticsContainer = ({
       {activeSecondaryTab === "department_analysis" && (
         <div className="space-y-6">
           <DepartmentComparisonChart data={departmentComparison} />
-        </div>
-      )}
-      
-      {activeSecondaryTab === "cost_analysis" && (
-        <div className="space-y-6">
-          <CostAnalysisChart data={costAnalysisData} />
         </div>
       )}
       

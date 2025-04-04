@@ -119,7 +119,7 @@ const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentCompar
                   backgroundColor: "white", 
                   borderRadius: "8px",
                   border: "1px solid #f0f0f0",
-                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)"
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
                 }}
               />
               <Bar 

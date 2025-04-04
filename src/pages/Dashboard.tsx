@@ -53,7 +53,6 @@ const Dashboard = () => {
           shiftOvertimeTrends={dashboardData.shiftOvertimeTrends}
           residencyData={dashboardData.residencyData}
           productivityMetrics={dashboardData.productivityMetrics}
-          costAnalysisData={dashboardData.costAnalysisData}
         />
       )}
       
