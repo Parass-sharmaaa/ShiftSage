@@ -30,7 +30,8 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
     handleSubmit,
     handleCancel,
     handleVpApprovalContinue,
-    setShowVpApprovalDialog
+    setShowVpApprovalDialog,
+    setHours  // Add setHours here
   } = useOvertimeForm({ onRequestSubmitted })
   
   const isInDialog = !!onRequestSubmitted;
@@ -53,7 +54,7 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
           onEmployeeSelect={handleEmployeeSelect}
           onDateChange={handleDateChange}
           onShiftSelect={handleShiftSelect}
-          onHoursChange={setHours}
+          onHoursChange={setHours}  // Now we're passing the setHours function
           onJustificationChange={handleJustificationChange}
           onCancel={handleCancel}
           onSubmit={handleSubmit}
@@ -96,7 +97,7 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
           onEmployeeSelect={handleEmployeeSelect}
           onDateChange={handleDateChange}
           onShiftSelect={handleShiftSelect}
-          onHoursChange={setHours}
+          onHoursChange={setHours}  // Now we're passing the setHours function
           onJustificationChange={handleJustificationChange}
           onCancel={handleCancel}
           onSubmit={handleSubmit}

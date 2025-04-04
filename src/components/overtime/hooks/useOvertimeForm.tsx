@@ -200,5 +200,6 @@ export function useOvertimeForm({ onRequestSubmitted }: UseOvertimeFormProps = {
     handleCancel,
     handleVpApprovalContinue,
     setShowVpApprovalDialog,
+    setHours  // Add setHours to the return values
   }
 }
