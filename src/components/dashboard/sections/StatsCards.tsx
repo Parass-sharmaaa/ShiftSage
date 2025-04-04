@@ -1,5 +1,5 @@
 
-import { Clock, AlertCircle, DollarSign, Users, ClipboardList } from "lucide-react"
+import { Clock, AlertCircle, Users, ClipboardList } from "lucide-react"
 import { Skeleton } from "@/components/ui/skeleton"
 import StatCard from "@/components/dashboard/StatCard"
 import { DashboardStats } from "@/types"
@@ -12,8 +12,7 @@ interface StatsCardsProps {
 const StatsCards = ({ loading, stats }: StatsCardsProps) => {
   if (loading) {
     return (
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Skeleton className="h-[120px] w-full rounded-md" />
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Skeleton className="h-[120px] w-full rounded-md" />
         <Skeleton className="h-[120px] w-full rounded-md" />
         <Skeleton className="h-[120px] w-full rounded-md" />
@@ -22,7 +21,7 @@ const StatsCards = ({ loading, stats }: StatsCardsProps) => {
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       <StatCard 
         title="Total Overtime Hours"
         value={stats.totalHours.toFixed(1)}
@@ -43,17 +42,6 @@ const StatsCards = ({ loading, stats }: StatsCardsProps) => {
           isPositive: false
         }}
         iconBgClassName="bg-amber-100"
-      />
-      <StatCard 
-        title="Cost"
-        value={`$${(stats.approvedHours * 25).toLocaleString()}`}
-        icon={<DollarSign className="h-4 w-4" />}
-        trend={{
-          value: stats.approvedHoursTrend ? Number(stats.approvedHoursTrend.toFixed(1)) : 0,
-          label: "from last month",
-          isPositive: stats.approvedHoursTrend ? stats.approvedHoursTrend > 0 : undefined
-        }}
-        iconBgClassName="bg-green-100"
       />
       <StatCard 
         title="Active Employees"

@@ -23,10 +23,7 @@ export interface OvertimeContextType {
   getOvertimeByDepartment: () => { department: string, hours: number, percentage: number }[]
   getOvertimeTrend: () => { date: string, hours: number }[]
   getProductivityMetrics: () => { month: string, productivityIndex: number, unitsProduced: number }[]
-  getCostAnalysisData: () => { month: string, actualCost: number, budget: number, variance: number }[]
   getAnalyticsSummary: () => {
-    totalOvertimeCost: number
-    totalOvertimeCostTrend: number
     avgOvertimeHoursPerEmployee: number
     avgOvertimeHoursTrend: number
     productivityIndex: number
@@ -37,7 +34,6 @@ export interface OvertimeContextType {
   getDepartmentComparison: () => {
     department: string
     hours: number
-    cost: number
     perEmployee: number
     color: string
   }[]

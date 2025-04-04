@@ -99,16 +99,7 @@ export interface ProductivityMetric {
   unitsProduced: number;
 }
 
-export interface CostAnalysisData {
-  month: string;
-  actualCost: number;
-  budget: number;
-  variance: number;
-}
-
 export interface AnalyticsSummary {
-  totalOvertimeCost: number;
-  totalOvertimeCostTrend: number;
   avgOvertimeHoursPerEmployee: number;
   avgOvertimeHoursTrend: number;
   productivityIndex: number;
@@ -120,7 +111,6 @@ export interface AnalyticsSummary {
 export interface DepartmentComparison {
   department: string;
   hours: number;
-  cost: number;
   perEmployee: number;
   color: string;
 }
@@ -163,17 +153,13 @@ export interface OvertimeAnalytics {
   byEmployee?: {
     name: string;
     hours: number;
-    cost: number;
   }[];
   byMonth?: OvertimeTrend[];
   summary?: {
-    totalCost: number;
-    costPerHour: number;
     averageHoursPerEmployee: number;
     approvalRate: number;
   };
   productivity?: ProductivityMetric[];
-  costAnalysis?: CostAnalysisData[];
   dayWiseDistribution?: any[];
   shiftWiseDistribution?: any[];
   publicHolidayOvertime?: any[];

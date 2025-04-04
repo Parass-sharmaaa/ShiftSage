@@ -138,7 +138,6 @@ const DepartmentAllocationReport = () => {
                   <th className="border p-2 text-left">Department</th>
                   <th className="border p-2 text-left">Hours</th>
                   <th className="border p-2 text-left">Percentage</th>
-                  <th className="border p-2 text-left">Cost ($)</th>
                   <th className="border p-2 text-left">Avg. Per Employee</th>
                 </tr>
               </thead>
@@ -156,7 +155,6 @@ const DepartmentAllocationReport = () => {
                     </td>
                     <td className="border p-2">{dept.value}h</td>
                     <td className="border p-2">{dept.percentage}%</td>
-                    <td className="border p-2">${(dept.value * 35).toFixed(2)}</td>
                     <td className="border p-2">{(dept.value / (index + 5)).toFixed(1)}h</td>
                   </tr>
                 ))}
@@ -164,7 +162,6 @@ const DepartmentAllocationReport = () => {
                   <td className="border p-2">Total</td>
                   <td className="border p-2">{totalHours.toFixed(1)}h</td>
                   <td className="border p-2">100%</td>
-                  <td className="border p-2">${(totalHours * 35).toFixed(2)}</td>
                   <td className="border p-2">-</td>
                 </tr>
               </tbody>

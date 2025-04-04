@@ -8,11 +8,11 @@ import EnhancedAnalyticsContainer from "@/components/analytics/EnhancedAnalytics
 const Analytics = () => {
   const { 
     getProductivityMetrics,
-    getCostAnalysisData,
     getAnalyticsSummary,
     getDepartmentComparison,
     getShiftOvertimeTrends,
     getResidencyData,
+    getOvertimeTrend,
     loading, 
     error 
   } = useOvertime()
@@ -20,11 +20,11 @@ const Analytics = () => {
   const [chartsReady, setChartsReady] = useState(false)
   
   const productivityMetrics = getProductivityMetrics()
-  const costAnalysisData = getCostAnalysisData()
   const analyticsSummary = getAnalyticsSummary()
   const departmentComparison = getDepartmentComparison()
   const shiftOvertimeTrends = getShiftOvertimeTrends()
   const residencyData = getResidencyData()
+  const overtimeTrendData = getOvertimeTrend()
   
   // Simulate a delay to ensure charts render properly
   useEffect(() => {
@@ -59,7 +59,7 @@ const Analytics = () => {
       
       <EnhancedAnalyticsContainer 
         productivityMetrics={productivityMetrics}
-        costAnalysisData={costAnalysisData}
+        overtimeTrendData={overtimeTrendData}
         analyticsSummary={analyticsSummary}
         departmentComparison={departmentComparison}
         shiftOvertimeTrends={shiftOvertimeTrends}

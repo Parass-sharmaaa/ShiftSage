@@ -3,8 +3,6 @@ import { useState } from "react"
 import {
   Bar,
   BarChart,
-  Line,
-  ComposedChart,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
@@ -21,38 +19,29 @@ import {
 } from "@/components/ui/card"
 import { Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { CostAnalysisData } from "@/types"
+import { OvertimeTrend } from "@/types"
 import AnalyticsTabs from "./AnalyticsTabs"
 
-interface CostAnalysisChartProps {
-  data: CostAnalysisData[]
+interface OvertimeTrendsChartProps {
+  data: OvertimeTrend[]
   isLoading?: boolean
 }
 
-const CostAnalysisChart = ({ data, isLoading = false }: CostAnalysisChartProps) => {
+const OvertimeTrendsChart = ({ data, isLoading = false }: OvertimeTrendsChartProps) => {
   const [activeTab, setActiveTab] = useState("monthly_trends")
   
   const tabs = [
-    { id: "monthly_trends", label: "Monthly Trends" },
-    { id: "rate_analysis", label: "Rate Analysis" }
+    { id: "monthly_trends", label: "Monthly Trends" }
   ]
-  
-  const formatCurrency = (value: number) => {
-    return `$${value.toLocaleString()}`
-  }
-  
-  const formatPercentage = (value: number) => {
-    return `${value}%`
-  }
   
   return (
     <Card className="overflow-hidden">
       <CardHeader className="pb-0">
         <div className="flex items-start justify-between">
           <div>
-            <CardTitle className="text-2xl font-bold">Cost Analysis</CardTitle>
+            <CardTitle className="text-2xl font-bold">Overtime Trends</CardTitle>
             <CardDescription className="text-base mt-1">
-              Overtime costs and budget comparison
+              Overtime hours over time
             </CardDescription>
           </div>
           <Button variant="outline" size="icon">
@@ -73,44 +62,28 @@ const CostAnalysisChart = ({ data, isLoading = false }: CostAnalysisChartProps) 
         
         <div className="h-80 mt-4">
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart
+            <BarChart
               data={data}
               margin={{ top: 20, right: 40, left: 40, bottom: 20 }}
             >
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
               <XAxis 
-                dataKey="month" 
+                dataKey="date" 
                 axisLine={false}
                 tickLine={false}
                 tickMargin={10}
               />
               <YAxis 
-                yAxisId="left"
                 orientation="left"
                 axisLine={false}
                 tickLine={false}
                 tickMargin={10}
-                tickFormatter={formatCurrency}
-                domain={[0, 60000]}
-                tickCount={5}
-              />
-              <YAxis 
-                yAxisId="right"
-                orientation="right"
-                axisLine={false}
-                tickLine={false}
-                tickMargin={10}
-                tickFormatter={formatPercentage}
-                domain={[-5, 15]}
+                tickFormatter={(value) => `${value}h`}
+                domain={[0, 'dataMax + 5']}
                 tickCount={5}
               />
               <Tooltip 
-                formatter={(value, name) => {
-                  if (name === "variance") {
-                    return [`${value}%`, "Variance %"]
-                  }
-                  return [`$${Number(value).toLocaleString()}`, name === "actualCost" ? "Actual Cost" : "Budget"]
-                }}
+                formatter={(value) => [`${value} hours`, "Hours"]}
                 contentStyle={{ 
                   backgroundColor: "white", 
                   borderRadius: "8px",
@@ -120,40 +93,19 @@ const CostAnalysisChart = ({ data, isLoading = false }: CostAnalysisChartProps) 
               />
               <Legend 
                 payload={[
-                  { value: 'Actual Cost', type: 'square', color: '#4F46E5' },
-                  { value: 'Budget', type: 'square', color: '#38BDF8' },
-                  { value: 'Variance %', type: 'line', color: '#F97316' }
+                  { value: 'Overtime Hours', type: 'square', color: '#4F46E5' }
                 ]}
                 verticalAlign="bottom" 
                 height={36} 
               />
               <Bar 
-                yAxisId="left" 
-                dataKey="actualCost" 
-                name="Actual Cost" 
+                dataKey="hours" 
+                name="Hours" 
                 fill="#4F46E5" 
                 barSize={30} 
                 radius={[4, 4, 0, 0]} 
               />
-              <Bar 
-                yAxisId="left" 
-                dataKey="budget" 
-                name="Budget" 
-                fill="#38BDF8" 
-                barSize={30} 
-                radius={[4, 4, 0, 0]} 
-              />
-              <Line
-                yAxisId="right"
-                type="monotone"
-                dataKey="variance"
-                name="Variance %"
-                stroke="#F97316"
-                strokeWidth={2}
-                dot={{ r: 4 }}
-                activeDot={{ r: 6 }}
-              />
-            </ComposedChart>
+            </BarChart>
           </ResponsiveContainer>
         </div>
       </CardContent>
@@ -161,4 +113,4 @@ const CostAnalysisChart = ({ data, isLoading = false }: CostAnalysisChartProps) 
   )
 }
 
-export default CostAnalysisChart
+export default OvertimeTrendsChart

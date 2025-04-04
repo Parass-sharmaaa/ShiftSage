@@ -15,7 +15,6 @@ import {
 
 import { 
   getProductivityMetrics,
-  getCostAnalysisData,
   getAnalyticsSummary,
   getDepartmentComparison,
   getShiftOvertimeTrends,
@@ -192,7 +191,6 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
       getOvertimeByDepartment,
       getOvertimeTrend,
       getProductivityMetrics,
-      getCostAnalysisData,
       getAnalyticsSummary,
       getDepartmentComparison,
       getShiftOvertimeTrends,

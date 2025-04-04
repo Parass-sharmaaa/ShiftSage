@@ -17,7 +17,6 @@ export const useDashboardData = () => {
     getOvertimeByDepartment,
     getOvertimeTrend,
     getProductivityMetrics,
-    getCostAnalysisData,
     getDepartmentComparison,
     getShiftOvertimeTrends,
     getResidencyData,
@@ -34,7 +33,6 @@ export const useDashboardData = () => {
   const departmentData = getOvertimeByDepartment()
   const trendData = getOvertimeTrend()
   const productivityMetrics = getProductivityMetrics()
-  const costAnalysisData = getCostAnalysisData()
   const departmentComparison = getDepartmentComparison()
   const shiftOvertimeTrends = getShiftOvertimeTrends()
   const residencyData = getResidencyData()
@@ -67,7 +65,6 @@ export const useDashboardData = () => {
     departmentData,
     trendData,
     productivityMetrics,
-    costAnalysisData,
     departmentComparison,
     shiftOvertimeTrends,
     residencyData,

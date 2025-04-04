@@ -32,7 +32,6 @@ const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentCompar
   
   const tabs = [
     { id: "hours", label: "Hours" },
-    { id: "cost", label: "Cost" },
     { id: "per_employee", label: "Per Employee" }
   ]
   
@@ -40,18 +39,14 @@ const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentCompar
   const getDataKey = () => {
     switch(activeTab) {
       case "hours": return "hours"
-      case "cost": return "cost"
       case "per_employee": return "perEmployee"
       default: return "hours"
     }
   }
   
   // Format y-axis ticks based on active tab
-  // Modified to ensure it always returns a string
   const formatYAxisTick = (value: number): string => {
-    if (activeTab === "cost") {
-      return `$${value}`
-    } else if (activeTab === "hours") {
+    if (activeTab === "hours") {
       return `${value}h`
     }
     return value.toString()
@@ -59,9 +54,7 @@ const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentCompar
   
   // Format tooltip values based on active tab
   const formatTooltipValue = (value: number) => {
-    if (activeTab === "cost") {
-      return `$${value.toLocaleString()}`
-    } else if (activeTab === "hours") {
+    if (activeTab === "hours") {
       return `${value} hours`
     } else if (activeTab === "per_employee") {
       return `${value} hours/employee`
@@ -76,7 +69,7 @@ const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentCompar
           <div>
             <CardTitle className="text-2xl font-bold">Department Comparison</CardTitle>
             <CardDescription className="text-base mt-1">
-              Overtime hours and costs by department
+              Overtime hours by department
             </CardDescription>
           </div>
           <Button variant="outline" size="icon">
@@ -131,7 +124,7 @@ const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentCompar
               />
               <Bar 
                 dataKey={getDataKey()} 
-                name={activeTab === "hours" ? "Hours" : activeTab === "cost" ? "Cost" : "Per Employee"} 
+                name={activeTab === "hours" ? "Hours" : "Per Employee"} 
                 radius={[0, 4, 4, 0]}
                 label={{ position: 'right', formatter: formatYAxisTick }}
               >

@@ -1,5 +1,5 @@
 
-import { DollarSign, Clock, BarChart, MousePointerClick } from "lucide-react"
+import { Clock, BarChart, MousePointerClick } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
@@ -11,15 +11,13 @@ interface StatMetricCardProps {
     label: string
     isPositive?: boolean
   }
-  icon: 'cost' | 'hours' | 'productivity' | 'approval'
+  icon: 'hours' | 'productivity' | 'approval'
   className?: string
 }
 
 const StatMetricCard = ({ title, value, trend, icon, className }: StatMetricCardProps) => {
   const getIcon = () => {
     switch (icon) {
-      case 'cost':
-        return <DollarSign className="h-5 w-5 text-muted-foreground" />
       case 'hours':
         return <Clock className="h-5 w-5 text-muted-foreground" />
       case 'productivity':
