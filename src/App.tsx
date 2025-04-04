@@ -1,5 +1,5 @@
 
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -10,6 +10,7 @@ import { OvertimeProvider } from "@/contexts/OvertimeContext";
 import AuthGuard from "@/components/auth/AuthGuard";
 import AppLayout from "@/components/layout/AppLayout";
 import ErrorBoundary from "@/components/common/ErrorBoundary";
+import { trackRender } from "@/utils/performance";
 
 // Lazy load pages for code splitting
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
@@ -48,148 +49,179 @@ const queryClient = new QueryClient({
 
 // Add global error handler for unhandled promises
 window.addEventListener('unhandledrejection', function(event) {
-  console.error('Unhandled promise rejection:', event.reason);
-  // Don't show too many toasts for the same error
-  if (!event.reason?.message?.includes('already shown')) {
-    toast.error('An operation failed to complete');
+  try {
+    console.error('Unhandled promise rejection:', event.reason);
+    // Don't show too many toasts for the same error
+    if (!event.reason?.message?.includes('already shown')) {
+      toast.error('An operation failed to complete');
+    }
+  } catch (error) {
+    console.error('Error in unhandledrejection handler:', error);
   }
 });
 
 // Add global error handler
 window.addEventListener('error', function(event) {
-  console.error('Global error:', event.error);
+  try {
+    console.error('Global error:', event.error);
+    toast.error('An unexpected error occurred');
+  } catch (error) {
+    console.error('Error in error event handler:', error);
+  }
 });
 
 // Import toast at the top level for global error handling
 import { toast } from "sonner";
 
-const App = () => (
-  <ErrorBoundary>
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <OvertimeProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Sonner />
-            <BrowserRouter>
-              <Routes>
-                <Route path="/login" element={
-                  <AuthGuard requireAuth={false}>
-                    <Suspense fallback={<LoadingFallback />}>
-                      <Login />
-                    </Suspense>
-                  </AuthGuard>
-                } />
-                
-                <Route element={
-                  <AuthGuard>
-                    <AppLayout />
-                  </AuthGuard>
-                }>
-                  <Route path="/" element={
-                    <Suspense fallback={<LoadingFallback />}>
-                      <Dashboard />
-                    </Suspense>
-                  } />
-                  
-                  {/* Department Head routes */}
-                  <Route path="/schedule" element={
-                    <AuthGuard allowedRoles={['department_head', 'plant_manager', 'hr', 'super_admin']}>
+const App = () => {
+  // Track initial render performance
+  useEffect(() => {
+    try {
+      const endTracking = trackRender("App");
+      
+      // Log initial render
+      console.log("App initialized");
+      
+      return () => {
+        try {
+          endTracking();
+        } catch (error) {
+          console.error("Error ending performance tracking:", error);
+        }
+      };
+    } catch (error) {
+      console.error("Error in App initialization:", error);
+    }
+  }, []);
+
+  return (
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <OvertimeProvider>
+            <TooltipProvider>
+              <Toaster />
+              <Sonner />
+              <BrowserRouter>
+                <Routes>
+                  <Route path="/login" element={
+                    <AuthGuard requireAuth={false}>
                       <Suspense fallback={<LoadingFallback />}>
-                        <MySchedule />
-                      </Suspense>
-                    </AuthGuard>
-                  } />
-                  <Route path="/request/:requestId" element={
-                    <Suspense fallback={<LoadingFallback />}>
-                      <RequestDetails />
-                    </Suspense>
-                  } />
-                  
-                  {/* Overtime Management */}
-                  <Route path="/overtime" element={
-                    <AuthGuard allowedRoles={['department_head', 'plant_manager', 'super_admin']}>
-                      <Suspense fallback={<LoadingFallback />}>
-                        <OvertimeManagement />
+                        <Login />
                       </Suspense>
                     </AuthGuard>
                   } />
                   
-                  {/* Plant Manager and Super Admin routes */}
-                  <Route path="/pending-requests" element={
-                    <AuthGuard allowedRoles={['plant_manager', 'super_admin']}>
-                      <Suspense fallback={<LoadingFallback />}>
-                        <PendingRequests />
-                      </Suspense>
+                  <Route element={
+                    <AuthGuard>
+                      <AppLayout />
                     </AuthGuard>
-                  } />
-                  <Route path="/approve/:requestId" element={
-                    <AuthGuard allowedRoles={['plant_manager', 'super_admin']}>
+                  }>
+                    <Route path="/" element={
                       <Suspense fallback={<LoadingFallback />}>
-                        <ApproveRequest />
+                        <Dashboard />
                       </Suspense>
-                    </AuthGuard>
-                  } />
-                  <Route path="/reject/:requestId" element={
-                    <AuthGuard allowedRoles={['plant_manager', 'super_admin']}>
-                      <Suspense fallback={<LoadingFallback />}>
-                        <RejectRequest />
-                      </Suspense>
-                    </AuthGuard>
-                  } />
-                  <Route path="/department" element={
-                    <AuthGuard allowedRoles={['department_head', 'plant_manager', 'hr', 'super_admin']}>
-                      <Suspense fallback={<LoadingFallback />}>
-                        <DepartmentAnalytics />
-                      </Suspense>
-                    </AuthGuard>
-                  } />
-                  
-                  {/* HR and Super Admin routes */}
-                  <Route path="/analytics" element={
-                    <AuthGuard allowedRoles={['hr', 'super_admin']}>
-                      <Suspense fallback={<LoadingFallback />}>
-                        <Analytics />
-                      </Suspense>
-                    </AuthGuard>
-                  } />
-                  <Route path="/employees" element={
-                    <AuthGuard allowedRoles={['hr', 'super_admin']}>
-                      <ErrorBoundary>
+                    } />
+                    
+                    {/* Department Head routes */}
+                    <Route path="/schedule" element={
+                      <AuthGuard allowedRoles={['department_head', 'plant_manager', 'hr', 'super_admin']}>
                         <Suspense fallback={<LoadingFallback />}>
-                          <EmployeeManagement />
+                          <MySchedule />
                         </Suspense>
-                      </ErrorBoundary>
-                    </AuthGuard>
-                  } />
-                  <Route path="/users" element={
-                    <AuthGuard allowedRoles={['hr', 'super_admin']}>
+                      </AuthGuard>
+                    } />
+                    <Route path="/request/:requestId" element={
                       <Suspense fallback={<LoadingFallback />}>
-                        <UserManagement />
+                        <RequestDetails />
                       </Suspense>
-                    </AuthGuard>
+                    } />
+                    
+                    {/* Overtime Management */}
+                    <Route path="/overtime" element={
+                      <AuthGuard allowedRoles={['department_head', 'plant_manager', 'super_admin']}>
+                        <Suspense fallback={<LoadingFallback />}>
+                          <OvertimeManagement />
+                        </Suspense>
+                      </AuthGuard>
+                    } />
+                    
+                    {/* Plant Manager and Super Admin routes */}
+                    <Route path="/pending-requests" element={
+                      <AuthGuard allowedRoles={['plant_manager', 'super_admin']}>
+                        <Suspense fallback={<LoadingFallback />}>
+                          <PendingRequests />
+                        </Suspense>
+                      </AuthGuard>
+                    } />
+                    <Route path="/approve/:requestId" element={
+                      <AuthGuard allowedRoles={['plant_manager', 'super_admin']}>
+                        <Suspense fallback={<LoadingFallback />}>
+                          <ApproveRequest />
+                        </Suspense>
+                      </AuthGuard>
+                    } />
+                    <Route path="/reject/:requestId" element={
+                      <AuthGuard allowedRoles={['plant_manager', 'super_admin']}>
+                        <Suspense fallback={<LoadingFallback />}>
+                          <RejectRequest />
+                        </Suspense>
+                      </AuthGuard>
+                    } />
+                    <Route path="/department" element={
+                      <AuthGuard allowedRoles={['department_head', 'plant_manager', 'hr', 'super_admin']}>
+                        <Suspense fallback={<LoadingFallback />}>
+                          <DepartmentAnalytics />
+                        </Suspense>
+                      </AuthGuard>
+                    } />
+                    
+                    {/* HR and Super Admin routes */}
+                    <Route path="/analytics" element={
+                      <AuthGuard allowedRoles={['hr', 'super_admin']}>
+                        <Suspense fallback={<LoadingFallback />}>
+                          <Analytics />
+                        </Suspense>
+                      </AuthGuard>
+                    } />
+                    <Route path="/employees" element={
+                      <AuthGuard allowedRoles={['hr', 'super_admin']}>
+                        <ErrorBoundary>
+                          <Suspense fallback={<LoadingFallback />}>
+                            <EmployeeManagement />
+                          </Suspense>
+                        </ErrorBoundary>
+                      </AuthGuard>
+                    } />
+                    <Route path="/users" element={
+                      <AuthGuard allowedRoles={['hr', 'super_admin']}>
+                        <Suspense fallback={<LoadingFallback />}>
+                          <UserManagement />
+                        </Suspense>
+                      </AuthGuard>
+                    } />
+                    <Route path="/settings" element={
+                      <AuthGuard allowedRoles={['hr', 'super_admin']}>
+                        <Suspense fallback={<LoadingFallback />}>
+                          <Settings />
+                        </Suspense>
+                      </AuthGuard>
+                    } />
+                  </Route>
+                  
+                  <Route path="*" element={
+                    <Suspense fallback={<LoadingFallback />}>
+                      <NotFound />
+                    </Suspense>
                   } />
-                  <Route path="/settings" element={
-                    <AuthGuard allowedRoles={['hr', 'super_admin']}>
-                      <Suspense fallback={<LoadingFallback />}>
-                        <Settings />
-                      </Suspense>
-                    </AuthGuard>
-                  } />
-                </Route>
-                
-                <Route path="*" element={
-                  <Suspense fallback={<LoadingFallback />}>
-                    <NotFound />
-                  </Suspense>
-                } />
-              </Routes>
-            </BrowserRouter>
-          </TooltipProvider>
-        </OvertimeProvider>
-      </AuthProvider>
-    </QueryClientProvider>
-  </ErrorBoundary>
-);
+                </Routes>
+              </BrowserRouter>
+            </TooltipProvider>
+          </OvertimeProvider>
+        </AuthProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
+  );
+};
 
 export default App;

@@ -2,6 +2,7 @@
 import { useAuth } from "@/contexts/AuthContext"
 import { useOvertime } from "@/contexts/OvertimeContext"
 import { useState, useMemo } from "react"
+import { toast } from "sonner"
 
 /**
  * Hook to fetch and prepare all dashboard-related data
@@ -27,35 +28,148 @@ export const useDashboardData = () => {
   
   const [refreshing, setRefreshing] = useState(false)
   
-  if (!user) return { loading, error, refreshing }
+  if (!user) {
+    console.log("Dashboard data: No user found")
+    return { loading, error, refreshing }
+  }
   
   // Memoize expensive calculations
-  const stats = useMemo(() => getDashboardStats(), [getDashboardStats]);
-  const departmentData = useMemo(() => getOvertimeByDepartment(), [getOvertimeByDepartment]);
-  const trendData = useMemo(() => getOvertimeTrend(), [getOvertimeTrend]);
-  const productivityMetrics = useMemo(() => getProductivityMetrics(), [getProductivityMetrics]);
-  const departmentComparison = useMemo(() => getDepartmentComparison(), [getDepartmentComparison]);
-  const shiftOvertimeTrends = useMemo(() => getShiftOvertimeTrends(), [getShiftOvertimeTrends]);
-  const residencyData = useMemo(() => getResidencyData(), [getResidencyData]);
+  const stats = useMemo(() => {
+    try {
+      console.log("Calculating dashboard stats")
+      return getDashboardStats()
+    } catch (error) {
+      console.error("Error getting dashboard stats:", error)
+      toast.error("Failed to load dashboard statistics")
+      return {
+        totalRequests: 0,
+        pendingRequests: 0,
+        approvedRequests: 0,
+        rejectedRequests: 0,
+        totalHours: 0,
+        approvedHours: 0
+      }
+    }
+  }, [getDashboardStats]);
   
-  const userRequests = useMemo(() => getUserRequests(), [getUserRequests]);
-  const pendingRequests = useMemo(() => getPendingRequests(), [getPendingRequests]);
-  const departmentRequests = useMemo(() => getDepartmentRequests(), [getDepartmentRequests]);
+  const departmentData = useMemo(() => {
+    try {
+      console.log("Calculating department data")
+      return getOvertimeByDepartment()
+    } catch (error) {
+      console.error("Error getting overtime by department:", error)
+      toast.error("Failed to load department data")
+      return []
+    }
+  }, [getOvertimeByDepartment]);
+  
+  const trendData = useMemo(() => {
+    try {
+      console.log("Calculating trend data")
+      return getOvertimeTrend()
+    } catch (error) {
+      console.error("Error getting overtime trends:", error)
+      toast.error("Failed to load overtime trend data")
+      return []
+    }
+  }, [getOvertimeTrend]);
+  
+  const productivityMetrics = useMemo(() => {
+    try {
+      return getProductivityMetrics()
+    } catch (error) {
+      console.error("Error getting productivity metrics:", error)
+      return []
+    }
+  }, [getProductivityMetrics]);
+  
+  const departmentComparison = useMemo(() => {
+    try {
+      return getDepartmentComparison()
+    } catch (error) {
+      console.error("Error getting department comparison:", error)
+      return []
+    }
+  }, [getDepartmentComparison]);
+  
+  const shiftOvertimeTrends = useMemo(() => {
+    try {
+      return getShiftOvertimeTrends()
+    } catch (error) {
+      console.error("Error getting shift overtime trends:", error)
+      return []
+    }
+  }, [getShiftOvertimeTrends]);
+  
+  const residencyData = useMemo(() => {
+    try {
+      return getResidencyData()
+    } catch (error) {
+      console.error("Error getting residency data:", error)
+      return []
+    }
+  }, [getResidencyData]);
+  
+  const userRequests = useMemo(() => {
+    try {
+      console.log("Getting user requests")
+      return getUserRequests()
+    } catch (error) {
+      console.error("Error getting user requests:", error)
+      toast.error("Failed to load your requests")
+      return []
+    }
+  }, [getUserRequests]);
+  
+  const pendingRequests = useMemo(() => {
+    try {
+      console.log("Getting pending requests")
+      return getPendingRequests()
+    } catch (error) {
+      console.error("Error getting pending requests:", error)
+      toast.error("Failed to load pending requests")
+      return []
+    }
+  }, [getPendingRequests]);
+  
+  const departmentRequests = useMemo(() => {
+    try {
+      console.log("Getting department requests")
+      return getDepartmentRequests()
+    } catch (error) {
+      console.error("Error getting department requests:", error)
+      toast.error("Failed to load department requests")
+      return []
+    }
+  }, [getDepartmentRequests]);
   
   // Determine which requests to show based on user role
   const recentRequests = useMemo(() => {
-    if (user.role === 'plant_manager' || user.role === 'super_admin' || user.role === 'hr') {
-      return [...departmentRequests].sort((a, b) => {
-        return new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
-      })
+    try {
+      if (user.role === 'plant_manager' || user.role === 'super_admin' || user.role === 'hr') {
+        return [...departmentRequests].sort((a, b) => {
+          return new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
+        })
+      }
+      return userRequests;
+    } catch (error) {
+      console.error("Error calculating recent requests:", error)
+      return []
     }
-    return userRequests;
   }, [user.role, departmentRequests, userRequests]);
   
   const handleRefresh = async () => {
-    setRefreshing(true)
-    await refreshRequests()
-    setRefreshing(false)
+    try {
+      console.log("Refreshing dashboard data")
+      setRefreshing(true)
+      await refreshRequests()
+      toast.success("Dashboard data refreshed")
+    } catch (error) {
+      console.error("Error refreshing requests:", error)
+      toast.error("Failed to refresh dashboard data")
+    } finally {
+      setRefreshing(false)
+    }
   }
   
   return {

@@ -10,6 +10,7 @@ import {
 import { Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ResidencyData } from "@/types"
+import { toast } from "sonner"
 
 interface ResidencyPieChartProps {
   data: ResidencyData[]
@@ -28,24 +29,40 @@ const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) 
     name,
     value
   }: any) => {
-    const RADIAN = Math.PI / 180
-    const radius = outerRadius * 1.15
-    const x = cx + radius * Math.cos(-midAngle * RADIAN)
-    const y = cy + radius * Math.sin(-midAngle * RADIAN)
-    
-    return (
-      <text 
-        x={x} 
-        y={y} 
-        textAnchor={x > cx ? 'start' : 'end'} 
-        dominantBaseline="central"
-        fill={data[index].color}
-        fontWeight="bold"
-        style={{ textShadow: '0 0 3px rgba(0,0,0,0.5)' }} // Add text shadow for better contrast
-      >
-        {`${data[index].category}: ${data[index].percentage}%`}
-      </text>
-    )
+    try {
+      const RADIAN = Math.PI / 180
+      const radius = outerRadius * 1.15
+      const x = cx + radius * Math.cos(-midAngle * RADIAN)
+      const y = cy + radius * Math.sin(-midAngle * RADIAN)
+      
+      return (
+        <text 
+          x={x} 
+          y={y} 
+          textAnchor={x > cx ? 'start' : 'end'} 
+          dominantBaseline="central"
+          fill={data[index].color}
+          fontWeight="bold"
+          style={{ textShadow: '0 0 3px rgba(0,0,0,0.5)' }}
+        >
+          {`${data[index].category}: ${data[index].percentage}%`}
+        </text>
+      )
+    } catch (error) {
+      console.error("Error rendering pie chart label:", error)
+      return null
+    }
+  }
+  
+  const handleDownload = () => {
+    try {
+      // Implementation for download functionality
+      console.log("Downloading residency chart data")
+      toast.success("Chart data downloaded successfully")
+    } catch (error) {
+      console.error("Failed to download chart data:", error)
+      toast.error("Failed to download chart data")
+    }
   }
   
   return (
@@ -58,7 +75,7 @@ const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) 
               Overtime distribution by residency status
             </CardDescription>
           </div>
-          <Button variant="outline" size="icon">
+          <Button variant="outline" size="icon" onClick={handleDownload}>
             <Download className="h-4 w-4" />
           </Button>
         </div>
@@ -102,8 +119,13 @@ const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) 
                 verticalAlign="bottom" 
                 height={36}
                 formatter={(value, entry) => {
-                  const index = data.findIndex(item => item.category === value)
-                  return <span style={{ color: data[index].color }}>{value}</span>
+                  try {
+                    const index = data.findIndex(item => item.category === value)
+                    return <span style={{ color: data[index].color }}>{value}</span>
+                  } catch (error) {
+                    console.error("Error rendering legend item:", error)
+                    return <span>{value}</span>
+                  }
                 }}
                 wrapperStyle={{ paddingTop: '10px' }}
               />

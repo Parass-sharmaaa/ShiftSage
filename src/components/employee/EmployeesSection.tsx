@@ -40,42 +40,75 @@ export function EmployeesSection({
   onChangeDepartment,
   onChangeStatus
 }: EmployeesSectionProps) {
-  const [users, setUsers] = useState<Employee[]>(mockUsers as Employee[]);
+  const [users, setUsers] = useState<Employee[]>([]);
   const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   // Add logging for component lifecycle
   useEffect(() => {
     console.log('EmployeesSection mounted');
+    
+    try {
+      setIsLoading(true);
+      // Simulate API fetch with mock data
+      console.log('Fetching employee data');
+      setTimeout(() => {
+        setUsers(mockUsers as Employee[]);
+        setIsLoading(false);
+        console.log(`Loaded ${mockUsers.length} employees`);
+      }, 500);
+    } catch (error) {
+      console.error('Error loading employee data:', error);
+      toast.error('Failed to load employees');
+      setIsLoading(false);
+    }
+    
     return () => {
       console.log('EmployeesSection unmounted');
     };
   }, []);
 
   const handleRoleChange = (userId: string, newRole: UserRole) => {
-    console.log('Handling role change:', { userId, newRole });
-    setUsers(users.map(user => 
-      user.id === userId ? { ...user, role: newRole } : user
-    ));
-    toast.success("User role updated successfully");
+    try {
+      console.log('Handling role change:', { userId, newRole });
+      setUsers(users.map(user => 
+        user.id === userId ? { ...user, role: newRole } : user
+      ));
+      toast.success("User role updated successfully");
+    } catch (error) {
+      console.error("Error changing role:", error);
+      toast.error("Failed to update user role");
+    }
   };
   
   const handleDepartmentChange = (userId: string, newDepartment: string) => {
-    console.log('Handling department change:', { userId, newDepartment });
-    setUsers(users.map(user => 
-      user.id === userId ? { ...user, department: newDepartment } : user
-    ));
-    toast.success("User department updated successfully");
+    try {
+      console.log('Handling department change:', { userId, newDepartment });
+      setUsers(users.map(user => 
+        user.id === userId ? { ...user, department: newDepartment } : user
+      ));
+      toast.success("User department updated successfully");
+    } catch (error) {
+      console.error("Error changing department:", error);
+      toast.error("Failed to update department");
+    }
   };
 
   const addEmployee = (employee: Employee) => {
-    console.log('Adding new employee:', employee);
-    setUsers([...users, employee]);
+    try {
+      console.log('Adding new employee:', employee);
+      setUsers(prev => [...prev, employee]);
+      toast.success("Employee added successfully");
+    } catch (error) {
+      console.error("Error adding employee:", error);
+      toast.error("Failed to add employee");
+    }
   };
 
   // Add handlers with logging for each action
   const handleViewProfile = (employee: Employee) => {
-    console.log('Opening employee profile:', employee);
     try {
+      console.log('Opening employee profile:', employee);
       onViewProfile(employee);
     } catch (error) {
       console.error('Error viewing employee profile:', error);
@@ -84,8 +117,8 @@ export function EmployeesSection({
   };
 
   const handleEdit = (employee: Employee) => {
-    console.log('Editing employee:', employee);
     try {
+      console.log('Editing employee:', employee);
       onEdit(employee);
     } catch (error) {
       console.error('Error editing employee:', error);
@@ -94,8 +127,8 @@ export function EmployeesSection({
   };
 
   const handleViewOvertimeHistory = (employee: Employee) => {
-    console.log('Viewing overtime history:', employee);
     try {
+      console.log('Viewing overtime history:', employee);
       onViewOvertimeHistory(employee);
     } catch (error) {
       console.error('Error viewing overtime history:', error);
@@ -104,8 +137,8 @@ export function EmployeesSection({
   };
 
   const handleChangeDepartment = (employee: Employee) => {
-    console.log('Changing department:', employee);
     try {
+      console.log('Changing department:', employee);
       onChangeDepartment(employee);
     } catch (error) {
       console.error('Error changing department:', error);
@@ -114,8 +147,8 @@ export function EmployeesSection({
   };
 
   const handleChangeStatus = (employee: Employee) => {
-    console.log('Changing status:', employee);
     try {
+      console.log('Changing status:', employee);
       onChangeStatus(employee);
     } catch (error) {
       console.error('Error changing status:', error);

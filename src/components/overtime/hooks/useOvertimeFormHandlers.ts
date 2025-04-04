@@ -1,13 +1,15 @@
+
 import { User, Shift } from "@/types"
 import { useNavigate } from "react-router-dom"
 import { useOvertime } from "@/contexts/OvertimeContext"
+import { toast } from "sonner"
 
 interface UseOvertimeFormHandlersProps {
   user: User | null;
   selectedEmployeeId: string;
   setSelectedEmployeeId: (id: string) => void;
   setSelectedEmployeeName: (name: string) => void;
-  selectedEmployeeName: string; // Add this prop to fix the error
+  selectedEmployeeName: string; 
   selectedShift: string;
   setSelectedShift: (id: string) => void;
   date: string;
@@ -28,7 +30,7 @@ export function useOvertimeFormHandlers({
   selectedEmployeeId,
   setSelectedEmployeeId,
   setSelectedEmployeeName,
-  selectedEmployeeName, // Add this parameter to fix the error
+  selectedEmployeeName,
   selectedShift,
   setSelectedShift,
   date,
@@ -46,54 +48,96 @@ export function useOvertimeFormHandlers({
   const { submitOvertimeRequest, submitDepartmentOvertimeRequest, checkEmployeeOvertimeEligibility } = useOvertime()
 
   const handleEmployeeSelect = (employeeId: string, employeeName: string) => {
-    setSelectedEmployeeId(employeeId)
-    setSelectedEmployeeName(employeeName)
+    try {
+      console.log("Employee selected:", { employeeId, employeeName })
+      setSelectedEmployeeId(employeeId)
+      setSelectedEmployeeName(employeeName)
+    } catch (error) {
+      console.error("Error selecting employee:", error)
+      toast.error("Failed to select employee")
+    }
   }
   
   const handleShiftSelect = (shiftId: string) => {
-    setSelectedShift(shiftId)
+    try {
+      console.log("Shift selected:", shiftId)
+      setSelectedShift(shiftId)
+    } catch (error) {
+      console.error("Error selecting shift:", error)
+      toast.error("Failed to select shift")
+    }
   }
   
   const handleDateChange = (newDate: string) => {
-    setDate(newDate)
+    try {
+      console.log("Date changed:", newDate)
+      setDate(newDate)
+    } catch (error) {
+      console.error("Error changing date:", error)
+      toast.error("Failed to update date")
+    }
   }
   
   const handleJustificationChange = (newJustification: string) => {
-    setJustification(newJustification)
+    try {
+      setJustification(newJustification)
+    } catch (error) {
+      console.error("Error updating justification:", error)
+      toast.error("Failed to update justification")
+    }
   }
   
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!user) return
-    
-    const shift = shifts.find(s => s.id === selectedShift)
-    if (!shift) return
-    
-    if (user.role === 'department_head' && selectedEmployeeId) {
-      const eligibilityCheck = checkEmployeeOvertimeEligibility(selectedEmployeeId, parseFloat(hours || "0"))
-      
-      if (eligibilityCheck.requiresVPApproval) {
-        setVpApprovalMessage(eligibilityCheck.reason || "This request requires approval from the Super Admin as it exceeds the 104 hour limit.")
-        setShowVpApprovalDialog(true)
+    try {
+      e.preventDefault()
+      if (!user) {
+        console.error("Cannot submit form: No user logged in")
+        toast.error("You must be logged in to submit requests")
         return
       }
       
-      await handleFinalSubmit(shift)
-    } else {
-      await handleFinalSubmit(shift)
+      console.log("Submitting overtime request")
+      
+      const shift = shifts.find(s => s.id === selectedShift)
+      if (!shift) {
+        console.error("Cannot submit form: No shift selected")
+        toast.error("Please select a valid shift")
+        return
+      }
+      
+      if (user.role === 'department_head' && selectedEmployeeId) {
+        console.log("Checking eligibility for department head request")
+        const eligibilityCheck = checkEmployeeOvertimeEligibility(selectedEmployeeId, parseFloat(hours || "0"))
+        
+        if (eligibilityCheck.requiresVPApproval) {
+          console.log("Request requires VP approval:", eligibilityCheck.reason)
+          setVpApprovalMessage(eligibilityCheck.reason || "This request requires approval from the Super Admin as it exceeds the 104 hour limit.")
+          setShowVpApprovalDialog(true)
+          return
+        }
+        
+        await handleFinalSubmit(shift)
+      } else {
+        await handleFinalSubmit(shift)
+      }
+    } catch (error) {
+      console.error("Error in form submission:", error)
+      toast.error("Failed to submit overtime request")
     }
   }
   
   const handleFinalSubmit = async (shift: Shift) => {
-    setIsLoading(true)
-    
     try {
+      setIsLoading(true)
+      console.log("Finalizing overtime request submission")
+      
       let success = false
       
       if (user?.role === 'department_head' && selectedEmployeeId) {
+        console.log("Submitting department overtime request")
         const request = {
           employeeId: selectedEmployeeId,
-          employeeName: selectedEmployeeName, // This is where the error was
+          employeeName: selectedEmployeeName,
           department: user.department,
           date,
           startTime: shift.startTime,
@@ -104,7 +148,9 @@ export function useOvertimeFormHandlers({
         }
         
         success = await submitDepartmentOvertimeRequest([request])
+        console.log("Department request submission result:", success)
       } else {
+        console.log("Submitting personal overtime request")
         success = await submitOvertimeRequest({
           department: user?.department,
           date,
@@ -114,33 +160,53 @@ export function useOvertimeFormHandlers({
           justification,
           shiftId: shift.id
         })
+        console.log("Personal request submission result:", success)
       }
       
       if (success) {
+        toast.success("Overtime request submitted successfully")
         if (onRequestSubmitted) {
           onRequestSubmitted();
         } else {
           navigate('/my-requests');
         }
       }
+    } catch (error) {
+      console.error("Error in final request submission:", error)
+      toast.error("Failed to submit overtime request")
     } finally {
       setIsLoading(false)
     }
   }
   
   const handleVpApprovalContinue = () => {
-    setShowVpApprovalDialog(false)
-    const shift = shifts.find(s => s.id === selectedShift)
-    if (shift) {
-      handleFinalSubmit(shift)
+    try {
+      console.log("Continuing with VP approval flow")
+      setShowVpApprovalDialog(false)
+      const shift = shifts.find(s => s.id === selectedShift)
+      if (shift) {
+        handleFinalSubmit(shift)
+      } else {
+        console.error("Cannot continue: No shift selected")
+        toast.error("Please select a valid shift")
+      }
+    } catch (error) {
+      console.error("Error in VP approval continuation:", error)
+      toast.error("Failed to proceed with request")
     }
   }
   
   const handleCancel = () => {
-    if (onRequestSubmitted) {
-      onRequestSubmitted()
-    } else {
-      navigate(-1)
+    try {
+      console.log("Canceling overtime request")
+      if (onRequestSubmitted) {
+        onRequestSubmitted()
+      } else {
+        navigate(-1)
+      }
+    } catch (error) {
+      console.error("Error canceling request:", error)
+      toast.error("Failed to cancel request")
     }
   }
 

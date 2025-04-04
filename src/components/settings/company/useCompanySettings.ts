@@ -23,6 +23,7 @@ export function useCompanySettings() {
 
   async function fetchCompanySettings() {
     try {
+      console.log("Fetching company settings")
       setIsLoading(true)
       const { data, error } = await supabase
         .from('company_settings')
@@ -37,6 +38,7 @@ export function useCompanySettings() {
       }
       
       if (data) {
+        console.log("Company settings loaded:", data)
         setSettings(data as CompanySettings)
       }
     } catch (error) {
@@ -49,6 +51,7 @@ export function useCompanySettings() {
 
   const saveSettings = async (data: CompanyFormValues) => {
     try {
+      console.log("Saving company settings:", data)
       setIsLoading(true)
       
       // Check if we have existing settings to update
@@ -66,6 +69,7 @@ export function useCompanySettings() {
       let saveError
       
       if (existingSettings && existingSettings.length > 0) {
+        console.log("Updating existing company settings")
         // Update existing settings
         const { error } = await supabase
           .from('company_settings')
@@ -78,6 +82,7 @@ export function useCompanySettings() {
         
         saveError = error
       } else {
+        console.log("Creating new company settings")
         // Insert new settings (shouldn't happen in normal case because we inserted defaults in the migration)
         const { error } = await supabase
           .from('company_settings')
@@ -108,12 +113,17 @@ export function useCompanySettings() {
 
   // Prepare form values from settings
   const getFormValues = (): Partial<CompanyFormValues> => {
-    if (!settings) return defaultValues
-    
-    return {
-      companyName: settings.company_name,
-      maxOvertimeHours: settings.max_overtime_hours.toString(),
-      weekStartDay: settings.week_start_day
+    try {
+      if (!settings) return defaultValues
+      
+      return {
+        companyName: settings.company_name,
+        maxOvertimeHours: settings.max_overtime_hours.toString(),
+        weekStartDay: settings.week_start_day
+      }
+    } catch (error) {
+      console.error("Error preparing form values:", error)
+      return defaultValues
     }
   }
 

@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from "recharts"
 import { OvertimeByDepartment } from "@/types"
 import { Skeleton } from "@/components/ui/skeleton"
+import { toast } from "sonner"
 
 interface DepartmentOverviewProps {
   data: OvertimeByDepartment[]
@@ -13,9 +14,15 @@ interface DepartmentOverviewProps {
 const DepartmentOverview = ({ data, isLoading = false }: DepartmentOverviewProps) => {
   // Memoize the sorted data to prevent unnecessary re-calculations
   const chartData = useMemo(() => {
-    if (!data || data.length === 0) return []
-    // Sort data by hours (descending)
-    return [...data].sort((a, b) => b.hours - a.hours)
+    try {
+      if (!data || data.length === 0) return []
+      // Sort data by hours (descending)
+      return [...data].sort((a, b) => b.hours - a.hours)
+    } catch (error) {
+      console.error("Error processing department data:", error)
+      toast.error("Failed to process department data")
+      return []
+    }
   }, [data])
   
   return (
@@ -35,7 +42,6 @@ const DepartmentOverview = ({ data, isLoading = false }: DepartmentOverviewProps
                 layout="vertical"
                 margin={{ top: 20, right: 30, left: 40, bottom: 5 }}
               >
-                {/* Removed CartesianGrid for better dark mode readability */}
                 <XAxis 
                   type="number" 
                   axisLine={{ stroke: '#666' }}

@@ -71,8 +71,13 @@ export const fetchOvertimeRequests = async () => {
 
 // Function to invalidate cache
 const invalidateCache = () => {
-  requestsCache = null;
-  lastFetchTime = null;
+  try {
+    console.log("Invalidating overtime requests cache")
+    requestsCache = null;
+    lastFetchTime = null;
+  } catch (error) {
+    console.error("Error invalidating cache:", error)
+  }
 }
 
 // Function to submit a new overtime request
@@ -89,6 +94,7 @@ export const submitOvertimeRequest = async (
   }
 ) => {
   try {
+    console.log("Submitting overtime request:", { userId, userName, request })
     const { data, error } = await supabase
       .from('overtime_requests')
       .insert({
@@ -114,6 +120,7 @@ export const submitOvertimeRequest = async (
     
     // Invalidate cache after successful submission
     invalidateCache();
+    console.log("Request submitted successfully:", data)
     
     return data
   } catch (error) {
@@ -134,6 +141,7 @@ export const updateRequestStatus = async (
   comment: string
 ) => {
   try {
+    console.log(`Updating request ${requestId} to status ${status}`)
     const { error } = await supabase
       .from('overtime_requests')
       .update({
@@ -155,6 +163,7 @@ export const updateRequestStatus = async (
     
     // Invalidate cache after successful update
     invalidateCache();
+    console.log("Request updated successfully")
     
     return true
   } catch (error) {

@@ -5,6 +5,7 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "rec
 import { OvertimeTrend } from "@/types"
 import { Skeleton } from "@/components/ui/skeleton"
 import { format, parseISO, startOfMonth, endOfMonth, eachMonthOfInterval, addMonths } from "date-fns"
+import { toast } from "sonner"
 
 interface OvertimeStatisticsProps {
   data: OvertimeTrend[]
@@ -14,26 +15,42 @@ interface OvertimeStatisticsProps {
 const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = false }: OvertimeStatisticsProps) {
   // Generate consistent monthly data with memoization
   const chartData = useMemo(() => {
-    const now = new Date()
-    const sixMonthsAgo = addMonths(now, -5)
-    
-    const months = eachMonthOfInterval({
-      start: startOfMonth(sixMonthsAgo),
-      end: endOfMonth(now)
-    })
-    
-    return months.map(month => {
-      const monthStr = format(month, "MMM")
-      const existingData = data.find(d => {
-        const date = parseISO(d.date)
-        return format(date, "MMM") === monthStr
+    try {
+      const now = new Date()
+      const sixMonthsAgo = addMonths(now, -5)
+      
+      const months = eachMonthOfInterval({
+        start: startOfMonth(sixMonthsAgo),
+        end: endOfMonth(now)
       })
       
-      return {
-        date: monthStr,
-        hours: existingData ? existingData.hours : 0
-      }
-    })
+      return months.map(month => {
+        try {
+          const monthStr = format(month, "MMM")
+          const existingData = data.find(d => {
+            try {
+              const date = parseISO(d.date)
+              return format(date, "MMM") === monthStr
+            } catch (parseError) {
+              console.error(`Error parsing date ${d.date}:`, parseError)
+              return false
+            }
+          })
+          
+          return {
+            date: monthStr,
+            hours: existingData ? existingData.hours : 0
+          }
+        } catch (monthError) {
+          console.error("Error processing month data:", monthError)
+          return { date: "Error", hours: 0 }
+        }
+      })
+    } catch (error) {
+      console.error("Error generating chart data:", error)
+      toast.error("Failed to generate overtime statistics")
+      return []
+    }
   }, [data]);
   
   return (
@@ -52,7 +69,6 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
                 data={chartData}
                 margin={{ top: 20, right: 30, left: 20, bottom: 10 }}
               >
-                {/* Removed CartesianGrid for better dark mode visibility */}
                 <XAxis 
                   dataKey="date" 
                   tick={{ fontSize: 12 }}

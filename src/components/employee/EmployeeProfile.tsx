@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import ErrorBoundary from "@/components/common/ErrorBoundary"
+import { toast } from "sonner"
 
 // Import the refactored components
 import { ProfileHeader } from "./profile/ProfileHeader"
@@ -34,20 +35,39 @@ export function EmployeeProfile({ employee, onClose }: EmployeeProfileProps) {
   
   // Add logging for component lifecycle and error tracking
   useEffect(() => {
-    console.log('EmployeeProfile mounted:', employee?.id);
+    try {
+      console.log('EmployeeProfile mounted for employee:', employee?.id);
+      
+      // Log important employee details for debugging
+      if (employee) {
+        console.log('Employee details loaded:', {
+          id: employee.id,
+          name: employee.name,
+          role: employee.role,
+          department: employee.department
+        });
+      }
+    } catch (error) {
+      console.error('Error in EmployeeProfile mount:', error);
+    }
     
     return () => {
-      console.log('EmployeeProfile unmounting:', employee?.id);
+      try {
+        console.log('EmployeeProfile unmounting for employee:', employee?.id);
+      } catch (error) {
+        console.error('Error in EmployeeProfile unmount:', error);
+      }
     };
   }, [employee]);
 
   // Safely handle tab changes
   const handleTabChange = (value: string) => {
-    console.log('Changing tab to:', value);
     try {
+      console.log('Changing profile tab to:', value);
       setActiveTab(value);
     } catch (error) {
       console.error('Error changing tab:', error);
+      toast.error('Failed to change tab');
     }
   };
 
