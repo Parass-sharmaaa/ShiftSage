@@ -1,30 +1,31 @@
 
-import { renderHook } from '@testing-library/react'
-import { useOvertimeForm } from '../useOvertimeForm'
-import { useOvertimeFormState } from '../useOvertimeFormState'
-import { useOvertimeFormHandlers } from '../useOvertimeFormHandlers'
-import { useOvertimeFormEffects } from '../useOvertimeFormEffects'
-import { useAuth } from '@/contexts/AuthContext'
+import { renderHook } from '@testing-library/react';
+import { useOvertimeForm } from '../useOvertimeForm';
+import { useOvertimeFormState } from '../useOvertimeFormState';
+import { useOvertimeFormHandlers } from '../useOvertimeFormHandlers';
+import { useOvertimeFormEffects } from '../useOvertimeFormEffects';
+import { useAuth } from '@/contexts/AuthContext';
+import { createMockUser } from '@/test/testHelpers';
 
 // Mock the imported hooks
 jest.mock('../useOvertimeFormState', () => ({
   useOvertimeFormState: jest.fn()
-}))
+}));
 
 jest.mock('../useOvertimeFormHandlers', () => ({
   useOvertimeFormHandlers: jest.fn()
-}))
+}));
 
 jest.mock('../useOvertimeFormEffects', () => ({
   useOvertimeFormEffects: jest.fn()
-}))
+}));
 
 jest.mock('@/contexts/AuthContext', () => ({
   useAuth: jest.fn()
-}))
+}));
 
 describe('useOvertimeForm', () => {
-  const mockUser = { id: 'user1', name: 'Test User', role: 'employee' }
+  const mockUser = createMockUser();
   const mockState = {
     isLoading: false,
     selectedEmployeeId: '',
@@ -50,7 +51,7 @@ describe('useOvertimeForm', () => {
     setShowVpApprovalDialog: jest.fn(),
     setVpApprovalMessage: jest.fn(),
     setRequiresSuperAdminApproval: jest.fn()
-  }
+  };
   const mockHandlers = {
     handleEmployeeSelect: jest.fn(),
     handleShiftSelect: jest.fn(),
@@ -59,24 +60,24 @@ describe('useOvertimeForm', () => {
     handleSubmit: jest.fn(),
     handleCancel: jest.fn(),
     handleVpApprovalContinue: jest.fn()
-  }
+  };
   
   beforeEach(() => {
-    jest.clearAllMocks()
+    jest.clearAllMocks();
     
-    ;(useAuth as jest.Mock).mockReturnValue({ user: mockUser })
-    ;(useOvertimeFormState as jest.Mock).mockReturnValue(mockState)
-    ;(useOvertimeFormHandlers as jest.Mock).mockReturnValue(mockHandlers)
-    ;(useOvertimeFormEffects as jest.Mock).mockImplementation(() => {})
-  })
+    (useAuth as jest.Mock).mockReturnValue({ user: mockUser });
+    (useOvertimeFormState as jest.Mock).mockReturnValue(mockState);
+    (useOvertimeFormHandlers as jest.Mock).mockReturnValue(mockHandlers);
+    (useOvertimeFormEffects as jest.Mock).mockImplementation(() => {});
+  });
   
   test('should return combined state and handlers', () => {
-    const onRequestSubmitted = jest.fn()
+    const onRequestSubmitted = jest.fn();
     
-    const { result } = renderHook(() => useOvertimeForm({ onRequestSubmitted }))
+    const { result } = renderHook(() => useOvertimeForm({ onRequestSubmitted }));
     
     // Check if useOvertimeFormState was called
-    expect(useOvertimeFormState).toHaveBeenCalled()
+    expect(useOvertimeFormState).toHaveBeenCalled();
     
     // Check if useOvertimeFormEffects was called with correct props
     expect(useOvertimeFormEffects).toHaveBeenCalledWith({
@@ -89,7 +90,7 @@ describe('useOvertimeForm', () => {
       setShifts: mockState.setShifts,
       setHours: mockState.setHours,
       setRequiresSuperAdminApproval: mockState.setRequiresSuperAdminApproval
-    })
+    });
     
     // Check if useOvertimeFormHandlers was called with correct props
     expect(useOvertimeFormHandlers).toHaveBeenCalledWith({
@@ -111,7 +112,7 @@ describe('useOvertimeForm', () => {
       setShowVpApprovalDialog: mockState.setShowVpApprovalDialog,
       setVpApprovalMessage: mockState.setVpApprovalMessage,
       onRequestSubmitted
-    })
+    });
     
     // Check if the result includes all required properties
     expect(result.current).toEqual({
@@ -137,6 +138,6 @@ describe('useOvertimeForm', () => {
       handleCancel: mockHandlers.handleCancel,
       handleVpApprovalContinue: mockHandlers.handleVpApprovalContinue,
       setShowVpApprovalDialog: mockState.setShowVpApprovalDialog
-    })
-  })
-})
+    });
+  });
+});

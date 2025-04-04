@@ -1,18 +1,16 @@
 
-import React from 'react'
-import { render, screen, fireEvent } from '@testing-library/react'
-import { EmployeeSelect } from '../EmployeeSelect'
+import React from 'react';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { EmployeeSelect } from '../EmployeeSelect';
+import { createMockEmployees } from '@/test/testHelpers';
 
 describe('EmployeeSelect', () => {
-  const mockEmployees = [
-    { id: 'emp1', name: 'Employee 1', department: 'Engineering' },
-    { id: 'emp2', name: 'Employee 2', position: 'Developer' }
-  ]
-  const mockOnEmployeeSelect = jest.fn()
+  const mockEmployees = createMockEmployees();
+  const mockOnEmployeeSelect = jest.fn();
   
   beforeEach(() => {
-    jest.clearAllMocks()
-  })
+    jest.clearAllMocks();
+  });
   
   test('renders employee dropdown with correct label for managers', () => {
     render(
@@ -22,10 +20,10 @@ describe('EmployeeSelect', () => {
         onEmployeeSelect={mockOnEmployeeSelect}
         isManager={true}
       />
-    )
+    );
     
-    expect(screen.getByText('Select Employee')).toBeInTheDocument()
-  })
+    expect(screen.getByText('Select Employee')).toBeInTheDocument();
+  });
   
   test('renders employee dropdown with correct label for regular employees', () => {
     render(
@@ -35,10 +33,10 @@ describe('EmployeeSelect', () => {
         onEmployeeSelect={mockOnEmployeeSelect}
         isManager={false}
       />
-    )
+    );
     
-    expect(screen.getByText('Employee')).toBeInTheDocument()
-  })
+    expect(screen.getByText('Employee')).toBeInTheDocument();
+  });
   
   test('calls onEmployeeSelect with correct values when option selected', () => {
     render(
@@ -48,14 +46,14 @@ describe('EmployeeSelect', () => {
         onEmployeeSelect={mockOnEmployeeSelect}
         isManager={true}
       />
-    )
+    );
     
     // This is simplified - actual implementation would need to mock the Select component behavior
     // which is more complex due to the shadcn/ui implementation
-    const select = screen.getByRole('combobox')
-    fireEvent.change(select, { target: { value: 'emp1' } })
+    const select = screen.getByRole('combobox');
+    fireEvent.change(select, { target: { value: 'emp1' } });
     
     // This assertion might need to be adapted based on how your Select component works
-    expect(mockOnEmployeeSelect).toHaveBeenCalledWith('emp1', 'Employee 1')
-  })
-})
+    expect(mockOnEmployeeSelect).toHaveBeenCalledWith('emp1', 'Employee 1');
+  });
+});
