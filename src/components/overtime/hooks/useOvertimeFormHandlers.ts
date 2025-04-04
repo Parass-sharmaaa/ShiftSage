@@ -1,4 +1,3 @@
-
 import { User, Shift } from "@/types"
 import { useNavigate } from "react-router-dom"
 import { useOvertime } from "@/contexts/OvertimeContext"
@@ -8,6 +7,7 @@ interface UseOvertimeFormHandlersProps {
   selectedEmployeeId: string;
   setSelectedEmployeeId: (id: string) => void;
   setSelectedEmployeeName: (name: string) => void;
+  selectedEmployeeName: string; // Add this prop to fix the error
   selectedShift: string;
   setSelectedShift: (id: string) => void;
   date: string;
@@ -28,6 +28,7 @@ export function useOvertimeFormHandlers({
   selectedEmployeeId,
   setSelectedEmployeeId,
   setSelectedEmployeeName,
+  selectedEmployeeName, // Add this parameter to fix the error
   selectedShift,
   setSelectedShift,
   date,
@@ -92,7 +93,7 @@ export function useOvertimeFormHandlers({
       if (user?.role === 'department_head' && selectedEmployeeId) {
         const request = {
           employeeId: selectedEmployeeId,
-          employeeName: selectedEmployeeName,
+          employeeName: selectedEmployeeName, // This is where the error was
           department: user.department,
           date,
           startTime: shift.startTime,

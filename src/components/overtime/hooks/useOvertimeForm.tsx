@@ -32,6 +32,7 @@ export function useOvertimeForm({ onRequestSubmitted }: UseOvertimeFormProps = {
     user,
     selectedEmployeeId: state.selectedEmployeeId,
     setSelectedEmployeeId: state.setSelectedEmployeeId,
+    selectedEmployeeName: state.selectedEmployeeName, // Pass the selectedEmployeeName
     setSelectedEmployeeName: state.setSelectedEmployeeName,
     selectedShift: state.selectedShift,
     setSelectedShift: state.setSelectedShift,
