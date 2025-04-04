@@ -26,11 +26,11 @@ const StatsCards = ({ loading, stats }: StatsCardsProps) => {
         title="Total Overtime Hours"
         value={stats.totalHours.toFixed(1)}
         icon={<Clock className="h-4 w-4" />}
-        trend={{
-          value: stats.totalHoursTrend ? Number(stats.totalHoursTrend.toFixed(1)) : 0,
+        trend={stats.totalHoursTrend !== undefined ? {
+          value: Number(stats.totalHoursTrend.toFixed(1)),
           label: "from last month",
-          isPositive: stats.totalHoursTrend ? stats.totalHoursTrend > 0 : undefined
-        }}
+          isPositive: stats.totalHoursTrend > 0
+        } : undefined}
       />
       <StatCard 
         title="Pending Approvals"

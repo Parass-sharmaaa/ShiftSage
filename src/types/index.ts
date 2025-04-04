@@ -91,6 +91,8 @@ export interface DashboardStats {
   rejectedRequests: number;
   totalHours: number;
   approvedHours: number;
+  totalHoursTrend?: number;
+  approvedHoursTrend?: number;
 }
 
 export interface ProductivityMetric {
@@ -106,6 +108,8 @@ export interface AnalyticsSummary {
   productivityIndexTrend: number;
   overtimeApprovalRate: number;
   overtimeApprovalRateTrend: number;
+  totalOvertimeCost?: number;
+  totalOvertimeCostTrend?: number;
 }
 
 export interface DepartmentComparison {
@@ -113,6 +117,7 @@ export interface DepartmentComparison {
   hours: number;
   perEmployee: number;
   color: string;
+  cost?: number;
 }
 
 export interface ShiftOvertimeTrend {

@@ -19,15 +19,15 @@ import {
 } from "@/components/ui/card"
 import { Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { OvertimeTrend } from "@/types"
+import { CostAnalysisData } from "@/types"
 import AnalyticsTabs from "./AnalyticsTabs"
 
-interface OvertimeTrendsChartProps {
-  data: OvertimeTrend[]
+interface CostAnalysisChartProps {
+  data: CostAnalysisData[]
   isLoading?: boolean
 }
 
-const OvertimeTrendsChart = ({ data, isLoading = false }: OvertimeTrendsChartProps) => {
+const CostAnalysisChart = ({ data, isLoading = false }: CostAnalysisChartProps) => {
   const [activeTab, setActiveTab] = useState("monthly_trends")
   
   const tabs = [
@@ -39,9 +39,9 @@ const OvertimeTrendsChart = ({ data, isLoading = false }: OvertimeTrendsChartPro
       <CardHeader className="pb-0">
         <div className="flex items-start justify-between">
           <div>
-            <CardTitle className="text-2xl font-bold">Overtime Trends</CardTitle>
+            <CardTitle className="text-2xl font-bold">Cost Analysis</CardTitle>
             <CardDescription className="text-base mt-1">
-              Overtime hours over time
+              Overtime costs compared to budget
             </CardDescription>
           </div>
           <Button variant="outline" size="icon">
@@ -68,7 +68,7 @@ const OvertimeTrendsChart = ({ data, isLoading = false }: OvertimeTrendsChartPro
             >
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
               <XAxis 
-                dataKey="date" 
+                dataKey="month" 
                 axisLine={false}
                 tickLine={false}
                 tickMargin={10}
@@ -78,12 +78,12 @@ const OvertimeTrendsChart = ({ data, isLoading = false }: OvertimeTrendsChartPro
                 axisLine={false}
                 tickLine={false}
                 tickMargin={10}
-                tickFormatter={(value) => `${value}h`}
-                domain={[0, 'dataMax + 5']}
+                tickFormatter={(value) => `$${value / 1000}k`}
+                domain={[0, 'dataMax + 5000']}
                 tickCount={5}
               />
               <Tooltip 
-                formatter={(value) => [`${value} hours`, "Hours"]}
+                formatter={(value) => [`$${value.toLocaleString()}`, "Amount"]}
                 contentStyle={{ 
                   backgroundColor: "white", 
                   borderRadius: "8px",
@@ -93,16 +93,24 @@ const OvertimeTrendsChart = ({ data, isLoading = false }: OvertimeTrendsChartPro
               />
               <Legend 
                 payload={[
-                  { value: 'Overtime Hours', type: 'square', color: '#4F46E5' }
+                  { value: 'Actual Cost', type: 'square', color: '#4F46E5' },
+                  { value: 'Budget', type: 'square', color: '#38BDF8' }
                 ]}
                 verticalAlign="bottom" 
                 height={36} 
               />
               <Bar 
-                dataKey="hours" 
-                name="Hours" 
+                dataKey="actualCost" 
+                name="Actual Cost" 
                 fill="#4F46E5" 
-                barSize={30} 
+                barSize={20} 
+                radius={[4, 4, 0, 0]} 
+              />
+              <Bar 
+                dataKey="budget" 
+                name="Budget" 
+                fill="#38BDF8" 
+                barSize={20} 
                 radius={[4, 4, 0, 0]} 
               />
             </BarChart>
@@ -113,4 +121,4 @@ const OvertimeTrendsChart = ({ data, isLoading = false }: OvertimeTrendsChartPro
   )
 }
 
-export default OvertimeTrendsChart
+export default CostAnalysisChart

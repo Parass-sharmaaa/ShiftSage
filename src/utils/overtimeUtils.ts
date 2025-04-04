@@ -147,12 +147,12 @@ export const generateCostAnalysisData = (): CostAnalysisData[] => {
 export const generateDepartmentComparison = (): DepartmentComparison[] => {
   // Mock data for department comparison with colors
   return [
-    { department: 'Production', hours: 135, cost: 28350, perEmployee: 11.3, color: '#4F46E5' },
-    { department: 'Logistics', hours: 95, cost: 19950, perEmployee: 9.5, color: '#38BDF8' },
-    { department: 'Customer Service', hours: 75, cost: 15750, perEmployee: 6.8, color: '#8B5CF6' },
-    { department: 'Warehouse', hours: 65, cost: 13650, perEmployee: 8.1, color: '#EC4899' },
-    { department: 'Administration', hours: 45, cost: 9450, perEmployee: 5.6, color: '#F97316' },
-    { department: 'Marketing', hours: 40, cost: 8400, perEmployee: 5.0, color: '#A3E635' },
+    { department: 'Production', hours: 135, perEmployee: 11.3, color: '#4F46E5' },
+    { department: 'Logistics', hours: 95, perEmployee: 9.5, color: '#38BDF8' },
+    { department: 'Customer Service', hours: 75, perEmployee: 6.8, color: '#8B5CF6' },
+    { department: 'Warehouse', hours: 65, perEmployee: 8.1, color: '#EC4899' },
+    { department: 'Administration', hours: 45, perEmployee: 5.6, color: '#F97316' },
+    { department: 'Marketing', hours: 40, perEmployee: 5.0, color: '#A3E635' },
   ]
 }
 
@@ -182,8 +182,6 @@ export const generateResidencyData = (): ResidencyData[] => {
 export const generateAnalyticsSummary = (): AnalyticsSummary => {
   // Mock data for analytics summary
   return {
-    totalOvertimeCost: 45231,
-    totalOvertimeCostTrend: 19,
     avgOvertimeHoursPerEmployee: 8.2,
     avgOvertimeHoursTrend: 2.1,
     productivityIndex: 0.87,
