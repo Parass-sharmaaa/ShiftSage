@@ -210,26 +210,28 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
             />
           </div>
           
-          {date && selectedShift && hours && (
-            <div className="space-y-1">
-              <label className="text-sm font-medium">Total Hours</label>
-              <p className="text-lg font-semibold">{hours} hours</p>
-            </div>
-          )}
-          
-          {requiresSuperAdminApproval && (
-            <Alert variant="destructive" className="bg-amber-50 text-amber-800 border-amber-200">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>
-                This request will be sent to the Super Admin for approval as it exceeds 104 overtime hours for the current month.
-              </AlertDescription>
-            </Alert>
-          )}
-          
           <JustificationInput
             justification={justification}
             onJustificationChange={setJustification}
           />
+          
+          {date && selectedShift && hours && (
+            <div className="space-y-1 mt-6 p-4 border rounded-md bg-muted/10">
+              <div className="space-y-1">
+                <h3 className="text-sm font-medium text-muted-foreground">Total Hours</h3>
+                <p className="text-2xl font-semibold">{hours} hours</p>
+              </div>
+              
+              {requiresSuperAdminApproval && (
+                <Alert variant="destructive" className="mt-4 bg-amber-50 text-amber-800 border-amber-200">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>
+                    This request will be sent to the Super Admin for approval as it exceeds 104 overtime hours for the current month.
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+          )}
         </div>
         
         <div className="mt-6 flex justify-end gap-2">
@@ -260,7 +262,7 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
         <CardDescription>
           {user?.role === 'department_head' 
             ? "Submit an overtime request for an employee in your department" 
-            : "Fill out this form to request overtime hours"
+            : "Fill out the form to request overtime hours"
           }
         </CardDescription>
       </CardHeader>
