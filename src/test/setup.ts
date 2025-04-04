@@ -3,6 +3,18 @@
 import '@testing-library/jest-dom';
 import React from 'react';
 
+// Extend Jest matchers
+declare global {
+  namespace jest {
+    interface Matchers<R> {
+      toBeInTheDocument(): R;
+      toHaveClass(className: string): R;
+      toBeDisabled(): R;
+      // Add other matchers as needed
+    }
+  }
+}
+
 // Mock for Lucide icons
 jest.mock('lucide-react', () => ({
   User: () => React.createElement('div', { 'data-testid': 'mock-user-icon' }),
