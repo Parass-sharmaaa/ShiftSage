@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 
 // Sample schedule data
 const scheduleData = {
@@ -47,7 +49,7 @@ const MySchedule = () => {
           onClick={() => setActiveWeek('currentWeek')}
           className={`px-4 py-2 text-sm font-medium rounded-md ${
             activeWeek === 'currentWeek'
-              ? 'bg-primary text-white'
+              ? 'bg-primary text-primary-foreground'
               : 'bg-secondary text-secondary-foreground'
           }`}
         >
@@ -57,7 +59,7 @@ const MySchedule = () => {
           onClick={() => setActiveWeek('nextWeek')}
           className={`px-4 py-2 text-sm font-medium rounded-md ${
             activeWeek === 'nextWeek'
-              ? 'bg-primary text-white'
+              ? 'bg-primary text-primary-foreground'
               : 'bg-secondary text-secondary-foreground'
           }`}
         >
@@ -73,18 +75,18 @@ const MySchedule = () => {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="bg-muted">
-                  <th className="border px-4 py-2 text-left">Day</th>
-                  <th className="border px-4 py-2 text-left">Date</th>
-                  <th className="border px-4 py-2 text-left">Start Time</th>
-                  <th className="border px-4 py-2 text-left">End Time</th>
-                  <th className="border px-4 py-2 text-left">Hours</th>
-                  <th className="border px-4 py-2 text-left">Type</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Day</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Start Time</TableHead>
+                  <TableHead>End Time</TableHead>
+                  <TableHead>Hours</TableHead>
+                  <TableHead>Type</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {schedule.map((shift) => {
                   const startTime = shift.start ? new Date(`2000-01-01T${shift.start}`) : null;
                   const endTime = shift.end ? new Date(`2000-01-01T${shift.end}`) : null;
@@ -97,38 +99,47 @@ const MySchedule = () => {
                   const isToday = new Date(shift.date).toDateString() === new Date().toDateString();
                   
                   return (
-                    <tr 
+                    <TableRow
                       key={shift.date} 
-                      className={`${isToday ? 'bg-blue-50' : ''} ${
-                        shift.type === 'overtime' ? 'bg-yellow-50' : ''
-                      }`}
+                      className={`
+                        ${isToday ? 'bg-blue-500/10 dark:bg-blue-500/20' : ''} 
+                        ${shift.type === 'overtime' ? 'bg-amber-500/10 dark:bg-amber-500/20' : ''}
+                      `}
                     >
-                      <td className="border px-4 py-2">{shift.day}</td>
-                      <td className="border px-4 py-2">
+                      <TableCell>{shift.day}</TableCell>
+                      <TableCell>
                         {new Date(shift.date).toLocaleDateString()}
-                        {isToday && <span className="ml-2 text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">Today</span>}
-                      </td>
-                      <td className="border px-4 py-2">
-                        {shift.start ? new Date(`2000-01-01T${shift.start}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-'}
-                      </td>
-                      <td className="border px-4 py-2">
-                        {shift.end ? new Date(`2000-01-01T${shift.end}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-'}
-                      </td>
-                      <td className="border px-4 py-2">
-                        {hours > 0 ? hours : '-'}
-                      </td>
-                      <td className="border px-4 py-2">
-                        {shift.type === 'regular' && <span className="text-green-600">Regular</span>}
-                        {shift.type === 'overtime' && (
-                          <span className="text-amber-600 font-medium">Overtime</span>
+                        {isToday && (
+                          <Badge variant="outline" className="ml-2 bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100">
+                            Today
+                          </Badge>
                         )}
-                        {shift.type === 'off' && <span className="text-gray-500">Day Off</span>}
-                      </td>
-                    </tr>
+                      </TableCell>
+                      <TableCell>
+                        {shift.start ? new Date(`2000-01-01T${shift.start}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-'}
+                      </TableCell>
+                      <TableCell>
+                        {shift.end ? new Date(`2000-01-01T${shift.end}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-'}
+                      </TableCell>
+                      <TableCell>
+                        {hours > 0 ? hours : '-'}
+                      </TableCell>
+                      <TableCell>
+                        {shift.type === 'regular' && (
+                          <span className="text-green-600 dark:text-green-400 font-medium">Regular</span>
+                        )}
+                        {shift.type === 'overtime' && (
+                          <span className="text-amber-600 dark:text-amber-400 font-medium">Overtime</span>
+                        )}
+                        {shift.type === 'off' && (
+                          <span className="text-muted-foreground">Day Off</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
           
           <div className="mt-4 text-sm text-muted-foreground">
@@ -146,15 +157,15 @@ const MySchedule = () => {
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="flex items-center space-x-2">
-              <div className="w-4 h-4 bg-white border"></div>
+              <div className="w-4 h-4 border border-border bg-background"></div>
               <span>Regular Shift</span>
             </div>
             <div className="flex items-center space-x-2">
-              <div className="w-4 h-4 bg-yellow-50 border"></div>
+              <div className="w-4 h-4 border border-border bg-amber-500/10 dark:bg-amber-500/20"></div>
               <span>Overtime Shift</span>
             </div>
             <div className="flex items-center space-x-2">
-              <div className="w-4 h-4 bg-blue-50 border"></div>
+              <div className="w-4 h-4 border border-border bg-blue-500/10 dark:bg-blue-500/20"></div>
               <span>Today</span>
             </div>
           </div>
