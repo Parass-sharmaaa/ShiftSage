@@ -4,6 +4,7 @@ import { useOvertime } from "@/contexts/OvertimeContext"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { CalendarClock, TrendingUp } from "lucide-react"
+import { cn } from "@/lib/utils"
 
 interface OvertimeStatsProps {
   employeeId: string
@@ -42,6 +43,14 @@ export function OvertimeStats({ employeeId }: OvertimeStatsProps) {
   const trend = calculateTrend()
   const isIncreasing = trend > 0
   
+  // Determine color based on hours
+  const getHoursColorClass = (hours: number): string => {
+    if (hours < 50) return "text-green-600 font-bold"
+    if (hours < 90) return "text-amber-600 font-bold"
+    if (hours < 105) return "text-red-500 font-bold"
+    return "text-red-600 font-bold"
+  }
+  
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {/* Previous Month Overtime */}
@@ -65,7 +74,9 @@ export function OvertimeStats({ employeeId }: OvertimeStatsProps) {
               <CalendarClock className="h-4 w-4" />
               <span>Current Month Overtime</span>
             </p>
-            <p className="text-2xl font-semibold">{currentMonthHours.toFixed(1)} hrs</p>
+            <p className={cn("text-2xl", getHoursColorClass(currentMonthHours))}>
+              {currentMonthHours.toFixed(1)} hrs
+            </p>
           </div>
           {previousMonthHours > 0 && (
             <Badge variant={isIncreasing ? "destructive" : "outline"} className="h-6">

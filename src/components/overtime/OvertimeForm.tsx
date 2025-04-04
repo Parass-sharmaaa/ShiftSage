@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useCallback } from "react"
 import { useNavigate } from "react-router-dom"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -215,22 +214,13 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
             onJustificationChange={setJustification}
           />
           
-          {date && selectedShift && hours && (
-            <div className="space-y-1 mt-6 p-4 border rounded-md bg-muted/10">
-              <div className="space-y-1">
-                <h3 className="text-sm font-medium text-muted-foreground">Total Hours</h3>
-                <p className="text-2xl font-semibold">{hours} hours</p>
-              </div>
-              
-              {requiresSuperAdminApproval && (
-                <Alert variant="destructive" className="mt-4 bg-amber-50 text-amber-800 border-amber-200">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>
-                    This request will be sent to the Super Admin for approval as it exceeds 104 overtime hours for the current month.
-                  </AlertDescription>
-                </Alert>
-              )}
-            </div>
+          {requiresSuperAdminApproval && (
+            <Alert variant="destructive" className="mt-4 bg-amber-50 text-amber-800 border-amber-200">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                This request will be sent to the Super Admin for approval as it exceeds 104 overtime hours for the current month.
+              </AlertDescription>
+            </Alert>
           )}
         </div>
         
