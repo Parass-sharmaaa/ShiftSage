@@ -1,7 +1,7 @@
 
 import { memo, useMemo } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts"
 import { OvertimeTrend } from "@/types"
 import { Skeleton } from "@/components/ui/skeleton"
 import { format, parseISO, startOfMonth, endOfMonth, eachMonthOfInterval, addMonths } from "date-fns"
@@ -52,20 +52,31 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
                 data={chartData}
                 margin={{ top: 20, right: 30, left: 20, bottom: 10 }}
               >
-                <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.3} />
+                {/* Removed CartesianGrid for better dark mode visibility */}
                 <XAxis 
                   dataKey="date" 
                   tick={{ fontSize: 12 }}
                   tickLine={false}
+                  axisLine={{ stroke: '#666' }}
+                  stroke="#888"
                 />
                 <YAxis 
                   tickFormatter={(value) => `${value}h`}
                   tickLine={false}
+                  axisLine={{ stroke: '#666' }}
                   tick={{ fontSize: 12 }}
+                  stroke="#888"
                 />
                 <Tooltip 
                   formatter={(value) => [`${value} hours`, 'Overtime']}
                   labelFormatter={(label) => `Month: ${label}`}
+                  contentStyle={{ 
+                    backgroundColor: "var(--background)",
+                    color: "var(--foreground)",
+                    borderRadius: "8px",
+                    border: "1px solid var(--border)",
+                    boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
+                  }}
                 />
                 <Line 
                   type="monotone" 

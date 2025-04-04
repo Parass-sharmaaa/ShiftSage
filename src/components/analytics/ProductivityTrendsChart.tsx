@@ -1,11 +1,8 @@
 
 import { useState } from "react"
 import {
-  Area,
-  AreaChart,
   Line,
   LineChart,
-  CartesianGrid,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -69,37 +66,47 @@ const ProductivityTrendsChart = ({ data, isLoading = false }: ProductivityTrends
               data={data}
               margin={{ top: 20, right: 40, left: 40, bottom: 20 }}
             >
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
+              {/* Removed CartesianGrid to improve dark mode readability */}
               <XAxis 
                 dataKey="month" 
-                axisLine={false}
+                axisLine={{ stroke: '#666' }}
                 tickLine={false}
                 tickMargin={10}
+                stroke="#888"
               />
               <YAxis 
                 yAxisId="left"
                 orientation="left"
-                axisLine={false}
+                axisLine={{ stroke: '#666' }}
                 tickLine={false}
                 tickMargin={10} 
                 domain={[0.80, 1.00]}
                 tickCount={5}
+                stroke="#888"
               />
               <YAxis 
                 yAxisId="right"
                 orientation="right"
-                axisLine={false}
+                axisLine={{ stroke: '#666' }}
                 tickLine={false}
                 tickMargin={10}
                 domain={[11000, 13000]}
                 tickCount={5}
+                stroke="#888"
               />
               <Tooltip 
                 contentStyle={{ 
-                  backgroundColor: "white", 
+                  backgroundColor: "var(--background)",
+                  color: "var(--foreground)",
                   borderRadius: "8px",
-                  border: "1px solid #f0f0f0",
-                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)"
+                  border: "1px solid var(--border)",
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
+                }}
+                formatter={(value, name) => {
+                  if (name === "productivityIndex") {
+                    return [value, "Productivity Index"];
+                  }
+                  return [`${value} units`, "Units Produced"];
                 }}
               />
               <Legend 
@@ -114,7 +121,7 @@ const ProductivityTrendsChart = ({ data, isLoading = false }: ProductivityTrends
                 name="Productivity Index"
                 stroke="#4F46E5"
                 strokeWidth={2}
-                dot={{ r: 4 }}
+                dot={{ r: 4, fill: "#4F46E5" }}
                 activeDot={{ r: 6 }}
               />
               <Line
@@ -124,7 +131,7 @@ const ProductivityTrendsChart = ({ data, isLoading = false }: ProductivityTrends
                 name="Units Produced"
                 stroke="#F97316"
                 strokeWidth={2}
-                dot={{ r: 4 }}
+                dot={{ r: 4, fill: "#F97316" }}
                 activeDot={{ r: 6 }}
               />
             </LineChart>

@@ -1,7 +1,7 @@
 
 import { useState, useEffect, useMemo } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Tooltip } from "recharts"
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from "recharts"
 import { OvertimeByDepartment } from "@/types"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -35,17 +35,32 @@ const DepartmentOverview = ({ data, isLoading = false }: DepartmentOverviewProps
                 layout="vertical"
                 margin={{ top: 20, right: 30, left: 40, bottom: 5 }}
               >
-                <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} />
-                <XAxis type="number" />
+                {/* Removed CartesianGrid for better dark mode readability */}
+                <XAxis 
+                  type="number" 
+                  axisLine={{ stroke: '#666' }}
+                  tickLine={false}
+                  stroke="#888"
+                />
                 <YAxis 
                   dataKey="department" 
                   type="category" 
                   width={100}
                   tick={{ fontSize: 12 }}
+                  axisLine={{ stroke: '#666' }}
+                  tickLine={false}
+                  stroke="#888"
                 />
                 <Tooltip 
                   formatter={(value) => [`${value} hours`, 'Overtime']}
                   labelFormatter={(label) => `Department: ${label}`}
+                  contentStyle={{ 
+                    backgroundColor: "var(--background)",
+                    color: "var(--foreground)",
+                    borderRadius: "8px",
+                    border: "1px solid var(--border)",
+                    boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
+                  }}
                 />
                 <Bar 
                   dataKey="hours" 

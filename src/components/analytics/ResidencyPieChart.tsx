@@ -41,6 +41,7 @@ const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) 
         dominantBaseline="central"
         fill={data[index].color}
         fontWeight="bold"
+        style={{ textShadow: '0 0 3px rgba(0,0,0,0.5)' }} // Add text shadow for better contrast
       >
         {`${data[index].category}: ${data[index].percentage}%`}
       </text>
@@ -79,16 +80,22 @@ const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) 
                 nameKey="category"
               >
                 {data.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
+                  <Cell 
+                    key={`cell-${index}`} 
+                    fill={entry.color}
+                    stroke="var(--background)"
+                    strokeWidth={2}
+                  />
                 ))}
               </Pie>
               <Tooltip 
                 formatter={(value, name) => [`${value}%`, name]}
                 contentStyle={{ 
-                  backgroundColor: "white", 
+                  backgroundColor: "var(--background)",
+                  color: "var(--foreground)",
                   borderRadius: "8px",
-                  border: "1px solid #f0f0f0",
-                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)"
+                  border: "1px solid var(--border)",
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
                 }}
               />
               <Legend 
@@ -98,6 +105,7 @@ const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) 
                   const index = data.findIndex(item => item.category === value)
                   return <span style={{ color: data[index].color }}>{value}</span>
                 }}
+                wrapperStyle={{ paddingTop: '10px' }}
               />
             </PieChart>
           </ResponsiveContainer>

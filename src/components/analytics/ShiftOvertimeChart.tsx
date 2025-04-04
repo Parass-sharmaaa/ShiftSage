@@ -2,7 +2,6 @@
 import {
   Line,
   LineChart,
-  CartesianGrid,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -49,19 +48,21 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
               data={data}
               margin={{ top: 20, right: 30, left: 30, bottom: 20 }}
             >
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
+              {/* Removed CartesianGrid to improve dark mode readability */}
               <XAxis 
                 dataKey="month" 
-                axisLine={false}
+                axisLine={{ stroke: '#666' }}
                 tickLine={false}
                 tickMargin={10}
+                stroke="#888"
               />
               <YAxis 
-                axisLine={false}
+                axisLine={{ stroke: '#666' }}
                 tickLine={false}
                 tickMargin={10}
                 domain={[0, 'dataMax + 20']}
                 tickFormatter={(value) => `${value}h`}
+                stroke="#888"
               />
               <Tooltip 
                 formatter={(value, name) => {
@@ -73,10 +74,11 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
                   return [`${value} hours`, label]
                 }}
                 contentStyle={{ 
-                  backgroundColor: "white", 
+                  backgroundColor: "var(--background)",
+                  color: "var(--foreground)",
                   borderRadius: "8px",
-                  border: "1px solid #f0f0f0",
-                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)"
+                  border: "1px solid var(--border)",
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
                 }}
               />
               <Legend 
@@ -94,7 +96,7 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
                 name="Morning Shift"
                 stroke="#4F46E5"
                 strokeWidth={2}
-                dot={{ r: 4 }}
+                dot={{ r: 4, fill: "#4F46E5", stroke: "#4F46E5" }}
                 activeDot={{ r: 6 }}
               />
               <Line
@@ -103,7 +105,7 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
                 name="Afternoon Shift"
                 stroke="#38BDF8"
                 strokeWidth={2}
-                dot={{ r: 4 }}
+                dot={{ r: 4, fill: "#38BDF8", stroke: "#38BDF8" }}
                 activeDot={{ r: 6 }}
               />
               <Line
@@ -112,7 +114,7 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
                 name="Night Shift"
                 stroke="#8B5CF6"
                 strokeWidth={2}
-                dot={{ r: 4 }}
+                dot={{ r: 4, fill: "#8B5CF6", stroke: "#8B5CF6" }}
                 activeDot={{ r: 6 }}
               />
             </LineChart>

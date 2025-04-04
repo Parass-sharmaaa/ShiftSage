@@ -3,7 +3,6 @@ import { useState } from "react"
 import {
   Bar,
   BarChart,
-  CartesianGrid,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -95,30 +94,33 @@ const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentCompar
               margin={{ top: 20, right: 30, left: 40, bottom: 20 }}
               layout="vertical"
             >
-              <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#f0f0f0" />
+              {/* Removed CartesianGrid completely to improve dark mode readability */}
               <XAxis 
                 type="number"
-                axisLine={false}
+                axisLine={{ stroke: '#666' }}
                 tickLine={false}
                 tickMargin={10}
                 domain={[0, 'dataMax + 20']}
                 tickFormatter={formatYAxisTick}
+                stroke="#888"
               />
               <YAxis 
                 dataKey="department" 
                 type="category"
-                axisLine={false}
+                axisLine={{ stroke: '#666' }}
                 tickLine={false}
                 tickMargin={10}
                 width={100}
+                stroke="#888"
               />
               <Tooltip 
                 formatter={(value) => [formatTooltipValue(Number(value)), ""]}
                 labelFormatter={(label) => `Department: ${label}`}
                 contentStyle={{ 
-                  backgroundColor: "white", 
+                  backgroundColor: "var(--background)",
+                  color: "var(--foreground)",
                   borderRadius: "8px",
-                  border: "1px solid #f0f0f0",
+                  border: "1px solid var(--border)",
                   boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
                 }}
               />
@@ -126,10 +128,18 @@ const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentCompar
                 dataKey={getDataKey()} 
                 name={activeTab === "hours" ? "Hours" : "Per Employee"} 
                 radius={[0, 4, 4, 0]}
-                label={{ position: 'right', formatter: formatYAxisTick }}
+                label={{ 
+                  position: 'right', 
+                  formatter: formatYAxisTick,
+                  fill: 'var(--foreground)',
+                  fontSize: 12
+                }}
               >
                 {data.map((entry, index) => (
-                  <rect key={`rect-${index}`} fill={entry.color} />
+                  <rect 
+                    key={`rect-${index}`} 
+                    fill={entry.color || "#4F46E5"}
+                  />
                 ))}
               </Bar>
             </BarChart>
