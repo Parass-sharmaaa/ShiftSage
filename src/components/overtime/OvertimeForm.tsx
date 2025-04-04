@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useCallback } from "react"
 import { useNavigate } from "react-router-dom"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -78,10 +79,10 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
     if (selectedEmployeeId) {
       checkEligibility()
     }
-  }, [selectedEmployeeId])
+  }, [selectedEmployeeId, selectedShift, hours])
   
   const checkEligibility = () => {
-    if (!selectedEmployeeId) return
+    if (!selectedEmployeeId || !hours) return
     
     const eligibilityCheck = checkEmployeeOvertimeEligibility(selectedEmployeeId, parseFloat(hours || "0"))
     setRequiresSuperAdminApproval(!!eligibilityCheck.requiresVPApproval)
@@ -94,10 +95,6 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
   
   const handleShiftSelect = (shiftId: string) => {
     setSelectedShift(shiftId)
-    
-    if (selectedEmployeeId) {
-      checkEligibility()
-    }
   }
   
   const handleSubmit = async (e: React.FormEvent) => {
@@ -191,41 +188,37 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
             <OvertimeStats employeeId={selectedEmployeeId} />
           )}
           
-          <div className="space-y-2">
-            <label htmlFor="date" className="text-sm font-medium">Date</label>
-            <input
-              id="date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-              min={new Date().toISOString().split('T')[0]}
-              required
+          <div className="flex gap-4">
+            <div className="space-y-2 flex-1">
+              <label htmlFor="date" className="text-sm font-medium">Date</label>
+              <input
+                id="date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                min={new Date().toISOString().split('T')[0]}
+                required
+              />
+            </div>
+            
+            <ShiftSelection 
+              shifts={shifts}
+              selectedShift={selectedShift}
+              onShiftSelect={handleShiftSelect}
+              className="flex-1"
             />
           </div>
           
-          <ShiftSelection 
-            shifts={shifts}
-            selectedShift={selectedShift}
-            onShiftSelect={handleShiftSelect}
-          />
-          
-          <div className="space-y-2">
-            <label htmlFor="hours" className="text-sm font-medium">Total Hours</label>
-            <input
-              id="hours"
-              type="number"
-              value={hours}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-              readOnly
-            />
-            <p className="text-sm text-muted-foreground">
-              Hours are calculated automatically based on the selected shift
-            </p>
-          </div>
+          {date && selectedShift && hours && (
+            <div className="space-y-1">
+              <label className="text-sm font-medium">Total Hours</label>
+              <p className="text-lg font-semibold">{hours} hours</p>
+            </div>
+          )}
           
           {requiresSuperAdminApproval && (
-            <Alert variant="warning" className="bg-amber-50 text-amber-800 border-amber-200">
+            <Alert variant="destructive" className="bg-amber-50 text-amber-800 border-amber-200">
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
                 This request will be sent to the Super Admin for approval as it exceeds 104 overtime hours for the current month.

@@ -14,16 +14,18 @@ interface ShiftSelectionProps {
   shifts: Shift[]
   selectedShift: string
   onShiftSelect: (shiftId: string) => void
+  className?: string
 }
 
 export function ShiftSelection({
   shifts,
   selectedShift,
-  onShiftSelect
+  onShiftSelect,
+  className = ""
 }: ShiftSelectionProps) {
   
   return (
-    <div className="space-y-2">
+    <div className={`space-y-2 ${className}`}>
       <Label htmlFor="shift">Shift</Label>
       <Select 
         value={selectedShift} 

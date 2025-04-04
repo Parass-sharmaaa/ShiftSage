@@ -1,4 +1,3 @@
-
 import { OvertimeRequest, User, WorkerType, EmployeeOvertimeCompliance } from '@/types'
 
 const MAX_OVERTIME_HOURS = 104;
@@ -13,6 +12,9 @@ export const checkEmployeeOvertimeEligibility = (
     return { eligible: false, reason: 'Employee not found' };
   }
   
+  // Check if we have preset overtime hours in the mock data
+  const mockOvertimeHours = employee.overtimeHours || 0;
+  
   const currentDate = new Date();
   const currentMonth = currentDate.getMonth();
   const currentYear = currentDate.getFullYear();
@@ -25,11 +27,14 @@ export const checkEmployeeOvertimeEligibility = (
       (req.status === 'approved' || req.status === 'pending');
   });
   
-  const totalHoursThisMonth = thisMonthRequests.reduce((sum, req) => sum + req.hours, 0);
+  const requestsHours = thisMonthRequests.reduce((sum, req) => sum + req.hours, 0);
+  
+  // Use the higher of mock data or calculated hours
+  const totalHoursThisMonth = Math.max(mockOvertimeHours, requestsHours);
   const remainingHours = MAX_OVERTIME_HOURS - totalHoursThisMonth;
   
-  // Check if this request will exceed 105 hours (104 + buffer)
-  if (totalHoursThisMonth + hours > 105) {
+  // Check if this request will exceed the threshold
+  if (totalHoursThisMonth > MAX_OVERTIME_HOURS || totalHoursThisMonth + hours > MAX_OVERTIME_HOURS) {
     return { 
       eligible: true, 
       requiresVPApproval: true,
@@ -64,6 +69,9 @@ export const getEmployeeOvertimeCompliance = (
     throw new Error('Employee not found');
   }
   
+  // Check if we have preset overtime hours in the mock data
+  const mockOvertimeHours = employee.overtimeHours || 0;
+  
   const currentDate = new Date();
   const currentMonth = currentDate.getMonth();
   const currentYear = currentDate.getFullYear();
@@ -76,7 +84,10 @@ export const getEmployeeOvertimeCompliance = (
       (req.status === 'approved' || req.status === 'pending');
   });
   
-  const totalHoursThisMonth = thisMonthRequests.reduce((sum, req) => sum + req.hours, 0);
+  const requestsHours = thisMonthRequests.reduce((sum, req) => sum + req.hours, 0);
+  
+  // Use the higher of mock data or calculated hours
+  const totalHoursThisMonth = Math.max(mockOvertimeHours, requestsHours);
   const remainingHours = MAX_OVERTIME_HOURS - totalHoursThisMonth;
   
   // Handle worker type safely
@@ -108,6 +119,17 @@ export const getEmployeeMonthlyOvertimeHours = (
   year: number,
   overtimeRequests: OvertimeRequest[]
 ): number => {
+  // Check if this employee has mock overtime hours
+  const employee = mockEmployees.find(emp => emp.id === employeeId);
+  const mockOvertimeHours = employee?.overtimeHours || 0;
+  
+  // If we're checking the current month and have mock data, use it
+  const currentDate = new Date();
+  if (month === currentDate.getMonth() && year === currentDate.getFullYear() && mockOvertimeHours > 0) {
+    return mockOvertimeHours;
+  }
+  
+  // Otherwise calculate from requests
   const monthRequests = overtimeRequests.filter(req => {
     const requestDate = new Date(req.date);
     return req.employeeId === employeeId && 
