@@ -1,0 +1,111 @@
+
+import { useState } from "react"
+import { toast } from "sonner"
+import { Shift } from "@/types"
+import { supabase } from "@/integrations/supabase/client"
+
+export function useShiftForm(
+  shift: Shift | null,
+  validateShift: (name: string, startTime: string, endTime: string, shiftId?: string) => boolean,
+  onSave: (shift: Shift, isNew: boolean) => void
+) {
+  const [shiftName, setShiftName] = useState("")
+  const [startTime, setStartTime] = useState("")
+  const [endTime, setEndTime] = useState("")
+  const [isSaving, setIsSaving] = useState(false)
+  
+  // Save the current shift (add or update)
+  const saveShift = async () => {
+    // Check for validation errors
+    const isValid = validateShift(shiftName, startTime, endTime, shift?.id)
+    if (!isValid) return
+    
+    try {
+      setIsSaving(true)
+      
+      if (shift) {
+        await updateExistingShift()
+      } else {
+        await createNewShift()
+      }
+    } catch (error) {
+      console.error("Error in saveShift:", error)
+      toast.error("An error occurred while saving the shift")
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const updateExistingShift = async () => {
+    // Update existing shift in Supabase
+    const { error, data } = await supabase
+      .from('shifts')
+      .update({
+        name: shiftName,
+        start_time: startTime,
+        end_time: endTime
+      })
+      .eq('id', shift!.id)
+      .select()
+    
+    if (error) {
+      console.error("Error updating shift:", error)
+      toast.error("Failed to update shift")
+      return
+    }
+    
+    if (data && data[0]) {
+      const updatedShift: Shift = {
+        id: data[0].id,
+        name: data[0].name,
+        startTime: data[0].start_time,
+        endTime: data[0].end_time
+      }
+      
+      onSave(updatedShift, false)
+      toast.success("Shift updated successfully")
+    }
+  }
+  
+  const createNewShift = async () => {
+    // Add new shift to Supabase
+    const { data, error } = await supabase
+      .from('shifts')
+      .insert({
+        name: shiftName,
+        start_time: startTime,
+        end_time: endTime
+      })
+      .select()
+    
+    if (error) {
+      console.error("Error adding shift:", error)
+      toast.error("Failed to add shift")
+      return
+    }
+    
+    // Add the new shift to local state
+    if (data && data[0]) {
+      const newShift: Shift = {
+        id: data[0].id,
+        name: data[0].name,
+        startTime: data[0].start_time,
+        endTime: data[0].end_time
+      }
+      
+      onSave(newShift, true)
+      toast.success("New shift added successfully")
+    }
+  }
+  
+  return {
+    shiftName,
+    setShiftName,
+    startTime,
+    setStartTime,
+    endTime,
+    setEndTime,
+    isSaving,
+    saveShift
+  }
+}
