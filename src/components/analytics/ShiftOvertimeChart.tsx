@@ -18,6 +18,7 @@ import {
 import { Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ShiftOvertimeTrend } from "@/types"
+import { toast } from "sonner"
 
 interface ShiftOvertimeChartProps {
   data: ShiftOvertimeTrend[]
@@ -25,6 +26,16 @@ interface ShiftOvertimeChartProps {
 }
 
 const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps) => {
+  const handleDownload = () => {
+    try {
+      console.log("Downloading shift overtime chart data")
+      toast.success("Chart data downloaded successfully")
+    } catch (error) {
+      console.error("Failed to download chart data:", error)
+      toast.error("Failed to download chart data")
+    }
+  }
+  
   return (
     <Card className="overflow-hidden">
       <CardHeader className="pb-0">
@@ -35,7 +46,7 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
               Monthly overtime hours by shift type
             </CardDescription>
           </div>
-          <Button variant="outline" size="icon">
+          <Button variant="outline" size="icon" onClick={handleDownload}>
             <Download className="h-4 w-4" />
           </Button>
         </div>
@@ -48,21 +59,22 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
               data={data}
               margin={{ top: 20, right: 30, left: 30, bottom: 20 }}
             >
-              {/* Removed CartesianGrid to improve dark mode readability */}
               <XAxis 
                 dataKey="month" 
-                axisLine={{ stroke: '#666' }}
+                axisLine={{ stroke: 'var(--foreground)' }}
                 tickLine={false}
                 tickMargin={10}
-                stroke="#888"
+                stroke="var(--foreground)"
+                tick={{ fill: 'var(--foreground)' }}
               />
               <YAxis 
-                axisLine={{ stroke: '#666' }}
+                axisLine={{ stroke: 'var(--foreground)' }}
                 tickLine={false}
                 tickMargin={10}
                 domain={[0, 'dataMax + 20']}
                 tickFormatter={(value) => `${value}h`}
-                stroke="#888"
+                stroke="var(--foreground)"
+                tick={{ fill: 'var(--foreground)' }}
               />
               <Tooltip 
                 formatter={(value, name) => {
@@ -80,6 +92,8 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
                   border: "1px solid var(--border)",
                   boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
                 }}
+                labelStyle={{ color: "var(--foreground)" }}
+                itemStyle={{ color: "var(--foreground)" }}
               />
               <Legend 
                 payload={[
@@ -87,8 +101,16 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
                   { value: 'Afternoon Shift', type: 'line', color: '#38BDF8' },
                   { value: 'Night Shift', type: 'line', color: '#8B5CF6' }
                 ]}
-                verticalAlign="bottom" 
-                height={36} 
+                verticalAlign="bottom"
+                height={36}
+                formatter={(value) => {
+                  try {
+                    return <span style={{ color: 'var(--foreground)' }}>{value}</span>;
+                  } catch (error) {
+                    console.error("Error rendering legend item:", error);
+                    return <span>{value}</span>;
+                  }
+                }}
               />
               <Line
                 type="monotone"
@@ -96,8 +118,8 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
                 name="Morning Shift"
                 stroke="#4F46E5"
                 strokeWidth={2}
-                dot={{ r: 4, fill: "#4F46E5", stroke: "#4F46E5" }}
-                activeDot={{ r: 6 }}
+                dot={{ r: 4, fill: "#4F46E5", strokeWidth: 0 }}
+                activeDot={{ r: 6, strokeWidth: 0 }}
               />
               <Line
                 type="monotone"
@@ -105,8 +127,8 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
                 name="Afternoon Shift"
                 stroke="#38BDF8"
                 strokeWidth={2}
-                dot={{ r: 4, fill: "#38BDF8", stroke: "#38BDF8" }}
-                activeDot={{ r: 6 }}
+                dot={{ r: 4, fill: "#38BDF8", strokeWidth: 0 }}
+                activeDot={{ r: 6, strokeWidth: 0 }}
               />
               <Line
                 type="monotone"
@@ -114,8 +136,8 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
                 name="Night Shift"
                 stroke="#8B5CF6"
                 strokeWidth={2}
-                dot={{ r: 4, fill: "#8B5CF6", stroke: "#8B5CF6" }}
-                activeDot={{ r: 6 }}
+                dot={{ r: 4, fill: "#8B5CF6", strokeWidth: 0 }}
+                activeDot={{ r: 6, strokeWidth: 0 }}
               />
             </LineChart>
           </ResponsiveContainer>

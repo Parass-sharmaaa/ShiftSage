@@ -94,24 +94,25 @@ const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentCompar
               margin={{ top: 20, right: 30, left: 40, bottom: 20 }}
               layout="vertical"
             >
-              {/* Removed CartesianGrid completely to improve dark mode readability */}
               <XAxis 
                 type="number"
-                axisLine={{ stroke: '#666' }}
+                axisLine={{ stroke: 'var(--foreground)' }}
                 tickLine={false}
                 tickMargin={10}
                 domain={[0, 'dataMax + 20']}
                 tickFormatter={formatYAxisTick}
-                stroke="#888"
+                stroke="var(--foreground)"
+                tick={{ fill: 'var(--foreground)' }}
               />
               <YAxis 
                 dataKey="department" 
                 type="category"
-                axisLine={{ stroke: '#666' }}
+                axisLine={{ stroke: 'var(--foreground)' }}
                 tickLine={false}
                 tickMargin={10}
                 width={100}
-                stroke="#888"
+                stroke="var(--foreground)"
+                tick={{ fill: 'var(--foreground)' }}
               />
               <Tooltip 
                 formatter={(value) => [formatTooltipValue(Number(value)), ""]}
@@ -123,6 +124,8 @@ const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentCompar
                   border: "1px solid var(--border)",
                   boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
                 }}
+                labelStyle={{ color: "var(--foreground)" }}
+                itemStyle={{ color: "var(--foreground)" }}
               />
               <Bar 
                 dataKey={getDataKey()} 

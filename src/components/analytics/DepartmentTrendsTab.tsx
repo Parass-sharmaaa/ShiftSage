@@ -2,7 +2,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
-import { LineChart, Line, CartesianGrid, ResponsiveContainer } from "recharts"
+import { LineChart, Line, ResponsiveContainer, XAxis, YAxis } from "recharts"
 import { OvertimeTrend } from "@/types"
 
 interface DepartmentTrendsTabProps {
@@ -34,7 +34,17 @@ const DepartmentTrendsTab = ({
             >
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={overtimeTrend} margin={{ top: 20, right: 30, left: 20, bottom: 80 }}>
-                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis 
+                    dataKey="date" 
+                    tick={{ fill: 'var(--foreground)' }}
+                    axisLine={{ stroke: 'var(--foreground)' }}
+                    tickLine={false}
+                  />
+                  <YAxis 
+                    tick={{ fill: 'var(--foreground)' }}
+                    axisLine={{ stroke: 'var(--foreground)' }}
+                    tickLine={false}
+                  />
                   <ChartTooltip
                     content={
                       <ChartTooltipContent
@@ -48,6 +58,7 @@ const DepartmentTrendsTab = ({
                     stroke="#8b5cf6" 
                     strokeWidth={2}
                     activeDot={{ r: 8 }} 
+                    dot={{ fill: "#8b5cf6", r: 4, strokeWidth: 0 }}
                   />
                 </LineChart>
               </ResponsiveContainer>

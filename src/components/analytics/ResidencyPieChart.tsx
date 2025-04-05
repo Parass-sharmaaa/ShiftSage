@@ -43,7 +43,7 @@ const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) 
           dominantBaseline="central"
           fill={data[index].color}
           fontWeight="bold"
-          style={{ textShadow: '0 0 3px rgba(0,0,0,0.5)' }}
+          style={{ textShadow: '0 0 4px rgba(0,0,0,0.7)' }}
         >
           {`${data[index].category}: ${data[index].percentage}%`}
         </text>
@@ -64,6 +64,23 @@ const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) 
       toast.error("Failed to download chart data")
     }
   }
+  
+  // Ensure all color values are bright enough for dark mode
+  const enhancedData = data.map(item => {
+    // Make sure colors are vibrant enough for dark mode
+    const enhancedColors = {
+      'Permanent': '#38bdf8', // bright blue
+      'Contract': '#f472b6', // bright pink
+      'Temporary': '#4ade80', // bright green
+      'Seasonal': '#fb923c', // bright orange
+      'Remote': '#a78bfa'  // bright purple
+    };
+    
+    return {
+      ...item,
+      color: enhancedColors[item.category as keyof typeof enhancedColors] || item.color
+    };
+  });
   
   return (
     <Card className="overflow-hidden">
@@ -86,7 +103,7 @@ const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) 
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
-                data={data}
+                data={enhancedData}
                 cx="50%"
                 cy="50%"
                 labelLine={true}
@@ -96,7 +113,7 @@ const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) 
                 dataKey="value"
                 nameKey="category"
               >
-                {data.map((entry, index) => (
+                {enhancedData.map((entry, index) => (
                   <Cell 
                     key={`cell-${index}`} 
                     fill={entry.color}
@@ -114,14 +131,16 @@ const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) 
                   border: "1px solid var(--border)",
                   boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
                 }}
+                labelStyle={{ color: "var(--foreground)" }}
+                itemStyle={{ color: "var(--foreground)" }}
               />
               <Legend 
                 verticalAlign="bottom" 
                 height={36}
                 formatter={(value, entry) => {
                   try {
-                    const index = data.findIndex(item => item.category === value)
-                    return <span style={{ color: data[index].color }}>{value}</span>
+                    const index = enhancedData.findIndex(item => item.category === value)
+                    return <span style={{ color: enhancedData[index].color }}>{value}</span>
                   } catch (error) {
                     console.error("Error rendering legend item:", error)
                     return <span>{value}</span>

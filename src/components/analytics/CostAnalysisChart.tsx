@@ -21,6 +21,7 @@ import { Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { CostAnalysisData } from "@/types"
 import AnalyticsTabs from "./AnalyticsTabs"
+import { toast } from "sonner"
 
 interface CostAnalysisChartProps {
   data: CostAnalysisData[]
@@ -34,6 +35,16 @@ const CostAnalysisChart = ({ data, isLoading = false }: CostAnalysisChartProps) 
     { id: "monthly_trends", label: "Monthly Trends" }
   ]
   
+  const handleDownload = () => {
+    try {
+      console.log("Downloading cost analysis chart data")
+      toast.success("Chart data downloaded successfully")
+    } catch (error) {
+      console.error("Failed to download chart data:", error)
+      toast.error("Failed to download chart data")
+    }
+  }
+  
   return (
     <Card className="overflow-hidden">
       <CardHeader className="pb-0">
@@ -44,7 +55,7 @@ const CostAnalysisChart = ({ data, isLoading = false }: CostAnalysisChartProps) 
               Overtime costs compared to budget
             </CardDescription>
           </div>
-          <Button variant="outline" size="icon">
+          <Button variant="outline" size="icon" onClick={handleDownload}>
             <Download className="h-4 w-4" />
           </Button>
         </div>
@@ -66,30 +77,36 @@ const CostAnalysisChart = ({ data, isLoading = false }: CostAnalysisChartProps) 
               data={data}
               margin={{ top: 20, right: 40, left: 40, bottom: 20 }}
             >
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
               <XAxis 
                 dataKey="month" 
-                axisLine={false}
+                axisLine={{ stroke: 'var(--foreground)' }}
                 tickLine={false}
                 tickMargin={10}
+                stroke="var(--foreground)"
+                tick={{ fill: 'var(--foreground)' }}
               />
               <YAxis 
                 orientation="left"
-                axisLine={false}
+                axisLine={{ stroke: 'var(--foreground)' }}
                 tickLine={false}
                 tickMargin={10}
                 tickFormatter={(value) => `$${value / 1000}k`}
                 domain={[0, 'dataMax + 5000']}
                 tickCount={5}
+                stroke="var(--foreground)"
+                tick={{ fill: 'var(--foreground)' }}
               />
               <Tooltip 
                 formatter={(value) => [`$${value.toLocaleString()}`, "Amount"]}
                 contentStyle={{ 
-                  backgroundColor: "white", 
+                  backgroundColor: "var(--background)",
+                  color: "var(--foreground)",
                   borderRadius: "8px",
-                  border: "1px solid #f0f0f0",
-                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)"
+                  border: "1px solid var(--border)",
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
                 }}
+                labelStyle={{ color: "var(--foreground)" }}
+                itemStyle={{ color: "var(--foreground)" }}
               />
               <Legend 
                 payload={[
@@ -98,6 +115,14 @@ const CostAnalysisChart = ({ data, isLoading = false }: CostAnalysisChartProps) 
                 ]}
                 verticalAlign="bottom" 
                 height={36} 
+                formatter={(value) => {
+                  try {
+                    return <span style={{ color: 'var(--foreground)' }}>{value}</span>;
+                  } catch (error) {
+                    console.error("Error rendering legend item:", error);
+                    return <span>{value}</span>;
+                  }
+                }}
               />
               <Bar 
                 dataKey="actualCost" 

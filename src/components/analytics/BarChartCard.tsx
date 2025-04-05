@@ -2,7 +2,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, CartesianGrid } from "recharts"
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer } from "recharts"
 import { OvertimeByDepartment } from "@/types"
 
 interface BarChartCardProps {
@@ -35,20 +35,19 @@ const BarChartCard = ({ data, isLoading }: BarChartCardProps) => {
                   margin={{ top: 20, right: 30, left: 20, bottom: 80 }}
                   barSize={60}
                 >
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.3} />
                   <XAxis 
                     dataKey="department" 
-                    tick={{ fontSize: 12 }} 
+                    tick={{ fontSize: 12, fill: 'var(--foreground)' }} 
                     height={70} 
                     tickLine={false}
                     angle={-45}
                     textAnchor="end"
-                    axisLine={{ stroke: '#E5E7EB', strokeWidth: 1 }}
+                    axisLine={{ stroke: 'var(--foreground)' }}
                   />
                   <YAxis 
                     tickLine={false}
-                    axisLine={{ stroke: '#E5E7EB', strokeWidth: 1 }}
-                    tick={{ fontSize: 12 }}
+                    axisLine={{ stroke: 'var(--foreground)' }}
+                    tick={{ fontSize: 12, fill: 'var(--foreground)' }}
                   />
                   <ChartTooltip 
                     content={

@@ -44,18 +44,19 @@ const DepartmentOverview = ({ data, isLoading = false }: DepartmentOverviewProps
               >
                 <XAxis 
                   type="number" 
-                  axisLine={{ stroke: '#666' }}
+                  axisLine={{ stroke: 'var(--foreground)' }}
                   tickLine={false}
-                  stroke="#888"
+                  stroke="var(--foreground)"
+                  tick={{ fill: 'var(--foreground)' }}
                 />
                 <YAxis 
                   dataKey="department" 
                   type="category" 
                   width={100}
-                  tick={{ fontSize: 12 }}
-                  axisLine={{ stroke: '#666' }}
+                  tick={{ fontSize: 12, fill: 'var(--foreground)' }}
+                  axisLine={{ stroke: 'var(--foreground)' }}
                   tickLine={false}
-                  stroke="#888"
+                  stroke="var(--foreground)"
                 />
                 <Tooltip 
                   formatter={(value) => [`${value} hours`, 'Overtime']}
@@ -67,6 +68,8 @@ const DepartmentOverview = ({ data, isLoading = false }: DepartmentOverviewProps
                     border: "1px solid var(--border)",
                     boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
                   }}
+                  labelStyle={{ color: "var(--foreground)" }}
+                  itemStyle={{ color: "var(--foreground)" }}
                 />
                 <Bar 
                   dataKey="hours" 

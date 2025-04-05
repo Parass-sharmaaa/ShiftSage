@@ -9,9 +9,24 @@ interface RequestStatusChartProps {
   isLoading: boolean
 }
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#A569BD', '#5DADE2', '#58D68D'];
+// Bright colors for dark mode visibility
+const COLORS = [
+  '#22c55e', // bright green (approved)
+  '#eab308', // bright yellow (pending)
+  '#ef4444', // bright red (rejected)
+  '#3b82f6', // bright blue
+  '#a855f7', // bright purple
+  '#ec4899', // bright pink
+  '#f97316'  // bright orange
+];
 
 const RequestStatusChart = ({ statusData, isLoading }: RequestStatusChartProps) => {
+  const statusColors = {
+    'Approved': '#22c55e',
+    'Pending': '#eab308',
+    'Rejected': '#ef4444'
+  };
+
   return (
     <Card className="overflow-hidden">
       <CardHeader>
@@ -27,9 +42,9 @@ const RequestStatusChart = ({ statusData, isLoading }: RequestStatusChartProps) 
           ) : (
             <ChartContainer
               config={{
-                approved: { color: "#22c55e" },
-                pending: { color: "#eab308" },
-                rejected: { color: "#ef4444" }
+                approved: { color: statusColors.Approved },
+                pending: { color: statusColors.Pending },
+                rejected: { color: statusColors.Rejected }
               }}
             >
               <ResponsiveContainer width="100%" height="100%">
@@ -40,16 +55,31 @@ const RequestStatusChart = ({ statusData, isLoading }: RequestStatusChartProps) 
                     cy="45%"
                     labelLine={false}
                     outerRadius={100}
-                    fill="#8884d8"
                     dataKey="value"
                     nameKey="name"
                     label={({ name, percent }) => {
                       const percentValue = typeof percent === 'number' ? (percent * 100).toFixed(0) : '0';
-                      return `${name}: ${percentValue}%`;
+                      const color = statusColors[name as keyof typeof statusColors] || COLORS[0];
+                      return (
+                        <text 
+                          x={0} 
+                          y={0} 
+                          textAnchor="middle" 
+                          fill={color}
+                          style={{ fontWeight: 'bold', textShadow: '0 0 4px rgba(0,0,0,0.7)' }}
+                        >
+                          {`${name}: ${percentValue}%`}
+                        </text>
+                      );
                     }}
                   >
                     {statusData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      <Cell 
+                        key={`cell-${index}`} 
+                        fill={statusColors[entry.name as keyof typeof statusColors] || COLORS[index % COLORS.length]} 
+                        stroke="var(--background)"
+                        strokeWidth={2}
+                      />
                     ))}
                   </Pie>
                   <ChartTooltip

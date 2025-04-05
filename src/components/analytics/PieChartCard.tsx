@@ -10,7 +10,16 @@ interface PieChartCardProps {
   isLoading: boolean
 }
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#A569BD', '#5DADE2', '#58D68D'];
+// Bright colors that work well in dark mode
+const COLORS = [
+  '#38bdf8', // bright blue
+  '#f472b6', // bright pink
+  '#4ade80', // bright green
+  '#fb923c', // bright orange
+  '#a78bfa', // bright purple
+  '#34d399', // teal
+  '#fcd34d', // yellow
+];
 
 const PieChartCard = ({ data, isLoading }: PieChartCardProps) => {
   return (
@@ -45,11 +54,16 @@ const PieChartCard = ({ data, isLoading }: PieChartCardProps) => {
                     label={({ department, percentage }) => {
                       // Handle the percentage formatting safely
                       const percentValue = typeof percentage === 'number' ? `${percentage.toFixed(1)}%` : '0.0%';
-                      return `${department}`;
+                      return `${department}: ${percentValue}`;
                     }}
                   >
                     {data.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      <Cell 
+                        key={`cell-${index}`} 
+                        fill={COLORS[index % COLORS.length]} 
+                        stroke="var(--background)"
+                        strokeWidth={2}
+                      />
                     ))}
                   </Pie>
                   <ChartTooltip
@@ -71,6 +85,10 @@ const PieChartCard = ({ data, isLoading }: PieChartCardProps) => {
                     verticalAlign="bottom" 
                     align="center"
                     wrapperStyle={{ paddingTop: 20, paddingBottom: 50 }}
+                    formatter={(value, entry, index) => {
+                      const color = COLORS[index % COLORS.length];
+                      return <span style={{ color }}>{value}</span>;
+                    }}
                   />
                 </PieChart>
               </ResponsiveContainer>

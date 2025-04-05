@@ -71,17 +71,17 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
               >
                 <XAxis 
                   dataKey="date" 
-                  tick={{ fontSize: 12 }}
+                  tick={{ fontSize: 12, fill: 'var(--foreground)' }}
                   tickLine={false}
-                  axisLine={{ stroke: '#666' }}
-                  stroke="#888"
+                  axisLine={{ stroke: 'var(--foreground)' }}
+                  stroke="var(--foreground)"
                 />
                 <YAxis 
                   tickFormatter={(value) => `${value}h`}
                   tickLine={false}
-                  axisLine={{ stroke: '#666' }}
-                  tick={{ fontSize: 12 }}
-                  stroke="#888"
+                  axisLine={{ stroke: 'var(--foreground)' }}
+                  tick={{ fontSize: 12, fill: 'var(--foreground)' }}
+                  stroke="var(--foreground)"
                 />
                 <Tooltip 
                   formatter={(value) => [`${value} hours`, 'Overtime']}
@@ -93,14 +93,16 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
                     border: "1px solid var(--border)",
                     boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
                   }}
+                  labelStyle={{ color: "var(--foreground)" }}
+                  itemStyle={{ color: "var(--foreground)" }}
                 />
                 <Line 
                   type="monotone" 
                   dataKey="hours" 
                   stroke="#3b82f6" 
                   strokeWidth={2}
-                  dot={{ fill: "#3b82f6", r: 4 }}
-                  activeDot={{ r: 6 }}
+                  dot={{ fill: "#3b82f6", r: 4, strokeWidth: 0 }}
+                  activeDot={{ r: 6, strokeWidth: 0 }}
                 />
               </LineChart>
             </ResponsiveContainer>

@@ -2,7 +2,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
-import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Legend } from "recharts"
+import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Legend } from "recharts"
 import { OvertimeTrend } from "@/types"
 
 interface LineChartCardProps {
@@ -34,20 +34,19 @@ const LineChartCard = ({ data, isLoading }: LineChartCardProps) => {
                   data={data} 
                   margin={{ top: 20, right: 30, left: 20, bottom: 80 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
                   <XAxis 
                     dataKey="date" 
-                    tick={{ fontSize: 12 }} 
+                    tick={{ fontSize: 12, fill: 'var(--foreground)' }} 
                     height={70} 
                     tickLine={false}
                     angle={-45}
                     textAnchor="end"
-                    axisLine={{ stroke: '#E5E7EB', strokeWidth: 1 }}
+                    axisLine={{ stroke: 'var(--foreground)' }}
                   />
                   <YAxis 
                     tickLine={false}
-                    axisLine={{ stroke: '#E5E7EB', strokeWidth: 1 }}
-                    tick={{ fontSize: 12 }}
+                    axisLine={{ stroke: 'var(--foreground)' }}
+                    tick={{ fontSize: 12, fill: 'var(--foreground)' }}
                   />
                   <ChartTooltip
                     content={
@@ -60,14 +59,23 @@ const LineChartCard = ({ data, isLoading }: LineChartCardProps) => {
                     verticalAlign="top" 
                     height={36}
                     wrapperStyle={{ paddingTop: 10, paddingBottom: 10 }} 
+                    formatter={(value) => {
+                      try {
+                        return <span style={{ color: 'var(--foreground)' }}>{value}</span>;
+                      } catch (error) {
+                        console.error("Error rendering legend item:", error);
+                        return <span>{value}</span>;
+                      }
+                    }}
                   />
                   <Line 
                     type="monotone" 
                     dataKey="hours" 
                     stroke="#3b82f6" 
                     strokeWidth={2}
-                    activeDot={{ r: 8 }} 
+                    activeDot={{ r: 8, fill: "#3b82f6", strokeWidth: 0 }} 
                     name="Overtime Hours"
+                    dot={{ fill: "#3b82f6", r: 4, strokeWidth: 0 }}
                   />
                 </LineChart>
               </ResponsiveContainer>
