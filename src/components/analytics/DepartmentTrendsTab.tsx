@@ -57,7 +57,7 @@ const DepartmentTrendsTab = ({
                     dataKey="hours" 
                     stroke="hsl(var(--chart-purple))" 
                     strokeWidth={2}
-                    activeDot={{ r: 8 }} 
+                    activeDot={{ r: 8, fill: "hsl(var(--chart-purple))" }} 
                     dot={{ fill: "hsl(var(--chart-purple))", r: 4, strokeWidth: 0 }}
                   />
                 </LineChart>

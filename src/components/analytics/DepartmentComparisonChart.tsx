@@ -96,23 +96,23 @@ const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentCompar
             >
               <XAxis 
                 type="number"
-                axisLine={{ stroke: 'var(--foreground)' }}
+                axisLine={{ stroke: 'hsl(var(--chart-label))' }}
                 tickLine={false}
                 tickMargin={10}
                 domain={[0, 'dataMax + 20']}
                 tickFormatter={formatYAxisTick}
-                stroke="var(--foreground)"
-                tick={{ fill: 'var(--foreground)' }}
+                stroke="hsl(var(--chart-label))"
+                tick={{ fill: 'hsl(var(--chart-label))' }}
               />
               <YAxis 
                 dataKey="department" 
                 type="category"
-                axisLine={{ stroke: 'var(--foreground)' }}
+                axisLine={{ stroke: 'hsl(var(--chart-label))' }}
                 tickLine={false}
                 tickMargin={10}
                 width={100}
-                stroke="var(--foreground)"
-                tick={{ fill: 'var(--foreground)' }}
+                stroke="hsl(var(--chart-label))"
+                tick={{ fill: 'hsl(var(--chart-label))' }}
               />
               <Tooltip 
                 formatter={(value) => [formatTooltipValue(Number(value)), ""]}
@@ -134,14 +134,14 @@ const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentCompar
                 label={{ 
                   position: 'right', 
                   formatter: formatYAxisTick,
-                  fill: 'var(--foreground)',
+                  fill: 'hsl(var(--chart-label))',
                   fontSize: 12
                 }}
               >
                 {data.map((entry, index) => (
                   <rect 
                     key={`rect-${index}`} 
-                    fill={entry.color || "#4F46E5"}
+                    fill={entry.color || "hsl(var(--chart-blue))"}
                   />
                 ))}
               </Bar>
