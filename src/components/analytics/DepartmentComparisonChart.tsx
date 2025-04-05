@@ -131,20 +131,14 @@ const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentCompar
                 dataKey={getDataKey()} 
                 name={activeTab === "hours" ? "Hours" : "Per Employee"} 
                 radius={[0, 4, 4, 0]}
+                fill="hsl(var(--chart-blue))"
                 label={{ 
                   position: 'right', 
                   formatter: formatYAxisTick,
                   fill: 'hsl(var(--chart-label))',
                   fontSize: 12
                 }}
-              >
-                {data.map((entry, index) => (
-                  <rect 
-                    key={`rect-${index}`} 
-                    fill={entry.color || "hsl(var(--chart-blue))"}
-                  />
-                ))}
-              </Bar>
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>
