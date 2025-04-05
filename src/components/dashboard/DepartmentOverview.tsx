@@ -44,36 +44,36 @@ const DepartmentOverview = ({ data, isLoading = false }: DepartmentOverviewProps
               >
                 <XAxis 
                   type="number" 
-                  axisLine={{ stroke: 'var(--foreground)' }}
+                  axisLine={{ stroke: 'hsl(var(--chart-label))' }}
                   tickLine={false}
-                  stroke="var(--foreground)"
-                  tick={{ fill: 'var(--foreground)' }}
+                  stroke="hsl(var(--chart-label))"
+                  tick={{ fill: 'hsl(var(--chart-label))' }}
                 />
                 <YAxis 
                   dataKey="department" 
                   type="category" 
                   width={100}
-                  tick={{ fontSize: 12, fill: 'var(--foreground)' }}
-                  axisLine={{ stroke: 'var(--foreground)' }}
+                  tick={{ fontSize: 12, fill: 'hsl(var(--chart-label))' }}
+                  axisLine={{ stroke: 'hsl(var(--chart-label))' }}
                   tickLine={false}
-                  stroke="var(--foreground)"
+                  stroke="hsl(var(--chart-label))"
                 />
                 <Tooltip 
                   formatter={(value) => [`${value} hours`, 'Overtime']}
                   labelFormatter={(label) => `Department: ${label}`}
                   contentStyle={{ 
                     backgroundColor: "var(--background)",
-                    color: "var(--foreground)",
+                    color: "hsl(var(--chart-label))",
                     borderRadius: "8px",
-                    border: "1px solid var(--border)",
+                    border: "1px solid hsl(var(--border))",
                     boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
                   }}
-                  labelStyle={{ color: "var(--foreground)" }}
-                  itemStyle={{ color: "var(--foreground)" }}
+                  labelStyle={{ color: "hsl(var(--chart-label))" }}
+                  itemStyle={{ color: "hsl(var(--chart-label))" }}
                 />
                 <Bar 
                   dataKey="hours" 
-                  fill="#3b82f6" 
+                  fill="hsl(var(--chart-blue))" 
                   radius={[0, 4, 4, 0]}
                   barSize={24}
                 />

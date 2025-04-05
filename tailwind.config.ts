@@ -88,6 +88,14 @@ export default {
 					approved: '#10b981',
 					rejected: '#ef4444',
 					completed: '#6366f1'
+				},
+				chart: {
+					label: 'hsl(var(--chart-label))',
+					blue: 'hsl(var(--chart-blue))',
+					purple: 'hsl(var(--chart-purple))',
+					green: 'hsl(var(--chart-green))',
+					orange: 'hsl(var(--chart-orange))',
+					pink: 'hsl(var(--chart-pink))'
 				}
 			},
 			borderRadius: {

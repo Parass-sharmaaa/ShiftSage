@@ -71,37 +71,37 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
               >
                 <XAxis 
                   dataKey="date" 
-                  tick={{ fontSize: 12, fill: 'var(--foreground)' }}
+                  tick={{ fontSize: 12, fill: 'hsl(var(--chart-label))' }}
                   tickLine={false}
-                  axisLine={{ stroke: 'var(--foreground)' }}
-                  stroke="var(--foreground)"
+                  axisLine={{ stroke: 'hsl(var(--chart-label))' }}
+                  stroke="hsl(var(--chart-label))"
                 />
                 <YAxis 
                   tickFormatter={(value) => `${value}h`}
                   tickLine={false}
-                  axisLine={{ stroke: 'var(--foreground)' }}
-                  tick={{ fontSize: 12, fill: 'var(--foreground)' }}
-                  stroke="var(--foreground)"
+                  axisLine={{ stroke: 'hsl(var(--chart-label))' }}
+                  tick={{ fontSize: 12, fill: 'hsl(var(--chart-label))' }}
+                  stroke="hsl(var(--chart-label))"
                 />
                 <Tooltip 
                   formatter={(value) => [`${value} hours`, 'Overtime']}
                   labelFormatter={(label) => `Month: ${label}`}
                   contentStyle={{ 
                     backgroundColor: "var(--background)",
-                    color: "var(--foreground)",
+                    color: "hsl(var(--chart-label))",
                     borderRadius: "8px",
-                    border: "1px solid var(--border)",
+                    border: "1px solid hsl(var(--border))",
                     boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
                   }}
-                  labelStyle={{ color: "var(--foreground)" }}
-                  itemStyle={{ color: "var(--foreground)" }}
+                  labelStyle={{ color: "hsl(var(--chart-label))" }}
+                  itemStyle={{ color: "hsl(var(--chart-label))" }}
                 />
                 <Line 
                   type="monotone" 
                   dataKey="hours" 
-                  stroke="#3b82f6" 
+                  stroke="hsl(var(--chart-blue))" 
                   strokeWidth={2}
-                  dot={{ fill: "#3b82f6", r: 4, strokeWidth: 0 }}
+                  dot={{ fill: "hsl(var(--chart-blue))", r: 4, strokeWidth: 0 }}
                   activeDot={{ r: 6, strokeWidth: 0 }}
                 />
               </LineChart>

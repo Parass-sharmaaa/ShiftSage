@@ -45,6 +45,14 @@
     --status-pending: 38 92% 50%;
     --status-approved: 142 71% 45%;
     --status-rejected: 0 84% 60%;
+    
+    /* Chart colors for light mode */
+    --chart-label: 0 0% 0%;  /* black for light mode */
+    --chart-blue: 214 100% 50%;
+    --chart-purple: 265 100% 50%;
+    --chart-green: 142 71% 45%;
+    --chart-orange: 25 100% 60%;
+    --chart-pink: 330 100% 65%;
   }
 
   .dark {
@@ -86,6 +94,14 @@
     --status-pending: 38 92% 50%;
     --status-approved: 142 71% 45%;
     --status-rejected: 0 84% 60%;
+    
+    /* Chart colors for dark mode */
+    --chart-label: 0 0% 100%;  /* white for dark mode */
+    --chart-blue: 214 100% 70%;
+    --chart-purple: 265 100% 70%;
+    --chart-green: 142 71% 65%;
+    --chart-orange: 25 100% 70%;
+    --chart-pink: 330 100% 75%;
   }
 }
 

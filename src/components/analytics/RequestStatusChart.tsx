@@ -9,22 +9,11 @@ interface RequestStatusChartProps {
   isLoading: boolean
 }
 
-// Bright colors for dark mode visibility
-const COLORS = [
-  '#22c55e', // bright green (approved)
-  '#eab308', // bright yellow (pending)
-  '#ef4444', // bright red (rejected)
-  '#3b82f6', // bright blue
-  '#a855f7', // bright purple
-  '#ec4899', // bright pink
-  '#f97316'  // bright orange
-];
-
 const RequestStatusChart = ({ statusData, isLoading }: RequestStatusChartProps) => {
   const statusColors = {
-    'Approved': '#22c55e',
-    'Pending': '#eab308',
-    'Rejected': '#ef4444'
+    'Approved': 'hsl(var(--chart-green))',
+    'Pending': 'hsl(var(--chart-orange))',
+    'Rejected': 'hsl(var(--destructive))'
   };
 
   return (
@@ -59,14 +48,14 @@ const RequestStatusChart = ({ statusData, isLoading }: RequestStatusChartProps) 
                     nameKey="name"
                     label={({ name, percent }) => {
                       const percentValue = typeof percent === 'number' ? (percent * 100).toFixed(0) : '0';
-                      const color = statusColors[name as keyof typeof statusColors] || COLORS[0];
+                      const color = statusColors[name as keyof typeof statusColors] || 'hsl(var(--chart-blue))';
                       return (
                         <text 
                           x={0} 
                           y={0} 
                           textAnchor="middle" 
-                          fill={color}
-                          style={{ fontWeight: 'bold', textShadow: '0 0 4px rgba(0,0,0,0.7)' }}
+                          fill="hsl(var(--chart-label))"
+                          style={{ fontWeight: 'bold', textShadow: '0 0 4px rgba(0,0,0,0.5)' }}
                         >
                           {`${name}: ${percentValue}%`}
                         </text>
@@ -76,7 +65,7 @@ const RequestStatusChart = ({ statusData, isLoading }: RequestStatusChartProps) 
                     {statusData.map((entry, index) => (
                       <Cell 
                         key={`cell-${index}`} 
-                        fill={statusColors[entry.name as keyof typeof statusColors] || COLORS[index % COLORS.length]} 
+                        fill={statusColors[entry.name as keyof typeof statusColors] || 'hsl(var(--chart-blue))'}
                         stroke="var(--background)"
                         strokeWidth={2}
                       />

@@ -26,7 +26,7 @@ const BarChartCard = ({ data, isLoading }: BarChartCardProps) => {
           ) : (
             <ChartContainer
               config={{
-                hours: { color: "#3b82f6" }
+                hours: { color: "hsl(var(--chart-blue))" }
               }}
             >
               <ResponsiveContainer width="100%" height="100%">
@@ -37,17 +37,17 @@ const BarChartCard = ({ data, isLoading }: BarChartCardProps) => {
                 >
                   <XAxis 
                     dataKey="department" 
-                    tick={{ fontSize: 12, fill: 'var(--foreground)' }} 
+                    tick={{ fontSize: 12, fill: 'hsl(var(--chart-label))' }} 
                     height={70} 
                     tickLine={false}
                     angle={-45}
                     textAnchor="end"
-                    axisLine={{ stroke: 'var(--foreground)' }}
+                    axisLine={{ stroke: 'hsl(var(--chart-label))' }}
                   />
                   <YAxis 
                     tickLine={false}
-                    axisLine={{ stroke: 'var(--foreground)' }}
-                    tick={{ fontSize: 12, fill: 'var(--foreground)' }}
+                    axisLine={{ stroke: 'hsl(var(--chart-label))' }}
+                    tick={{ fontSize: 12, fill: 'hsl(var(--chart-label))' }}
                   />
                   <ChartTooltip 
                     content={
@@ -60,7 +60,7 @@ const BarChartCard = ({ data, isLoading }: BarChartCardProps) => {
                   />
                   <Bar 
                     dataKey="hours" 
-                    fill="#3b82f6" 
+                    fill="hsl(var(--chart-blue))" 
                     radius={[4, 4, 0, 0]} 
                   />
                 </BarChart>

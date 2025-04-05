@@ -29,20 +29,20 @@ const DepartmentTrendsTab = ({
           ) : (
             <ChartContainer
               config={{
-                hours: { color: "#8b5cf6" }
+                hours: { color: "hsl(var(--chart-purple))" }
               }}
             >
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={overtimeTrend} margin={{ top: 20, right: 30, left: 20, bottom: 80 }}>
                   <XAxis 
                     dataKey="date" 
-                    tick={{ fill: 'var(--foreground)' }}
-                    axisLine={{ stroke: 'var(--foreground)' }}
+                    tick={{ fill: 'hsl(var(--chart-label))', fontSize: 12 }}
+                    axisLine={{ stroke: 'hsl(var(--chart-label))' }}
                     tickLine={false}
                   />
                   <YAxis 
-                    tick={{ fill: 'var(--foreground)' }}
-                    axisLine={{ stroke: 'var(--foreground)' }}
+                    tick={{ fill: 'hsl(var(--chart-label))', fontSize: 12 }}
+                    axisLine={{ stroke: 'hsl(var(--chart-label))' }}
                     tickLine={false}
                   />
                   <ChartTooltip
@@ -55,10 +55,10 @@ const DepartmentTrendsTab = ({
                   <Line 
                     type="monotone" 
                     dataKey="hours" 
-                    stroke="#8b5cf6" 
+                    stroke="hsl(var(--chart-purple))" 
                     strokeWidth={2}
                     activeDot={{ r: 8 }} 
-                    dot={{ fill: "#8b5cf6", r: 4, strokeWidth: 0 }}
+                    dot={{ fill: "hsl(var(--chart-purple))", r: 4, strokeWidth: 0 }}
                   />
                 </LineChart>
               </ResponsiveContainer>
