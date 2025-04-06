@@ -5,6 +5,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useAuth } from "@/contexts/AuthContext"
 import { CompanySettings } from "@/components/settings/CompanySettings"
 import { ShiftSettings } from "@/components/settings/ShiftSettings"
+import { DepartmentSettings } from "@/components/settings/departments/DepartmentSettings"
 
 const Settings = () => {
   const [activeTab, setActiveTab] = useState("company")
@@ -42,11 +43,16 @@ const Settings = () => {
       <Tabs defaultValue="company" value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
           <TabsTrigger value="company">Company</TabsTrigger>
+          <TabsTrigger value="departments">Departments</TabsTrigger>
           <TabsTrigger value="shifts">Shifts</TabsTrigger>
         </TabsList>
         
         <TabsContent value="company" className="space-y-6">
           <CompanySettings />
+        </TabsContent>
+        
+        <TabsContent value="departments" className="space-y-6">
+          <DepartmentSettings />
         </TabsContent>
         
         <TabsContent value="shifts" className="space-y-6">
