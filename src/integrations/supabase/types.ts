@@ -15,7 +15,9 @@ export type Database = {
           contact_email: string
           contact_person: string | null
           contact_phone: string | null
+          contact_role: string | null
           created_at: string
+          domains: string[] | null
           id: string
           name: string
           updated_at: string
@@ -25,7 +27,9 @@ export type Database = {
           contact_email: string
           contact_person?: string | null
           contact_phone?: string | null
+          contact_role?: string | null
           created_at?: string
+          domains?: string[] | null
           id?: string
           name: string
           updated_at?: string
@@ -35,7 +39,9 @@ export type Database = {
           contact_email?: string
           contact_person?: string | null
           contact_phone?: string | null
+          contact_role?: string | null
           created_at?: string
+          domains?: string[] | null
           id?: string
           name?: string
           updated_at?: string

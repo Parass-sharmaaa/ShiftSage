@@ -177,3 +177,15 @@ export interface CostAnalysisData {
   budget: number;
   variance: number;
 }
+
+export interface Company {
+  id: string;
+  name: string;
+  address: string | null;
+  contact_person: string | null;
+  contact_email: string;
+  contact_phone: string | null;
+  created_at?: string;
+  contact_role?: string;
+  domains?: string[];
+}
