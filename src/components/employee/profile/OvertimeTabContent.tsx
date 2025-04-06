@@ -20,16 +20,35 @@ export function OvertimeTabContent({ employeeId }: { employeeId?: string }) {
       try {
         setIsLoading(true);
         
+        // Fetch from the new employee_overtime_hours table
         const { data, error } = await supabase
-          .from('overtime_requests')
-          .select('*')
+          .from('employee_overtime_hours')
+          .select(`
+            id,
+            date,
+            hours,
+            reason,
+            created_at,
+            updated_at
+          `)
           .eq('employee_id', employeeId)
           .order('date', { ascending: false });
         
         if (error) throw error;
         
-        setOvertimeHistory(data || []);
-        console.log(`Loaded ${data?.length || 0} overtime records for employee ${employeeId}`);
+        // Map to the expected format for the table
+        const formattedData = data?.map(record => ({
+          id: record.id,
+          date: record.date,
+          hours: record.hours,
+          status: 'approved', // Since these are recorded overtime hours, they're considered approved
+          justification: record.reason,
+          created_at: record.created_at,
+          updated_at: record.updated_at
+        })) || [];
+        
+        setOvertimeHistory(formattedData);
+        console.log(`Loaded ${formattedData.length} overtime records for employee ${employeeId}`);
       } catch (error) {
         console.error('Error loading overtime history:', error);
       } finally {

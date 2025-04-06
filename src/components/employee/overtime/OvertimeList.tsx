@@ -1,5 +1,5 @@
 
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@/components/ui/badge";
 import { 
   Table, 
   TableBody, 
@@ -7,83 +7,98 @@ import {
   TableHead, 
   TableHeader, 
   TableRow 
-} from "@/components/ui/table"
+} from "@/components/ui/table";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { format } from "date-fns";
 
-// Mock data for employee overtime history
-const overtimeHistory = [
-  {
-    id: "OT-001",
-    date: "2025-03-29",
-    hours: 4.5,
-    reason: "Production deadline",
-    status: "approved",
-    approvedBy: "Sarah Williams",
-    approvedDate: "2025-03-28",
-  },
-  {
-    id: "OT-015",
-    date: "2025-03-22",
-    hours: 3,
-    reason: "Inventory count",
-    status: "approved",
-    approvedBy: "Sarah Williams",
-    approvedDate: "2025-03-21",
-  },
-  {
-    id: "OT-023",
-    date: "2025-03-15",
-    hours: 2.5,
-    reason: "Equipment maintenance",
-    status: "approved",
-    approvedBy: "Sarah Williams",
-    approvedDate: "2025-03-14",
-  },
-  {
-    id: "OT-037",
-    date: "2025-03-08",
-    hours: 5,
-    reason: "Special order processing",
-    status: "approved",
-    approvedBy: "Sarah Williams",
-    approvedDate: "2025-03-07",
-  },
-  {
-    id: "OT-042",
-    date: "2025-03-01",
-    hours: 3.5,
-    reason: "Month-end reporting",
-    status: "approved",
-    approvedBy: "Sarah Williams",
-    approvedDate: "2025-02-28",
-  },
-  {
-    id: "OT-056",
-    date: "2025-02-22",
-    hours: 2,
-    reason: "Training new employees",
-    status: "approved",
-    approvedBy: "Sarah Williams",
-    approvedDate: "2025-02-21",
-  },
-  {
-    id: "OT-064",
-    date: "2025-02-15",
-    hours: 4,
-    reason: "System upgrade",
-    status: "approved",
-    approvedBy: "Sarah Williams",
-    approvedDate: "2025-02-14",
+interface OvertimeRecord {
+  id: string;
+  date: string;
+  hours: number;
+  reason: string;
+  status: string;
+  approvedBy?: string;
+  approvedDate?: string;
+}
+
+export function OvertimeList({ employeeId }: { employeeId?: string }) {
+  const [overtimeHistory, setOvertimeHistory] = useState<OvertimeRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchOvertimeData() {
+      try {
+        setIsLoading(true);
+        
+        const query = supabase
+          .from('employee_overtime_hours')
+          .select(`
+            id,
+            employee_id,
+            date,
+            hours,
+            reason,
+            created_at,
+            updated_at
+          `)
+          .order('date', { ascending: false });
+          
+        // If employeeId is provided, filter by that employee
+        if (employeeId) {
+          query.eq('employee_id', employeeId);
+        }
+        
+        const { data, error } = await query;
+        
+        if (error) throw error;
+        
+        // Format the data for display
+        const formattedData = data.map(record => ({
+          id: record.id,
+          date: record.date,
+          hours: record.hours,
+          reason: record.reason || "Not specified",
+          status: "approved", // These are recorded overtime hours
+          approvedBy: "System", // Since these are from the hours table
+          approvedDate: record.created_at
+        }));
+        
+        setOvertimeHistory(formattedData);
+      } catch (error) {
+        console.error('Error fetching overtime data:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    
+    fetchOvertimeData();
+  }, [employeeId]);
+
+  const formatDate = (dateString: string) => {
+    try {
+      return format(new Date(dateString), 'yyyy-MM-dd');
+    } catch {
+      return dateString;
+    }
+  };
+
+  // Show loading or empty state if needed
+  if (isLoading) {
+    return <div className="p-4 text-center">Loading overtime records...</div>;
   }
-]
+  
+  if (overtimeHistory.length === 0) {
+    return <div className="p-4 text-center">No overtime records found.</div>;
+  }
 
-export function OvertimeList() {
   return (
     <div className="border rounded-md">
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Request ID</TableHead>
+              <TableHead>Record ID</TableHead>
               <TableHead>Date</TableHead>
               <TableHead>Hours</TableHead>
               <TableHead>Reason</TableHead>
@@ -95,22 +110,22 @@ export function OvertimeList() {
           <TableBody>
             {overtimeHistory.map((record) => (
               <TableRow key={record.id}>
-                <TableCell>{record.id}</TableCell>
-                <TableCell>{record.date}</TableCell>
+                <TableCell>{record.id.substring(0, 8)}...</TableCell>
+                <TableCell>{formatDate(record.date)}</TableCell>
                 <TableCell>{record.hours}</TableCell>
                 <TableCell>{record.reason}</TableCell>
                 <TableCell>
-                  <Badge variant="outline" className="bg-black text-white">
+                  <Badge className="bg-green-500 text-white">
                     {record.status}
                   </Badge>
                 </TableCell>
-                <TableCell>{record.approvedBy}</TableCell>
-                <TableCell>{record.approvedDate}</TableCell>
+                <TableCell>{record.approvedBy || "—"}</TableCell>
+                <TableCell>{record.approvedDate ? formatDate(record.approvedDate) : "—"}</TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </div>
     </div>
-  )
+  );
 }

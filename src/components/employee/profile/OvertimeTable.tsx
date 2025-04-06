@@ -38,7 +38,7 @@ export function OvertimeTable({ data }: OvertimeTableProps) {
   const getStatusBadge = (status: string) => {
     switch (status.toLowerCase()) {
       case 'approved':
-        return <Badge variant="success">Approved</Badge>;
+        return <Badge className="bg-green-500 hover:bg-green-600 text-white">Approved</Badge>;
       case 'rejected':
         return <Badge variant="destructive">Rejected</Badge>;
       case 'pending':

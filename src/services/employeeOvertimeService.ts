@@ -1,0 +1,103 @@
+
+import { supabase } from "@/integrations/supabase/client";
+
+interface OvertimeHourRecord {
+  id?: string;
+  employee_id: string;
+  date: string;
+  hours: number;
+  reason?: string;
+}
+
+export async function fetchEmployeeOvertimeHours(employeeId: string) {
+  try {
+    const { data, error } = await supabase
+      .from('employee_overtime_hours')
+      .select('*')
+      .eq('employee_id', employeeId)
+      .order('date', { ascending: false });
+      
+    if (error) throw error;
+    
+    return data || [];
+  } catch (error) {
+    console.error('Error fetching employee overtime hours:', error);
+    return [];
+  }
+}
+
+export async function addOvertimeHours(record: OvertimeHourRecord) {
+  try {
+    const { data, error } = await supabase
+      .from('employee_overtime_hours')
+      .insert(record)
+      .select();
+      
+    if (error) throw error;
+    
+    return { success: true, data };
+  } catch (error) {
+    console.error('Error adding overtime hours:', error);
+    return { success: false, error };
+  }
+}
+
+export async function updateOvertimeHours(id: string, updates: Partial<OvertimeHourRecord>) {
+  try {
+    const { data, error } = await supabase
+      .from('employee_overtime_hours')
+      .update(updates)
+      .eq('id', id)
+      .select();
+      
+    if (error) throw error;
+    
+    return { success: true, data };
+  } catch (error) {
+    console.error('Error updating overtime hours:', error);
+    return { success: false, error };
+  }
+}
+
+export async function deleteOvertimeHours(id: string) {
+  try {
+    const { error } = await supabase
+      .from('employee_overtime_hours')
+      .delete()
+      .eq('id', id);
+      
+    if (error) throw error;
+    
+    return { success: true };
+  } catch (error) {
+    console.error('Error deleting overtime hours:', error);
+    return { success: false, error };
+  }
+}
+
+export async function calculateTotalOvertimeHours(employeeId: string, startDate?: string, endDate?: string) {
+  try {
+    let query = supabase
+      .from('employee_overtime_hours')
+      .select('hours')
+      .eq('employee_id', employeeId);
+      
+    if (startDate) {
+      query = query.gte('date', startDate);
+    }
+    
+    if (endDate) {
+      query = query.lte('date', endDate);
+    }
+    
+    const { data, error } = await query;
+    
+    if (error) throw error;
+    
+    const totalHours = data.reduce((sum, record) => sum + parseFloat(record.hours.toString()), 0);
+    return totalHours;
+  } catch (error) {
+    console.error('Error calculating total overtime hours:', error);
+    return 0;
+  }
+}
