@@ -1,4 +1,3 @@
-
 export interface CompanySettings {
   id: string;
   company_name: string;
@@ -6,29 +5,15 @@ export interface CompanySettings {
   week_start_day: string;
   created_at: string;
   updated_at: string;
-  default_department?: string;
 }
 
-export interface Company {
+export interface Shift {
   id: string;
   name: string;
-  address?: string | null;
-  contact_person?: string | null;
-  contact_email: string;
-  contact_phone?: string | null;
-  contact_role?: string | null;
-  domains?: string[] | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface Department {
-  id: string;
-  name: string;
-  description: string | null;
-  company_id: string;
-  created_at: string;
-  updated_at: string;
+  startTime: string;
+  endTime: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export type OvertimeStatus = 'pending' | 'pending_vp_approval' | 'approved' | 'rejected';
@@ -193,12 +178,21 @@ export interface CostAnalysisData {
   variance: number;
 }
 
-// Add the Shift interface
-export interface Shift {
+export interface Company {
   id: string;
   name: string;
-  startTime: string;
-  endTime: string;
+  address: string | null;
+  contact_person: string | null;
+  contact_email: string;
+  contact_phone: string | null;
   created_at?: string;
-  updated_at?: string;
+  contact_role?: string;
+  domains?: string[];
+}
+
+export interface Department {
+  id: string;
+  name: string;
+  description: string | null;
+  company_id: string;
 }

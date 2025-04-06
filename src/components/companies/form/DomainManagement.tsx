@@ -9,11 +9,10 @@ import { isValidDomain } from "./domainUtils";
 
 interface DomainManagementProps {
   domains: string[];
-  onChange: (domains: string[]) => void;
-  disabled?: boolean;
+  onDomainsChange: (domains: string[]) => void;
 }
 
-export const DomainManagement = ({ domains, onChange, disabled }: DomainManagementProps) => {
+export const DomainManagement = ({ domains, onDomainsChange }: DomainManagementProps) => {
   const [newDomain, setNewDomain] = useState("");
 
   const handleAddDomain = () => {
@@ -27,7 +26,7 @@ export const DomainManagement = ({ domains, onChange, disabled }: DomainManageme
     
     // Add domain if it doesn't already exist
     if (!domains.includes(newDomain)) {
-      onChange([...domains, newDomain]);
+      onDomainsChange([...domains, newDomain]);
       setNewDomain("");
     } else {
       alert("This domain has already been added");
@@ -35,7 +34,7 @@ export const DomainManagement = ({ domains, onChange, disabled }: DomainManageme
   };
   
   const handleRemoveDomain = (domain: string) => {
-    onChange(domains.filter(d => d !== domain));
+    onDomainsChange(domains.filter(d => d !== domain));
   };
 
   return (
@@ -53,13 +52,11 @@ export const DomainManagement = ({ domains, onChange, disabled }: DomainManageme
           value={newDomain}
           onChange={(e) => setNewDomain(e.target.value)}
           className="flex-1"
-          disabled={disabled}
         />
         <Button 
           type="button" 
           onClick={handleAddDomain}
           size="icon"
-          disabled={disabled}
         >
           <Plus className="h-4 w-4" />
         </Button>

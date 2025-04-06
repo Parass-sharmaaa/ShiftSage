@@ -1,56 +1,37 @@
 
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
-import { 
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import {
   Form,
-  FormControl, 
-  FormDescription, 
-  FormField, 
-  FormItem, 
-  FormLabel, 
-  FormMessage 
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CompanyFormValues, companySettingsSchema } from "./companySettingsSchema";
-import { toast } from "sonner";
-import { useEffect } from "react";
-
-import { DomainManagement } from "@/components/companies/form/DomainManagement";
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { CompanyFormValues, companyFormSchema } from "./companySettingsSchema"
 
 interface CompanySettingsFormProps {
-  defaultValues: Partial<CompanyFormValues>;
-  onSubmit: (data: CompanyFormValues) => Promise<void>;
-  isSubmitting: boolean;
+  defaultValues: Partial<CompanyFormValues>
+  isLoading: boolean
+  onSubmit: (data: CompanyFormValues) => Promise<void>
 }
 
-export function CompanySettingsForm({ defaultValues, onSubmit, isSubmitting }: CompanySettingsFormProps) {
+export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: CompanySettingsFormProps) {
+  // Initialize the form
   const form = useForm<CompanyFormValues>({
-    resolver: zodResolver(companySettingsSchema),
-    defaultValues,
-  });
-  
-  // Update form when defaultValues change (e.g. when data is loaded from API)
-  useEffect(() => {
-    if (defaultValues) {
-      form.reset(defaultValues);
-    }
-  }, [defaultValues, form]);
-  
-  const handleSubmit = async (data: CompanyFormValues) => {
-    try {
-      await onSubmit(data);
-    } catch (error: any) {
-      console.error("Error submitting form:", error);
-      toast.error(error.message || "Failed to save settings");
-    }
-  };
-  
+    resolver: zodResolver(companyFormSchema),
+    defaultValues
+  })
+
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <FormField
           control={form.control}
           name="companyName"
@@ -58,91 +39,61 @@ export function CompanySettingsForm({ defaultValues, onSubmit, isSubmitting }: C
             <FormItem>
               <FormLabel>Company Name</FormLabel>
               <FormControl>
-                <Input {...field} />
-              </FormControl>
-              <FormDescription>The name of your company</FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        
-        <FormField
-          control={form.control}
-          name="domains"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Email Domains</FormLabel>
-              <FormControl>
-                <DomainManagement
-                  domains={field.value || []}
-                  onChange={field.onChange}
-                  disabled={isSubmitting}
-                />
+                <Input {...field} placeholder="Enter company name" />
               </FormControl>
               <FormDescription>
-                Email domains associated with your company
+                This name will appear in all reports and notifications
               </FormDescription>
               <FormMessage />
             </FormItem>
           )}
         />
-        
+
         <FormField
           control={form.control}
           name="maxOvertimeHours"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Maximum Overtime Hours</FormLabel>
+              <FormLabel>Maximum Overtime Hours (per week)</FormLabel>
               <FormControl>
-                <Input type="number" {...field} />
+                <Input type="number" {...field} placeholder="Enter maximum overtime hours" />
               </FormControl>
               <FormDescription>
-                Maximum number of overtime hours allowed per week
+                Employees cannot exceed this limit of overtime hours per week
               </FormDescription>
               <FormMessage />
             </FormItem>
           )}
         />
-        
+
         <FormField
           control={form.control}
           name="weekStartDay"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Week Start Day</FormLabel>
-              <Select
-                onValueChange={field.onChange}
-                defaultValue={field.value}
-                disabled={isSubmitting}
-              >
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a day" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectItem value="monday">Monday</SelectItem>
-                  <SelectItem value="sunday">Sunday</SelectItem>
-                  <SelectItem value="saturday">Saturday</SelectItem>
-                </SelectContent>
-              </Select>
-              <FormDescription>The day when the work week starts</FormDescription>
+              <FormControl>
+                <select 
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2"
+                  {...field}
+                >
+                  <option value="sunday">Sunday</option>
+                  <option value="monday">Monday</option>
+                  <option value="saturday">Saturday</option>
+                </select>
+              </FormControl>
+              <FormDescription>
+                The day on which the work week begins for scheduling
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}
         />
-        
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Saving...
-            </>
-          ) : (
-            'Save Changes'
-          )}
+
+        <Button type="submit" disabled={isLoading}>
+          {isLoading ? "Saving..." : "Save Company Settings"}
         </Button>
       </form>
     </Form>
-  );
+  )
 }

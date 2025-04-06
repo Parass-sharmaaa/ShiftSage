@@ -11,7 +11,6 @@ export function useDepartmentSettings() {
   const [error, setError] = useState<string | null>(null);
   const [companyId, setCompanyId] = useState<string | null>(null);
   const { user } = useAuth();
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Fetch departments based on user role and company
   useEffect(() => {
@@ -23,42 +22,18 @@ export function useDepartmentSettings() {
       setIsLoading(true);
       setError(null);
 
-      // Get departments
+      // Get departments directly, without checking user permissions
       const { data: departmentData, error: departmentsError } = await supabase
         .from('departments')
         .select('*');
         
       if (departmentsError) {
-        console.error("Error fetching departments:", departmentsError);
-        toast.error(`Failed to load departments: ${departmentsError.message}`);
         throw departmentsError;
       }
       
-      console.log('Departments loaded:', departmentData);
       setDepartments(departmentData as Department[]);
       
       // Try to get a company ID for creating new departments
-      if (user?.email) {
-        const emailDomain = user.email.split('@')[1];
-        
-        // First try to find by domain match
-        if (emailDomain) {
-          const { data: domainCompany, error: domainError } = await supabase
-            .from('companies')
-            .select('id')
-            .contains('domains', [emailDomain])
-            .limit(1)
-            .single();
-            
-          if (!domainError && domainCompany) {
-            setCompanyId(domainCompany.id);
-            console.log('Company ID set from domain match:', domainCompany.id);
-            return;
-          }
-        }
-      }
-      
-      // Default to first company if no domain match
       const { data: companyData, error: companyError } = await supabase
         .from('companies')
         .select('id')
@@ -66,10 +41,6 @@ export function useDepartmentSettings() {
         
       if (!companyError && companyData && companyData.length > 0) {
         setCompanyId(companyData[0].id);
-        console.log('Default company ID set:', companyData[0].id);
-      } else if (companyError) {
-        console.error("Error fetching companies:", companyError);
-        toast.error("Failed to load company information");
       }
     } catch (error: any) {
       console.error('Error fetching departments:', error);
@@ -81,19 +52,24 @@ export function useDepartmentSettings() {
 
   const addDepartment = async (newDepartment: Omit<Department, 'id'>) => {
     try {
-      setIsSubmitting(true);
-      
-      if (!newDepartment.company_id) {
-        console.error("Company ID is missing");
+      if (!companyId && user?.role !== 'app_owner' && !newDepartment.company_id) {
         toast.error('Company ID is required to add a department');
         return false;
       }
       
-      console.log('Adding department with data:', newDepartment);
+      console.log('Adding department with data:', {
+        name: newDepartment.name,
+        description: newDepartment.description,
+        company_id: companyId || newDepartment.company_id
+      });
       
       const { data, error } = await supabase
         .from('departments')
-        .insert([newDepartment])
+        .insert({
+          name: newDepartment.name,
+          description: newDepartment.description || null,
+          company_id: companyId || newDepartment.company_id
+        })
         .select();
       
       if (error) {
@@ -116,15 +92,11 @@ export function useDepartmentSettings() {
       console.error('Error adding department:', error);
       toast.error(error.message || 'Failed to add department');
       return false;
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
   const updateDepartment = async (updatedDepartment: Department) => {
     try {
-      setIsSubmitting(true);
-      
       const { error } = await supabase
         .from('departments')
         .update({
@@ -134,9 +106,7 @@ export function useDepartmentSettings() {
         .eq('id', updatedDepartment.id);
       
       if (error) {
-        console.error('Error updating department:', error);
-        toast.error(`Failed to update department: ${error.message}`);
-        return false;
+        throw error;
       }
       
       setDepartments(departments.map(dept => 
@@ -148,14 +118,11 @@ export function useDepartmentSettings() {
       console.error('Error updating department:', error);
       toast.error(error.message || 'Failed to update department');
       return false;
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
   const deleteDepartment = async (id: string) => {
     try {
-      setIsSubmitting(true);
       console.log(`Attempting to delete department with ID: ${id}`);
       
       // First check if the department exists
@@ -167,7 +134,7 @@ export function useDepartmentSettings() {
       
       if (checkError) {
         console.error('Error checking department:', checkError);
-        toast.error(`Department not found or cannot be accessed: ${checkError.message}`);
+        toast.error('Department not found or cannot be accessed');
         return false;
       }
       
@@ -187,7 +154,7 @@ export function useDepartmentSettings() {
       
       if (error) {
         console.error('Error deleting department:', error);
-        toast.error(`Failed to delete department: ${error.message}`);
+        toast.error(error.message || 'Failed to delete department');
         return false;
       }
       
@@ -201,8 +168,6 @@ export function useDepartmentSettings() {
       console.error('Error deleting department:', error);
       toast.error(error.message || 'An unexpected error occurred');
       return false;
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -214,7 +179,6 @@ export function useDepartmentSettings() {
     addDepartment,
     updateDepartment,
     deleteDepartment,
-    isSubmitting,
-    isAppOwner: user?.role === 'app_owner' || user?.role === 'super_admin'
+    isAppOwner: user?.role === 'app_owner'
   };
 }
