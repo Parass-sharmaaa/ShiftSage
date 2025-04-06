@@ -1,8 +1,8 @@
 
 import { useState } from "react";
+import { Department } from "@/types";
 import { AddDepartmentDialog } from "../AddDepartmentDialog";
 import { EditDepartmentDialog } from "../EditDepartmentDialog";
-import { Department } from "@/types";
 
 interface DepartmentDialogsProps {
   isAddDialogOpen: boolean;
@@ -27,52 +27,53 @@ export function DepartmentDialogs({
   companyId,
   isAppOwner
 }: DepartmentDialogsProps) {
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  
+  const [isSubmittingAdd, setIsSubmittingAdd] = useState(false);
+  const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
+
   const handleAdd = async (department: Omit<Department, 'id'>) => {
-    setIsSubmitting(true);
+    setIsSubmittingAdd(true);
     try {
-      const success = await onAdd(department);
-      if (success) {
+      const result = await onAdd(department);
+      if (result) {
         setIsAddDialogOpen(false);
       }
-      return success;
+      return result;
     } finally {
-      setIsSubmitting(false);
+      setIsSubmittingAdd(false);
     }
   };
-  
+
   const handleEdit = async (department: Department) => {
-    setIsSubmitting(true);
+    setIsSubmittingEdit(true);
     try {
-      const success = await onEdit(department);
-      if (success) {
+      const result = await onEdit(department);
+      if (result) {
         setIsEditDialogOpen(false);
       }
-      return success;
+      return result;
     } finally {
-      setIsSubmitting(false);
+      setIsSubmittingEdit(false);
     }
   };
 
   return (
     <>
-      <AddDepartmentDialog 
-        open={isAddDialogOpen} 
+      <AddDepartmentDialog
+        open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
         onAdd={handleAdd}
         companyId={companyId}
         isAppOwner={isAppOwner}
-        isSubmitting={isSubmitting}
+        isSubmitting={isSubmittingAdd}
       />
-      
+
       {selectedDepartment && (
-        <EditDepartmentDialog 
-          open={isEditDialogOpen} 
+        <EditDepartmentDialog
+          open={isEditDialogOpen}
           onOpenChange={setIsEditDialogOpen}
           department={selectedDepartment}
-          onSave={handleEdit}
-          isSubmitting={isSubmitting}
+          onEdit={handleEdit}
+          isSubmitting={isSubmittingEdit}
         />
       )}
     </>

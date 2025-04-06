@@ -9,13 +9,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
 
 interface DeleteDepartmentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   departmentName: string;
-  onConfirm: () => Promise<boolean> | boolean;
+  onConfirm: () => Promise<boolean>;
+  isSubmitting?: boolean;
 }
 
 export function DeleteDepartmentDialog({
@@ -23,39 +25,38 @@ export function DeleteDepartmentDialog({
   onOpenChange,
   departmentName,
   onConfirm,
+  isSubmitting = false
 }: DeleteDepartmentDialogProps) {
-  const [isDeleting, setIsDeleting] = useState(false);
-
   const handleConfirm = async () => {
-    setIsDeleting(true);
-    try {
-      const success = await onConfirm();
-      if (success) {
-        onOpenChange(false);
-      }
-    } finally {
-      setIsDeleting(false);
-    }
+    await onConfirm();
   };
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete Department</AlertDialogTitle>
+          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
           <AlertDialogDescription>
-            Are you sure you want to delete the "{departmentName}" department? This action cannot be undone.
+            This will permanently delete the department "{departmentName}".
+            This action cannot be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={handleConfirm}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            disabled={isDeleting}
+          <AlertDialogCancel disabled={isSubmitting}>Cancel</AlertDialogCancel>
+          <Button 
+            variant="destructive" 
+            onClick={handleConfirm} 
+            disabled={isSubmitting}
           >
-            {isDeleting ? "Deleting..." : "Delete"}
-          </AlertDialogAction>
+            {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Deleting...
+              </>
+            ) : (
+              'Delete'
+            )}
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

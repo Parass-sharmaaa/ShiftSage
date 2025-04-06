@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
 import { Department } from "@/types";
+import { toast } from "sonner";
 
 interface Company {
   id: string;
@@ -69,6 +70,7 @@ export function AddDepartmentDialog({
       }
     } catch (error) {
       console.error('Error fetching companies:', error);
+      toast.error('Failed to fetch companies');
     } finally {
       setIsLoading(false);
     }
@@ -78,7 +80,7 @@ export function AddDepartmentDialog({
     if (!name.trim()) return;
     
     if (isAppOwner && !selectedCompanyId) {
-      alert('Please select a company');
+      toast.error('Please select a company');
       return;
     }
     
@@ -89,7 +91,7 @@ export function AddDepartmentDialog({
     });
     
     if (success) {
-      console.log('Department added successfully');
+      onOpenChange(false);
     }
   };
 

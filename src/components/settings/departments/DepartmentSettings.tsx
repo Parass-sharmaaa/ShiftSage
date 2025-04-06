@@ -16,6 +16,7 @@ export function DepartmentSettings() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedDepartment, setSelectedDepartment] = useState<Department | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
   const {
     departments,
@@ -45,11 +46,14 @@ export function DepartmentSettings() {
       return false;
     }
     
+    setIsSubmitting(true);
     console.log("Attempting to delete department:", selectedDepartment.id);
+    
     try {
       const success = await deleteDepartment(selectedDepartment.id);
       if (success) {
         toast.success(`Department "${selectedDepartment.name}" deleted successfully`);
+        setIsDeleteDialogOpen(false);
         return true;
       } else {
         toast.error("Failed to delete department");
@@ -59,6 +63,8 @@ export function DepartmentSettings() {
       console.error("Error in handleConfirmDelete:", error);
       toast.error("An unexpected error occurred while deleting the department");
       return false;
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -109,6 +115,7 @@ export function DepartmentSettings() {
           onOpenChange={setIsDeleteDialogOpen}
           departmentName={selectedDepartment.name}
           onConfirm={handleConfirmDelete}
+          isSubmitting={isSubmitting}
         />
       )}
     </Card>
