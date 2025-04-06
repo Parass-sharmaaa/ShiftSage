@@ -1,6 +1,6 @@
 
 import { useState } from "react"
-import { useOvertime } from "@/contexts/OvertimeContext"
+import { useOvertime } from "@/contexts/overtime"
 import { Button } from "@/components/ui/button"
 import RequestTable from "@/components/dashboard/RequestTable"
 import { Link } from "react-router-dom"

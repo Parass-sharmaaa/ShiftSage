@@ -12,7 +12,7 @@ import {
   CardHeader, 
   CardTitle 
 } from "@/components/ui/card"
-import { useOvertime } from "@/contexts/OvertimeContext"
+import { useOvertime } from "@/contexts/overtime"
 import { OvertimeRequest } from "@/types"
 import { formatDate, formatHours } from "@/lib/utils"
 

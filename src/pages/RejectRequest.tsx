@@ -1,6 +1,6 @@
 
 import { useParams, useNavigate } from "react-router-dom"
-import { useOvertime } from "@/contexts/OvertimeContext"
+import { useOvertime } from "@/contexts/overtime"
 import ApprovalForm from "@/components/overtime/ApprovalForm"
 import { Button } from "@/components/ui/button"
 

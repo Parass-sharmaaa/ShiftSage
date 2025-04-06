@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react"
-import { useOvertime } from "@/contexts/OvertimeContext"
+import { useOvertime } from "@/contexts/overtime"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { AlertCircle } from "lucide-react"
 import EnhancedAnalyticsContainer from "@/components/analytics/EnhancedAnalyticsContainer"

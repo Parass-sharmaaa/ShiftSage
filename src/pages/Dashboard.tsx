@@ -1,4 +1,3 @@
-
 import { useState } from "react"
 import DashboardTabs from "@/components/dashboard/DashboardTabs"
 import DashboardHeader from "@/components/dashboard/sections/DashboardHeader"
@@ -6,7 +5,7 @@ import DashboardOverview from "@/components/dashboard/sections/DashboardOverview
 import DashboardAnalytics from "@/components/dashboard/sections/DashboardAnalytics"
 import DashboardReports from "@/components/dashboard/sections/DashboardReports"
 import { useDashboardData } from "@/hooks/useDashboardData"
-import { useOvertime } from "@/contexts/OvertimeContext"
+import { useOvertime } from "@/contexts/overtime"
 
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState("overview")

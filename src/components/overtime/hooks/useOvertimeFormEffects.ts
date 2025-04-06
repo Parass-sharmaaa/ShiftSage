@@ -1,7 +1,7 @@
 
 import { useEffect } from "react"
 import { User, Shift } from "@/types"
-import { useOvertime } from "@/contexts/OvertimeContext"
+import { useOvertime } from "@/contexts/overtime"
 import { toast } from "sonner"
 
 interface UseOvertimeFormEffectsProps {

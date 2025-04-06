@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
-import { useOvertime } from "@/contexts/OvertimeContext";
+import { useOvertime } from "@/contexts/overtime";
 import { OvertimeRequest } from "@/types";
 import { TrendingUp, Calendar } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+
 interface EmployeeOvertimeHistoryProps {
   employeeId: string;
 }
+
 export function EmployeeOvertimeHistory({
   employeeId
 }: EmployeeOvertimeHistoryProps) {
@@ -17,11 +19,13 @@ export function EmployeeOvertimeHistory({
   const [last90DaysHours, setLast90DaysHours] = useState(0);
   const [trend, setTrend] = useState(0);
   const [recentOvertimeDates, setRecentOvertimeDates] = useState<string[]>([]);
+
   useEffect(() => {
     if (employeeId && overtimeRequests.length > 0) {
       calculateOvertimeStats();
     }
   }, [employeeId, overtimeRequests]);
+
   const calculateOvertimeStats = () => {
     const now = new Date();
     const thirtyDaysAgo = new Date(now);
@@ -72,6 +76,7 @@ export function EmployeeOvertimeHistory({
     }).map(req => req.date).sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
     setRecentOvertimeDates(recentDates);
   };
+
   return <div className="space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Last 30 days overtime card */}
