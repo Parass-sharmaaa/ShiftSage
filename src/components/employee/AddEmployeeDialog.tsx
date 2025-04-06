@@ -54,6 +54,7 @@ export const AddEmployeeDialog = ({
   const [isLoadingMetadata, setIsLoadingMetadata] = useState(true);
   const [acceptedDomains, setAcceptedDomains] = useState<string[]>([]);
   const [emailError, setEmailError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
   const [newEmployee, setNewEmployee] = useState<Employee>({
     name: '',
@@ -148,7 +149,7 @@ export const AddEmployeeDialog = ({
     return true;
   };
 
-  const createNewEmployee = () => {
+  const createNewEmployee = async () => {
     // Check if required fields are filled
     if (!newEmployee.name.trim() || !newEmployee.email.trim() || !newEmployee.position.trim()) {
       toast.error("Please fill all required fields");
@@ -160,20 +161,29 @@ export const AddEmployeeDialog = ({
       return;
     }
     
-    onAddEmployee(newEmployee);
+    setIsSubmitting(true);
     
-    // Reset form
-    setNewEmployee({
-      name: '',
-      email: '',
-      role: 'employee',
-      department: departments[0] || 'Production',
-      shift: shifts[0] || 'Morning',
-      position: '',
-      password: ''
-    });
-    
-    setEmailError(null);
+    try {
+      // Call the parent component's onAddEmployee function
+      await onAddEmployee(newEmployee);
+      
+      // Reset form
+      setNewEmployee({
+        name: '',
+        email: '',
+        role: 'employee',
+        department: departments[0] || 'Production',
+        shift: shifts[0] || 'Morning',
+        position: '',
+        password: ''
+      });
+      
+      setEmailError(null);
+    } catch (error) {
+      console.error("Error in createNewEmployee:", error);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -308,7 +318,12 @@ export const AddEmployeeDialog = ({
         
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={createNewEmployee} disabled={isLoadingMetadata}>Create Employee</Button>
+          <Button 
+            onClick={createNewEmployee} 
+            disabled={isLoadingMetadata || isSubmitting}
+          >
+            {isSubmitting ? 'Creating...' : 'Create Employee'}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

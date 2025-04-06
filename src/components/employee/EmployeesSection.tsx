@@ -1,4 +1,3 @@
-
 import { 
   Card, 
   CardContent, 
@@ -46,7 +45,6 @@ export function EmployeesSection({
   const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Add logging for component lifecycle
   useEffect(() => {
     console.log('EmployeesSection mounted');
     
@@ -61,7 +59,6 @@ export function EmployeesSection({
           
         if (error) throw error;
         
-        // Transform the data to match the Employee type
         const employees = data?.map(emp => ({
           id: emp.id,
           name: `${emp.first_name} ${emp.last_name}`,
@@ -139,27 +136,33 @@ export function EmployeesSection({
     try {
       console.log('Adding new employee:', employee);
       
-      // Split the name into first and last name
       const nameParts = employee.name.split(' ');
       const firstName = nameParts[0];
       const lastName = nameParts.slice(1).join(' ');
       
+      const employeeData = {
+        first_name: firstName,
+        last_name: lastName,
+        email: employee.email,
+        role: employee.role,
+        department: employee.department,
+        position: employee.position,
+        shift: employee.shift,
+        status: employee.status || 'Active',
+        residency: employee.residency || 'Resident'
+      };
+      
+      console.log('Inserting employee data:', employeeData);
+      
       const { data, error } = await supabase
         .from('employees')
-        .insert({
-          first_name: firstName,
-          last_name: lastName,
-          email: employee.email,
-          role: employee.role,
-          department: employee.department,
-          position: employee.position,
-          shift: employee.shift,
-          status: employee.status || 'Active',
-          residency: employee.residency || 'Resident'
-        })
+        .insert(employeeData)
         .select();
       
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase error details:', error);
+        throw error;
+      }
       
       if (data && data[0]) {
         const newEmployee: Employee = {
@@ -178,13 +181,17 @@ export function EmployeesSection({
         toast.success("Employee added successfully");
         setIsNewUserDialogOpen(false);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error adding employee:", error);
-      toast.error("Failed to add employee");
+      
+      if (error?.message?.includes("row-level security policy")) {
+        toast.error("Security permissions error: Unable to add employee. Please contact your administrator.");
+      } else {
+        toast.error(`Failed to add employee: ${error?.message || "Unknown error"}`);
+      }
     }
   };
 
-  // Add handlers with logging for each action
   const handleViewProfile = (employee: Employee) => {
     try {
       console.log('Opening employee profile:', employee);
