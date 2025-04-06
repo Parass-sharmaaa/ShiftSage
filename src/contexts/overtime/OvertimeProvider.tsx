@@ -39,6 +39,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
   // Memoize context value to prevent unnecessary renders
   const contextValue = useMemo(() => ({
     overtimeRequests,
+    employees, // Add the employees property to the context value
     loading,
     error,
     submitOvertimeRequest,
@@ -51,6 +52,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     ...dataRetrieval
   }), [
     overtimeRequests,
+    employees, // Add employees to dependency array
     loading,
     error,
     submitOvertimeRequest,

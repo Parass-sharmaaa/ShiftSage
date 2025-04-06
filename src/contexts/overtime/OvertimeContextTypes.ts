@@ -64,4 +64,5 @@ export interface OvertimeContextType {
   uploadWorkerTypeMetadata: (file: File) => Promise<{ success: boolean, message: string, updatedCount?: number }>
   getShifts: () => Shift[]
   getEmployeeMonthlyOvertimeHours: (employeeId: string, month: number, year: number) => number
+  employees: User[] // Add this line to include the employees property
 }
