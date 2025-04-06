@@ -72,7 +72,7 @@ export function DepartmentDialogs({
           open={isEditDialogOpen}
           onOpenChange={setIsEditDialogOpen}
           department={selectedDepartment}
-          onEdit={handleEdit}
+          onSave={handleEdit}
           isSubmitting={isSubmittingEdit}
         />
       )}
