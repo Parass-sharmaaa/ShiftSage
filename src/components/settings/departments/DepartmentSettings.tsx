@@ -42,11 +42,12 @@ export function DepartmentSettings() {
     setIsEditDialogOpen(true);
   };
   
-  const handleDeleteDepartment = async (id: string, name: string) => {
-    if (confirm(`Are you sure you want to delete the department "${name}"?`)) {
-      const success = await deleteDepartment(id);
+  // Updated to match expected signature
+  const handleDeleteDepartment = async (department: Department) => {
+    if (confirm(`Are you sure you want to delete the department "${department.name}"?`)) {
+      const success = await deleteDepartment(department.id);
       if (success) {
-        toast.success(`Department "${name}" deleted successfully`);
+        toast.success(`Department "${department.name}" deleted successfully`);
       }
     }
   };
