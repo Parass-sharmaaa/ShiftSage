@@ -3,7 +3,7 @@ import React, { ReactElement } from 'react'
 import { render, RenderOptions } from '@testing-library/react'
 import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider } from '@/contexts/AuthContext'
-import { OvertimeProvider } from '@/contexts/overtime'
+import { OvertimeProvider } from '@/contexts/overtime/overtime'
 
 const AllProviders = ({ children }: { children: React.ReactNode }) => {
   return (
