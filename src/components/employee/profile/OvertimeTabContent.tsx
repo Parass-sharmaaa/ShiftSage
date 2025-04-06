@@ -5,6 +5,7 @@ import { OvertimeTable } from "./OvertimeTable";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileQuestion } from "lucide-react";
+import { EmployeeOvertimeHour } from "@/types/supabase";
 
 export function OvertimeTabContent({ employeeId }: { employeeId?: string }) {
   const [overtimeHistory, setOvertimeHistory] = useState<any[]>([]);
@@ -20,7 +21,7 @@ export function OvertimeTabContent({ employeeId }: { employeeId?: string }) {
       try {
         setIsLoading(true);
         
-        // Fetch from the new employee_overtime_hours table
+        // Fetch from the employee_overtime_hours table
         const { data, error } = await supabase
           .from('employee_overtime_hours')
           .select(`
@@ -32,7 +33,7 @@ export function OvertimeTabContent({ employeeId }: { employeeId?: string }) {
             updated_at
           `)
           .eq('employee_id', employeeId)
-          .order('date', { ascending: false });
+          .order('date', { ascending: false }) as { data: EmployeeOvertimeHour[] | null, error: any };
         
         if (error) throw error;
         
@@ -42,7 +43,7 @@ export function OvertimeTabContent({ employeeId }: { employeeId?: string }) {
           date: record.date,
           hours: record.hours,
           status: 'approved', // Since these are recorded overtime hours, they're considered approved
-          justification: record.reason,
+          reason: record.reason,
           created_at: record.created_at,
           updated_at: record.updated_at
         })) || [];

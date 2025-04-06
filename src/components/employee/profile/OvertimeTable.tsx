@@ -16,6 +16,7 @@ interface OvertimeRecord {
   hours: number;
   status: string;
   justification?: string;
+  reason?: string;
   approver_name?: string;
   approver_comment?: string;
 }
@@ -67,8 +68,8 @@ export function OvertimeTable({ data }: OvertimeTableProps) {
                 {formatDate(record.date)}
               </TableCell>
               <TableCell>{record.hours}</TableCell>
-              <TableCell className="max-w-[200px] truncate" title={record.justification}>
-                {record.justification || "—"}
+              <TableCell className="max-w-[200px] truncate" title={record.justification || record.reason}>
+                {record.justification || record.reason || "—"}
               </TableCell>
               <TableCell>{getStatusBadge(record.status)}</TableCell>
               <TableCell>{record.approver_name || "—"}</TableCell>

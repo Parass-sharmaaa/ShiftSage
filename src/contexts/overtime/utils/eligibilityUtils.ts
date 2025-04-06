@@ -1,143 +1,158 @@
 
-import { OvertimeRequest, User, WorkerType, EmployeeOvertimeCompliance } from '@/types'
-import { mockEmployees } from './employeeUtils'
+import { User } from "@/types";
+import { OvertimeRequest } from "@/types";
+import { calculateDashboardStats } from "./dashboardUtils";
 
-const MAX_OVERTIME_HOURS = 104;
+export interface EmployeeOvertimeCompliance {
+  withinMonthlyLimit: boolean;
+  withinWeeklyLimit: boolean;
+  eligibleForOvertime: boolean;
+  statusMessage: string;
+  overtimeHours: {
+    approved: number;
+    pending: number;
+    total: number;
+  };
+}
 
-export const checkEmployeeOvertimeEligibility = (
+export function checkEmployeeOvertimeEligibility(
   employee: User | undefined,
-  employeeId: string, 
+  employeeId: string,
   hours: number,
   overtimeRequests: OvertimeRequest[]
-) => {
-  if (!employee) {
-    return { eligible: false, reason: 'Employee not found' };
+): boolean {
+  // Filter requests for this employee
+  const employeeRequests = overtimeRequests.filter(req => req.employeeId === employeeId);
+  
+  // Calculate current approved and pending hours
+  const { approvedHours } = calculateDashboardStats(employeeRequests);
+  const pendingHours = employeeRequests
+    .filter(req => req.status === 'pending')
+    .reduce((sum, req) => sum + req.hours, 0);
+    
+  // Check against limits
+  const currentMonthApprovedHours = getEmployeeMonthlyOvertimeHours(
+    employeeId, 
+    new Date().getMonth() + 1, 
+    new Date().getFullYear(),
+    overtimeRequests
+  );
+  
+  // Monthly limit check (default limit is 40 hours)
+  const monthlyLimit = 40;
+  if (currentMonthApprovedHours + hours > monthlyLimit) {
+    return false;
   }
   
-  // Check if we have preset overtime hours in the mock data
-  const mockOvertimeHours = employee.overtimeHours || 0;
-  
-  const currentDate = new Date();
-  const currentMonth = currentDate.getMonth();
-  const currentYear = currentDate.getFullYear();
-  
-  const thisMonthRequests = overtimeRequests.filter(req => {
-    const requestDate = new Date(req.date);
-    return req.employeeId === employeeId && 
-      requestDate.getMonth() === currentMonth && 
-      requestDate.getFullYear() === currentYear &&
-      (req.status === 'approved' || req.status === 'pending');
-  });
-  
-  const requestsHours = thisMonthRequests.reduce((sum, req) => sum + req.hours, 0);
-  
-  // Use the higher of mock data or calculated hours
-  const totalHoursThisMonth = Math.max(mockOvertimeHours, requestsHours);
-  const remainingHours = MAX_OVERTIME_HOURS - totalHoursThisMonth;
-  
-  // Check if this request will exceed the threshold
-  if (totalHoursThisMonth > MAX_OVERTIME_HOURS || totalHoursThisMonth + hours > MAX_OVERTIME_HOURS) {
-    return { 
-      eligible: true, 
-      requiresVPApproval: true,
-      reason: `Employee has ${remainingHours.toFixed(1)} hours remaining before hitting the 104 hour limit. This request requires Super Admin approval.`
-    };
+  // Weekly limit check (default limit is 15 hours)
+  const weeklyLimit = 15;
+  const currentWeekHours = getEmployeeWeeklyOvertimeHours(employeeId, overtimeRequests);
+  if (currentWeekHours + hours > weeklyLimit) {
+    return false;
   }
   
-  const workerType = employee.workerType || 'local';
-  // Calculate days off required based on worker type
-  const daysOffRequired = workerType === 'local' ? 2 : 1;
-  
-  // Determine available days off - this is mocked for now
-  const availableDaysOff = daysOffRequired; // Mocked for this demo
-  
-  if (availableDaysOff < daysOffRequired) {
-    return { 
-      eligible: false, 
-      reason: `Employee must have at least ${daysOffRequired} days off before working overtime.`
-    };
-  }
-  
-  return { eligible: true };
-};
+  return true;
+}
 
-export const getEmployeeOvertimeCompliance = (
+export function getEmployeeOvertimeCompliance(
   employee: User | undefined,
   employeeId: string,
   overtimeRequests: OvertimeRequest[]
-): EmployeeOvertimeCompliance => {
-  if (!employee) {
-    throw new Error('Employee not found');
+): EmployeeOvertimeCompliance {
+  // Filter requests for this employee
+  const employeeRequests = overtimeRequests.filter(req => req.employeeId === employeeId);
+  
+  // Calculate current approved hours
+  const approvedRequests = employeeRequests.filter(req => req.status === 'approved');
+  const approvedHours = approvedRequests.reduce((sum, req) => sum + req.hours, 0);
+  
+  // Calculate current pending hours
+  const pendingRequests = employeeRequests.filter(req => req.status === 'pending');
+  const pendingHours = pendingRequests.reduce((sum, req) => sum + req.hours, 0);
+  
+  // Calculate monthly and weekly hours
+  const currentMonthHours = getEmployeeMonthlyOvertimeHours(
+    employeeId, 
+    new Date().getMonth() + 1, 
+    new Date().getFullYear(),
+    overtimeRequests
+  );
+  
+  const currentWeekHours = getEmployeeWeeklyOvertimeHours(employeeId, overtimeRequests);
+  
+  // Check against limits
+  const monthlyLimit = 40;
+  const weeklyLimit = 15;
+  
+  const withinMonthlyLimit = currentMonthHours < monthlyLimit;
+  const withinWeeklyLimit = currentWeekHours < weeklyLimit;
+  
+  // Determine eligibility
+  const eligibleForOvertime = withinMonthlyLimit && withinWeeklyLimit;
+  
+  // Determine status message
+  let statusMessage = "Eligible for overtime";
+  if (!withinMonthlyLimit) {
+    statusMessage = `Monthly limit reached (${currentMonthHours}/${monthlyLimit} hours)`;
+  } else if (!withinWeeklyLimit) {
+    statusMessage = `Weekly limit reached (${currentWeekHours}/${weeklyLimit} hours)`;
   }
   
-  // Check if we have preset overtime hours in the mock data
-  const mockOvertimeHours = employee.overtimeHours || 0;
-  
-  const currentDate = new Date();
-  const currentMonth = currentDate.getMonth();
-  const currentYear = currentDate.getFullYear();
-  
-  const thisMonthRequests = overtimeRequests.filter(req => {
-    const requestDate = new Date(req.date);
-    return req.employeeId === employeeId && 
-      requestDate.getMonth() === currentMonth && 
-      requestDate.getFullYear() === currentYear &&
-      (req.status === 'approved' || req.status === 'pending');
-  });
-  
-  const requestsHours = thisMonthRequests.reduce((sum, req) => sum + req.hours, 0);
-  
-  // Use the higher of mock data or calculated hours
-  const totalHoursThisMonth = Math.max(mockOvertimeHours, requestsHours);
-  const remainingHours = MAX_OVERTIME_HOURS - totalHoursThisMonth;
-  
-  // Handle worker type safely
-  const workerTypeValue = employee.workerType || 'local';
-  const daysOffRequired = workerTypeValue === 'local' ? 2 : 1;
-  
   return {
-    employeeId,
-    employeeName: employee.name,
-    department: employee.department,
-    totalHoursThisMonth,
-    remainingHours,
-    workerType: workerTypeValue,
-    daysOffRemaining: daysOffRequired
+    withinMonthlyLimit,
+    withinWeeklyLimit,
+    eligibleForOvertime,
+    statusMessage,
+    overtimeHours: {
+      approved: approvedHours,
+      pending: pendingHours,
+      total: approvedHours + pendingHours
+    }
   };
-};
+}
 
-/**
- * Get employee's overtime hours for a specific month and year
- * @param employeeId - Employee ID
- * @param month - Month (0-11)
- * @param year - Year
- * @param overtimeRequests - Array of overtime requests
- * @returns Total overtime hours for that month
- */
-export const getEmployeeMonthlyOvertimeHours = (
+export function getEmployeeMonthlyOvertimeHours(
   employeeId: string,
   month: number,
   year: number,
   overtimeRequests: OvertimeRequest[]
-): number => {
-  // Check if this employee has mock overtime hours
-  const employee = mockEmployees.find(emp => emp.id === employeeId);
-  const mockOvertimeHours = employee?.overtimeHours || 0;
-  
-  // If we're checking the current month and have mock data, use it
-  const currentDate = new Date();
-  if (month === currentDate.getMonth() && year === currentDate.getFullYear() && mockOvertimeHours > 0) {
-    return mockOvertimeHours;
-  }
-  
-  // Otherwise calculate from requests
-  const monthRequests = overtimeRequests.filter(req => {
+): number {
+  // Filter approved requests for this employee in the specific month/year
+  const employeeRequests = overtimeRequests.filter(req => {
+    if (req.employeeId !== employeeId || req.status !== 'approved') {
+      return false;
+    }
+    
     const requestDate = new Date(req.date);
-    return req.employeeId === employeeId && 
-      requestDate.getMonth() === month && 
-      requestDate.getFullYear() === year &&
-      req.status === 'approved';  // Only count approved requests
+    return requestDate.getMonth() + 1 === month && requestDate.getFullYear() === year;
   });
   
-  return monthRequests.reduce((sum, req) => sum + req.hours, 0);
-};
+  // Sum the hours
+  return employeeRequests.reduce((sum, req) => sum + req.hours, 0);
+}
+
+function getEmployeeWeeklyOvertimeHours(
+  employeeId: string,
+  overtimeRequests: OvertimeRequest[]
+): number {
+  const now = new Date();
+  const startOfWeek = new Date(now);
+  
+  // Adjust to the start of week (Sunday)
+  const dayOfWeek = now.getDay();
+  startOfWeek.setDate(now.getDate() - dayOfWeek);
+  startOfWeek.setHours(0, 0, 0, 0);
+  
+  // Filter approved requests for this employee in the current week
+  const employeeRequests = overtimeRequests.filter(req => {
+    if (req.employeeId !== employeeId || req.status !== 'approved') {
+      return false;
+    }
+    
+    const requestDate = new Date(req.date);
+    return requestDate >= startOfWeek;
+  });
+  
+  // Sum the hours
+  return employeeRequests.reduce((sum, req) => sum + req.hours, 0);
+}

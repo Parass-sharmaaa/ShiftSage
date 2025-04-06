@@ -11,6 +11,7 @@ import {
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
+import { EmployeeOvertimeHour } from "@/types/supabase";
 
 interface OvertimeRecord {
   id: string;
@@ -41,8 +42,7 @@ export function OvertimeList({ employeeId }: { employeeId?: string }) {
             reason,
             created_at,
             updated_at
-          `)
-          .order('date', { ascending: false });
+          `) as any;
           
         // If employeeId is provided, filter by that employee
         if (employeeId) {
@@ -54,7 +54,7 @@ export function OvertimeList({ employeeId }: { employeeId?: string }) {
         if (error) throw error;
         
         // Format the data for display
-        const formattedData = data.map(record => ({
+        const formattedData = (data as EmployeeOvertimeHour[]).map(record => ({
           id: record.id,
           date: record.date,
           hours: record.hours,

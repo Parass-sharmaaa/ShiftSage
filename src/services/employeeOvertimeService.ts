@@ -1,5 +1,6 @@
 
 import { supabase } from "@/integrations/supabase/client";
+import { EmployeeOvertimeHour } from "@/types/supabase";
 
 interface OvertimeHourRecord {
   id?: string;
@@ -15,7 +16,7 @@ export async function fetchEmployeeOvertimeHours(employeeId: string) {
       .from('employee_overtime_hours')
       .select('*')
       .eq('employee_id', employeeId)
-      .order('date', { ascending: false });
+      .order('date', { ascending: false }) as { data: EmployeeOvertimeHour[] | null, error: any };
       
     if (error) throw error;
     
@@ -31,7 +32,7 @@ export async function addOvertimeHours(record: OvertimeHourRecord) {
     const { data, error } = await supabase
       .from('employee_overtime_hours')
       .insert(record)
-      .select();
+      .select() as { data: EmployeeOvertimeHour[] | null, error: any };
       
     if (error) throw error;
     
@@ -48,7 +49,7 @@ export async function updateOvertimeHours(id: string, updates: Partial<OvertimeH
       .from('employee_overtime_hours')
       .update(updates)
       .eq('id', id)
-      .select();
+      .select() as { data: EmployeeOvertimeHour[] | null, error: any };
       
     if (error) throw error;
     
@@ -80,7 +81,7 @@ export async function calculateTotalOvertimeHours(employeeId: string, startDate?
     let query = supabase
       .from('employee_overtime_hours')
       .select('hours')
-      .eq('employee_id', employeeId);
+      .eq('employee_id', employeeId) as any;
       
     if (startDate) {
       query = query.gte('date', startDate);
@@ -94,7 +95,7 @@ export async function calculateTotalOvertimeHours(employeeId: string, startDate?
     
     if (error) throw error;
     
-    const totalHours = data.reduce((sum, record) => sum + parseFloat(record.hours.toString()), 0);
+    const totalHours = Array.isArray(data) ? data.reduce((sum, record) => sum + parseFloat(record.hours.toString()), 0) : 0;
     return totalHours;
   } catch (error) {
     console.error('Error calculating total overtime hours:', error);

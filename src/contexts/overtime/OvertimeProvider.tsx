@@ -5,6 +5,7 @@ import { useAuth } from '../AuthContext'
 import { OvertimeContextType } from './OvertimeContextTypes'
 import { toast } from "sonner"
 import { supabase } from "@/integrations/supabase/client"
+import { mapDbRoleToUserRole, mapDbShiftToAppShift } from '@/utils/mappingUtils'
 
 // Import utility functions
 import { 
@@ -81,8 +82,27 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
         throw error
       }
       
-      setOvertimeRequests(data || [])
-      console.log('Loaded overtime requests from Supabase:', data?.length || 0)
+      // Map database fields to our app model
+      const mappedRequests: OvertimeRequest[] = (data || []).map(item => ({
+        id: item.id,
+        employeeId: item.employee_id,
+        employeeName: item.employee_name,
+        department: item.department,
+        date: item.date,
+        hours: item.hours,
+        startTime: item.start_time,
+        endTime: item.end_time,
+        justification: item.justification,
+        status: item.status as OvertimeStatus,
+        submittedAt: item.submitted_at,
+        updatedAt: item.updated_at,
+        approverId: item.approver_id,
+        approverName: item.approver_name,
+        approverComment: item.approver_comment
+      }))
+      
+      setOvertimeRequests(mappedRequests)
+      console.log('Loaded overtime requests from Supabase:', mappedRequests.length)
     } catch (error) {
       console.error('Error:', error)
       setError('Failed to load overtime requests')
@@ -110,20 +130,20 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
       }
       
       // Transform the data to match the User type
-      const mappedEmployees = data?.map(emp => ({
+      const mappedEmployees: User[] = (data || []).map(emp => ({
         id: emp.id,
         name: `${emp.first_name} ${emp.last_name}`,
         firstName: emp.first_name,
         lastName: emp.last_name,
         email: emp.email,
-        role: emp.role,
+        role: mapDbRoleToUserRole(emp.role),
         department: emp.department,
         shift: emp.shift,
         position: emp.position,
-        workerType: emp.worker_type as WorkerType,
+        workerType: (emp.worker_type || 'full_time') as WorkerType,
         isActive: emp.status === 'Active',
-        overtimeHours: emp.overtime_hours
-      })) || []
+        overtimeHours: 0 // We now calculate this from the employee_overtime_hours table
+      }))
       
       setEmployees(mappedEmployees)
       console.log('Loaded employees from Supabase:', mappedEmployees.length)
@@ -148,8 +168,16 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
         throw error
       }
       
-      setShifts(data || [])
-      console.log('Loaded shifts from Supabase:', data?.length || 0)
+      // Map database shifts to our app model
+      const mappedShifts: Shift[] = (data || []).map(shift => ({
+        id: shift.id,
+        name: shift.name,
+        startTime: shift.start_time,
+        endTime: shift.end_time
+      }))
+      
+      setShifts(mappedShifts)
+      console.log('Loaded shifts from Supabase:', mappedShifts.length)
     } catch (error) {
       console.error('Error loading shifts:', error)
       toast.error('Failed to load shifts')
@@ -179,9 +207,28 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
         throw error
       }
 
+      // Map database response to app model
+      const mappedRequest: OvertimeRequest = {
+        id: updatedRequest[0].id,
+        employeeId: updatedRequest[0].employee_id,
+        employeeName: updatedRequest[0].employee_name,
+        department: updatedRequest[0].department,
+        date: updatedRequest[0].date,
+        hours: updatedRequest[0].hours,
+        startTime: updatedRequest[0].start_time,
+        endTime: updatedRequest[0].end_time,
+        justification: updatedRequest[0].justification,
+        status: updatedRequest[0].status as OvertimeStatus,
+        submittedAt: updatedRequest[0].submitted_at,
+        updatedAt: updatedRequest[0].updated_at,
+        approverId: updatedRequest[0].approver_id,
+        approverName: updatedRequest[0].approver_name,
+        approverComment: updatedRequest[0].approver_comment
+      }
+
       // Update the local state
       setOvertimeRequests(prev => 
-        prev.map(req => req.id === requestId ? updatedRequest[0] as OvertimeRequest : req)
+        prev.map(req => req.id === requestId ? mappedRequest : req)
       )
 
       return true
@@ -210,9 +257,28 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
         throw error
       }
 
+      // Map database response to app model
+      const mappedRequest: OvertimeRequest = {
+        id: updatedRequest[0].id,
+        employeeId: updatedRequest[0].employee_id,
+        employeeName: updatedRequest[0].employee_name,
+        department: updatedRequest[0].department,
+        date: updatedRequest[0].date,
+        hours: updatedRequest[0].hours,
+        startTime: updatedRequest[0].start_time,
+        endTime: updatedRequest[0].end_time,
+        justification: updatedRequest[0].justification,
+        status: updatedRequest[0].status as OvertimeStatus,
+        submittedAt: updatedRequest[0].submitted_at,
+        updatedAt: updatedRequest[0].updated_at,
+        approverId: updatedRequest[0].approver_id,
+        approverName: updatedRequest[0].approver_name,
+        approverComment: updatedRequest[0].approver_comment
+      }
+
       // Update the local state
       setOvertimeRequests(prev => 
-        prev.map(req => req.id === requestId ? updatedRequest[0] as OvertimeRequest : req)
+        prev.map(req => req.id === requestId ? mappedRequest : req)
       )
 
       return true
@@ -299,8 +365,23 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
           throw error
         }
 
+        // Map DB response to app model
+        const mappedRequest: OvertimeRequest = {
+          id: data[0].id,
+          employeeId: data[0].employee_id,
+          employeeName: data[0].employee_name,
+          department: data[0].department,
+          date: data[0].date,
+          hours: data[0].hours,
+          startTime: data[0].start_time,
+          endTime: data[0].end_time,
+          justification: data[0].justification,
+          status: data[0].status as OvertimeStatus,
+          submittedAt: data[0].submitted_at
+        }
+
         // Update local state
-        setOvertimeRequests(prev => [...prev, data[0] as unknown as OvertimeRequest])
+        setOvertimeRequests(prev => [...prev, mappedRequest])
         return true
       } catch (error) {
         console.error('Error submitting request:', error)
@@ -364,8 +445,23 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
           throw error
         }
 
+        // Map DB response to app model
+        const mappedRequests: OvertimeRequest[] = (data || []).map(item => ({
+          id: item.id,
+          employeeId: item.employee_id,
+          employeeName: item.employee_name,
+          department: item.department,
+          date: item.date,
+          hours: item.hours,
+          startTime: item.start_time,
+          endTime: item.end_time,
+          justification: item.justification,
+          status: item.status as OvertimeStatus,
+          submittedAt: item.submitted_at
+        }))
+
         // Update local state
-        setOvertimeRequests(prev => [...prev, ...data as unknown as OvertimeRequest[]])
+        setOvertimeRequests(prev => [...prev, ...mappedRequests])
         return true
       } catch (error) {
         console.error('Error submitting department requests:', error)
