@@ -13,6 +13,23 @@ export interface EmployeeOvertimeCompliance {
     pending: number;
     total: number;
   };
+  // Add optional properties from the other interface definition
+  employeeId?: string;
+  employeeName?: string;
+  department?: string;
+  compliant?: boolean;
+  currentMonthHours?: number;
+  monthlyLimit?: number;
+  weeklyHours?: number;
+  weeklyLimit?: number;
+  consecutiveDaysWorked?: number;
+  maxConsecutiveDays?: number;
+  lastRestDay?: string;
+  requiredRestDays?: number;
+  totalHoursThisMonth?: number;
+  remainingHours?: number;
+  workerType?: string;
+  daysOffRemaining?: number;
 }
 
 export function checkEmployeeOvertimeEligibility(
@@ -125,7 +142,12 @@ export function getEmployeeOvertimeCompliance(
       approved: approvedHours,
       pending: pendingHours,
       total: approvedHours + pendingHours
-    }
+    },
+    // Add more fields to match the expected interface
+    monthlyLimit,
+    weeklyLimit,
+    currentMonthHours,
+    weeklyHours: currentWeekHours
   };
 }
 

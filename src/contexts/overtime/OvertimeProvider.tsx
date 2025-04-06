@@ -400,7 +400,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
   const getCompliance = useCallback((employeeId: string): EmployeeOvertimeCompliance => {
     const employee = employees.find(emp => emp.id === employeeId);
     return getEmployeeOvertimeCompliance(employee, employeeId, overtimeRequests);
-  }, [employees, overtimeRequests])
+  }, [employees, overtimeRequests]);
 
   const getDepartmentEmployees = useCallback((departmentId: string): User[] => {
     return employees.filter(emp => emp.department === departmentId);
