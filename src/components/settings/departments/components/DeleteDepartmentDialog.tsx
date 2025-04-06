@@ -9,12 +9,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useState } from "react";
 
 interface DeleteDepartmentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   departmentName: string;
-  onConfirm: () => void;
+  onConfirm: () => Promise<boolean> | boolean;
 }
 
 export function DeleteDepartmentDialog({
@@ -23,6 +24,20 @@ export function DeleteDepartmentDialog({
   departmentName,
   onConfirm,
 }: DeleteDepartmentDialogProps) {
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleConfirm = async () => {
+    setIsDeleting(true);
+    try {
+      const success = await onConfirm();
+      if (success) {
+        onOpenChange(false);
+      }
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
@@ -33,12 +48,13 @@ export function DeleteDepartmentDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            onClick={onConfirm}
+            onClick={handleConfirm}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            disabled={isDeleting}
           >
-            Delete
+            {isDeleting ? "Deleting..." : "Delete"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

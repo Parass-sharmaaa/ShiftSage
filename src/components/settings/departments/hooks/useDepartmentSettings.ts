@@ -211,19 +211,49 @@ export function useDepartmentSettings() {
 
   const deleteDepartment = async (id: string) => {
     try {
+      console.log(`Attempting to delete department with ID: ${id}`);
+      
+      // First check if the department exists
+      const { data: checkData, error: checkError } = await supabase
+        .from('departments')
+        .select('id, name')
+        .eq('id', id)
+        .single();
+      
+      if (checkError) {
+        console.error('Error checking department:', checkError);
+        toast.error('Department not found or cannot be accessed');
+        return false;
+      }
+      
+      if (!checkData) {
+        console.error('Department not found');
+        toast.error('Department not found');
+        return false;
+      }
+      
+      console.log(`Confirmed department exists: ${checkData.name}`);
+      
+      // Proceed with deletion
       const { error } = await supabase
         .from('departments')
         .delete()
         .eq('id', id);
       
-      if (error) throw error;
+      if (error) {
+        console.error('Error deleting department:', error);
+        toast.error(error.message || 'Failed to delete department');
+        return false;
+      }
       
-      setDepartments(departments.filter(dept => dept.id !== id));
-      toast.success('Department deleted successfully');
+      console.log(`Department deleted successfully: ${id}`);
+      
+      // Update state to remove the deleted department
+      setDepartments(prev => prev.filter(dept => dept.id !== id));
       return true;
     } catch (error: any) {
       console.error('Error deleting department:', error);
-      toast.error(error.message || 'Failed to delete department');
+      toast.error(error.message || 'An unexpected error occurred');
       return false;
     }
   };
