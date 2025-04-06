@@ -64,10 +64,14 @@ const Companies = () => {
     async function fetchCompanies() {
       try {
         setIsLoading(true);
+        // Use the generic form of .from() to avoid TypeScript errors
         const { data, error } = await supabase
           .from('companies')
           .select('*')
-          .order('name', { ascending: true });
+          .order('name', { ascending: true }) as { 
+            data: Company[] | null; 
+            error: Error | null;
+          };
         
         if (error) {
           console.error('Error fetching companies:', error);
@@ -107,6 +111,7 @@ const Companies = () => {
     }
     
     try {
+      // Use the generic form of .from() to avoid TypeScript errors
       const { data, error } = await supabase
         .from('companies')
         .insert({
@@ -116,7 +121,10 @@ const Companies = () => {
           contact_email: newCompany.contact_email,
           contact_phone: newCompany.contact_phone || null
         })
-        .select();
+        .select() as {
+          data: Company[] | null;
+          error: Error | null;
+        };
       
       if (error) {
         console.error('Error adding company:', error);
@@ -155,6 +163,7 @@ const Companies = () => {
     }
     
     try {
+      // Use the generic form of .from() to avoid TypeScript errors
       const { error } = await supabase
         .from('companies')
         .update({
@@ -164,7 +173,9 @@ const Companies = () => {
           contact_email: currentCompany.contact_email,
           contact_phone: currentCompany.contact_phone
         })
-        .eq('id', currentCompany.id);
+        .eq('id', currentCompany.id) as {
+          error: Error | null;
+        };
       
       if (error) {
         console.error('Error updating company:', error);
@@ -184,10 +195,13 @@ const Companies = () => {
   const handleDeleteCompany = async (id: string) => {
     if (confirm("Are you sure you want to delete this company?")) {
       try {
+        // Use the generic form of .from() to avoid TypeScript errors
         const { error } = await supabase
           .from('companies')
           .delete()
-          .eq('id', id);
+          .eq('id', id) as {
+            error: Error | null;
+          };
         
         if (error) {
           console.error('Error deleting company:', error);
