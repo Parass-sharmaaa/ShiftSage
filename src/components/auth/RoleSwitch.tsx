@@ -4,13 +4,18 @@ import { useAuth } from "@/contexts/AuthContext";
 import { UserRole } from "@/types";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Building, Users, ListChecks, ShieldCheck } from "lucide-react";
+import { Building, Users, ListChecks, ShieldCheck, Crown } from "lucide-react";
 
 export function RoleSwitch() {
   const { user, switchRole } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   
   if (!user) return null;
+  
+  // Only show the role switch if user is app_owner or if it's a development environment
+  const canSwitchRoles = user.role === 'app_owner';
+  
+  if (!canSwitchRoles) return null;
   
   const handleRoleChange = (role: UserRole) => {
     if (role !== user.role) {
@@ -49,6 +54,11 @@ export function RoleSwitch() {
             <span>Super Admin</span>
             {user.role === 'super_admin' && <span className="ml-2 text-xs text-muted-foreground">(current)</span>}
           </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => handleRoleChange('app_owner')}>
+            <Crown className="mr-2 h-4 w-4" />
+            <span>App Owner</span>
+            {user.role === 'app_owner' && <span className="ml-2 text-xs text-muted-foreground">(current)</span>}
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
@@ -65,6 +75,8 @@ function RoleIcon({ role, className }: { role: UserRole, className?: string }) {
       return <ListChecks className={className} />;
     case 'super_admin':
       return <ShieldCheck className={className} />;
+    case 'app_owner':
+      return <Crown className={className} />;
     default:
       return null;
   }

@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react'
 import { User, UserRole, Notification } from '@/types'
 import { useToast } from "@/hooks/use-toast"
@@ -58,6 +57,19 @@ const mockUsers: User[] = [
     position: 'Administrator',
     avatar: '/avatar-4.png',
     isActive: true
+  },
+  {
+    id: '5',
+    name: 'Unmukt MetaSage',
+    firstName: 'Unmukt',
+    lastName: 'MetaSage',
+    email: 'unmukt@metasage.ai',
+    role: 'app_owner',
+    department: 'MetaSage',
+    shift: 'Day',
+    position: 'App Owner',
+    avatar: '/avatar-5.png',
+    isActive: true
   }
 ]
 
@@ -70,6 +82,7 @@ interface AuthContextType {
   markNotificationAsRead: (id: string) => void
   unreadNotificationsCount: number
   switchRole: (role: UserRole) => void
+  impersonateUser: (userId: string) => void
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -79,13 +92,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<Notification[]>([])
   const { toast } = useToast()
 
-  // Skip Supabase authentication for development
-  // This avoids the permission errors while keeping the app functional
   const setupMockUser = async (selectedUser: User) => {
     setUser(selectedUser)
     console.log('Using mock user:', selectedUser.name)
     
-    // For development, simulate loading notifications
     const mockNotifications: Notification[] = [
       {
         id: '1',
@@ -100,7 +110,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setNotifications(mockNotifications)
   }
   
-  // Auto-login with the plant manager instead of employee
   useEffect(() => {
     async function init() {
       const defaultUser = mockUsers[1]  // Default to Wong (plant manager)
@@ -110,17 +119,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     init()
   }, [])
   
-  // In a real app, we would set up real-time subscription for notifications
-  // For now, just simulating the functionality
-
   const loadNotifications = async (userId: string) => {
-    // In production, this would load from Supabase
-    // For now, we're using mock data
     console.log('Would load notifications for user ID:', userId)
   }
 
   const markNotificationAsRead = async (id: string) => {
-    // Update locally for immediate UI feedback
     setNotifications(prevNotifications => 
       prevNotifications.map(notification => 
         notification.id === id 
@@ -129,19 +132,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       )
     )
     
-    // In production, this would update in Supabase
     console.log('Marked notification as read:', id)
   }
 
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
-      // Simulate API delay
       await new Promise(resolve => setTimeout(resolve, 800))
       
-      // Find user by email (in a real app, this would be an API call)
       const foundUser = mockUsers.find(u => u.email.toLowerCase() === email.toLowerCase())
       
-      if (foundUser && password === 'password') { // Simple password check for mock data
+      if (foundUser && password === 'password') {
         await setupMockUser(foundUser)
         
         toast({
@@ -180,11 +180,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const switchRole = (role: UserRole) => {
     if (!user) return;
     
-    // Find the user with the specified role
     const targetUser = mockUsers.find(u => u.role === role);
     if (targetUser) {
       setupMockUser(targetUser);
       sonnerToast.success(`Switched to ${targetUser.name} (${role} role)`);
+    }
+  }
+
+  const impersonateUser = (userId: string) => {
+    if (!user || user.role !== 'app_owner') return;
+    
+    const targetUser = mockUsers.find(u => u.id === userId);
+    if (targetUser) {
+      setupMockUser(targetUser);
+      sonnerToast.success(`Now logged in as ${targetUser.name}`);
     }
   }
 
@@ -199,7 +208,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       notifications,
       markNotificationAsRead,
       unreadNotificationsCount,
-      switchRole
+      switchRole,
+      impersonateUser
     }}>
       {children}
     </AuthContext.Provider>

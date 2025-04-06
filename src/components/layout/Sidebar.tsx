@@ -16,7 +16,10 @@ import {
   PanelLeftIcon,
   FileTextIcon,
   ListChecks,
-  ShieldCheck
+  ShieldCheck,
+  Crown,
+  Building,
+  UserCog
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
@@ -70,6 +73,13 @@ export function Sidebar({ className }: SidebarProps) {
     { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
     { path: "/users", icon: <UsersIcon className="h-4 w-4" />, label: "User Management" },
     { path: "/analytics", icon: <PieChartIcon className="h-4 w-4" />, label: "Analytics" },
+    { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Settings" },
+  ]
+  
+  const appOwnerLinks = [
+    { path: "/companies", icon: <Building className="h-4 w-4" />, label: "Companies" },
+    { path: "/configure", icon: <UserCog className="h-4 w-4" />, label: "Configure Users" },
+    { path: "/impersonate", icon: <Crown className="h-4 w-4" />, label: "Impersonate Users" },
     { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Settings" },
   ]
 
@@ -188,6 +198,29 @@ export function Sidebar({ className }: SidebarProps) {
             )}
             <div className="space-y-1">
               {superAdminLinks.map((link) => (
+                <NavLink
+                  key={link.path}
+                  to={link.path}
+                  className={linkClass(link.path)}
+                  title={collapsed ? link.label : undefined}
+                >
+                  {link.icon}
+                  {!collapsed && <span>{link.label}</span>}
+                </NavLink>
+              ))}
+            </div>
+          </div>
+        )}
+        
+        {user.role === 'app_owner' && (
+          <div className={cn("px-4 py-2", collapsed && "px-2")}>
+            {!collapsed && (
+              <h2 className="mb-2 px-2 text-lg font-semibold tracking-tight">
+                App Owner
+              </h2>
+            )}
+            <div className="space-y-1">
+              {appOwnerLinks.map((link) => (
                 <NavLink
                   key={link.path}
                   to={link.path}
