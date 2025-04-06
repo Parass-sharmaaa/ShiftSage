@@ -69,26 +69,24 @@ export const UsersSection = () => {
     toast.success("User information updated successfully");
   };
   
-  const createNewUser = (userData: Omit<User, 'id' | 'status' | 'residency'>) => {
+  const createNewUser = (userData: Omit<User, 'id'>) => {
     // Check if user has permission to create users
     if (!canCreateUsers) {
       toast.error("You don't have permission to create users");
       return;
     }
     
-    // For HR and super_admin, enforce department restriction
+    // For HR and super_admin, enforce company/department restriction
     if (user && ['hr', 'super_admin'].includes(user.role) && 
         userData.department !== user.department) {
       toast.error("You can only create users for your own department/company");
       return;
     }
     
-    // Create new user with mock ID and default values for status and residency
+    // Create new user with mock ID
     const newUser: User = {
       ...userData,
-      id: `${Date.now()}`,
-      status: 'Active',
-      residency: 'Resident'
+      id: `${Date.now()}`
     };
     
     setUsers([...users, newUser]);

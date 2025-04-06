@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { 
   Dialog, 
   DialogContent, 
@@ -24,7 +24,8 @@ import { departments, shifts } from "@/data/mockData";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface User {
   id: string;
@@ -42,7 +43,7 @@ interface User {
 interface AddUserDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAddUser: (user: Omit<User, 'id' | 'status' | 'residency'>) => void;
+  onAddUser: (user: Omit<User, 'id'>) => void;
 }
 
 export const AddUserDialog = ({
@@ -50,22 +51,44 @@ export const AddUserDialog = ({
   onOpenChange,
   onAddUser
 }: AddUserDialogProps) => {
+  const { user } = useAuth();
   const [newUser, setNewUser] = useState({
     name: '',
     email: '',
     role: 'department_head' as UserRole,
-    department: 'Production',
+    department: user?.department || 'Production',
     shift: 'Morning',
     position: '',
-    password: ''
+    password: '',
+    status: 'Active',
+    residency: 'Resident'
   });
   
   const [acceptedDomains, setAcceptedDomains] = useState<string[]>([]);
   const [emailError, setEmailError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
-  // Fetch company domains when dialog opens
-  useState(() => {
+  // Reset form when dialog opens/closes and fetch company domains
+  useEffect(() => {
     if (!open) return;
+    
+    // Set default department to user's department for HR and super_admin
+    const defaultDept = user?.role === 'app_owner' ? 'Production' : user?.department || 'Production';
+    
+    setNewUser({
+      name: '',
+      email: '',
+      role: 'department_head',
+      department: defaultDept,
+      shift: 'Morning',
+      position: '',
+      password: '',
+      status: 'Active',
+      residency: 'Resident'
+    });
+    
+    setEmailError(null);
+    setIsSubmitting(false);
     
     async function fetchCompanyDomains() {
       const { data, error } = await supabase
@@ -79,7 +102,7 @@ export const AddUserDialog = ({
     }
     
     fetchCompanyDomains();
-  });
+  }, [open, user]);
   
   const validateEmail = (email: string): boolean => {
     if (!email) return false;
@@ -107,32 +130,52 @@ export const AddUserDialog = ({
   };
 
   const createNewUser = () => {
-    // Check if required fields are filled
-    if (!newUser.name.trim() || !newUser.email.trim() || !newUser.position.trim()) {
-      toast.error("Please fill all required fields");
-      return;
+    try {
+      // Check if required fields are filled
+      if (!newUser.name.trim() || !newUser.email.trim() || !newUser.position.trim()) {
+        toast.error("Please fill all required fields");
+        return;
+      }
+      
+      // Validate email domain
+      if (!validateEmail(newUser.email)) {
+        return;
+      }
+      
+      // For HR and super_admin, enforce department restriction
+      if (user && ['hr', 'super_admin'].includes(user.role) && 
+          newUser.department !== user.department) {
+        toast.error("You can only create users for your own department/company");
+        return;
+      }
+      
+      setIsSubmitting(true);
+      onAddUser(newUser);
+      
+      // Reset form
+      setNewUser({
+        name: '',
+        email: '',
+        role: 'department_head',
+        department: user?.role === 'app_owner' ? 'Production' : user?.department || 'Production',
+        shift: 'Morning',
+        position: '',
+        password: '',
+        status: 'Active',
+        residency: 'Resident'
+      });
+      
+      setEmailError(null);
+    } catch (error) {
+      console.error("Error creating user:", error);
+      toast.error("An unexpected error occurred");
+    } finally {
+      setIsSubmitting(false);
     }
-    
-    // Validate email domain
-    if (!validateEmail(newUser.email)) {
-      return;
-    }
-    
-    onAddUser(newUser);
-    
-    // Reset form
-    setNewUser({
-      name: '',
-      email: '',
-      role: 'department_head',
-      department: 'Production',
-      shift: 'Morning',
-      position: '',
-      password: ''
-    });
-    
-    setEmailError(null);
   };
+
+  // Determine if department selection should be disabled
+  const isDepartmentSelectionDisabled = user && ['hr', 'super_admin'].includes(user.role);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -224,6 +267,7 @@ export const AddUserDialog = ({
             <Select 
               value={newUser.department}
               onValueChange={(value: string) => setNewUser({...newUser, department: value})}
+              disabled={isDepartmentSelectionDisabled}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select department" />
@@ -234,6 +278,11 @@ export const AddUserDialog = ({
                 ))}
               </SelectContent>
             </Select>
+            {isDepartmentSelectionDisabled && (
+              <p className="text-xs text-muted-foreground mt-1">
+                You can only create users for your own department: {user?.department}
+              </p>
+            )}
           </div>
           
           <div className="grid gap-2">
@@ -265,8 +314,19 @@ export const AddUserDialog = ({
         </div>
         
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={createNewUser}>Create User</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+            Cancel
+          </Button>
+          <Button onClick={createNewUser} disabled={isSubmitting}>
+            {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Creating...
+              </>
+            ) : (
+              "Create User"
+            )}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

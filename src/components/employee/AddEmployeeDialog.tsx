@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { 
   Dialog, 
@@ -59,7 +58,9 @@ export const AddEmployeeDialog = ({
     department: user?.department || 'Production',
     shift: 'Morning',
     position: '',
-    password: ''
+    password: '',
+    status: 'Active',
+    residency: 'Resident'
   });
   
   const [acceptedDomains, setAcceptedDomains] = useState<string[]>([]);
@@ -80,7 +81,9 @@ export const AddEmployeeDialog = ({
       department: defaultDept,
       shift: 'Morning',
       position: '',
-      password: ''
+      password: '',
+      status: 'Active',
+      residency: 'Resident'
     });
     
     setEmailError(null);
