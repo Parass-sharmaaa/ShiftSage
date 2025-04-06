@@ -21,6 +21,7 @@ import AuthGuard from './components/auth/AuthGuard'
 import Companies from './pages/Companies'
 import ConfigureUsers from './pages/ConfigureUsers'
 import ImpersonateUsers from './pages/ImpersonateUsers'
+import OvertimeManagement from './pages/OvertimeManagement'
 
 const App = () => {
   const { isAuthenticated } = useAuth()
@@ -52,6 +53,7 @@ const App = () => {
         <Route path="analytics" element={<Analytics />} />
         <Route path="employees" element={<EmployeeManagement />} />
         <Route path="schedule" element={<MySchedule />} />
+        <Route path="overtime" element={<OvertimeManagement />} />
         
         {/* App Owner Routes */}
         <Route path="companies" element={<Companies />} />
