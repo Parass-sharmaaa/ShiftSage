@@ -1,6 +1,6 @@
 
 import { useState, useCallback, useEffect } from 'react'
-import { OvertimeRequest, User, Shift } from '@/types'
+import { OvertimeRequest, User, Shift, OvertimeStatus } from '@/types'
 import { useAuth } from '../../AuthContext'
 import { supabase } from "@/integrations/supabase/client"
 import { mapDbRoleToUserRole, mapDbShiftToAppShift } from '@/utils/mappingUtils'
@@ -41,7 +41,7 @@ export function useOvertimeData() {
         startTime: item.start_time,
         endTime: item.end_time,
         justification: item.justification,
-        status: item.status,
+        status: item.status as OvertimeStatus, // Properly cast to OvertimeStatus
         submittedAt: item.submitted_at,
         updatedAt: item.updated_at,
         approverId: item.approver_id,

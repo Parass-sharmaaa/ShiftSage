@@ -24,7 +24,7 @@ export function useSubmissionHandlers(
           date: request.date,
           hours: request.hours,
           justification: request.justification,
-          status: 'pending' as OvertimeStatus,
+          status: 'pending',
           start_time: request.startTime,
           end_time: request.endTime
         }
@@ -101,7 +101,7 @@ export function useSubmissionHandlers(
             
             return {
               id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-              status,
+              status: status as OvertimeStatus,
               submittedAt: new Date().toISOString(),
               submittedById: user.id,
               submittedByName: user.name,
@@ -129,7 +129,7 @@ export function useSubmissionHandlers(
           date: req.date,
           hours: req.hours,
           justification: req.justification,
-          status: req.status as OvertimeStatus,
+          status: req.status,
           start_time: req.startTime,
           end_time: req.endTime
         }))

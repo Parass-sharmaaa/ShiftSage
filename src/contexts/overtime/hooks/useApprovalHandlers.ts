@@ -19,7 +19,7 @@ export function useApprovalHandlers(
       const { data: updatedRequest, error } = await supabase
         .from('overtime_requests')
         .update({
-          status: 'approved' as OvertimeStatus,
+          status: 'approved',
           approver_id: user.id,
           approver_name: user.name || user.email,
           approver_comment: comment,
@@ -76,7 +76,7 @@ export function useApprovalHandlers(
       const { data: updatedRequest, error } = await supabase
         .from('overtime_requests')
         .update({
-          status: 'rejected' as OvertimeStatus,
+          status: 'rejected',
           approver_id: user.id,
           approver_name: user.name || user.email,
           approver_comment: comment,
