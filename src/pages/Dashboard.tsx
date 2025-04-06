@@ -1,3 +1,4 @@
+
 import { useAuth } from "@/contexts/AuthContext";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import DashboardHeader from "@/components/dashboard/sections/DashboardHeader";
@@ -11,13 +12,16 @@ import { Building, Crown, UserCog, SettingsIcon } from "lucide-react";
 const Dashboard = () => {
   const { user } = useAuth();
   const { 
-    isLoading,
+    loading,
     stats,
     departmentData,
     trendData,
     pendingRequests,
     userRequests,
-    recentRequests 
+    recentRequests,
+    error,
+    refreshing,
+    handleRefresh
   } = useDashboardData();
 
   if (!user) {
@@ -27,7 +31,12 @@ const Dashboard = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <DashboardHeader user={user} />
+      <DashboardHeader 
+        user={user} 
+        error={error} 
+        refreshing={refreshing} 
+        onRefresh={handleRefresh} 
+      />
 
       {/* Main dashboard content based on user role */}
       {user.role === 'app_owner' ? (
@@ -165,7 +174,7 @@ const Dashboard = () => {
             </CardContent>
           </Card>
         </div>
-      ) : isLoading ? (
+      ) : loading ? (
         <div className="flex items-center justify-center h-64">
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
         </div>
@@ -174,14 +183,14 @@ const Dashboard = () => {
           {/* Role-specific Dashboard Content */}
           {user.role === 'super_admin' || user.role === 'plant_manager' ? (
             <ManagerView 
-              loading={isLoading}
+              loading={loading}
               pendingRequests={pendingRequests}
               trendData={trendData}
             />
           ) : (
             <DashboardOverview
               user={user}
-              loading={isLoading}
+              loading={loading}
               stats={stats}
               departmentData={departmentData}
               trendData={trendData}
