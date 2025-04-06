@@ -36,12 +36,10 @@ export function useDepartmentSettings() {
         .select('*');
         
       if (departmentsError) {
-        console.error("Error fetching departments:", departmentsError);
         throw departmentsError;
       }
       
       setDepartments(departmentData as Department[]);
-      console.log("Departments loaded:", departmentData?.length || 0);
       
       // Try to get a company ID for creating new departments
       const { data: companyData, error: companyError } = await supabase
@@ -51,9 +49,6 @@ export function useDepartmentSettings() {
         
       if (!companyError && companyData && companyData.length > 0) {
         setCompanyId(companyData[0].id);
-        console.log("Company ID set:", companyData[0].id);
-      } else if (companyError) {
-        console.error("Error fetching company:", companyError);
       }
     } catch (error: any) {
       console.error('Error fetching departments:', error);
@@ -207,6 +202,6 @@ export function useDepartmentSettings() {
     addDepartment,
     updateDepartment,
     deleteDepartment,
-    isAppOwner: user?.role === 'app_owner' || user?.role === 'super_admin' // Add super_admin as equivalent to app_owner
+    isAppOwner: user?.role === 'app_owner'
   };
 }

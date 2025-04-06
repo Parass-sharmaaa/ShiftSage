@@ -1,4 +1,3 @@
-
 import { 
   Card, 
   CardContent, 
@@ -48,11 +47,10 @@ export function EmployeesSection({
   const [isLoading, setIsLoading] = useState(true);
   const { user } = useAuth();
 
-  // Update this line to include 'app_owner' role
   const canCreateEmployees = user && ['app_owner', 'super_admin', 'hr'].includes(user.role);
 
   useEffect(() => {
-    console.log('EmployeesSection mounted, current user:', user?.email, 'role:', user?.role);
+    console.log('EmployeesSection mounted');
     
     async function fetchEmployees() {
       try {
@@ -69,10 +67,7 @@ export function EmployeesSection({
         
         const { data, error } = await query;
           
-        if (error) {
-          console.error('Error fetching employees:', error);
-          throw error;
-        }
+        if (error) throw error;
         
         const employees = data?.map(emp => ({
           id: emp.id,
@@ -173,7 +168,6 @@ export function EmployeesSection({
       };
       
       console.log('Inserting employee data:', employeeData);
-      console.log('Current user:', user?.email, 'role:', user?.role);
       
       const { data, error } = await supabase
         .from('employees')
@@ -206,7 +200,7 @@ export function EmployeesSection({
       console.error("Error adding employee:", error);
       
       if (error?.message?.includes("row-level security policy")) {
-        toast.error("Security permissions error: Unable to add employee. Please check your user role permissions.");
+        toast.error("Security permissions error: Unable to add employee. Please contact your administrator.");
       } else {
         toast.error(`Failed to add employee: ${error?.message || "Unknown error"}`);
       }

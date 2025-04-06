@@ -1,4 +1,3 @@
-
 export interface CompanySettings {
   id: string;
   company_name: string;
@@ -43,7 +42,7 @@ export interface OvertimeRequest {
   shiftId?: string;
 }
 
-export type UserRole = 'department_head' | 'plant_manager' | 'hr' | 'super_admin' | 'employee' | 'app_owner' | 'factory';
+export type UserRole = 'department_head' | 'plant_manager' | 'hr' | 'super_admin' | 'employee' | 'app_owner';
 
 export interface User {
   id: string;

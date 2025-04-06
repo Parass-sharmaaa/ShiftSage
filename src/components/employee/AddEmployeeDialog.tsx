@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { 
   Dialog, 
@@ -51,11 +52,11 @@ export const AddEmployeeDialog = ({
   onAddEmployee
 }: AddEmployeeDialogProps) => {
   const { user } = useAuth();
-  const [newUser, setNewUser] = useState({
+  const [newEmployee, setNewEmployee] = useState({
     name: '',
     email: '',
-    role: 'department_head' as UserRole,
-    department: user?.role === 'app_owner' ? 'Production' : user?.department || 'Production',
+    role: 'employee' as UserRole,
+    department: user?.department || 'Production',
     shift: 'Morning',
     position: '',
     password: '',
@@ -67,15 +68,17 @@ export const AddEmployeeDialog = ({
   const [emailError, setEmailError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
+  // Reset form when dialog opens/closes
   useEffect(() => {
     if (!open) return;
     
+    // Set default department - no longer restricting by user's department
     const defaultDept = 'Production';
     
-    setNewUser({
+    setNewEmployee({
       name: '',
       email: '',
-      role: 'department_head',
+      role: 'employee',
       department: defaultDept,
       shift: 'Morning',
       position: '',
@@ -87,6 +90,7 @@ export const AddEmployeeDialog = ({
     setEmailError(null);
     setIsSubmitting(false);
     
+    // Fetch company domains when dialog opens
     async function fetchCompanyDomains() {
       const { data, error } = await supabase
         .from('companies')
@@ -101,15 +105,10 @@ export const AddEmployeeDialog = ({
     fetchCompanyDomains();
   }, [open, user]);
   
-  useEffect(() => {
-    if (open) {
-      console.log("AddEmployeeDialog opened. Current user:", user?.email, "role:", user?.role);
-    }
-  }, [open, user]);
-  
   const validateEmail = (email: string): boolean => {
     if (!email) return false;
     
+    // If no domains are configured, allow any email
     if (!acceptedDomains.length) return true;
     
     const emailDomain = email.split('@')[1];
@@ -131,43 +130,31 @@ export const AddEmployeeDialog = ({
     return true;
   };
 
-  const createNewUser = () => {
+  const createNewEmployee = async () => {
     try {
-      if (!newUser.name.trim() || !newUser.email.trim() || !newUser.position.trim()) {
+      // Check if required fields are filled
+      if (!newEmployee.name.trim() || !newEmployee.email.trim() || !newEmployee.position.trim()) {
         toast.error("Please fill all required fields");
         return;
       }
       
-      console.log("Creating new user with current user:", user?.email, "role:", user?.role);
-      
-      if (!validateEmail(newUser.email)) {
+      // Validate email domain
+      if (!validateEmail(newEmployee.email)) {
         return;
       }
       
       setIsSubmitting(true);
-      onAddEmployee(newUser);
+      onAddEmployee(newEmployee);
       
-      setNewUser({
-        name: '',
-        email: '',
-        role: 'department_head' as UserRole,
-        department: user?.role === 'app_owner' ? 'Production' : user?.department || 'Production',
-        shift: 'Morning',
-        position: '',
-        password: '',
-        status: 'Active',
-        residency: 'Resident'
-      });
-      
-      setEmailError(null);
     } catch (error) {
-      console.error("Error creating user:", error);
+      console.error("Error in createNewEmployee:", error);
       toast.error("An unexpected error occurred");
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  // Department selection is never disabled
   const isDepartmentSelectionDisabled = false;
 
   return (
@@ -176,11 +163,6 @@ export const AddEmployeeDialog = ({
         <Button>Add New Employee</Button>
       </DialogTrigger>
       <DialogContent>
-        {user?.role === 'super_admin' && (
-          <p className="text-xs text-muted-foreground mb-2">
-            Current user: {user.email} (Role: {user.role})
-          </p>
-        )}
         <DialogHeader>
           <DialogTitle>Add New Employee</DialogTitle>
           <DialogDescription>
@@ -193,8 +175,8 @@ export const AddEmployeeDialog = ({
             <Label htmlFor="name">Full Name *</Label>
             <Input 
               id="name" 
-              value={newUser.name}
-              onChange={(e) => setNewUser({...newUser, name: e.target.value})}
+              value={newEmployee.name}
+              onChange={(e) => setNewEmployee({...newEmployee, name: e.target.value})}
               placeholder="Enter full name"
             />
           </div>
@@ -204,9 +186,9 @@ export const AddEmployeeDialog = ({
             <Input 
               id="email" 
               type="email"
-              value={newUser.email}
+              value={newEmployee.email}
               onChange={(e) => {
-                setNewUser({...newUser, email: e.target.value});
+                setNewEmployee({...newEmployee, email: e.target.value});
                 if (e.target.value) validateEmail(e.target.value);
               }}
               placeholder="Enter email address"
@@ -232,8 +214,8 @@ export const AddEmployeeDialog = ({
             <Input 
               id="password" 
               type="password"
-              value={newUser.password || ''}
-              onChange={(e) => setNewUser({...newUser, password: e.target.value})}
+              value={newEmployee.password || ''}
+              onChange={(e) => setNewEmployee({...newEmployee, password: e.target.value})}
               placeholder="Create password for employee"
             />
             <p className="text-xs text-muted-foreground mt-1">
@@ -244,8 +226,8 @@ export const AddEmployeeDialog = ({
           <div className="grid gap-2">
             <Label htmlFor="role">Role *</Label>
             <Select 
-              value={newUser.role}
-              onValueChange={(value: UserRole) => setNewUser({...newUser, role: value})}
+              value={newEmployee.role}
+              onValueChange={(value: UserRole) => setNewEmployee({...newEmployee, role: value})}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select role" />
@@ -263,8 +245,8 @@ export const AddEmployeeDialog = ({
           <div className="grid gap-2">
             <Label htmlFor="department">Department</Label>
             <Select 
-              value={newUser.department}
-              onValueChange={(value: string) => setNewUser({...newUser, department: value})}
+              value={newEmployee.department}
+              onValueChange={(value: string) => setNewEmployee({...newEmployee, department: value})}
               disabled={isDepartmentSelectionDisabled}
             >
               <SelectTrigger>
@@ -282,8 +264,8 @@ export const AddEmployeeDialog = ({
             <Label htmlFor="position">Position *</Label>
             <Input 
               id="position"
-              value={newUser.position}
-              onChange={(e) => setNewUser({...newUser, position: e.target.value})}
+              value={newEmployee.position}
+              onChange={(e) => setNewEmployee({...newEmployee, position: e.target.value})}
               placeholder="Enter position"
             />
           </div>
@@ -291,8 +273,8 @@ export const AddEmployeeDialog = ({
           <div className="grid gap-2">
             <Label htmlFor="shift">Shift</Label>
             <Select 
-              value={newUser.shift}
-              onValueChange={(value: string) => setNewUser({...newUser, shift: value})}
+              value={newEmployee.shift}
+              onValueChange={(value: string) => setNewEmployee({...newEmployee, shift: value})}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select shift" />
@@ -310,7 +292,7 @@ export const AddEmployeeDialog = ({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button onClick={createNewUser} disabled={isSubmitting}>
+          <Button onClick={createNewEmployee} disabled={isSubmitting}>
             {isSubmitting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
