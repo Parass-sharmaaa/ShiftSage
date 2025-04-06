@@ -7,9 +7,6 @@ import { useAuth } from "@/contexts/AuthContext";
 
 const Index = () => {
   const { user } = useAuth();
-  
-  // Add debugging to help identify any issues
-  console.log("Index page rendering, user:", user);
 
   return (
     <div className="container mx-auto p-6">
@@ -42,8 +39,8 @@ const Index = () => {
 
             <Card>
               <CardHeader className="pb-2">
-                <div className="bg-primary/10 p-2 rounded-full w-fit mb-2">
-                  <FileSpreadsheet className="h-6 w-6 text-primary" />
+                <div className="bg-status-approved/10 p-2 rounded-full w-fit mb-2">
+                  <FileSpreadsheet className="h-6 w-6 text-status-approved" />
                 </div>
                 <CardTitle className="text-xl">Submit Request</CardTitle>
                 <CardDescription>Create a new overtime request</CardDescription>
@@ -58,8 +55,8 @@ const Index = () => {
             {(user.role === 'plant_manager' || user.role === 'super_admin') && (
               <Card>
                 <CardHeader className="pb-2">
-                  <div className="bg-primary/10 p-2 rounded-full w-fit mb-2">
-                    <CheckCircle className="h-6 w-6 text-primary" />
+                  <div className="bg-status-pending/10 p-2 rounded-full w-fit mb-2">
+                    <CheckCircle className="h-6 w-6 text-status-pending" />
                   </div>
                   <CardTitle className="text-xl">Pending Requests</CardTitle>
                   <CardDescription>Review pending overtime requests</CardDescription>
@@ -75,8 +72,8 @@ const Index = () => {
             {(user.role === 'hr' || user.role === 'super_admin') && (
               <Card>
                 <CardHeader className="pb-2">
-                  <div className="bg-primary/10 p-2 rounded-full w-fit mb-2">
-                    <Users className="h-6 w-6 text-primary" />
+                  <div className="bg-status-completed/10 p-2 rounded-full w-fit mb-2">
+                    <Users className="h-6 w-6 text-status-completed" />
                   </div>
                   <CardTitle className="text-xl">Department Overview</CardTitle>
                   <CardDescription>View department statistics</CardDescription>
@@ -104,19 +101,19 @@ const Index = () => {
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                   <div className="flex items-start space-x-2">
-                    <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
+                    <CheckCircle className="h-5 w-5 text-status-approved mt-0.5" />
                     <span>Simple request submission</span>
                   </div>
                   <div className="flex items-start space-x-2">
-                    <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
+                    <CheckCircle className="h-5 w-5 text-status-approved mt-0.5" />
                     <span>Clear approval workflow</span>
                   </div>
                   <div className="flex items-start space-x-2">
-                    <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
+                    <CheckCircle className="h-5 w-5 text-status-approved mt-0.5" />
                     <span>Real-time notifications</span>
                   </div>
                   <div className="flex items-start space-x-2">
-                    <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
+                    <CheckCircle className="h-5 w-5 text-status-approved mt-0.5" />
                     <span>Department analytics</span>
                   </div>
                 </div>

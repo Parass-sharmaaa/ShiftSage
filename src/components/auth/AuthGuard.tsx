@@ -17,14 +17,6 @@ export function AuthGuard({
   const { isAuthenticated, user } = useAuth()
   const location = useLocation()
 
-  // For debugging
-  console.log("AuthGuard: isAuthenticated =", isAuthenticated);
-  
-  // If we're on the index route, don't require authentication
-  if (location.pathname === "/") {
-    return <>{children}</>;
-  }
-
   // Redirect to login if not authenticated
   if (requireAuth && !isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />

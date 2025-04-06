@@ -74,8 +74,7 @@ export const CompanyForm = ({
         {/* Domain Management */}
         <DomainManagement 
           domains={formData.domains}
-          onChange={handleDomainsChange}
-          disabled={isSubmitting}
+          onDomainsChange={handleDomainsChange}
         />
       </div>
       
