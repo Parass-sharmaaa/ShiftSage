@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { 
   Card, 
@@ -31,31 +31,61 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Building, Edit, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
-// Mock company data
-const mockCompanies = [
-  {
-    id: "1",
-    name: "JG Containers Inc.",
-    address: "123 Industrial Way, Springfield, IL",
-    contactPerson: "John Gardner",
-    contactEmail: "john@jgcontainers.com",
-    contactPhone: "(555) 123-4567",
-    createdAt: "2024-01-15T10:30:00Z"
-  }
-];
+// Company interface
+interface Company {
+  id: string;
+  name: string;
+  address: string | null;
+  contact_person: string | null;
+  contact_email: string;
+  contact_phone: string | null;
+  created_at?: string;
+}
 
 const Companies = () => {
   const { user } = useAuth();
-  const [companies, setCompanies] = useState(mockCompanies);
+  const [companies, setCompanies] = useState<Company[]>([]);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [currentCompany, setCurrentCompany] = useState<Company | null>(null);
   const [newCompany, setNewCompany] = useState({
     name: "",
     address: "",
-    contactPerson: "",
-    contactEmail: "",
-    contactPhone: ""
+    contact_person: "",
+    contact_email: "",
+    contact_phone: ""
   });
+  
+  // Fetch companies from Supabase
+  useEffect(() => {
+    async function fetchCompanies() {
+      try {
+        setIsLoading(true);
+        const { data, error } = await supabase
+          .from('companies')
+          .select('*')
+          .order('name', { ascending: true });
+        
+        if (error) {
+          console.error('Error fetching companies:', error);
+          toast.error('Failed to load companies');
+          return;
+        }
+        
+        setCompanies(data || []);
+      } catch (error) {
+        console.error('Exception when fetching companies:', error);
+        toast.error('An error occurred while loading companies');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    
+    fetchCompanies();
+  }, []);
   
   if (user?.role !== 'app_owner') {
     return (
@@ -70,34 +100,107 @@ const Companies = () => {
     );
   }
   
-  const handleAddCompany = () => {
-    if (!newCompany.name || !newCompany.contactEmail) {
+  const handleAddCompany = async () => {
+    if (!newCompany.name || !newCompany.contact_email) {
       toast.error("Company name and contact email are required");
       return;
     }
     
-    const company = {
-      ...newCompany,
-      id: Date.now().toString(),
-      createdAt: new Date().toISOString()
-    };
-    
-    setCompanies([...companies, company]);
-    setNewCompany({
-      name: "",
-      address: "",
-      contactPerson: "",
-      contactEmail: "",
-      contactPhone: ""
-    });
-    setIsAddDialogOpen(false);
-    toast.success("Company added successfully");
+    try {
+      const { data, error } = await supabase
+        .from('companies')
+        .insert({
+          name: newCompany.name,
+          address: newCompany.address || null,
+          contact_person: newCompany.contact_person || null,
+          contact_email: newCompany.contact_email,
+          contact_phone: newCompany.contact_phone || null
+        })
+        .select();
+      
+      if (error) {
+        console.error('Error adding company:', error);
+        toast.error('Failed to add company');
+        return;
+      }
+      
+      if (data && data.length > 0) {
+        setCompanies([...companies, data[0]]);
+      }
+      
+      setNewCompany({
+        name: "",
+        address: "",
+        contact_person: "",
+        contact_email: "",
+        contact_phone: ""
+      });
+      setIsAddDialogOpen(false);
+      toast.success("Company added successfully");
+    } catch (error) {
+      console.error('Exception when adding company:', error);
+      toast.error('An error occurred while adding company');
+    }
   };
   
-  const handleDeleteCompany = (id: string) => {
+  const handleEditCompany = (company: Company) => {
+    setCurrentCompany(company);
+    setIsEditDialogOpen(true);
+  };
+  
+  const handleUpdateCompany = async () => {
+    if (!currentCompany || !currentCompany.name || !currentCompany.contact_email) {
+      toast.error("Company name and contact email are required");
+      return;
+    }
+    
+    try {
+      const { error } = await supabase
+        .from('companies')
+        .update({
+          name: currentCompany.name,
+          address: currentCompany.address,
+          contact_person: currentCompany.contact_person,
+          contact_email: currentCompany.contact_email,
+          contact_phone: currentCompany.contact_phone
+        })
+        .eq('id', currentCompany.id);
+      
+      if (error) {
+        console.error('Error updating company:', error);
+        toast.error('Failed to update company');
+        return;
+      }
+      
+      setCompanies(companies.map(c => c.id === currentCompany.id ? currentCompany : c));
+      setIsEditDialogOpen(false);
+      toast.success("Company updated successfully");
+    } catch (error) {
+      console.error('Exception when updating company:', error);
+      toast.error('An error occurred while updating company');
+    }
+  };
+  
+  const handleDeleteCompany = async (id: string) => {
     if (confirm("Are you sure you want to delete this company?")) {
-      setCompanies(companies.filter(c => c.id !== id));
-      toast.success("Company deleted successfully");
+      try {
+        const { error } = await supabase
+          .from('companies')
+          .delete()
+          .eq('id', id);
+        
+        if (error) {
+          console.error('Error deleting company:', error);
+          toast.error('Failed to delete company');
+          return;
+        }
+        
+        setCompanies(companies.filter(c => c.id !== id));
+        toast.success("Company deleted successfully");
+      } catch (error) {
+        console.error('Exception when deleting company:', error);
+        toast.error('An error occurred while deleting company');
+      }
     }
   };
   
@@ -149,8 +252,8 @@ const Companies = () => {
                 <Label htmlFor="contact-person">Contact Person</Label>
                 <Input 
                   id="contact-person"
-                  value={newCompany.contactPerson}
-                  onChange={(e) => setNewCompany({...newCompany, contactPerson: e.target.value})}
+                  value={newCompany.contact_person}
+                  onChange={(e) => setNewCompany({...newCompany, contact_person: e.target.value})}
                 />
               </div>
               
@@ -159,8 +262,8 @@ const Companies = () => {
                 <Input 
                   id="contact-email"
                   type="email"
-                  value={newCompany.contactEmail}
-                  onChange={(e) => setNewCompany({...newCompany, contactEmail: e.target.value})}
+                  value={newCompany.contact_email}
+                  onChange={(e) => setNewCompany({...newCompany, contact_email: e.target.value})}
                 />
               </div>
               
@@ -168,8 +271,8 @@ const Companies = () => {
                 <Label htmlFor="contact-phone">Contact Phone</Label>
                 <Input 
                   id="contact-phone"
-                  value={newCompany.contactPhone}
-                  onChange={(e) => setNewCompany({...newCompany, contactPhone: e.target.value})}
+                  value={newCompany.contact_phone}
+                  onChange={(e) => setNewCompany({...newCompany, contact_phone: e.target.value})}
                 />
               </div>
             </div>
@@ -177,6 +280,73 @@ const Companies = () => {
             <DialogFooter>
               <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>Cancel</Button>
               <Button onClick={handleAddCompany}>Add Company</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        
+        {/* Edit Company Dialog */}
+        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit Company</DialogTitle>
+              <DialogDescription>
+                Update company information
+              </DialogDescription>
+            </DialogHeader>
+            
+            {currentCompany && (
+              <div className="grid gap-4 py-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-company-name">Company Name *</Label>
+                  <Input 
+                    id="edit-company-name"
+                    value={currentCompany.name}
+                    onChange={(e) => setCurrentCompany({...currentCompany, name: e.target.value})}
+                  />
+                </div>
+                
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-company-address">Address</Label>
+                  <Input 
+                    id="edit-company-address"
+                    value={currentCompany.address || ''}
+                    onChange={(e) => setCurrentCompany({...currentCompany, address: e.target.value})}
+                  />
+                </div>
+                
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-contact-person">Contact Person</Label>
+                  <Input 
+                    id="edit-contact-person"
+                    value={currentCompany.contact_person || ''}
+                    onChange={(e) => setCurrentCompany({...currentCompany, contact_person: e.target.value})}
+                  />
+                </div>
+                
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-contact-email">Contact Email *</Label>
+                  <Input 
+                    id="edit-contact-email"
+                    type="email"
+                    value={currentCompany.contact_email}
+                    onChange={(e) => setCurrentCompany({...currentCompany, contact_email: e.target.value})}
+                  />
+                </div>
+                
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-contact-phone">Contact Phone</Label>
+                  <Input 
+                    id="edit-contact-phone"
+                    value={currentCompany.contact_phone || ''}
+                    onChange={(e) => setCurrentCompany({...currentCompany, contact_phone: e.target.value})}
+                  />
+                </div>
+              </div>
+            )}
+            
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>Cancel</Button>
+              <Button onClick={handleUpdateCompany}>Save Changes</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -188,7 +358,11 @@ const Companies = () => {
           <CardDescription>All companies using ShiftSage</CardDescription>
         </CardHeader>
         <CardContent>
-          {companies.length === 0 ? (
+          {isLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
+            </div>
+          ) : companies.length === 0 ? (
             <div className="text-center py-8">
               <Building className="h-12 w-12 mx-auto text-muted-foreground" />
               <h3 className="mt-4 text-lg font-medium">No companies yet</h3>
@@ -211,12 +385,16 @@ const Companies = () => {
                 {companies.map((company) => (
                   <TableRow key={company.id}>
                     <TableCell className="font-medium">{company.name}</TableCell>
-                    <TableCell>{company.contactPerson}</TableCell>
-                    <TableCell>{company.contactEmail}</TableCell>
-                    <TableCell>{company.contactPhone}</TableCell>
+                    <TableCell>{company.contact_person || '-'}</TableCell>
+                    <TableCell>{company.contact_email}</TableCell>
+                    <TableCell>{company.contact_phone || '-'}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="icon">
+                        <Button 
+                          variant="ghost" 
+                          size="icon"
+                          onClick={() => handleEditCompany(company)}
+                        >
                           <Edit className="h-4 w-4" />
                         </Button>
                         <Button 
