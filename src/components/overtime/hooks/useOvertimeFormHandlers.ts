@@ -16,6 +16,10 @@ interface UseOvertimeFormHandlersProps {
   setDate: (date: string) => void;
   hours: string;
   setHours: (hours: string) => void;
+  startTime: string;
+  setStartTime: (time: string) => void;
+  endTime: string;
+  setEndTime: (time: string) => void;
   justification: string;
   setJustification: (justification: string) => void;
   setIsLoading: (isLoading: boolean) => void;
@@ -36,6 +40,10 @@ export function useOvertimeFormHandlers({
   date,
   setDate,
   hours,
+  startTime,
+  setStartTime,
+  endTime,
+  setEndTime,
   justification,
   setJustification,
   setIsLoading,
@@ -65,6 +73,20 @@ export function useOvertimeFormHandlers({
     } catch (error) {
       console.error("Error selecting shift:", error)
       toast.error("Failed to select shift")
+    }
+  }
+  
+  const handleTimeChange = (type: 'startTime' | 'endTime', value: string) => {
+    try {
+      console.log(`${type} changed:`, value)
+      if (type === 'startTime') {
+        setStartTime(value)
+      } else {
+        setEndTime(value)
+      }
+    } catch (error) {
+      console.error(`Error changing ${type}:`, error)
+      toast.error(`Failed to update ${type}`)
     }
   }
   
@@ -98,10 +120,8 @@ export function useOvertimeFormHandlers({
       
       console.log("Submitting overtime request")
       
-      const shift = shifts.find(s => s.id === selectedShift)
-      if (!shift) {
-        console.error("Cannot submit form: No shift selected")
-        toast.error("Please select a valid shift")
+      if (!startTime || !endTime) {
+        toast.error("Please select start and end time")
         return
       }
       
@@ -116,9 +136,9 @@ export function useOvertimeFormHandlers({
           return
         }
         
-        await handleFinalSubmit(shift)
+        await handleFinalSubmit()
       } else {
-        await handleFinalSubmit(shift)
+        await handleFinalSubmit()
       }
     } catch (error) {
       console.error("Error in form submission:", error)
@@ -126,7 +146,7 @@ export function useOvertimeFormHandlers({
     }
   }
   
-  const handleFinalSubmit = async (shift: Shift) => {
+  const handleFinalSubmit = async () => {
     try {
       setIsLoading(true)
       console.log("Finalizing overtime request submission")
@@ -140,11 +160,11 @@ export function useOvertimeFormHandlers({
           employeeName: selectedEmployeeName,
           department: user.department,
           date,
-          startTime: shift.startTime,
-          endTime: shift.endTime,
+          startTime: startTime,
+          endTime: endTime,
           hours: parseFloat(hours || "0"),
           justification,
-          shiftId: shift.id
+          shiftId: selectedShift
         }
         
         success = await submitDepartmentOvertimeRequest([request])
@@ -154,11 +174,11 @@ export function useOvertimeFormHandlers({
         success = await submitOvertimeRequest({
           department: user?.department,
           date,
-          startTime: shift.startTime,
-          endTime: shift.endTime,
+          startTime: startTime,
+          endTime: endTime,
           hours: parseFloat(hours || "0"),
           justification,
-          shiftId: shift.id
+          shiftId: selectedShift
         })
         console.log("Personal request submission result:", success)
       }
@@ -183,13 +203,7 @@ export function useOvertimeFormHandlers({
     try {
       console.log("Continuing with VP approval flow")
       setShowVpApprovalDialog(false)
-      const shift = shifts.find(s => s.id === selectedShift)
-      if (shift) {
-        handleFinalSubmit(shift)
-      } else {
-        console.error("Cannot continue: No shift selected")
-        toast.error("Please select a valid shift")
-      }
+      handleFinalSubmit()
     } catch (error) {
       console.error("Error in VP approval continuation:", error)
       toast.error("Failed to proceed with request")
@@ -214,6 +228,7 @@ export function useOvertimeFormHandlers({
     handleEmployeeSelect,
     handleShiftSelect,
     handleDateChange,
+    handleTimeChange,
     handleJustificationChange,
     handleSubmit,
     handleCancel,

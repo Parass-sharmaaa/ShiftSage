@@ -10,6 +10,8 @@ interface UseOvertimeFormEffectsProps {
   selectedShift: string;
   hours: string;
   shifts: Shift[];
+  startTime: string;
+  endTime: string;
   setEmployees: (employees: User[]) => void;
   setShifts: (shifts: Shift[]) => void;
   setHours: (hours: string) => void;
@@ -22,6 +24,8 @@ export function useOvertimeFormEffects({
   selectedShift,
   hours,
   shifts,
+  startTime,
+  endTime,
   setEmployees,
   setShifts,
   setHours,
@@ -59,37 +63,49 @@ export function useOvertimeFormEffects({
     }
   }, [user, getDepartmentEmployees, getAllEmployees, getShifts, setEmployees, setShifts])
   
-  // Update hours when shift changes
+  // Calculate hours based on start and end time
   useEffect(() => {
     try {
-      if (selectedShift) {
-        console.log("Updating hours based on selected shift:", selectedShift)
-        const selectedShiftObj = shifts.find(shift => shift.id === selectedShift)
-        if (selectedShiftObj) {
-          const startHour = parseInt(selectedShiftObj.startTime.split(':')[0])
-          const endHour = parseInt(selectedShiftObj.endTime.split(':')[0])
-          let calculatedHours = endHour - startHour
-          
-          if (calculatedHours <= 0) {
-            calculatedHours += 24
-          }
-          
-          console.log("Calculated hours:", calculatedHours)
-          setHours(calculatedHours.toString())
+      if (startTime && endTime) {
+        console.log("Calculating hours based on time inputs:", { startTime, endTime })
+        
+        const startHour = parseInt(startTime.split(':')[0])
+        const startMinute = parseInt(startTime.split(':')[1])
+        const endHour = parseInt(endTime.split(':')[0])
+        const endMinute = parseInt(endTime.split(':')[1])
+        
+        let hourDiff = endHour - startHour
+        let minuteDiff = endMinute - startMinute
+        
+        // Handle overnight shifts
+        if (hourDiff < 0 || (hourDiff === 0 && minuteDiff < 0)) {
+          hourDiff += 24
         }
+        
+        // Adjust hour difference based on minute difference
+        if (minuteDiff < 0) {
+          hourDiff -= 1
+          minuteDiff += 60
+        }
+        
+        // Format hours with one decimal place
+        const totalHours = hourDiff + (minuteDiff / 60)
+        setHours(totalHours.toFixed(1))
+        
+        console.log("Calculated hours:", totalHours.toFixed(1))
       }
     } catch (error) {
-      console.error("Error updating hours from shift:", error)
+      console.error("Error calculating hours:", error)
       toast.error("Failed to calculate hours")
     }
-  }, [selectedShift, shifts, setHours])
+  }, [startTime, endTime, setHours])
   
   // Check eligibility when employee or hours change
   useEffect(() => {
     if (selectedEmployeeId) {
       checkEligibility()
     }
-  }, [selectedEmployeeId, selectedShift, hours])
+  }, [selectedEmployeeId, hours])
   
   const checkEligibility = () => {
     try {

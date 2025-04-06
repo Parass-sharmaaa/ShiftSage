@@ -9,6 +9,8 @@ export function useOvertimeFormState() {
   const [date, setDate] = useState("")
   const [selectedShift, setSelectedShift] = useState("")
   const [hours, setHours] = useState("")
+  const [startTime, setStartTime] = useState("09:00")
+  const [endTime, setEndTime] = useState("17:00")
   const [justification, setJustification] = useState("")
   const [employees, setEmployees] = useState<User[]>([])
   const [shifts, setShifts] = useState<Shift[]>([])
@@ -29,6 +31,10 @@ export function useOvertimeFormState() {
     setSelectedShift,
     hours,
     setHours,
+    startTime,
+    setStartTime,
+    endTime,
+    setEndTime,
     justification,
     setJustification,
     employees,
