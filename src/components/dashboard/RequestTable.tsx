@@ -1,4 +1,3 @@
-
 import { OvertimeRequest } from "@/types"
 import { formatDate, formatHours, getStatusColor } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -13,7 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { MoreHorizontalIcon, EyeIcon, CheckIcon, XIcon, AlertCircle, PlusIcon, ShieldAlert } from "lucide-react"
+import { MoreHorizontalIcon, EyeIcon, CheckIcon, XIcon, AlertCircle, PlusIcon, ShieldAlert, UserPlusIcon } from "lucide-react"
 import { Link } from "react-router-dom"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAuth } from "@/contexts/AuthContext"
@@ -60,13 +59,32 @@ export function RequestTable({
             <AlertCircle className="h-4 w-4 text-primary" />
             <AlertTitle>No requests found</AlertTitle>
             <AlertDescription className="mt-2 text-sm">
-              There are no overtime requests to display.
+              {isSuperAdmin ? 
+                "No overtime requests in the system yet. Start by adding employees and then creating requests." : 
+                "There are no overtime requests to display."
+              }
               {title && title.includes("My") && (
                 <div className="mt-4">
                   <Button asChild size="sm" variant="outline">
                     <Link to="/submit-request" className="flex items-center">
                       <PlusIcon className="h-4 w-4 mr-2" />
                       Submit New Request
+                    </Link>
+                  </Button>
+                </div>
+              )}
+              {isSuperAdmin && (
+                <div className="mt-4 space-x-3">
+                  <Button asChild size="sm" variant="outline">
+                    <Link to="/employee-management" className="flex items-center">
+                      <UserPlusIcon className="h-4 w-4 mr-2" />
+                      Add Employees
+                    </Link>
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <Link to="/submit-request" className="flex items-center">
+                      <PlusIcon className="h-4 w-4 mr-2" />
+                      Create Request
                     </Link>
                   </Button>
                 </div>

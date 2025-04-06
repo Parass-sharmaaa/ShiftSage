@@ -8,50 +8,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
-import { ArrowDownIcon, ArrowUpIcon, CheckCircleIcon, XCircleIcon, ClockIcon } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, CheckCircleIcon, XCircleIcon, ClockIcon, UserPlusIcon, PlusCircleIcon } from "lucide-react"
 import { OvertimeRequestsTable } from "./OvertimeRequestsTable"
+import { useOvertime } from "@/contexts/overtime"
+import { useAuth } from "@/contexts/AuthContext"
+import { Link } from "react-router-dom"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 interface OvertimeSectionProps {
   // you can add props here if needed
-}
-
-// This is just a mock implementation - the actual data would come from your API
-const getMockRequests = () => {
-  return [
-    {
-      id: "1",
-      employeeId: "emp1",
-      employeeName: "John Doe",
-      department: "Engineering",
-      date: "2023-06-15",
-      hours: 2.5,
-      justification: "Urgent deployment",
-      status: "approved" as OvertimeStatus,
-      submittedAt: "2023-06-14T10:00:00Z"
-    },
-    {
-      id: "2",
-      employeeId: "emp2",
-      employeeName: "Jane Smith",
-      department: "Customer Support",
-      date: "2023-06-14",
-      hours: 1.5,
-      justification: "High ticket volume",
-      status: "pending" as OvertimeStatus,
-      submittedAt: "2023-06-13T15:30:00Z"
-    },
-    {
-      id: "3",
-      employeeId: "emp3",
-      employeeName: "Bob Johnson",
-      department: "Engineering",
-      date: "2023-06-13",
-      hours: 3,
-      justification: "Server maintenance",
-      status: "rejected" as OvertimeStatus,
-      submittedAt: "2023-06-12T09:15:00Z"
-    }
-  ] as OvertimeRequest[]
 }
 
 export function OvertimeSection({}: OvertimeSectionProps) {
@@ -61,34 +26,14 @@ export function OvertimeSection({}: OvertimeSectionProps) {
   const [selectedRequests, setSelectedRequests] = useState<string[]>([])
   const [sortField, setSortField] = useState<string>("date")
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc")
-  const [requests, setRequests] = useState<OvertimeRequest[]>([])
   
-  useEffect(() => {
-    // Fetch requests - use an AbortController for cleanup
-    const controller = new AbortController();
-    const fetchRequests = async () => {
-      try {
-        // In a real app, you'd use the signal with your fetch
-        // const response = await fetch('/api/requests', { signal: controller.signal });
-        const fetchedRequests = getMockRequests();
-        setRequests(fetchedRequests);
-      } catch (err) {
-        if (!(err instanceof DOMException && err.name === 'AbortError')) {
-          console.error('Failed to fetch requests', err);
-        }
-      }
-    };
-    
-    fetchRequests();
-    
-    return () => {
-      controller.abort();
-    };
-  }, []);
+  const { user } = useAuth()
+  const { overtimeRequests, loading, employees } = useOvertime()
+  const isSuperAdmin = user?.role === 'super_admin'
   
   // Memoize filtered and sorted results
   const filteredRequests = useMemo(() => {
-    return requests.filter(request => {
+    return overtimeRequests.filter(request => {
       const matchesSearch = request.employeeName.toLowerCase().includes(searchQuery.toLowerCase()) || 
                             request.department.toLowerCase().includes(searchQuery.toLowerCase()) ||
                             request.justification.toLowerCase().includes(searchQuery.toLowerCase())
@@ -113,12 +58,12 @@ export function OvertimeSection({}: OvertimeSectionProps) {
         ? new Date(a.date).getTime() - new Date(b.date).getTime()
         : new Date(b.date).getTime() - new Date(a.date).getTime()
     });
-  }, [requests, searchQuery, statusFilter, departmentFilter, sortField, sortDirection]);
+  }, [overtimeRequests, searchQuery, statusFilter, departmentFilter, sortField, sortDirection]);
   
   // Memoize unique departments
   const departments = useMemo(() => {
-    return Array.from(new Set(requests.map(req => req.department)));
-  }, [requests]);
+    return Array.from(new Set(overtimeRequests.map(req => req.department)));
+  }, [overtimeRequests]);
   
   // Event handlers using useCallback
   const toggleSelectRequest = useCallback((requestId: string) => {
@@ -148,6 +93,92 @@ export function OvertimeSection({}: OvertimeSectionProps) {
       }
     });
   }, []);
+
+  // Zero state - no records but with helpful guidance
+  if (overtimeRequests.length === 0 && !loading) {
+    return (
+      <Card className="w-full">
+        <CardHeader>
+          <CardTitle>Overtime Management</CardTitle>
+          <CardDescription>
+            {isSuperAdmin 
+              ? "Set up your organization's overtime tracking system"
+              : "View and manage overtime requests across all departments"}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col items-center justify-center py-12 text-center space-y-6">
+            <div className="bg-primary/10 p-4 rounded-full">
+              <ClockIcon className="h-12 w-12 text-primary" />
+            </div>
+            
+            <div className="space-y-2 max-w-md">
+              <h3 className="text-xl font-semibold">No overtime requests yet</h3>
+              
+              {isSuperAdmin ? (
+                <p className="text-muted-foreground">
+                  Get started by adding employees to the system and then creating overtime requests
+                </p>
+              ) : (
+                <p className="text-muted-foreground">
+                  No overtime requests have been submitted yet. Create your first request to get started.
+                </p>
+              )}
+            </div>
+            
+            <div className="flex flex-col sm:flex-row gap-4">
+              {isSuperAdmin && (
+                <Button asChild variant="default">
+                  <Link to="/employee-management" className="flex items-center">
+                    <UserPlusIcon className="mr-2 h-4 w-4" />
+                    Add Employees
+                  </Link>
+                </Button>
+              )}
+              
+              <Button asChild variant={isSuperAdmin ? "outline" : "default"}>
+                <Link to="/submit-request" className="flex items-center">
+                  <PlusCircleIcon className="mr-2 h-4 w-4" />
+                  Create Overtime Request
+                </Link>
+              </Button>
+            </div>
+          </div>
+          
+          {isSuperAdmin && employees.length === 0 && (
+            <Alert className="mt-8 bg-amber-50 border-amber-200">
+              <AlertTitle className="text-amber-800">Setup Required</AlertTitle>
+              <AlertDescription className="text-amber-700">
+                <p className="mb-2">You need to add employees before you can create overtime requests.</p>
+                <Button asChild size="sm" variant="outline" className="bg-amber-100 border-amber-300 hover:bg-amber-200 text-amber-800">
+                  <Link to="/employee-management">
+                    Go to Employee Management
+                  </Link>
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+      </Card>
+    );
+  }
+  
+  // Loading or error states handled by the parent component
+  if (loading) {
+    return (
+      <Card className="w-full">
+        <CardHeader>
+          <CardTitle>Overtime Requests</CardTitle>
+          <CardDescription>Loading overtime data...</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex justify-center items-center h-64">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
   
   return (
     <Card className="w-full">
@@ -212,7 +243,7 @@ export function OvertimeSection({}: OvertimeSectionProps) {
           <div className="flex justify-between items-center">
             <div>
               <p className="text-sm text-muted-foreground">
-                Showing {filteredRequests.length} of {requests.length} requests
+                Showing {filteredRequests.length} of {overtimeRequests.length} requests
               </p>
             </div>
             <div className="flex gap-2">
