@@ -19,7 +19,6 @@ import {
 import { Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ProductivityMetric } from "@/types"
-import AnalyticsTabs from "./AnalyticsTabs"
 import { toast } from "sonner"
 
 interface ProductivityTrendsChartProps {
@@ -56,12 +55,6 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 const ProductivityTrendsChart = ({ data, isLoading = false }: ProductivityTrendsChartProps) => {
-  const [activeTab, setActiveTab] = useState("productivity_trends")
-  
-  const tabs = [
-    { id: "productivity_trends", label: "Productivity Trends" }
-  ]
-  
   const handleDownload = () => {
     try {
       console.log("Downloading productivity chart data")
@@ -89,15 +82,6 @@ const ProductivityTrendsChart = ({ data, isLoading = false }: ProductivityTrends
       </CardHeader>
       
       <CardContent className="p-0 pt-6">
-        <div className="px-6">
-          <AnalyticsTabs 
-            tabs={tabs} 
-            activeTab={activeTab} 
-            onChange={setActiveTab}
-            variant="outline"
-          />
-        </div>
-        
         <div className="h-80 mt-4">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart
