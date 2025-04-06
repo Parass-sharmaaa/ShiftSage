@@ -13,16 +13,6 @@ const Dashboard = () => {
   const dashboardData = useDashboardData()
   const { getOvertimeTrend } = useOvertime()
   
-  // Mock cost analysis data
-  const costAnalysisData = [
-    { month: 'Jan', actualCost: 42000, budget: 40000, variance: 5.0 },
-    { month: 'Feb', actualCost: 39000, budget: 40000, variance: -2.5 },
-    { month: 'Mar', actualCost: 41000, budget: 40000, variance: 2.5 },
-    { month: 'Apr', actualCost: 40000, budget: 40000, variance: 0 },
-    { month: 'May', actualCost: 44000, budget: 40000, variance: 10.0 },
-    { month: 'Jun', actualCost: 45231, budget: 40000, variance: 13.1 },
-  ]
-  
   // Early return if no user or data is loading
   if (!dashboardData.user) return null
   
@@ -65,7 +55,6 @@ const Dashboard = () => {
           shiftOvertimeTrends={dashboardData.shiftOvertimeTrends}
           residencyData={dashboardData.residencyData}
           productivityMetrics={dashboardData.productivityMetrics}
-          costAnalysisData={costAnalysisData}
         />
       )}
       
