@@ -1,5 +1,14 @@
 
-// Re-export the components from the file structure
-export { OvertimeProvider } from './OvertimeProvider'
-export { useOvertime } from './useOvertime'
-export type { OvertimeContextType } from './OvertimeContextTypes'
+// Export the OvertimeContext for consumers
+import { OvertimeContext } from './OvertimeProvider'
+import { OvertimeProvider } from './OvertimeProvider'
+import { useOvertime } from './useOvertime'
+import type { OvertimeContextType } from './OvertimeContextTypes'
+
+export {
+  OvertimeContext,
+  OvertimeProvider,
+  useOvertime
+}
+
+export type { OvertimeContextType }
