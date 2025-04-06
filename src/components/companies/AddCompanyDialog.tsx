@@ -21,10 +21,8 @@ interface AddCompanyDialogProps {
 
 const DEFAULT_COMPANY_DATA: CompanyFormData = {
   name: "",
-  address: "",
   contact_person: "",
   contact_email: "",
-  contact_phone: "",
   contact_role: "app_owner",
   domains: [],
 };
@@ -39,12 +37,10 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
         .from('companies')
         .insert({
           name: formData.name,
-          address: formData.address || null,
           contact_person: formData.contact_person || null,
           contact_email: formData.contact_email,
-          contact_phone: formData.contact_phone || null,
           contact_role: formData.contact_role,
-          domains: formData.domains
+          domains: formData.domains || []
           // Note: password will be handled separately when user registration is implemented
         })
         .select() as {
@@ -78,7 +74,7 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
         </Button>
       </DialogTrigger>
       
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Add New Company</DialogTitle>
           <DialogDescription>

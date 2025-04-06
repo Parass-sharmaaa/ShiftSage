@@ -31,10 +31,8 @@ export const EditCompanyDialog = ({
     if (company) {
       setFormData({
         name: company.name,
-        address: company.address || "",
         contact_person: company.contact_person || "",
         contact_email: company.contact_email,
-        contact_phone: company.contact_phone || "",
         contact_role: company.contact_role || "app_owner",
         domains: company.domains || [],
       });
@@ -50,12 +48,10 @@ export const EditCompanyDialog = ({
         .from('companies')
         .update({
           name: data.name,
-          address: data.address || null,
           contact_person: data.contact_person || null,
           contact_email: data.contact_email,
-          contact_phone: data.contact_phone || null,
           contact_role: data.contact_role,
-          domains: data.domains
+          domains: data.domains || []
         })
         .eq('id', company.id) as {
           error: Error | null;
@@ -71,12 +67,10 @@ export const EditCompanyDialog = ({
       const updatedCompany: Company = {
         ...company,
         name: data.name,
-        address: data.address || null,
         contact_person: data.contact_person || null,
         contact_email: data.contact_email,
-        contact_phone: data.contact_phone || null,
         contact_role: data.contact_role,
-        domains: data.domains
+        domains: data.domains || []
       };
       
       onCompanyUpdated(updatedCompany);
@@ -94,7 +88,7 @@ export const EditCompanyDialog = ({
   
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Edit Company</DialogTitle>
           <DialogDescription>
