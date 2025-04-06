@@ -22,6 +22,7 @@ export function ProfileActionButtons({ onClose }: ProfileActionButtonsProps) {
     }
   };
 
+  // Simplified handler that directly calls the passed onClose
   const handleClose = () => {
     try {
       console.log('Closing employee profile');
@@ -29,6 +30,8 @@ export function ProfileActionButtons({ onClose }: ProfileActionButtonsProps) {
     } catch (error) {
       console.error('Error closing profile:', error);
       toast.error("Failed to close profile view");
+      // Still try to close even if there's an error
+      onClose();
     }
   };
 

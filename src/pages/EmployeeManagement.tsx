@@ -1,7 +1,6 @@
-
 import { useState, useCallback } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Users, Clock } from "lucide-react";
 import { toast } from "sonner";
 
@@ -108,46 +107,45 @@ const EmployeeManagement = () => {
     }
   };
 
-  // Safe dialog close handlers that clean up state properly
+  // Safe dialog close handlers with immediate state cleanup
   const handleProfileDialogClose = (open: boolean) => {
     console.log('Profile dialog state change:', open);
-    setIsProfileDialogOpen(open);
     if (!open) {
-      // Small delay to ensure clean state transition
-      setTimeout(() => setSelectedEmployee(null), 300);
+      setSelectedEmployee(null);
     }
+    setIsProfileDialogOpen(open);
   };
 
   const handleEditDialogClose = (open: boolean) => {
     console.log('Edit dialog state change:', open);
-    setIsEditDialogOpen(open);
     if (!open) {
-      setTimeout(() => setSelectedEmployee(null), 300);
+      setSelectedEmployee(null);
     }
+    setIsEditDialogOpen(open);
   };
 
   const handleOvertimeDialogClose = (open: boolean) => {
     console.log('Overtime dialog state change:', open);
-    setIsOvertimeDialogOpen(open);
     if (!open) {
-      setTimeout(() => setSelectedEmployee(null), 300);
+      setSelectedEmployee(null);
     }
+    setIsOvertimeDialogOpen(open);
   };
 
   const handleChangeDeptDialogClose = (open: boolean) => {
     console.log('Change department dialog state change:', open);
-    setIsChangeDeptDialogOpen(open);
     if (!open) {
-      setTimeout(() => setSelectedEmployee(null), 300);
+      setSelectedEmployee(null);
     }
+    setIsChangeDeptDialogOpen(open);
   };
 
   const handleChangeStatusDialogClose = (open: boolean) => {
     console.log('Change status dialog state change:', open);
-    setIsChangeStatusDialogOpen(open);
     if (!open) {
-      setTimeout(() => setSelectedEmployee(null), 300);
+      setSelectedEmployee(null);
     }
+    setIsChangeStatusDialogOpen(open);
   };
 
   return (
@@ -179,11 +177,12 @@ const EmployeeManagement = () => {
         </TabsContent>
       </Tabs>
       
-      {/* Employee Profile Dialog */}
+      {/* Employee Profile Dialog - Added DialogDescription for accessibility */}
       <Dialog open={isProfileDialogOpen} onOpenChange={handleProfileDialogClose}>
         <DialogContent className="sm:max-w-[900px]">
           <DialogHeader>
             <DialogTitle>Employee Profile</DialogTitle>
+            <DialogDescription className="sr-only">View employee details and information</DialogDescription>
           </DialogHeader>
           {selectedEmployee && (
             <EmployeeProfile 
@@ -194,11 +193,12 @@ const EmployeeManagement = () => {
         </DialogContent>
       </Dialog>
       
-      {/* Edit Employee Dialog */}
+      {/* Edit Employee Dialog - Added DialogDescription for accessibility */}
       <Dialog open={isEditDialogOpen} onOpenChange={handleEditDialogClose}>
         <DialogContent className="sm:max-w-[700px]">
           <DialogHeader>
             <DialogTitle>Edit Employee</DialogTitle>
+            <DialogDescription className="sr-only">Edit employee information</DialogDescription>
           </DialogHeader>
           {selectedEmployee && (
             <EditEmployeeForm 
@@ -210,11 +210,12 @@ const EmployeeManagement = () => {
         </DialogContent>
       </Dialog>
       
-      {/* Overtime History Dialog */}
+      {/* Overtime History Dialog - Added DialogDescription for accessibility */}
       <Dialog open={isOvertimeDialogOpen} onOpenChange={handleOvertimeDialogClose}>
         <DialogContent className="sm:max-w-[900px]">
           <DialogHeader>
             <DialogTitle>Overtime History</DialogTitle>
+            <DialogDescription className="sr-only">View employee's overtime history</DialogDescription>
           </DialogHeader>
           {selectedEmployee && (
             <OvertimeHistory 
@@ -225,11 +226,12 @@ const EmployeeManagement = () => {
         </DialogContent>
       </Dialog>
       
-      {/* Change Department Dialog */}
+      {/* Change Department Dialog - Added DialogDescription for accessibility */}
       <Dialog open={isChangeDeptDialogOpen} onOpenChange={handleChangeDeptDialogClose}>
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
             <DialogTitle>Change Department</DialogTitle>
+            <DialogDescription className="sr-only">Change employee's department</DialogDescription>
           </DialogHeader>
           {selectedEmployee && (
             <ChangeDepartment 
@@ -241,11 +243,12 @@ const EmployeeManagement = () => {
         </DialogContent>
       </Dialog>
       
-      {/* Change Status Dialog */}
+      {/* Change Status Dialog - Added DialogDescription for accessibility */}
       <Dialog open={isChangeStatusDialogOpen} onOpenChange={handleChangeStatusDialogClose}>
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
             <DialogTitle>Change Status</DialogTitle>
+            <DialogDescription className="sr-only">Change employee's status</DialogDescription>
           </DialogHeader>
           {selectedEmployee && (
             <ChangeStatus 

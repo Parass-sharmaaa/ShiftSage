@@ -71,20 +71,17 @@ export function EmployeeProfile({ employee, onClose }: EmployeeProfileProps) {
     }
   };
 
-  // Handle close action properly
+  // Handle close action properly - simplified to avoid timing issues
   const handleClose = () => {
     try {
       console.log('Handling close action in EmployeeProfile');
-      // Reset state before closing
+      // Reset state immediately
       setActiveTab("overview");
-      // Wait a tick before calling onClose to ensure React state updates complete
-      setTimeout(() => {
-        onClose();
-      }, 0);
+      // Call onClose directly without setTimeout which can cause issues
+      onClose();
     } catch (error) {
       console.error('Error in profile close handler:', error);
       toast.error('Failed to close profile properly');
-      // Attempt to close anyway
       onClose();
     }
   };
