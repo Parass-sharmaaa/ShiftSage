@@ -1,5 +1,6 @@
 
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
+import { useAuth } from './contexts/AuthContext'
 import AppLayout from './components/layout/AppLayout'
 import Dashboard from './pages/Dashboard'
 import SubmitRequest from './pages/SubmitRequest'
@@ -17,7 +18,6 @@ import Login from './pages/Login'
 import MySchedule from './pages/MySchedule'
 import NotFound from './pages/NotFound'
 import AuthGuard from './components/auth/AuthGuard'
-import { useAuth } from './contexts/AuthContext'
 import Companies from './pages/Companies'
 import ConfigureUsers from './pages/ConfigureUsers'
 import ImpersonateUsers from './pages/ImpersonateUsers'
@@ -27,7 +27,9 @@ const App = () => {
   
   return (
     <Routes>
-      <Route path="/login" element={<Login />} />
+      <Route path="/login" element={
+        isAuthenticated ? <Navigate to="/" replace /> : <Login />
+      } />
       
       <Route 
         path="/"

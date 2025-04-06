@@ -17,12 +17,17 @@ export function AuthGuard({
   const { isAuthenticated, user } = useAuth()
   const location = useLocation()
 
+  // Redirect to login if not authenticated
+  if (requireAuth && !isAuthenticated) {
+    return <Navigate to="/login" state={{ from: location }} replace />
+  }
+
   // For routes that require role-based access
   if (isAuthenticated && allowedRoles && user && !allowedRoles.includes(user.role)) {
     return <Navigate to="/" replace />
   }
 
-  // Always render children otherwise (since we're auto-authenticated)
+  // Render children if authenticated or auth not required
   return <>{children}</>
 }
 

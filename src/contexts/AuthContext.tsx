@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react'
 import { User, UserRole, Notification } from '@/types'
 import { useToast } from "@/hooks/use-toast"
@@ -110,10 +111,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setNotifications(mockNotifications)
   }
   
+  // Auto-login for development purposes
   useEffect(() => {
+    // For development - auto login as plant manager
+    // In production, this would be removed and users would need to log in
     async function init() {
-      const defaultUser = mockUsers[1]  // Default to Wong (plant manager)
-      await setupMockUser(defaultUser)
+      // Don't auto-login in this version since we want to test the login page
+      // const defaultUser = mockUsers[1]  // Default to Wong (plant manager)
+      // await setupMockUser(defaultUser)
+      console.log('No auto-login, waiting for user credentials')
     }
     
     init()
@@ -137,6 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
+      // Simulate a delay to mimic API call
       await new Promise(resolve => setTimeout(resolve, 800))
       
       const foundUser = mockUsers.find(u => u.email.toLowerCase() === email.toLowerCase())
