@@ -29,10 +29,13 @@ const DEFAULT_COMPANY_DATA: CompanyFormData = {
 
 export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
   const handleAddCompany = async (formData: CompanyFormData) => {
     try {
-      // Use the generic form of .from() to avoid TypeScript errors
+      setIsSubmitting(true);
+      
+      // Insert the company into Supabase
       const { data, error } = await supabase
         .from('companies')
         .insert({
@@ -41,12 +44,8 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
           contact_email: formData.contact_email,
           contact_role: formData.contact_role,
           domains: formData.domains || []
-          // Note: password will be handled separately when user registration is implemented
         })
-        .select() as {
-          data: Company[] | null;
-          error: Error | null;
-        };
+        .select();
       
       if (error) {
         console.error('Error adding company:', error);
@@ -55,13 +54,15 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
       }
       
       if (data && data.length > 0) {
-        onCompanyAdded(data[0]);
+        onCompanyAdded(data[0] as Company);
         toast.success("Company added successfully");
         setIsOpen(false);
       }
     } catch (error) {
       console.error('Exception when adding company:', error);
       toast.error('An error occurred while adding company');
+    } finally {
+      setIsSubmitting(false);
     }
   };
   
@@ -87,6 +88,7 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
           onSubmit={handleAddCompany}
           onCancel={() => setIsOpen(false)}
           submitLabel="Add Company"
+          isSubmitting={isSubmitting}
         />
       </DialogContent>
     </Dialog>

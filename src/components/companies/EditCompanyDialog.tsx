@@ -26,6 +26,7 @@ export const EditCompanyDialog = ({
   onCompanyUpdated
 }: EditCompanyDialogProps) => {
   const [formData, setFormData] = useState<CompanyFormData | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
   useEffect(() => {
     if (company) {
@@ -43,7 +44,9 @@ export const EditCompanyDialog = ({
     if (!company) return;
     
     try {
-      // Use the generic form of .from() to avoid TypeScript errors
+      setIsSubmitting(true);
+      
+      // Update the company in Supabase
       const { error } = await supabase
         .from('companies')
         .update({
@@ -53,9 +56,7 @@ export const EditCompanyDialog = ({
           contact_role: data.contact_role,
           domains: data.domains || []
         })
-        .eq('id', company.id) as {
-          error: Error | null;
-        };
+        .eq('id', company.id);
       
       if (error) {
         console.error('Error updating company:', error);
@@ -79,6 +80,8 @@ export const EditCompanyDialog = ({
     } catch (error) {
       console.error('Exception when updating company:', error);
       toast.error('An error occurred while updating company');
+    } finally {
+      setIsSubmitting(false);
     }
   };
   
@@ -101,6 +104,7 @@ export const EditCompanyDialog = ({
           onSubmit={handleUpdateCompany}
           onCancel={onClose}
           submitLabel="Save Changes"
+          isSubmitting={isSubmitting}
         />
       </DialogContent>
     </Dialog>

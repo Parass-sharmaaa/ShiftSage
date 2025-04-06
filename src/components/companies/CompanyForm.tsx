@@ -13,9 +13,16 @@ interface CompanyFormProps {
   onSubmit: (data: CompanyFormData) => void;
   onCancel: () => void;
   submitLabel: string;
+  isSubmitting?: boolean;
 }
 
-export const CompanyForm = ({ initialData, onSubmit, onCancel, submitLabel }: CompanyFormProps) => {
+export const CompanyForm = ({ 
+  initialData, 
+  onSubmit, 
+  onCancel, 
+  submitLabel,
+  isSubmitting = false
+}: CompanyFormProps) => {
   const [formData, setFormData] = useState<CompanyFormData>(initialData);
   
   const handleChange = (key: keyof CompanyFormData, value: string) => {
@@ -76,6 +83,7 @@ export const CompanyForm = ({ initialData, onSubmit, onCancel, submitLabel }: Co
         onCancel={onCancel}
         onSubmit={handleSubmit}
         submitLabel={submitLabel}
+        isSubmitting={isSubmitting}
       />
     </div>
   );

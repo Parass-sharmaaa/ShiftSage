@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { CompanyList } from "@/components/companies/CompanyList";
 import { AddCompanyDialog } from "@/components/companies/AddCompanyDialog";
 import { EditCompanyDialog } from "@/components/companies/EditCompanyDialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 const Companies = () => {
   const { user } = useAuth();
@@ -21,20 +22,19 @@ const Companies = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [currentCompany, setCurrentCompany] = useState<Company | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [companyToDelete, setCompanyToDelete] = useState<string | null>(null);
   
   // Fetch companies from Supabase
   useEffect(() => {
     async function fetchCompanies() {
       try {
         setIsLoading(true);
-        // Use the generic form of .from() to avoid TypeScript errors
+        
         const { data, error } = await supabase
           .from('companies')
           .select('*')
-          .order('name', { ascending: true }) as { 
-            data: Company[] | null; 
-            error: Error | null;
-          };
+          .order('name', { ascending: true });
         
         if (error) {
           console.error('Error fetching companies:', error);
@@ -80,29 +80,32 @@ const Companies = () => {
     setCompanies(companies.map(c => c.id === updatedCompany.id ? updatedCompany : c));
   };
   
-  const handleDeleteCompany = async (id: string) => {
-    if (confirm("Are you sure you want to delete this company?")) {
-      try {
-        // Use the generic form of .from() to avoid TypeScript errors
-        const { error } = await supabase
-          .from('companies')
-          .delete()
-          .eq('id', id) as {
-            error: Error | null;
-          };
-        
-        if (error) {
-          console.error('Error deleting company:', error);
-          toast.error('Failed to delete company');
-          return;
-        }
-        
-        setCompanies(companies.filter(c => c.id !== id));
-        toast.success("Company deleted successfully");
-      } catch (error) {
-        console.error('Exception when deleting company:', error);
-        toast.error('An error occurred while deleting company');
+  const handleConfirmDeleteCompany = (id: string) => {
+    setCompanyToDelete(id);
+    setIsDeleteDialogOpen(true);
+  };
+  
+  const handleDeleteCompany = async () => {
+    if (!companyToDelete) return;
+    
+    try {
+      const { error } = await supabase
+        .from('companies')
+        .delete()
+        .eq('id', companyToDelete);
+      
+      if (error) {
+        console.error('Error deleting company:', error);
+        toast.error('Failed to delete company');
+        return;
       }
+      
+      setCompanies(companies.filter(c => c.id !== companyToDelete));
+      toast.success("Company deleted successfully");
+      setIsDeleteDialogOpen(false);
+    } catch (error) {
+      console.error('Exception when deleting company:', error);
+      toast.error('An error occurred while deleting company');
     }
   };
   
@@ -129,7 +132,7 @@ const Companies = () => {
             companies={companies}
             isLoading={isLoading}
             onEdit={handleEditCompany}
-            onDelete={handleDeleteCompany}
+            onDelete={handleConfirmDeleteCompany}
           />
         </CardContent>
       </Card>
@@ -140,6 +143,21 @@ const Companies = () => {
         onClose={() => setIsEditDialogOpen(false)}
         onCompanyUpdated={handleCompanyUpdated}
       />
+
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the company and all of its data.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={handleDeleteCompany}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
