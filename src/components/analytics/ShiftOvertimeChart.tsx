@@ -61,20 +61,20 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
             >
               <XAxis 
                 dataKey="month" 
-                axisLine={{ stroke: 'var(--foreground)' }}
+                axisLine={{ stroke: 'hsl(var(--chart-label))' }}
                 tickLine={false}
                 tickMargin={10}
-                stroke="var(--foreground)"
-                tick={{ fill: 'var(--foreground)' }}
+                stroke="hsl(var(--chart-label))"
+                tick={{ fill: 'hsl(var(--chart-label))' }}
               />
               <YAxis 
-                axisLine={{ stroke: 'var(--foreground)' }}
+                axisLine={{ stroke: 'hsl(var(--chart-label))' }}
                 tickLine={false}
                 tickMargin={10}
                 domain={[0, 'dataMax + 20']}
                 tickFormatter={(value) => `${value}h`}
-                stroke="var(--foreground)"
-                tick={{ fill: 'var(--foreground)' }}
+                stroke="hsl(var(--chart-label))"
+                tick={{ fill: 'hsl(var(--chart-label))' }}
               />
               <Tooltip 
                 formatter={(value, name) => {
@@ -92,8 +92,8 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
                   border: "1px solid var(--border)",
                   boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
                 }}
-                labelStyle={{ color: "var(--foreground)" }}
-                itemStyle={{ color: "var(--foreground)" }}
+                labelStyle={{ color: "hsl(var(--foreground))" }}
+                itemStyle={{ color: "hsl(var(--foreground))" }}
               />
               <Legend 
                 payload={[
@@ -105,7 +105,7 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
                 height={36}
                 formatter={(value) => {
                   try {
-                    return <span style={{ color: 'var(--foreground)' }}>{value}</span>;
+                    return <span style={{ color: 'hsl(var(--chart-label))' }}>{value}</span>;
                   } catch (error) {
                     console.error("Error rendering legend item:", error);
                     return <span>{value}</span>;
