@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { RefreshCw, AlertCircle } from "lucide-react"
 import { useState } from "react"
 import { useAuth } from "@/contexts/AuthContext"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/card"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 const PendingRequests = () => {
   const { getPendingRequests, refreshRequests, loading } = useOvertime()
