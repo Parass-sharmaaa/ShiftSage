@@ -56,7 +56,31 @@ export function useDepartmentSettings() {
             .eq('user_id', user.id)
             .single();
             
-          if (employeeError) throw employeeError;
+          if (employeeError) {
+            // If no employee record, try to get company from another source
+            const { data: companyData, error: companyError } = await supabase
+              .from('companies')
+              .select('id')
+              .limit(1);
+              
+            if (companyError) throw companyError;
+            
+            if (companyData && companyData.length > 0) {
+              const companyId = companyData[0].id;
+              setCompanyId(companyId);
+              
+              // Fetch all departments for this company
+              const { data: departmentData, error: departmentsError } = await supabase
+                .from('departments')
+                .select('*')
+                .eq('company_id', companyId);
+                
+              if (departmentsError) throw departmentsError;
+              
+              setDepartments(departmentData as Department[]);
+            }
+            return;
+          }
           
           // If employee has a department_id, fetch the department to get company_id
           if (employeeData.department_id) {
@@ -79,6 +103,29 @@ export function useDepartmentSettings() {
             if (departmentsError) throw departmentsError;
             
             setDepartments(departmentData as Department[]);
+          } else {
+            // HR without a department_id
+            const { data: companyData, error: companyError } = await supabase
+              .from('companies')
+              .select('id')
+              .limit(1);
+              
+            if (companyError) throw companyError;
+            
+            if (companyData && companyData.length > 0) {
+              const companyId = companyData[0].id;
+              setCompanyId(companyId);
+              
+              // Fetch all departments for this company
+              const { data: departmentData, error: departmentsError } = await supabase
+                .from('departments')
+                .select('*')
+                .eq('company_id', companyId);
+                
+              if (departmentsError) throw departmentsError;
+              
+              setDepartments(departmentData as Department[]);
+            }
           }
         }
       } else if (user && user.role === 'app_owner') {
@@ -101,23 +148,33 @@ export function useDepartmentSettings() {
 
   const addDepartment = async (newDepartment: Omit<Department, 'id'>) => {
     try {
-      if (!companyId && user?.role !== 'app_owner') {
+      if (!companyId && user?.role !== 'app_owner' && !newDepartment.company_id) {
         toast.error('Company ID is required to add a department');
-        return;
+        return false;
       }
+      
+      console.log('Adding department with data:', {
+        name: newDepartment.name,
+        description: newDepartment.description,
+        company_id: companyId || newDepartment.company_id
+      });
       
       const { data, error } = await supabase
         .from('departments')
         .insert({
           name: newDepartment.name,
-          description: newDepartment.description,
+          description: newDepartment.description || null,
           company_id: companyId || newDepartment.company_id
         })
         .select()
         .single();
       
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase error:', error);
+        throw error;
+      }
       
+      console.log('Department added successfully:', data);
       setDepartments([...departments, data as Department]);
       toast.success('Department added successfully');
       return true;
@@ -154,7 +211,8 @@ export function useDepartmentSettings() {
 
   const deleteDepartment = async (id: string) => {
     try {
-      if (confirm('Are you sure you want to delete this department? This action cannot be undone.')) {
+      const confirmDelete = confirm('Are you sure you want to delete this department? This action cannot be undone.');
+      if (confirmDelete) {
         const { error } = await supabase
           .from('departments')
           .delete()
