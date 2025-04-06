@@ -71,6 +71,24 @@ export function EmployeeProfile({ employee, onClose }: EmployeeProfileProps) {
     }
   };
 
+  // Handle close action properly
+  const handleClose = () => {
+    try {
+      console.log('Handling close action in EmployeeProfile');
+      // Reset state before closing
+      setActiveTab("overview");
+      // Wait a tick before calling onClose to ensure React state updates complete
+      setTimeout(() => {
+        onClose();
+      }, 0);
+    } catch (error) {
+      console.error('Error in profile close handler:', error);
+      toast.error('Failed to close profile properly');
+      // Attempt to close anyway
+      onClose();
+    }
+  };
+
   // Safety check in case employee is null
   if (!employee) {
     console.error('Employee profile rendered with null employee');
@@ -102,7 +120,7 @@ export function EmployeeProfile({ employee, onClose }: EmployeeProfileProps) {
           </TabsContent>
         </Tabs>
         
-        <ProfileActionButtons onClose={onClose} />
+        <ProfileActionButtons onClose={handleClose} />
       </div>
     </ErrorBoundary>
   );
