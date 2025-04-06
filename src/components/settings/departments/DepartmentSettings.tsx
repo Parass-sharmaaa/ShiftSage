@@ -7,11 +7,13 @@ import { DepartmentsList } from "./DepartmentsList";
 import { DepartmentError } from "./components/DepartmentError";
 import { DepartmentLoading } from "./components/DepartmentLoading";
 import { DepartmentDialogs } from "./components/DepartmentDialogs";
+import { DeleteDepartmentDialog } from "./components/DeleteDepartmentDialog";
 import { Department } from "@/types";
 
 export function DepartmentSettings() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedDepartment, setSelectedDepartment] = useState<Department | null>(null);
   
   const {
@@ -28,6 +30,20 @@ export function DepartmentSettings() {
   const openEditDialog = (department: Department) => {
     setSelectedDepartment(department);
     setIsEditDialogOpen(true);
+  };
+
+  const openDeleteDialog = (department: Department) => {
+    setSelectedDepartment(department);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (selectedDepartment) {
+      const success = await deleteDepartment(selectedDepartment.id);
+      if (success) {
+        setIsDeleteDialogOpen(false);
+      }
+    }
   };
 
   if (error) {
@@ -54,7 +70,7 @@ export function DepartmentSettings() {
           <DepartmentsList 
             departments={departments} 
             onEdit={openEditDialog} 
-            onDelete={deleteDepartment} 
+            onDelete={openDeleteDialog} 
           />
         )}
       </CardContent>
@@ -70,6 +86,15 @@ export function DepartmentSettings() {
         companyId={companyId}
         isAppOwner={isAppOwner}
       />
+      
+      {selectedDepartment && (
+        <DeleteDepartmentDialog
+          open={isDeleteDialogOpen}
+          onOpenChange={setIsDeleteDialogOpen}
+          departmentName={selectedDepartment.name}
+          onConfirm={handleConfirmDelete}
+        />
+      )}
     </Card>
   );
 }

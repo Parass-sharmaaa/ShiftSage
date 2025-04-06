@@ -211,20 +211,16 @@ export function useDepartmentSettings() {
 
   const deleteDepartment = async (id: string) => {
     try {
-      const confirmDelete = confirm('Are you sure you want to delete this department? This action cannot be undone.');
-      if (confirmDelete) {
-        const { error } = await supabase
-          .from('departments')
-          .delete()
-          .eq('id', id);
-        
-        if (error) throw error;
-        
-        setDepartments(departments.filter(dept => dept.id !== id));
-        toast.success('Department deleted successfully');
-        return true;
-      }
-      return false;
+      const { error } = await supabase
+        .from('departments')
+        .delete()
+        .eq('id', id);
+      
+      if (error) throw error;
+      
+      setDepartments(departments.filter(dept => dept.id !== id));
+      toast.success('Department deleted successfully');
+      return true;
     } catch (error: any) {
       console.error('Error deleting department:', error);
       toast.error(error.message || 'Failed to delete department');

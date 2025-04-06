@@ -7,7 +7,7 @@ import { Department } from "@/types";
 interface DepartmentsListProps {
   departments: Department[];
   onEdit: (department: Department) => void;
-  onDelete: (id: string) => void;
+  onDelete: (department: Department) => void;
 }
 
 export function DepartmentsList({ departments, onEdit, onDelete }: DepartmentsListProps) {
@@ -47,7 +47,7 @@ export function DepartmentsList({ departments, onEdit, onDelete }: DepartmentsLi
                   <Button
                     size="icon"
                     variant="ghost"
-                    onClick={() => onDelete(department.id)}
+                    onClick={() => onDelete(department)}
                     className="text-destructive hover:text-destructive hover:bg-destructive/10"
                   >
                     <Trash2 className="h-4 w-4" />
