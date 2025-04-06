@@ -14,7 +14,9 @@ export function useDepartmentSettings() {
 
   // Fetch departments based on user role and company
   useEffect(() => {
-    fetchDepartments();
+    if (user) {
+      fetchDepartments();
+    }
   }, [user]);
 
   const fetchDepartments = async () => {
@@ -22,7 +24,13 @@ export function useDepartmentSettings() {
       setIsLoading(true);
       setError(null);
 
-      // Get departments directly, without checking user permissions
+      if (!user) {
+        throw new Error("User is not authenticated");
+      }
+
+      console.log("Fetching departments for user role:", user.role);
+      
+      // Get departments
       const { data: departmentData, error: departmentsError } = await supabase
         .from('departments')
         .select('*');
@@ -52,7 +60,12 @@ export function useDepartmentSettings() {
 
   const addDepartment = async (newDepartment: Omit<Department, 'id'>) => {
     try {
-      if (!companyId && user?.role !== 'app_owner' && !newDepartment.company_id) {
+      if (!user) {
+        toast.error('You must be logged in to add a department');
+        return false;
+      }
+      
+      if (!companyId && !newDepartment.company_id) {
         toast.error('Company ID is required to add a department');
         return false;
       }
@@ -97,6 +110,11 @@ export function useDepartmentSettings() {
 
   const updateDepartment = async (updatedDepartment: Department) => {
     try {
+      if (!user) {
+        toast.error('You must be logged in to update a department');
+        return false;
+      }
+      
       const { error } = await supabase
         .from('departments')
         .update({
@@ -123,6 +141,11 @@ export function useDepartmentSettings() {
 
   const deleteDepartment = async (id: string) => {
     try {
+      if (!user) {
+        toast.error('You must be logged in to delete a department');
+        return false;
+      }
+      
       console.log(`Attempting to delete department with ID: ${id}`);
       
       // First check if the department exists

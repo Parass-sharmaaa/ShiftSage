@@ -10,6 +10,7 @@ import { DepartmentDialogs } from "./components/DepartmentDialogs";
 import { DeleteDepartmentDialog } from "./components/DeleteDepartmentDialog";
 import { Department } from "@/types";
 import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
 
 export function DepartmentSettings() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -18,6 +19,7 @@ export function DepartmentSettings() {
   const [selectedDepartment, setSelectedDepartment] = useState<Department | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
+  const { user } = useAuth();
   const {
     departments,
     isLoading,
@@ -68,6 +70,9 @@ export function DepartmentSettings() {
     }
   };
 
+  // Check if user is authorized to manage departments
+  const canManageDepartments = user?.role === 'hr' || user?.role === 'super_admin' || isAppOwner;
+
   if (error) {
     return <DepartmentError error={error} />;
   }
@@ -81,9 +86,11 @@ export function DepartmentSettings() {
             Add, edit or remove departments in your company
           </CardDescription>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)}>
-          Add Department
-        </Button>
+        {canManageDepartments && (
+          <Button onClick={() => setIsAddDialogOpen(true)}>
+            Add Department
+          </Button>
+        )}
       </CardHeader>
       <CardContent>
         {isLoading ? (
