@@ -96,27 +96,7 @@ const Login = () => {
                 </div>
               </div>
               <div className="text-sm text-muted-foreground">
-                <p>For demo purposes, use these credentials:</p>
-                <div className="grid grid-cols-2 gap-2 mt-2">
-                  <div>
-                    <strong>Department Head:</strong> joseph@example.com
-                  </div>
-                  <div>
-                    <strong>Plant Manager:</strong> wong@example.com
-                  </div>
-                  <div>
-                    <strong>HR:</strong> harry@example.com
-                  </div>
-                  <div>
-                    <strong>Super Admin:</strong> admin@example.com
-                  </div>
-                  <div>
-                    <strong>App Owner:</strong> unmukt@metasage.ai
-                  </div>
-                  <div className="col-span-2">
-                    <strong>Password:</strong> password
-                  </div>
-                </div>
+                <p className="text-center">Please log in with your Supabase credentials</p>
               </div>
             </CardContent>
             <CardFooter>

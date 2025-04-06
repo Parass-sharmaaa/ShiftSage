@@ -6,10 +6,12 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Eye, EyeOff } from "lucide-react"
 
 export function LoginForm() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const { login } = useAuth()
   const navigate = useNavigate()
@@ -46,7 +48,7 @@ export function LoginForm() {
             <Input
               id="email"
               type="email"
-              placeholder="example@jgcontainers.com"
+              placeholder="your.email@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -55,44 +57,30 @@ export function LoginForm() {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label htmlFor="password">Password</Label>
-              <a 
-                href="#" 
-                className="text-sm text-primary hover:underline"
-                onClick={(e) => {
-                  e.preventDefault()
-                  // Would link to password reset in a real app
-                }}
-              >
-                Forgot password?
-              </a>
             </div>
-            <Input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
+            <div className="relative">
+              <Input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+              <button
+                type="button"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? (
+                  <EyeOff className="h-5 w-5" />
+                ) : (
+                  <Eye className="h-5 w-5" />
+                )}
+              </button>
+            </div>
           </div>
           <div className="text-sm text-muted-foreground">
-            <p>For demo purposes, use these credentials:</p>
-            <div className="grid grid-cols-2 gap-2 mt-2">
-              <div>
-                <strong>Employee:</strong> john@example.com
-              </div>
-              <div>
-                <strong>Manager:</strong> mary@example.com
-              </div>
-              <div>
-                <strong>Senior Mgmt:</strong> steve@example.com
-              </div>
-              <div>
-                <strong>Admin:</strong> admin@example.com
-              </div>
-              <div className="col-span-2">
-                <strong>Password:</strong> password
-              </div>
-            </div>
+            <p className="text-center">Please log in with your Supabase credentials</p>
           </div>
         </CardContent>
         <CardFooter>
