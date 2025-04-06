@@ -25,6 +25,31 @@ interface ShiftOvertimeChartProps {
   isLoading?: boolean
 }
 
+// Custom tooltip component for consistent styling
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="rounded-lg border border-border bg-background p-4 shadow-lg z-50">
+        <p className="font-semibold text-base mb-2 border-b pb-1">{label}</p>
+        {payload.map((entry: any, index: number) => {
+          let name = "";
+          if (entry.dataKey === "morningShift") name = "Morning Shift";
+          else if (entry.dataKey === "afternoonShift") name = "Afternoon Shift";
+          else if (entry.dataKey === "nightShift") name = "Night Shift";
+          
+          return (
+            <p key={`item-${index}`} className="text-sm py-0.5">
+              <span className="font-medium">{name} : </span>
+              {entry.value} hours
+            </p>
+          );
+        })}
+      </div>
+    );
+  }
+  return null;
+};
+
 const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps) => {
   const handleDownload = () => {
     try {
@@ -77,43 +102,8 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
                 tick={{ fill: 'hsl(var(--chart-label))' }}
               />
               <Tooltip 
-                formatter={(value, name) => {
-                  const label = name === "morningShift" 
-                    ? "Morning Shift" 
-                    : name === "afternoonShift" 
-                      ? "Afternoon Shift" 
-                      : "Night Shift"
-                  return [`${value} hours`, label]
-                }}
-                contentStyle={{ 
-                  backgroundColor: "var(--background)",
-                  color: "hsl(var(--foreground))",
-                  borderRadius: "8px",
-                  border: "1px solid hsl(var(--border))",
-                  boxShadow: "0 8px 16px rgba(0, 0, 0, 0.25)",
-                  padding: "12px 16px",
-                  fontWeight: "500",
-                  backdropFilter: "blur(8px)",
-                  zIndex: 1000,
-                }}
-                labelStyle={{ 
-                  color: "hsl(var(--foreground))", 
-                  fontWeight: "600",
-                  marginBottom: "8px",
-                  borderBottom: "1px solid hsl(var(--border))",
-                  paddingBottom: "6px",
-                  fontSize: "0.9rem"
-                }}
-                itemStyle={{ 
-                  color: "hsl(var(--foreground))",
-                  padding: "4px 0",
-                  fontWeight: "500"
-                }}
-                wrapperStyle={{
-                  outline: "none",
-                  zIndex: 1000,
-                  filter: "drop-shadow(0px 2px 8px rgba(0, 0, 0, 0.25))"
-                }}
+                content={<CustomTooltip />}
+                wrapperStyle={{ zIndex: 1000, outline: "none" }}
               />
               <Legend 
                 payload={[

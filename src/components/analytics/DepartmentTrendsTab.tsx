@@ -1,14 +1,30 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
+import { ChartContainer } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
-import { LineChart, Line, ResponsiveContainer, XAxis, YAxis } from "recharts"
+import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts"
 import { OvertimeTrend } from "@/types"
 
 interface DepartmentTrendsTabProps {
   overtimeTrend: OvertimeTrend[]
   chartsReady: boolean
 }
+
+// Custom tooltip component for consistent styling
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="rounded-lg border border-border bg-background p-4 shadow-lg z-50">
+        <p className="font-semibold text-base mb-2 border-b pb-1">{label}</p>
+        <p className="text-sm py-0.5">
+          <span className="font-medium">Overtime : </span>
+          {payload[0].value} hours
+        </p>
+      </div>
+    );
+  }
+  return null;
+};
 
 const DepartmentTrendsTab = ({ 
   overtimeTrend, 
@@ -45,12 +61,9 @@ const DepartmentTrendsTab = ({
                     axisLine={{ stroke: 'hsl(var(--chart-label))' }}
                     tickLine={false}
                   />
-                  <ChartTooltip
-                    content={
-                      <ChartTooltipContent
-                        formatter={(value) => [`${value} hours`, "Overtime"]}
-                      />
-                    }
+                  <Tooltip
+                    content={<CustomTooltip />}
+                    wrapperStyle={{ zIndex: 1000, outline: "none" }}
                   />
                   <Line 
                     type="monotone" 

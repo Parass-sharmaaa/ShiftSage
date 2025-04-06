@@ -27,6 +27,34 @@ interface ProductivityTrendsChartProps {
   isLoading?: boolean
 }
 
+// Custom tooltip component for consistent styling
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="rounded-lg border border-border bg-background p-4 shadow-lg z-50">
+        <p className="font-semibold text-base mb-2 border-b pb-1">{label}</p>
+        {payload.map((entry: any, index: number) => {
+          const name = entry.dataKey === "productivityIndex" 
+            ? "Productivity Index" 
+            : "Units Produced";
+          
+          const value = entry.dataKey === "productivityIndex"
+            ? entry.value
+            : `${entry.value} units`;
+          
+          return (
+            <p key={`item-${index}`} className="text-sm py-0.5">
+              <span className="font-medium">{name} : </span>
+              {value}
+            </p>
+          );
+        })}
+      </div>
+    );
+  }
+  return null;
+};
+
 const ProductivityTrendsChart = ({ data, isLoading = false }: ProductivityTrendsChartProps) => {
   const [activeTab, setActiveTab] = useState("productivity_trends")
   
@@ -107,41 +135,8 @@ const ProductivityTrendsChart = ({ data, isLoading = false }: ProductivityTrends
                 tick={{ fill: 'hsl(var(--chart-label))' }}
               />
               <Tooltip 
-                formatter={(value, name) => {
-                  if (name === "productivityIndex") {
-                    return [value, "Productivity Index"];
-                  }
-                  return [`${value} units`, "Units Produced"];
-                }}
-                contentStyle={{ 
-                  backgroundColor: "var(--background)",
-                  color: "hsl(var(--foreground))",
-                  borderRadius: "8px",
-                  border: "1px solid hsl(var(--border))",
-                  boxShadow: "0 8px 16px rgba(0, 0, 0, 0.25)",
-                  padding: "12px 16px",
-                  fontWeight: "500",
-                  backdropFilter: "blur(8px)",
-                  zIndex: 1000
-                }}
-                labelStyle={{ 
-                  color: "hsl(var(--foreground))", 
-                  fontWeight: "600",
-                  marginBottom: "8px",
-                  borderBottom: "1px solid hsl(var(--border))",
-                  paddingBottom: "6px",
-                  fontSize: "0.9rem"
-                }}
-                itemStyle={{ 
-                  color: "hsl(var(--foreground))",
-                  padding: "4px 0",
-                  fontWeight: "500"
-                }}
-                wrapperStyle={{
-                  outline: "none",
-                  zIndex: 1000,
-                  filter: "drop-shadow(0px 2px 8px rgba(0, 0, 0, 0.25))"
-                }}
+                content={<CustomTooltip />}
+                wrapperStyle={{ zIndex: 1000, outline: "none" }}
               />
               <Legend 
                 verticalAlign="bottom" 

@@ -1,8 +1,8 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ChartContainer, ChartTooltip } from "@/components/ui/chart"
+import { ChartContainer } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
-import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Legend, TooltipProps } from "recharts"
+import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, TooltipProps, Tooltip } from "recharts"
 import { OvertimeTrend } from "@/types"
 
 interface LineChartCardProps {
@@ -11,13 +11,13 @@ interface LineChartCardProps {
 }
 
 // Custom tooltip component for consistent styling
-const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
+const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
-      <div className="rounded-lg border border-border/50 bg-card/95 p-3 shadow-lg backdrop-blur-sm z-50">
-        <p className="font-medium text-base mb-1">{label}</p>
-        <p className="text-base">
-          <span className="font-semibold">Overtime: </span>
+      <div className="rounded-lg border border-border bg-background p-4 shadow-lg z-50">
+        <p className="font-semibold text-base mb-2 border-b pb-1">{label}</p>
+        <p className="text-sm py-0.5">
+          <span className="font-medium">Overtime : </span>
           {payload[0].value} hours
         </p>
       </div>
@@ -64,19 +64,10 @@ const LineChartCard = ({ data, isLoading }: LineChartCardProps) => {
                     axisLine={{ stroke: 'var(--foreground)' }}
                     tick={{ fontSize: 12, fill: 'var(--foreground)' }}
                   />
-                  <ChartTooltip content={<CustomTooltip />} cursor={{ stroke: 'var(--foreground)', strokeOpacity: 0.2, strokeWidth: 1 }} />
-                  <Legend 
-                    verticalAlign="top" 
-                    height={36}
-                    wrapperStyle={{ paddingTop: 10, paddingBottom: 10 }} 
-                    formatter={(value) => {
-                      try {
-                        return <span style={{ color: 'var(--foreground)' }}>{value}</span>;
-                      } catch (error) {
-                        console.error("Error rendering legend item:", error);
-                        return <span>{value}</span>;
-                      }
-                    }}
+                  <Tooltip 
+                    content={<CustomTooltip />} 
+                    cursor={{ stroke: 'var(--foreground)', strokeOpacity: 0.2, strokeWidth: 1 }}
+                    wrapperStyle={{ zIndex: 1000, outline: "none" }}
                   />
                   <Line 
                     type="monotone" 

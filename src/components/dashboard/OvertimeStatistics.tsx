@@ -12,8 +12,24 @@ interface OvertimeStatisticsProps {
   isLoading?: boolean
 }
 
+// Custom tooltip component for consistent styling
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="rounded-lg border border-border bg-background p-4 shadow-lg z-50">
+        <p className="font-semibold text-base mb-2 border-b pb-1">Month: {label}</p>
+        <p className="text-sm py-0.5">
+          <span className="font-medium">Overtime : </span>
+          {payload[0].value} hours
+        </p>
+      </div>
+    );
+  }
+  return null;
+};
+
 const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = false }: OvertimeStatisticsProps) {
-  // Generate consistent monthly data with memoization
+  // Memoize the sorted data to prevent unnecessary re-calculations
   const chartData = useMemo(() => {
     try {
       const now = new Date()
@@ -84,17 +100,8 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
                   stroke="hsl(var(--chart-label))"
                 />
                 <Tooltip 
-                  formatter={(value) => [`${value} hours`, 'Overtime']}
-                  labelFormatter={(label) => `Month: ${label}`}
-                  contentStyle={{ 
-                    backgroundColor: "var(--background)",
-                    color: "hsl(var(--chart-label))",
-                    borderRadius: "8px",
-                    border: "1px solid hsl(var(--border))",
-                    boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
-                  }}
-                  labelStyle={{ color: "hsl(var(--chart-label))" }}
-                  itemStyle={{ color: "hsl(var(--chart-label))" }}
+                  content={<CustomTooltip />} 
+                  wrapperStyle={{ zIndex: 1000, outline: "none" }}
                 />
                 <Line 
                   type="monotone" 

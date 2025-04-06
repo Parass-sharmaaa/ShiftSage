@@ -2,7 +2,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, TooltipProps } from "recharts"
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from "recharts"
 import { OvertimeByDepartment } from "@/types"
 
 interface BarChartCardProps {
@@ -11,13 +11,13 @@ interface BarChartCardProps {
 }
 
 // Custom tooltip component for consistent styling
-const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
+const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
-      <div className="rounded-lg border border-border/50 bg-card/95 p-3 shadow-lg backdrop-blur-sm z-50">
-        <p className="font-medium text-base mb-1">Department: {label}</p>
-        <p className="text-base">
-          <span className="font-semibold">Overtime: </span>
+      <div className="rounded-lg border border-border bg-background p-4 shadow-lg z-50">
+        <p className="font-semibold text-base mb-2 border-b pb-1">Department: {label}</p>
+        <p className="text-sm py-0.5">
+          <span className="font-medium">Overtime : </span>
           {payload[0].value} hours
         </p>
       </div>
@@ -68,6 +68,7 @@ const BarChartCard = ({ data, isLoading }: BarChartCardProps) => {
                   <Tooltip 
                     content={<CustomTooltip />}
                     cursor={{ fill: 'hsl(var(--chart-label)/0.1)' }}
+                    wrapperStyle={{ zIndex: 1000, outline: "none" }}
                   />
                   <Bar 
                     dataKey="hours" 
