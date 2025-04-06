@@ -1,12 +1,5 @@
 
-import { OvertimeContext, OvertimeProvider } from './OvertimeProvider'
-import { useOvertime } from './useOvertime'
-import type { OvertimeContextType } from './OvertimeContextTypes'
+// Re-export everything from the index file
+export { OvertimeProvider, useOvertime } from './OvertimeProvider'
+export type { OvertimeContextType } from './OvertimeContextTypes'
 
-export {
-  OvertimeContext,
-  OvertimeProvider,
-  useOvertime
-}
-
-export type { OvertimeContextType }
