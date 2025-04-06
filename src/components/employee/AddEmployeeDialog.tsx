@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { 
   Dialog, 
@@ -71,8 +72,8 @@ export const AddEmployeeDialog = ({
   useEffect(() => {
     if (!open) return;
     
-    // Set default department to user's department for HR and super_admin
-    const defaultDept = user?.role === 'app_owner' ? 'Production' : user?.department || 'Production';
+    // Set default department - no longer restricting by user's department
+    const defaultDept = 'Production';
     
     setNewEmployee({
       name: '',
@@ -142,13 +143,6 @@ export const AddEmployeeDialog = ({
         return;
       }
       
-      // For HR and super_admin, enforce department restriction
-      if (user && ['hr', 'super_admin'].includes(user.role) && 
-          newEmployee.department !== user.department) {
-        toast.error("You can only create employees for your own department");
-        return;
-      }
-      
       setIsSubmitting(true);
       onAddEmployee(newEmployee);
       
@@ -160,8 +154,8 @@ export const AddEmployeeDialog = ({
     }
   };
 
-  // Determine if department selection should be disabled
-  const isDepartmentSelectionDisabled = user && ['hr', 'super_admin'].includes(user.role);
+  // Department selection is never disabled
+  const isDepartmentSelectionDisabled = false;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -264,11 +258,6 @@ export const AddEmployeeDialog = ({
                 ))}
               </SelectContent>
             </Select>
-            {isDepartmentSelectionDisabled && (
-              <p className="text-xs text-muted-foreground mt-1">
-                You can only create employees for your own department: {user?.department}
-              </p>
-            )}
           </div>
           
           <div className="grid gap-2">

@@ -72,7 +72,7 @@ export const AddUserDialog = ({
   useEffect(() => {
     if (!open) return;
     
-    // Set default department to user's department for HR and super_admin
+    // Set default department for non-app-owner users
     const defaultDept = user?.role === 'app_owner' ? 'Production' : user?.department || 'Production';
     
     setNewUser({
@@ -142,13 +142,6 @@ export const AddUserDialog = ({
         return;
       }
       
-      // For HR and super_admin, enforce department restriction
-      if (user && ['hr', 'super_admin'].includes(user.role) && 
-          newUser.department !== user.department) {
-        toast.error("You can only create users for your own department/company");
-        return;
-      }
-      
       setIsSubmitting(true);
       onAddUser(newUser);
       
@@ -174,8 +167,8 @@ export const AddUserDialog = ({
     }
   };
 
-  // Determine if department selection should be disabled
-  const isDepartmentSelectionDisabled = user && ['hr', 'super_admin'].includes(user.role);
+  // Department selection is never disabled - removed the restriction
+  const isDepartmentSelectionDisabled = false;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -278,11 +271,6 @@ export const AddUserDialog = ({
                 ))}
               </SelectContent>
             </Select>
-            {isDepartmentSelectionDisabled && (
-              <p className="text-xs text-muted-foreground mt-1">
-                You can only create users for your own department: {user?.department}
-              </p>
-            )}
           </div>
           
           <div className="grid gap-2">

@@ -76,12 +76,7 @@ export const UsersSection = () => {
       return;
     }
     
-    // For HR and super_admin, enforce company/department restriction
-    if (user && ['hr', 'super_admin'].includes(user.role) && 
-        userData.department !== user.department) {
-      toast.error("You can only create users for your own department/company");
-      return;
-    }
+    // Removed department restriction check for super_admin and HR
     
     // Create new user with mock ID
     const newUser: User = {

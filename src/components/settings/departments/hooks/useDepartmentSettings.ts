@@ -24,36 +24,62 @@ export function useDepartmentSettings() {
       
       // Get user's company info if they are HR or Super Admin
       if (user && ['hr', 'super_admin'].includes(user.role)) {
-        const { data: employeeData, error: employeeError } = await supabase
-          .from('employees')
-          .select('*')
-          .eq('user_id', user.id)
-          .single();
+        // For super_admin, we don't need to filter by department
+        if (user.role === 'super_admin') {
+          // Super admins can see all departments in their company
+          const { data: companyData, error: companyError } = await supabase
+            .from('companies')
+            .select('id')
+            .limit(1);
+            
+          if (companyError) throw companyError;
           
-        if (employeeError) throw employeeError;
-        
-        // If employee has a department_id, fetch the department to get company_id
-        if (employeeData.department_id) {
-          // Using any type to bypass type checking for the departments table
-          const { data: deptData, error: deptError } = await supabase
-            .from('departments')
+          if (companyData && companyData.length > 0) {
+            const companyId = companyData[0].id;
+            setCompanyId(companyId);
+            
+            // Fetch all departments for this company
+            const { data: departmentData, error: departmentsError } = await supabase
+              .from('departments')
+              .select('*')
+              .eq('company_id', companyId);
+              
+            if (departmentsError) throw departmentsError;
+            
+            setDepartments(departmentData as Department[]);
+          }
+        } else if (user.role === 'hr') {
+          // For HR, they may have a department association
+          const { data: employeeData, error: employeeError } = await supabase
+            .from('employees')
             .select('*')
-            .eq('id', employeeData.department_id)
+            .eq('user_id', user.id)
             .single();
             
-          if (deptError) throw deptError;
+          if (employeeError) throw employeeError;
           
-          setCompanyId(deptData.company_id);
-          
-          // Now fetch departments for this company
-          const { data: departmentData, error: departmentsError } = await supabase
-            .from('departments')
-            .select('*')
-            .eq('company_id', deptData.company_id);
+          // If employee has a department_id, fetch the department to get company_id
+          if (employeeData.department_id) {
+            const { data: deptData, error: deptError } = await supabase
+              .from('departments')
+              .select('*')
+              .eq('id', employeeData.department_id)
+              .single();
+              
+            if (deptError) throw deptError;
             
-          if (departmentsError) throw departmentsError;
-          
-          setDepartments(departmentData as Department[]);
+            setCompanyId(deptData.company_id);
+            
+            // Now fetch departments for this company
+            const { data: departmentData, error: departmentsError } = await supabase
+              .from('departments')
+              .select('*')
+              .eq('company_id', deptData.company_id);
+              
+            if (departmentsError) throw departmentsError;
+            
+            setDepartments(departmentData as Department[]);
+          }
         }
       } else if (user && user.role === 'app_owner') {
         // App owners can see all departments from all companies

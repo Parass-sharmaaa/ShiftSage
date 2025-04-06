@@ -59,8 +59,8 @@ export function EmployeesSection({
         
         let query = supabase.from('employees').select('*');
         
-        if (user && user.role !== 'app_owner') {
-          if (['hr', 'super_admin'].includes(user.role)) {
+        if (user && user.role !== 'app_owner' && user.role !== 'super_admin') {
+          if (user.role === 'hr' && user.department) {
             query = query.eq('department', user.department);
           }
         }
@@ -148,12 +148,6 @@ export function EmployeesSection({
       
       if (!canCreateEmployees) {
         toast.error("You don't have permission to create employees");
-        return;
-      }
-      
-      if (user && ['hr', 'super_admin'].includes(user.role) && 
-          employee.department !== user.department) {
-        toast.error("You can only create employees for your own department/company");
         return;
       }
       
@@ -299,11 +293,11 @@ export function EmployeesSection({
         employees={users}
         handleRoleChange={handleRoleChange}
         handleDepartmentChange={handleDepartmentChange}
-        viewEmployeeProfile={handleViewProfile}
-        handleEditUser={handleEdit}
-        viewOvertimeHistory={handleViewOvertimeHistory}
-        openChangeDepartmentDialog={handleChangeDepartment}
-        openChangeStatusDialog={handleChangeStatus}
+        viewEmployeeProfile={onViewProfile}
+        handleEditUser={onEdit}
+        viewOvertimeHistory={onViewOvertimeHistory}
+        openChangeDepartmentDialog={onChangeDepartment}
+        openChangeStatusDialog={onChangeStatus}
       />
     );
   };
