@@ -43,14 +43,16 @@ export const filterPendingRequests = (
   if (user.role === 'super_admin') {
     return overtimeRequests.filter(req => 
       req.status === 'pending_vp_approval' || 
-      req.vpApprovalRequired === true
+      (req.status === 'pending' && req.vpApprovalRequired === true)
     );
   }
   
   // For plant_manager, show normal pending requests from their departments
+  // but exclude those that require VP approval
   if (user.role === 'plant_manager') {
     return overtimeRequests.filter(req => 
       req.status === 'pending' && 
+      req.department === user.department &&
       !req.vpApprovalRequired
     );
   }

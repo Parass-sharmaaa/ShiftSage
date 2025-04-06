@@ -13,9 +13,10 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { MoreHorizontalIcon, EyeIcon, CheckIcon, XIcon, AlertCircle, PlusIcon } from "lucide-react"
+import { MoreHorizontalIcon, EyeIcon, CheckIcon, XIcon, AlertCircle, PlusIcon, ShieldAlert } from "lucide-react"
 import { Link } from "react-router-dom"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useAuth } from "@/contexts/AuthContext"
 
 interface RequestTableProps {
   requests: OvertimeRequest[]
@@ -32,6 +33,9 @@ export function RequestTable({
   isLoading = false,
   hideTitle = false // Default value for hideTitle
 }: RequestTableProps) {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === 'super_admin';
+
   if (isLoading) {
     return (
       <Card className="w-full">
@@ -89,12 +93,13 @@ export function RequestTable({
                 <th className="p-3 text-sm font-medium text-muted-foreground">Date</th>
                 <th className="p-3 text-sm font-medium text-muted-foreground">Hours</th>
                 <th className="p-3 text-sm font-medium text-muted-foreground">Status</th>
+                {isSuperAdmin && <th className="p-3 text-sm font-medium text-muted-foreground">Requires VP</th>}
                 {showActions && <th className="p-3 text-sm font-medium text-muted-foreground text-right">Actions</th>}
               </tr>
             </thead>
             <tbody>
               {requests.map((request) => (
-                <tr key={request.id} className="hover:bg-muted/50 transition-colors border-t border-border">
+                <tr key={request.id} className={`hover:bg-muted/50 transition-colors border-t border-border ${(request.vpApprovalRequired || request.status === 'pending_vp_approval') ? 'bg-amber-50' : ''}`}>
                   <td className="p-3 text-sm font-medium">{request.employeeName}</td>
                   <td className="p-3 text-sm">{request.department}</td>
                   <td className="p-3 text-sm">{formatDate(request.date)}</td>
@@ -102,6 +107,16 @@ export function RequestTable({
                   <td className="p-3 text-sm">
                     <StatusBadge status={request.status} />
                   </td>
+                  {isSuperAdmin && (
+                    <td className="p-3 text-sm">
+                      {(request.vpApprovalRequired || request.status === 'pending_vp_approval') && 
+                        <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300">
+                          <ShieldAlert className="h-3 w-3 mr-1" />
+                          <span>Required</span>
+                        </Badge>
+                      }
+                    </td>
+                  )}
                   {showActions && (
                     <td className="p-3 text-sm text-right">
                       <DropdownMenu>
