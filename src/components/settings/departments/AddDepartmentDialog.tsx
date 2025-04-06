@@ -86,6 +86,8 @@ export function AddDepartmentDialog({
       name: name.trim(),
       description: description.trim() || null,
       company_id: selectedCompanyId || companyId || '',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
     });
     
     if (success) {

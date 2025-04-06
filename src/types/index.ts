@@ -1,3 +1,4 @@
+
 export interface CompanySettings {
   id: string;
   company_name: string;
@@ -190,4 +191,14 @@ export interface CostAnalysisData {
   actualCost: number;
   budget: number;
   variance: number;
+}
+
+// Add the Shift interface
+export interface Shift {
+  id: string;
+  name: string;
+  startTime: string;
+  endTime: string;
+  created_at?: string;
+  updated_at?: string;
 }
