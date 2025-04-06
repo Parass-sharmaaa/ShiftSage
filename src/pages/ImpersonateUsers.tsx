@@ -42,22 +42,8 @@ const ImpersonateUsers = () => {
     );
   }
   
-  // Convert mockUsers to proper User type
-  const typedUsers: User[] = mockUsers.map(u => ({
-    id: u.id,
-    email: u.email,
-    name: u.name,
-    firstName: u.firstName || "",
-    lastName: u.lastName || "",
-    role: u.role as UserRole,
-    department: u.department,
-    position: u.position,
-    shift: u.shift,
-    isActive: true,
-    avatar: u.avatar
-  }));
-  
-  const filteredUsers = typedUsers.filter(u => 
+  // Use mockUsers directly as they now have all User properties
+  const filteredUsers = (mockUsers as User[]).filter(u => 
     u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     u.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
     u.role.toLowerCase().includes(searchTerm.toLowerCase())
