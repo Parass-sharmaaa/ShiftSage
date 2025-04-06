@@ -1,7 +1,7 @@
 
 import { BrowserRouter as Router, Routes, Route, Outlet } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Toaster } from 'sonner'; // Import Sonner toast provider
+import { Toaster as SonnerToaster } from 'sonner'; // Renamed for clarity
 import AuthGuard from './components/auth/AuthGuard';
 import AppLayout from './components/layout/AppLayout';
 import Dashboard from './pages/Dashboard';
@@ -9,6 +9,8 @@ import Settings from './pages/Settings';
 import Login from './pages/Login';
 import NotFound from './pages/NotFound';
 import Companies from './pages/Companies';
+import Index from './pages/Index';
+import ErrorBoundary from './components/common/ErrorBoundary';
 import "./App.css";
 
 // Create a client for React Query
@@ -23,25 +25,27 @@ const queryClient = new QueryClient({
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <Router>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route element={<AuthGuard><Outlet /></AuthGuard>}>
-            <Route element={<AppLayout />}>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/settings" element={<Settings />} />
-              <Route path="/companies" element={<Companies />} />
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <Router>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/login" element={<Login />} />
+            <Route element={<AuthGuard><Outlet /></AuthGuard>}>
+              <Route element={<AppLayout />}>
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/settings" element={<Settings />} />
+                <Route path="/companies" element={<Companies />} />
+              </Route>
             </Route>
-          </Route>
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </Router>
-      
-      {/* Add Sonner toast provider */}
-      <Toaster position="top-right" closeButton richColors />
-    </QueryClientProvider>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Router>
+        
+        {/* Add Sonner toast provider */}
+        <SonnerToaster position="top-right" closeButton richColors />
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
 

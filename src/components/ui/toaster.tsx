@@ -1,3 +1,4 @@
+
 import { useToast } from "@/hooks/use-toast"
 import {
   Toast,
@@ -8,6 +9,7 @@ import {
   ToastViewport,
 } from "@/components/ui/toast"
 
+// This is the shadcn/ui Toaster component, different from sonner's Toaster
 export function Toaster() {
   const { toasts } = useToast()
 
