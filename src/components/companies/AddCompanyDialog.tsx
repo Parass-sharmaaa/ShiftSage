@@ -10,10 +10,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Building } from "lucide-react";
+import { Building, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Company } from "@/types";
 import { CompanyForm, CompanyFormData } from "./CompanyForm";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 interface AddCompanyDialogProps {
   onCompanyAdded: (company: Company) => void;
@@ -30,13 +31,12 @@ const DEFAULT_COMPANY_DATA: CompanyFormData = {
 export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [signupsDisabled, setSignupsDisabled] = useState(false);
   
   const handleAddCompany = async (formData: CompanyFormData) => {
     try {
       setIsSubmitting(true);
       
-      // For Supabase instances where direct signups are disabled,
-      // we'll skip the user creation step and just create the company
       let userCreated = false;
       
       // First, create the user in Supabase Auth if password is provided
@@ -56,11 +56,12 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
           });
           
           if (authError) {
-            // Log the error but continue with company creation
             console.error('Error creating user:', authError);
             
-            // Only show a toast if it's not a "signups disabled" error
-            if (authError.message !== "Signups not allowed for this instance") {
+            if (authError.message === "Signups not allowed for this instance") {
+              // Set flag to show a warning message
+              setSignupsDisabled(true);
+            } else {
               toast.error(`Failed to create user: ${authError.message}`);
               setIsSubmitting(false);
               return;
@@ -70,7 +71,9 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
           }
         } catch (authException) {
           console.error('Exception during user creation:', authException);
-          // Continue with company creation even if user creation fails
+          toast.error('Failed to create user account');
+          setIsSubmitting(false);
+          return;
         }
       }
       
@@ -98,6 +101,9 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
         
         if (userCreated) {
           toast.success("Company and user account created successfully");
+        } else if (signupsDisabled && formData.contact_password) {
+          toast.success("Company added successfully");
+          toast.warning("User account was not created - signups are disabled in this Supabase instance");
         } else {
           toast.success("Company added successfully");
         }
@@ -128,6 +134,16 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
             Create a new company in ShiftSage
           </DialogDescription>
         </DialogHeader>
+
+        {signupsDisabled && (
+          <Alert variant="warning" className="mb-4">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertTitle>Signups Disabled</AlertTitle>
+            <AlertDescription>
+              User signups are disabled in this Supabase instance. Companies can be created, but user accounts cannot be automatically provisioned.
+            </AlertDescription>
+          </Alert>
+        )}
         
         <CompanyForm
           initialData={DEFAULT_COMPANY_DATA}
