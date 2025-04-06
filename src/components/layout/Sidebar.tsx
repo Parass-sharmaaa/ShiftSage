@@ -42,12 +42,13 @@ export function Sidebar({ className }: SidebarProps) {
 
   const linkClass = (path: string) => {
     return cn(
-      "nav-link", 
+      "flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-md transition-colors hover:bg-accent hover:text-accent-foreground",
       isActive(path) ? "nav-link-active" : "nav-link-inactive",
       collapsed && "justify-center p-2"
     )
   }
 
+  // Define all navigation links for different roles
   const departmentHeadLinks = [
     { path: "/", icon: <HomeIcon className="h-4 w-4" />, label: "Dashboard" },
     { path: "/submit-request", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Submit Overtime" },
@@ -143,6 +144,7 @@ export function Sidebar({ className }: SidebarProps) {
           </div>
         </div>
 
+        {/* Plant Manager menu section */}
         {user.role === 'plant_manager' && (
           <div className={cn("px-4 py-2", collapsed && "px-2")}>
             {!collapsed && (
@@ -166,6 +168,7 @@ export function Sidebar({ className }: SidebarProps) {
           </div>
         )}
 
+        {/* HR menu section */}
         {user.role === 'hr' && (
           <div className={cn("px-4 py-2", collapsed && "px-2")}>
             {!collapsed && (
@@ -189,6 +192,7 @@ export function Sidebar({ className }: SidebarProps) {
           </div>
         )}
 
+        {/* Super Admin menu section */}
         {user.role === 'super_admin' && (
           <div className={cn("px-4 py-2", collapsed && "px-2")}>
             {!collapsed && (
@@ -212,6 +216,7 @@ export function Sidebar({ className }: SidebarProps) {
           </div>
         )}
         
+        {/* App Owner menu section */}
         {user.role === 'app_owner' && (
           <div className={cn("px-4 py-2", collapsed && "px-2")}>
             {!collapsed && (

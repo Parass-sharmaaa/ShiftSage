@@ -12,7 +12,7 @@ export function RoleSwitch() {
   
   if (!user) return null;
   
-  // Only show the role switch if user is app_owner or if it's a development environment
+  // Only show the role switch if user is app_owner
   const canSwitchRoles = user.role === 'app_owner';
   
   if (!canSwitchRoles) return null;
