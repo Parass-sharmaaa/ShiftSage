@@ -8,10 +8,12 @@ import {
 } from "@/components/ui/card";
 import { UserRole } from "@/types";
 import { useState, useEffect } from "react";
-import { mockUsers } from "@/data/mockData";
 import { EmployeeTable } from "./EmployeeTable";
 import { toast } from "sonner";
 import { AddEmployeeDialog } from "./AddEmployeeDialog";
+import { supabase } from "@/integrations/supabase/client";
+import { Skeleton } from "@/components/ui/skeleton";
+import { FileQuestion } from "lucide-react";
 
 interface Employee {
   id: string;
@@ -48,32 +50,62 @@ export function EmployeesSection({
   useEffect(() => {
     console.log('EmployeesSection mounted');
     
-    try {
-      setIsLoading(true);
-      // Simulate API fetch with mock data
-      console.log('Fetching employee data');
-      setTimeout(() => {
-        setUsers(mockUsers as Employee[]);
+    async function fetchEmployees() {
+      try {
+        setIsLoading(true);
+        console.log('Fetching employee data from Supabase');
+        
+        const { data, error } = await supabase
+          .from('employees')
+          .select('*');
+          
+        if (error) throw error;
+        
+        // Transform the data to match the Employee type
+        const employees = data?.map(emp => ({
+          id: emp.id,
+          name: `${emp.first_name} ${emp.last_name}`,
+          email: emp.email,
+          role: emp.role as UserRole,
+          department: emp.department || '',
+          position: emp.position || '',
+          status: emp.status || 'Active',
+          shift: emp.shift || '',
+          residency: emp.residency || 'Resident'
+        })) || [];
+        
+        setUsers(employees);
+        console.log(`Loaded ${employees.length} employees from Supabase`);
+      } catch (error) {
+        console.error('Error loading employee data:', error);
+        toast.error('Failed to load employees');
+      } finally {
         setIsLoading(false);
-        console.log(`Loaded ${mockUsers.length} employees`);
-      }, 500);
-    } catch (error) {
-      console.error('Error loading employee data:', error);
-      toast.error('Failed to load employees');
-      setIsLoading(false);
+      }
     }
+    
+    fetchEmployees();
     
     return () => {
       console.log('EmployeesSection unmounted');
     };
   }, []);
 
-  const handleRoleChange = (userId: string, newRole: UserRole) => {
+  const handleRoleChange = async (userId: string, newRole: UserRole) => {
     try {
       console.log('Handling role change:', { userId, newRole });
+      
+      const { error } = await supabase
+        .from('employees')
+        .update({ role: newRole })
+        .eq('id', userId);
+      
+      if (error) throw error;
+      
       setUsers(users.map(user => 
         user.id === userId ? { ...user, role: newRole } : user
       ));
+      
       toast.success("User role updated successfully");
     } catch (error) {
       console.error("Error changing role:", error);
@@ -81,12 +113,21 @@ export function EmployeesSection({
     }
   };
   
-  const handleDepartmentChange = (userId: string, newDepartment: string) => {
+  const handleDepartmentChange = async (userId: string, newDepartment: string) => {
     try {
       console.log('Handling department change:', { userId, newDepartment });
+      
+      const { error } = await supabase
+        .from('employees')
+        .update({ department: newDepartment })
+        .eq('id', userId);
+      
+      if (error) throw error;
+      
       setUsers(users.map(user => 
         user.id === userId ? { ...user, department: newDepartment } : user
       ));
+      
       toast.success("User department updated successfully");
     } catch (error) {
       console.error("Error changing department:", error);
@@ -94,11 +135,49 @@ export function EmployeesSection({
     }
   };
 
-  const addEmployee = (employee: Employee) => {
+  const addEmployee = async (employee: Omit<Employee, 'id'>) => {
     try {
       console.log('Adding new employee:', employee);
-      setUsers(prev => [...prev, employee]);
-      toast.success("Employee added successfully");
+      
+      // Split the name into first and last name
+      const nameParts = employee.name.split(' ');
+      const firstName = nameParts[0];
+      const lastName = nameParts.slice(1).join(' ');
+      
+      const { data, error } = await supabase
+        .from('employees')
+        .insert({
+          first_name: firstName,
+          last_name: lastName,
+          email: employee.email,
+          role: employee.role,
+          department: employee.department,
+          position: employee.position,
+          shift: employee.shift,
+          status: employee.status || 'Active',
+          residency: employee.residency || 'Resident'
+        })
+        .select();
+      
+      if (error) throw error;
+      
+      if (data && data[0]) {
+        const newEmployee: Employee = {
+          id: data[0].id,
+          name: employee.name,
+          email: employee.email,
+          role: employee.role,
+          department: employee.department,
+          position: employee.position,
+          status: employee.status || 'Active',
+          shift: employee.shift,
+          residency: employee.residency || 'Resident'
+        };
+        
+        setUsers(prev => [...prev, newEmployee]);
+        toast.success("Employee added successfully");
+        setIsNewUserDialogOpen(false);
+      }
     } catch (error) {
       console.error("Error adding employee:", error);
       toast.error("Failed to add employee");
@@ -156,6 +235,49 @@ export function EmployeesSection({
     }
   };
 
+  const renderContent = () => {
+    if (isLoading) {
+      return (
+        <div className="space-y-4">
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+      );
+    }
+    
+    if (users.length === 0) {
+      return (
+        <div className="flex flex-col items-center justify-center py-12 text-center">
+          <FileQuestion className="h-16 w-16 text-muted-foreground mb-4" />
+          <h3 className="text-xl font-semibold mb-2">No employees found</h3>
+          <p className="text-muted-foreground mb-6 max-w-md">
+            You haven't added any employees yet. Click the "Add New Employee" button to get started.
+          </p>
+          <AddEmployeeDialog
+            open={isNewUserDialogOpen}
+            onOpenChange={setIsNewUserDialogOpen}
+            onAddEmployee={addEmployee}
+          />
+        </div>
+      );
+    }
+    
+    return (
+      <EmployeeTable
+        employees={users}
+        handleRoleChange={handleRoleChange}
+        handleDepartmentChange={handleDepartmentChange}
+        viewEmployeeProfile={handleViewProfile}
+        handleEditUser={handleEdit}
+        viewOvertimeHistory={handleViewOvertimeHistory}
+        openChangeDepartmentDialog={handleChangeDepartment}
+        openChangeStatusDialog={handleChangeStatus}
+      />
+    );
+  };
+
   return (
     <>
       <div className="flex justify-between items-center mb-6">
@@ -166,11 +288,13 @@ export function EmployeesSection({
           </p>
         </div>
         
-        <AddEmployeeDialog
-          open={isNewUserDialogOpen}
-          onOpenChange={setIsNewUserDialogOpen}
-          onAddEmployee={addEmployee}
-        />
+        {!isLoading && users.length > 0 && (
+          <AddEmployeeDialog
+            open={isNewUserDialogOpen}
+            onOpenChange={setIsNewUserDialogOpen}
+            onAddEmployee={addEmployee}
+          />
+        )}
       </div>
 
       <Card>
@@ -179,16 +303,7 @@ export function EmployeesSection({
           <CardDescription>View and manage all employee accounts</CardDescription>
         </CardHeader>
         <CardContent>
-          <EmployeeTable
-            employees={users}
-            handleRoleChange={handleRoleChange}
-            handleDepartmentChange={handleDepartmentChange}
-            viewEmployeeProfile={handleViewProfile}
-            handleEditUser={handleEdit}
-            viewOvertimeHistory={handleViewOvertimeHistory}
-            openChangeDepartmentDialog={handleChangeDepartment}
-            openChangeStatusDialog={handleChangeStatus}
-          />
+          {renderContent()}
         </CardContent>
       </Card>
     </>

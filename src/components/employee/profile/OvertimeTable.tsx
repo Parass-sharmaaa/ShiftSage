@@ -1,5 +1,4 @@
 
-import { Badge } from "@/components/ui/badge"
 import {
   Table,
   TableBody,
@@ -7,54 +6,76 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-import { overtimeHistory } from "./data/overtimeData"
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { format } from "date-fns";
 
 interface OvertimeRecord {
-  id: string
-  date: string
-  hours: number
-  reason: string
-  status: string
-  approvedBy: string
-  approvedDate: string
+  id: string;
+  date: string;
+  hours: number;
+  status: string;
+  justification?: string;
+  approver_name?: string;
+  approver_comment?: string;
 }
 
-export function OvertimeTable() {
+interface OvertimeTableProps {
+  data: OvertimeRecord[];
+}
+
+export function OvertimeTable({ data }: OvertimeTableProps) {
+  // Format date from ISO to readable format
+  const formatDate = (dateString: string) => {
+    try {
+      return format(new Date(dateString), 'MMM d, yyyy');
+    } catch (error) {
+      return dateString;
+    }
+  };
+
+  // Get status badge
+  const getStatusBadge = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'approved':
+        return <Badge variant="success">Approved</Badge>;
+      case 'rejected':
+        return <Badge variant="destructive">Rejected</Badge>;
+      case 'pending':
+        return <Badge variant="outline">Pending</Badge>;
+      default:
+        return <Badge>{status}</Badge>;
+    }
+  };
+
   return (
     <div className="border rounded-md">
-      <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/50">
-              <TableHead className="text-left p-3 text-sm font-medium">Request ID</TableHead>
-              <TableHead className="text-left p-3 text-sm font-medium">Date</TableHead>
-              <TableHead className="text-left p-3 text-sm font-medium">Hours</TableHead>
-              <TableHead className="text-left p-3 text-sm font-medium">Reason</TableHead>
-              <TableHead className="text-left p-3 text-sm font-medium">Status</TableHead>
-              <TableHead className="text-left p-3 text-sm font-medium">Approved By</TableHead>
-              <TableHead className="text-left p-3 text-sm font-medium">Approved Date</TableHead>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Date</TableHead>
+            <TableHead>Hours</TableHead>
+            <TableHead>Reason</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Approver</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {data.map((record) => (
+            <TableRow key={record.id}>
+              <TableCell className="font-medium">
+                {formatDate(record.date)}
+              </TableCell>
+              <TableCell>{record.hours}</TableCell>
+              <TableCell className="max-w-[200px] truncate" title={record.justification}>
+                {record.justification || "—"}
+              </TableCell>
+              <TableCell>{getStatusBadge(record.status)}</TableCell>
+              <TableCell>{record.approver_name || "—"}</TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {overtimeHistory.map((record: OvertimeRecord) => (
-              <TableRow key={record.id} className="border-b">
-                <TableCell className="p-3">{record.id}</TableCell>
-                <TableCell className="p-3">{record.date}</TableCell>
-                <TableCell className="p-3">{record.hours}</TableCell>
-                <TableCell className="p-3">{record.reason}</TableCell>
-                <TableCell className="p-3">
-                  <Badge variant="outline" className="bg-black text-white">
-                    {record.status}
-                  </Badge>
-                </TableCell>
-                <TableCell className="p-3">{record.approvedBy}</TableCell>
-                <TableCell className="p-3">{record.approvedDate}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+          ))}
+        </TableBody>
+      </Table>
     </div>
-  )
+  );
 }

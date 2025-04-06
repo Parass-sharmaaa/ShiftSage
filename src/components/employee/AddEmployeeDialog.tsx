@@ -1,75 +1,130 @@
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
+import { useState } from "react";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogDescription, 
+  DialogHeader, 
   DialogTitle,
-  DialogTrigger
+  DialogTrigger,
+  DialogFooter
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
+import { Button } from "@/components/ui/button";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
 } from "@/components/ui/select";
 import { UserRole } from "@/types";
-import { useState } from "react";
-import { departments, shifts } from "@/data/mockData";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useEffect, useState as useStateFn } from "react";
+
+interface Employee {
+  name: string;
+  email: string;
+  role: UserRole;
+  department: string;
+  position: string;
+  shift: string;
+  status?: string;
+  residency?: string;
+}
 
 interface AddEmployeeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAddEmployee: (employee: any) => void;
+  onAddEmployee: (employee: Employee) => void;
 }
 
-export function AddEmployeeDialog({ open, onOpenChange, onAddEmployee }: AddEmployeeDialogProps) {
-  const [newUser, setNewUser] = useState({
+export const AddEmployeeDialog = ({
+  open,
+  onOpenChange,
+  onAddEmployee
+}: AddEmployeeDialogProps) => {
+  const [departments, setDepartments] = useState<string[]>([]);
+  const [shifts, setShifts] = useState<string[]>([]);
+  const [isLoadingMetadata, setIsLoadingMetadata] = useState(true);
+  
+  const [newEmployee, setNewEmployee] = useState<Employee>({
     name: '',
     email: '',
-    role: 'department_head' as UserRole,
-    department: 'Production',
-    shift: 'Morning',
-    position: '',
-    status: 'Active',
-    residency: 'Resident'
+    role: 'employee' as UserRole,
+    department: '',
+    shift: '',
+    position: ''
   });
 
-  const createNewUser = () => {
-    // Check if email and name are filled
-    if (!newUser.name.trim() || !newUser.email.trim() || !newUser.position.trim()) {
+  // Fetch departments and shifts from Supabase
+  useEffect(() => {
+    async function fetchMetadata() {
+      try {
+        setIsLoadingMetadata(true);
+        
+        // Fetch departments (unique values from employees table)
+        const { data: deptData, error: deptError } = await supabase
+          .from('employees')
+          .select('department')
+          .not('department', 'is', null);
+        
+        if (!deptError && deptData) {
+          const uniqueDepartments = [...new Set(deptData.map(item => item.department))].filter(Boolean);
+          setDepartments(uniqueDepartments.length > 0 ? uniqueDepartments : ['Production', 'Operations', 'HR']);
+          
+          // Set default department if we have one
+          if (uniqueDepartments.length > 0 && !newEmployee.department) {
+            setNewEmployee(prev => ({...prev, department: uniqueDepartments[0]}));
+          }
+        }
+        
+        // Fetch shifts from shifts table
+        const { data: shiftsData, error: shiftsError } = await supabase
+          .from('shifts')
+          .select('name');
+        
+        if (!shiftsError && shiftsData) {
+          const shiftNames = shiftsData.map(item => item.name);
+          setShifts(shiftNames.length > 0 ? shiftNames : ['Morning', 'Evening', 'Night']);
+          
+          // Set default shift if we have one
+          if (shiftNames.length > 0 && !newEmployee.shift) {
+            setNewEmployee(prev => ({...prev, shift: shiftNames[0]}));
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching metadata:", error);
+      } finally {
+        setIsLoadingMetadata(false);
+      }
+    }
+    
+    if (open) {
+      fetchMetadata();
+    }
+  }, [open]);
+
+  const createNewEmployee = () => {
+    // Check if required fields are filled
+    if (!newEmployee.name.trim() || !newEmployee.email.trim() || !newEmployee.position.trim()) {
       toast.error("Please fill all required fields");
       return;
     }
     
-    // Create new user with mock ID and default values for status and residency
-    const user = {
-      ...newUser,
-      id: `${Date.now()}`
-    };
-    
-    onAddEmployee(user);
-    onOpenChange(false);
+    onAddEmployee(newEmployee);
     
     // Reset form
-    setNewUser({
+    setNewEmployee({
       name: '',
       email: '',
-      role: 'department_head',
-      department: 'Production',
-      shift: 'Morning',
-      position: '',
-      status: 'Active',
-      residency: 'Resident'
+      role: 'employee',
+      department: departments[0] || 'Production',
+      shift: shifts[0] || 'Morning',
+      position: ''
     });
-    
-    toast.success("New employee added successfully");
   };
 
   return (
@@ -77,7 +132,7 @@ export function AddEmployeeDialog({ open, onOpenChange, onAddEmployee }: AddEmpl
       <DialogTrigger asChild>
         <Button>Add New Employee</Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[625px]">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Add New Employee</DialogTitle>
           <DialogDescription>
@@ -90,8 +145,8 @@ export function AddEmployeeDialog({ open, onOpenChange, onAddEmployee }: AddEmpl
             <Label htmlFor="name">Full Name *</Label>
             <Input 
               id="name" 
-              value={newUser.name}
-              onChange={(e) => setNewUser({...newUser, name: e.target.value})}
+              value={newEmployee.name}
+              onChange={(e) => setNewEmployee({...newEmployee, name: e.target.value})}
               placeholder="Enter full name"
             />
           </div>
@@ -101,8 +156,8 @@ export function AddEmployeeDialog({ open, onOpenChange, onAddEmployee }: AddEmpl
             <Input 
               id="email" 
               type="email"
-              value={newUser.email}
-              onChange={(e) => setNewUser({...newUser, email: e.target.value})}
+              value={newEmployee.email}
+              onChange={(e) => setNewEmployee({...newEmployee, email: e.target.value})}
               placeholder="Enter email address"
             />
           </div>
@@ -110,18 +165,16 @@ export function AddEmployeeDialog({ open, onOpenChange, onAddEmployee }: AddEmpl
           <div className="grid gap-2">
             <Label htmlFor="role">Role</Label>
             <Select 
-              value={newUser.role} 
-              onValueChange={(value: UserRole) => setNewUser({...newUser, role: value})}
+              value={newEmployee.role} 
+              onValueChange={(value: UserRole) => setNewEmployee({...newEmployee, role: value})}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select role" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="department_head">Department Head</SelectItem>
-                <SelectItem value="plant_manager">Plant Manager</SelectItem>
+                <SelectItem value="employee">Employee</SelectItem>
+                <SelectItem value="manager">Manager</SelectItem>
                 <SelectItem value="senior_management">Senior Management</SelectItem>
-                <SelectItem value="hr">HR</SelectItem>
-                <SelectItem value="vp">VP</SelectItem>
                 <SelectItem value="administrator">Administrator</SelectItem>
               </SelectContent>
             </Select>
@@ -130,8 +183,8 @@ export function AddEmployeeDialog({ open, onOpenChange, onAddEmployee }: AddEmpl
           <div className="grid gap-2">
             <Label htmlFor="department">Department</Label>
             <Select 
-              value={newUser.department} 
-              onValueChange={(value: string) => setNewUser({...newUser, department: value})}
+              value={newEmployee.department} 
+              onValueChange={(value: string) => setNewEmployee({...newEmployee, department: value})}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select department" />
@@ -147,8 +200,8 @@ export function AddEmployeeDialog({ open, onOpenChange, onAddEmployee }: AddEmpl
           <div className="grid gap-2">
             <Label htmlFor="shift">Shift</Label>
             <Select 
-              value={newUser.shift} 
-              onValueChange={(value: string) => setNewUser({...newUser, shift: value})}
+              value={newEmployee.shift} 
+              onValueChange={(value: string) => setNewEmployee({...newEmployee, shift: value})}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select shift" />
@@ -165,53 +218,18 @@ export function AddEmployeeDialog({ open, onOpenChange, onAddEmployee }: AddEmpl
             <Label htmlFor="position">Position *</Label>
             <Input 
               id="position" 
-              value={newUser.position}
-              onChange={(e) => setNewUser({...newUser, position: e.target.value})}
+              value={newEmployee.position}
+              onChange={(e) => setNewEmployee({...newEmployee, position: e.target.value})}
               placeholder="Enter position"
             />
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="status">Status</Label>
-            <Select 
-              value={newUser.status} 
-              onValueChange={(value: string) => setNewUser({...newUser, status: value})}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Active">Active</SelectItem>
-                <SelectItem value="On Leave">On Leave</SelectItem>
-                <SelectItem value="Terminated">Terminated</SelectItem>
-                <SelectItem value="Suspended">Suspended</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="residency">Residency</Label>
-            <Select 
-              value={newUser.residency} 
-              onValueChange={(value: string) => setNewUser({...newUser, residency: value})}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select residency" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Resident">Resident</SelectItem>
-                <SelectItem value="Non-resident">Non-resident</SelectItem>
-                <SelectItem value="Contract">Contract</SelectItem>
-              </SelectContent>
-            </Select>
           </div>
         </div>
         
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={createNewUser}>Create Employee</Button>
+          <Button onClick={createNewEmployee} disabled={isLoadingMetadata}>Create Employee</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
-}
+};

@@ -1,8 +1,8 @@
 
-import { useState, useCallback } from "react";
-import { mockUsers } from "@/data/mockData";
+import { useState, useCallback, useEffect } from "react";
 import { toast } from "sonner";
 import { UserRole } from "@/types";
+import { supabase } from "@/integrations/supabase/client";
 
 // Type definition for Employee
 export interface Employee {
@@ -26,7 +26,48 @@ export function useEmployeeManagement() {
   const [isChangeDeptDialogOpen, setIsChangeDeptDialogOpen] = useState(false);
   const [isChangeStatusDialogOpen, setIsChangeStatusDialogOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<null | Employee>(null);
-  const [users, setUsers] = useState<Employee[]>(mockUsers as Employee[]);
+  const [users, setUsers] = useState<Employee[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Fetch employees from Supabase
+  useEffect(() => {
+    async function fetchEmployees() {
+      try {
+        setIsLoading(true);
+        
+        const { data, error } = await supabase
+          .from('employees')
+          .select('*');
+          
+        if (error) {
+          throw error;
+        }
+        
+        // Transform the data to match the Employee type
+        const employees = data?.map(emp => ({
+          id: emp.id,
+          name: `${emp.first_name} ${emp.last_name}`,
+          email: emp.email,
+          role: emp.role as UserRole,
+          department: emp.department || '',
+          position: emp.position || '',
+          status: emp.status || 'Active',
+          shift: emp.shift || '',
+          residency: emp.residency || 'Resident'
+        })) || [];
+        
+        setUsers(employees);
+        console.log('Loaded employees from Supabase:', employees.length);
+      } catch (error) {
+        console.error('Error loading employees:', error);
+        toast.error('Failed to load employees');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    
+    fetchEmployees();
+  }, []);
 
   // Employee action handlers
   const viewEmployeeProfile = useCallback((employee: Employee) => {
@@ -60,39 +101,111 @@ export function useEmployeeManagement() {
   }, []);
 
   // Data update handlers
-  const saveEditedUser = (updatedEmployee: Employee) => {
-    console.log('Saving edited employee:', updatedEmployee);
-    setUsers(users.map(user => 
-      user.id === updatedEmployee.id ? updatedEmployee : user
-    ));
-    
-    setIsEditDialogOpen(false);
-    toast.success("Employee information updated successfully");
+  const saveEditedUser = async (updatedEmployee: Employee) => {
+    try {
+      console.log('Saving edited employee:', updatedEmployee);
+      
+      // Split the name into first and last name
+      const nameParts = updatedEmployee.name.split(' ');
+      const firstName = nameParts[0];
+      const lastName = nameParts.slice(1).join(' ');
+      
+      const { error } = await supabase
+        .from('employees')
+        .update({
+          first_name: firstName,
+          last_name: lastName,
+          email: updatedEmployee.email,
+          role: updatedEmployee.role,
+          department: updatedEmployee.department,
+          position: updatedEmployee.position,
+          shift: updatedEmployee.shift,
+          status: updatedEmployee.status
+        })
+        .eq('id', updatedEmployee.id);
+      
+      if (error) throw error;
+      
+      // Update local state
+      setUsers(users.map(user => 
+        user.id === updatedEmployee.id ? updatedEmployee : user
+      ));
+      
+      setIsEditDialogOpen(false);
+      toast.success("Employee information updated successfully");
+    } catch (error) {
+      console.error('Error updating employee:', error);
+      toast.error('Failed to update employee information');
+    }
   };
 
-  const saveDepartmentChange = (userId: string, newDepartment: string, reason: string) => {
-    console.log('Saving department change:', { userId, newDepartment, reason });
-    setUsers(users.map(user => 
-      user.id === userId ? { ...user, department: newDepartment } : user
-    ));
-    setIsChangeDeptDialogOpen(false);
-    toast.success(`Department changed to ${newDepartment} successfully`);
+  const saveDepartmentChange = async (userId: string, newDepartment: string, reason: string) => {
+    try {
+      console.log('Saving department change:', { userId, newDepartment, reason });
+      
+      const { error } = await supabase
+        .from('employees')
+        .update({ department: newDepartment })
+        .eq('id', userId);
+      
+      if (error) throw error;
+      
+      // Update local state
+      setUsers(users.map(user => 
+        user.id === userId ? { ...user, department: newDepartment } : user
+      ));
+      
+      setIsChangeDeptDialogOpen(false);
+      toast.success(`Department changed to ${newDepartment} successfully`);
+    } catch (error) {
+      console.error('Error changing department:', error);
+      toast.error('Failed to change department');
+    }
   };
 
-  const saveStatusChange = (userId: string, newStatus: string, reason: string) => {
-    console.log('Saving status change:', { userId, newStatus, reason });
-    setUsers(users.map(user => 
-      user.id === userId ? { ...user, status: newStatus } : user
-    ));
-    setIsChangeStatusDialogOpen(false);
-    toast.success(`Status changed to ${newStatus} successfully`);
+  const saveStatusChange = async (userId: string, newStatus: string, reason: string) => {
+    try {
+      console.log('Saving status change:', { userId, newStatus, reason });
+      
+      const { error } = await supabase
+        .from('employees')
+        .update({ status: newStatus })
+        .eq('id', userId);
+      
+      if (error) throw error;
+      
+      // Update local state
+      setUsers(users.map(user => 
+        user.id === userId ? { ...user, status: newStatus } : user
+      ));
+      
+      setIsChangeStatusDialogOpen(false);
+      toast.success(`Status changed to ${newStatus} successfully`);
+    } catch (error) {
+      console.error('Error changing status:', error);
+      toast.error('Failed to change status');
+    }
   };
 
-  const deleteUser = (userId: string) => {
-    console.log('Deleting user:', userId);
-    if (confirm("Are you sure you want to delete this employee?")) {
-      setUsers(users.filter(user => user.id !== userId));
-      toast.success("Employee deleted successfully");
+  const deleteUser = async (userId: string) => {
+    try {
+      if (confirm("Are you sure you want to delete this employee?")) {
+        console.log('Deleting user:', userId);
+        
+        const { error } = await supabase
+          .from('employees')
+          .delete()
+          .eq('id', userId);
+        
+        if (error) throw error;
+        
+        // Update local state
+        setUsers(users.filter(user => user.id !== userId));
+        toast.success("Employee deleted successfully");
+      }
+    } catch (error) {
+      console.error('Error deleting employee:', error);
+      toast.error('Failed to delete employee');
     }
   };
 
@@ -148,6 +261,7 @@ export function useEmployeeManagement() {
     isChangeStatusDialogOpen,
     selectedEmployee,
     users,
+    isLoading,
     
     // Action handlers
     viewEmployeeProfile,

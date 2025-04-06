@@ -78,6 +78,60 @@ export type Database = {
         }
         Relationships: []
       }
+      employees: {
+        Row: {
+          created_at: string
+          department: string | null
+          email: string
+          first_name: string
+          id: string
+          last_name: string
+          overtime_hours: number | null
+          position: string | null
+          residency: string | null
+          role: string
+          shift: string | null
+          status: string | null
+          updated_at: string
+          user_id: string | null
+          worker_type: string | null
+        }
+        Insert: {
+          created_at?: string
+          department?: string | null
+          email: string
+          first_name: string
+          id?: string
+          last_name: string
+          overtime_hours?: number | null
+          position?: string | null
+          residency?: string | null
+          role: string
+          shift?: string | null
+          status?: string | null
+          updated_at?: string
+          user_id?: string | null
+          worker_type?: string | null
+        }
+        Update: {
+          created_at?: string
+          department?: string | null
+          email?: string
+          first_name?: string
+          id?: string
+          last_name?: string
+          overtime_hours?: number | null
+          position?: string | null
+          residency?: string | null
+          role?: string
+          shift?: string | null
+          status?: string | null
+          updated_at?: string
+          user_id?: string | null
+          worker_type?: string | null
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
@@ -182,6 +236,30 @@ export type Database = {
           id?: string
           name?: string
           start_time?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      worker_types: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
           updated_at?: string
         }
         Relationships: []

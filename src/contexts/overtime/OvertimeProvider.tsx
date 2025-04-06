@@ -3,8 +3,8 @@ import React, { createContext, useState, ReactNode, useEffect, useCallback, useM
 import { OvertimeRequest, OvertimeStatus, EmployeeOvertimeCompliance, WorkerType, User, OvertimeAnalytics, Shift } from '@/types'
 import { useAuth } from '../AuthContext'
 import { OvertimeContextType } from './OvertimeContextTypes'
-import { mockOvertimeRequests } from '@/data/mockOvertimeData'
 import { toast } from "sonner"
+import { supabase } from "@/integrations/supabase/client"
 
 // Import utility functions
 import { 
@@ -42,14 +42,6 @@ import {
 } from './utils/eligibilityUtils'
 
 import {
-  mockEmployees,
-  getDepartmentEmployees as getDepEmployees,
-  getAllEmployees as getAllEmps,
-  uploadWorkerTypeMetadata as uploadWorkerTypeMeta
-} from './utils/employeeUtils'
-
-import {
-  mockShifts,
   getShifts as getAvailableShifts
 } from './utils/shiftUtils'
 
@@ -58,8 +50,8 @@ export const OvertimeContext = createContext<OvertimeContextType | undefined>(un
 
 export function OvertimeProvider({ children }: { children: ReactNode }) {
   const [overtimeRequests, setOvertimeRequests] = useState<OvertimeRequest[]>([])
-  const [employees, setEmployees] = useState<User[]>(mockEmployees)
-  const [shifts, setShifts] = useState<Shift[]>(mockShifts)
+  const [employees, setEmployees] = useState<User[]>([])
+  const [shifts, setShifts] = useState<Shift[]>([])
   const [loading, setLoading] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
   const { user } = useAuth()
@@ -68,18 +60,29 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (user) {
       handleFetchOvertimeRequests()
+      handleFetchEmployees()
+      handleFetchShifts()
     }
   }, [user])
 
-  // Memoized fetch function
+  // Fetch overtime requests from Supabase
   const handleFetchOvertimeRequests = useCallback(async () => {
     if (!user) return
 
     try {
       setLoading(true)
       setError(null)
-      setOvertimeRequests(mockOvertimeRequests)
-      console.log('Loaded mock overtime requests')
+      
+      const { data, error } = await supabase
+        .from('overtime_requests')
+        .select('*')
+      
+      if (error) {
+        throw error
+      }
+      
+      setOvertimeRequests(data || [])
+      console.log('Loaded overtime requests from Supabase:', data?.length || 0)
     } catch (error) {
       console.error('Error:', error)
       setError('Failed to load overtime requests')
@@ -91,17 +94,133 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     }
   }, [user])
 
+  // Fetch employees from Supabase
+  const handleFetchEmployees = useCallback(async () => {
+    if (!user) return
+
+    try {
+      setLoading(true)
+      
+      const { data, error } = await supabase
+        .from('employees')
+        .select('*')
+      
+      if (error) {
+        throw error
+      }
+      
+      // Transform the data to match the User type
+      const mappedEmployees = data?.map(emp => ({
+        id: emp.id,
+        name: `${emp.first_name} ${emp.last_name}`,
+        firstName: emp.first_name,
+        lastName: emp.last_name,
+        email: emp.email,
+        role: emp.role,
+        department: emp.department,
+        shift: emp.shift,
+        position: emp.position,
+        workerType: emp.worker_type as WorkerType,
+        isActive: emp.status === 'Active',
+        overtimeHours: emp.overtime_hours
+      })) || []
+      
+      setEmployees(mappedEmployees)
+      console.log('Loaded employees from Supabase:', mappedEmployees.length)
+    } catch (error) {
+      console.error('Error loading employees:', error)
+      toast.error('Failed to load employees')
+    } finally {
+      setLoading(false)
+    }
+  }, [user])
+
+  // Fetch shifts from Supabase
+  const handleFetchShifts = useCallback(async () => {
+    if (!user) return
+
+    try {
+      const { data, error } = await supabase
+        .from('shifts')
+        .select('*')
+      
+      if (error) {
+        throw error
+      }
+      
+      setShifts(data || [])
+      console.log('Loaded shifts from Supabase:', data?.length || 0)
+    } catch (error) {
+      console.error('Error loading shifts:', error)
+      toast.error('Failed to load shifts')
+    }
+  }, [user])
+
   const refreshRequests = useCallback(async () => {
     await handleFetchOvertimeRequests()
   }, [handleFetchOvertimeRequests])
 
   // Request management functions
-  const approveOvertimeRequest = useCallback((requestId: string, comment: string): Promise<boolean> => {
-    return handleUpdateRequestStatus(user, setOvertimeRequests, requestId, 'approved', comment)
+  const approveOvertimeRequest = useCallback(async (requestId: string, comment: string): Promise<boolean> => {
+    try {
+      const { data: updatedRequest, error } = await supabase
+        .from('overtime_requests')
+        .update({
+          status: 'approved' as OvertimeStatus,
+          approver_id: user?.id,
+          approver_name: user?.name || user?.email,
+          approver_comment: comment,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', requestId)
+        .select()
+
+      if (error) {
+        throw error
+      }
+
+      // Update the local state
+      setOvertimeRequests(prev => 
+        prev.map(req => req.id === requestId ? updatedRequest[0] as OvertimeRequest : req)
+      )
+
+      return true
+    } catch (error) {
+      console.error('Error approving request:', error)
+      toast.error('Failed to approve request')
+      return false
+    }
   }, [user])
 
-  const rejectOvertimeRequest = useCallback((requestId: string, comment: string): Promise<boolean> => {
-    return handleUpdateRequestStatus(user, setOvertimeRequests, requestId, 'rejected', comment)
+  const rejectOvertimeRequest = useCallback(async (requestId: string, comment: string): Promise<boolean> => {
+    try {
+      const { data: updatedRequest, error } = await supabase
+        .from('overtime_requests')
+        .update({
+          status: 'rejected' as OvertimeStatus,
+          approver_id: user?.id,
+          approver_name: user?.name || user?.email,
+          approver_comment: comment,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', requestId)
+        .select()
+
+      if (error) {
+        throw error
+      }
+
+      // Update the local state
+      setOvertimeRequests(prev => 
+        prev.map(req => req.id === requestId ? updatedRequest[0] as OvertimeRequest : req)
+      )
+
+      return true
+    } catch (error) {
+      console.error('Error rejecting request:', error)
+      toast.error('Failed to reject request')
+      return false
+    }
   }, [user])
 
   // Memoized data getters
@@ -155,10 +274,41 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
   }, [overtimeRequests])
 
   const submitOvertimeRequest = useCallback(
-    (request: Omit<OvertimeRequest, 'id' | 'employeeId' | 'employeeName' | 'status' | 'submittedAt'>): Promise<boolean> => {
-      return handleSubmitOvertimeRequest(user, overtimeRequests, setOvertimeRequests, request)
+    async (request: Omit<OvertimeRequest, 'id' | 'employeeId' | 'employeeName' | 'status' | 'submittedAt'>): Promise<boolean> => {
+      try {
+        if (!user) return false
+
+        const newRequest = {
+          employee_id: user.id,
+          employee_name: user.name || user.email,
+          department: user.department || '',
+          date: request.date,
+          hours: request.hours,
+          justification: request.justification,
+          status: 'pending' as OvertimeStatus,
+          start_time: request.startTime,
+          end_time: request.endTime
+        }
+
+        const { data, error } = await supabase
+          .from('overtime_requests')
+          .insert(newRequest)
+          .select()
+
+        if (error) {
+          throw error
+        }
+
+        // Update local state
+        setOvertimeRequests(prev => [...prev, data[0] as unknown as OvertimeRequest])
+        return true
+      } catch (error) {
+        console.error('Error submitting request:', error)
+        toast.error('Failed to submit overtime request')
+        return false
+      }
     }, 
-    [user, overtimeRequests]
+    [user]
   )
 
   const checkEligibility = useCallback((employeeId: string, hours: number) => {
@@ -172,11 +322,11 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
   }, [employees, overtimeRequests])
 
   const getDepartmentEmployees = useCallback((departmentId: string): User[] => {
-    return getDepEmployees(employees, departmentId);
+    return employees.filter(emp => emp.department === departmentId);
   }, [employees])
 
   const getAllEmployees = useCallback((): User[] => {
-    return getAllEmps(employees);
+    return employees;
   }, [employees])
 
   const getShifts = useCallback((): Shift[] => {
@@ -188,18 +338,89 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
   }, [overtimeRequests])
 
   const handleSubmitDepartmentRequest = useCallback(
-    (requests: Array<Omit<OvertimeRequest, 'id' | 'status' | 'submittedAt' | 'submittedById' | 'submittedByName'>>): Promise<boolean> => {
-      return submitDepartmentOvertimeRequest(user, employees, overtimeRequests, setOvertimeRequests, requests);
+    async (requests: Array<Omit<OvertimeRequest, 'id' | 'status' | 'submittedAt' | 'submittedById' | 'submittedByName'>>): Promise<boolean> => {
+      try {
+        if (!user) return false
+
+        // Format requests for Supabase
+        const formattedRequests = requests.map(req => ({
+          employee_id: req.employeeId,
+          employee_name: req.employeeName,
+          department: req.department || '',
+          date: req.date,
+          hours: req.hours,
+          justification: req.justification,
+          status: 'pending' as OvertimeStatus,
+          start_time: req.startTime,
+          end_time: req.endTime
+        }))
+
+        const { data, error } = await supabase
+          .from('overtime_requests')
+          .insert(formattedRequests)
+          .select()
+
+        if (error) {
+          throw error
+        }
+
+        // Update local state
+        setOvertimeRequests(prev => [...prev, ...data as unknown as OvertimeRequest[]])
+        return true
+      } catch (error) {
+        console.error('Error submitting department requests:', error)
+        toast.error('Failed to submit department overtime requests')
+        return false
+      }
     },
-    [user, employees, overtimeRequests]
+    [user]
   )
 
-  const handleApproveAsVP = useCallback((requestId: string, comment: string): Promise<boolean> => {
-    return approveOvertimeRequestAsVP(user, setOvertimeRequests, requestId, comment);
-  }, [user])
+  const handleApproveAsVP = useCallback(async (requestId: string, comment: string): Promise<boolean> => {
+    // Similar to approveOvertimeRequest but with VP-specific logic
+    return approveOvertimeRequest(requestId, comment);
+  }, [approveOvertimeRequest])
 
   const uploadWorkerTypeMetadata = useCallback(async (file: File) => {
-    return uploadWorkerTypeMeta(file);
+    try {
+      // Process the file contents
+      const reader = new FileReader();
+      
+      // Create a promise that resolves when the file is read
+      const fileData = await new Promise<string>((resolve, reject) => {
+        reader.onload = (e) => resolve(e.target?.result as string);
+        reader.onerror = (e) => reject(e);
+        reader.readAsText(file);
+      });
+      
+      // Parse CSV or other format
+      const rows = fileData.split('\n').filter(row => row.trim());
+      const workerTypes = rows.map(row => {
+        const [name, description] = row.split(',').map(col => col.trim());
+        return { name, description };
+      }).filter(wt => wt.name); // Filter out invalid rows
+      
+      // Insert into database
+      const { data, error } = await supabase
+        .from('worker_types')
+        .insert(workerTypes)
+        .select();
+        
+      if (error) throw error;
+      
+      return {
+        success: true,
+        message: `Successfully processed ${data.length} worker types`,
+        updatedCount: data.length
+      }
+    } catch (error) {
+      console.error('Error uploading worker type metadata:', error);
+      return {
+        success: false,
+        message: `Error processing worker type metadata: ${error}`,
+        updatedCount: 0
+      }
+    }
   }, [])
 
   // Memoize context value to prevent unnecessary renders
