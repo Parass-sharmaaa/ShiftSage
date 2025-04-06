@@ -35,7 +35,29 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
     try {
       setIsSubmitting(true);
       
-      // Insert the company into Supabase
+      // First, create the user in Supabase Auth if password is provided
+      if (formData.contact_email && formData.contact_password) {
+        const { error: authError } = await supabase.auth.signUp({
+          email: formData.contact_email,
+          password: formData.contact_password,
+          options: {
+            data: {
+              role: formData.contact_role,
+              name: formData.contact_person || formData.contact_email,
+              first_name: formData.contact_person ? formData.contact_person.split(' ')[0] : '',
+              last_name: formData.contact_person ? formData.contact_person.split(' ').slice(1).join(' ') : '',
+            },
+          },
+        });
+        
+        if (authError) {
+          console.error('Error creating user:', authError);
+          toast.error(`Failed to create user: ${authError.message}`);
+          return;
+        }
+      }
+      
+      // Then insert the company into Supabase
       const { data, error } = await supabase
         .from('companies')
         .insert({
@@ -55,7 +77,13 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
       
       if (data && data.length > 0) {
         onCompanyAdded(data[0] as Company);
-        toast.success("Company added successfully");
+        
+        if (formData.contact_password) {
+          toast.success("Company and user account created successfully");
+        } else {
+          toast.success("Company added successfully");
+        }
+        
         setIsOpen(false);
       }
     } catch (error) {

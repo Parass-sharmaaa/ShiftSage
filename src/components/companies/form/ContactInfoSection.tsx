@@ -82,7 +82,7 @@ export const ContactInfoSection = ({
         
         <div>
           <Label htmlFor="contact-password" className="text-sm">
-            Contact Password
+            Contact Password <span className="text-red-500">*</span>
           </Label>
           <Input 
             id="contact-password"
@@ -93,7 +93,7 @@ export const ContactInfoSection = ({
             className="mt-1"
           />
           <p className="text-xs text-muted-foreground mt-1">
-            Leave blank to let user create their own password
+            Password is required to create a user account
           </p>
         </div>
       </div>
