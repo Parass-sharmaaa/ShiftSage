@@ -2,21 +2,17 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Plus, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { Department } from "@/types";
 import { useDepartmentSettings } from "./hooks/useDepartmentSettings";
 import { DepartmentsList } from "./DepartmentsList";
+import { DepartmentDialogs } from "./components/DepartmentDialogs";
 import { DepartmentError } from "./components/DepartmentError";
 import { DepartmentLoading } from "./components/DepartmentLoading";
-import { DepartmentDialogs } from "./components/DepartmentDialogs";
-import { DeleteDepartmentDialog } from "./components/DeleteDepartmentDialog";
-import { Department } from "@/types";
-import { toast } from "sonner";
+import ErrorBoundary from "@/components/common/ErrorBoundary";
 
 export function DepartmentSettings() {
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [selectedDepartment, setSelectedDepartment] = useState<Department | null>(null);
-  
   const {
     departments,
     isLoading,
@@ -25,40 +21,33 @@ export function DepartmentSettings() {
     addDepartment,
     updateDepartment,
     deleteDepartment,
+    isSubmitting,
     isAppOwner
   } = useDepartmentSettings();
+
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [selectedDepartment, setSelectedDepartment] = useState<Department | null>(null);
   
-  const openEditDialog = (department: Department) => {
+  const handleOpenAddDialog = () => {
+    if (!companyId) {
+      toast.error("No company available. Please create a company first.");
+      return;
+    }
+    setIsAddDialogOpen(true);
+  };
+  
+  const handleOpenEditDialog = (department: Department) => {
     setSelectedDepartment(department);
     setIsEditDialogOpen(true);
   };
-
-  const openDeleteDialog = (department: Department) => {
-    setSelectedDepartment(department);
-    setIsDeleteDialogOpen(true);
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!selectedDepartment) {
-      console.error("No department selected for deletion");
-      toast.error("Error: No department selected for deletion");
-      return false;
-    }
-    
-    console.log("Attempting to delete department:", selectedDepartment.id);
-    try {
-      const success = await deleteDepartment(selectedDepartment.id);
+  
+  const handleDeleteDepartment = async (id: string, name: string) => {
+    if (confirm(`Are you sure you want to delete the department "${name}"?`)) {
+      const success = await deleteDepartment(id);
       if (success) {
-        toast.success(`Department "${selectedDepartment.name}" deleted successfully`);
-        return true;
-      } else {
-        toast.error("Failed to delete department");
-        return false;
+        toast.success(`Department "${name}" deleted successfully`);
       }
-    } catch (error) {
-      console.error("Error in handleConfirmDelete:", error);
-      toast.error("An unexpected error occurred while deleting the department");
-      return false;
     }
   };
 
@@ -67,29 +56,31 @@ export function DepartmentSettings() {
   }
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <div>
-          <CardTitle>Department Management</CardTitle>
-          <CardDescription>
-            Add, edit or remove departments in your company
-          </CardDescription>
-        </div>
-        <Button onClick={() => setIsAddDialogOpen(true)}>
-          Add Department
-        </Button>
-      </CardHeader>
-      <CardContent>
-        {isLoading ? (
-          <DepartmentLoading />
-        ) : (
-          <DepartmentsList 
-            departments={departments} 
-            onEdit={openEditDialog} 
-            onDelete={openDeleteDialog} 
-          />
-        )}
-      </CardContent>
+    <ErrorBoundary>
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle>Departments</CardTitle>
+            <CardDescription>Manage departments in your organization</CardDescription>
+          </div>
+          <Button onClick={handleOpenAddDialog} disabled={isLoading}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Department
+          </Button>
+        </CardHeader>
+        
+        <CardContent>
+          {isLoading ? (
+            <DepartmentLoading />
+          ) : (
+            <DepartmentsList
+              departments={departments}
+              onEdit={handleOpenEditDialog}
+              onDelete={handleDeleteDepartment}
+            />
+          )}
+        </CardContent>
+      </Card>
       
       <DepartmentDialogs
         isAddDialogOpen={isAddDialogOpen}
@@ -102,15 +93,6 @@ export function DepartmentSettings() {
         companyId={companyId}
         isAppOwner={isAppOwner}
       />
-      
-      {selectedDepartment && (
-        <DeleteDepartmentDialog
-          open={isDeleteDialogOpen}
-          onOpenChange={setIsDeleteDialogOpen}
-          departmentName={selectedDepartment.name}
-          onConfirm={handleConfirmDelete}
-        />
-      )}
-    </Card>
+    </ErrorBoundary>
   );
 }

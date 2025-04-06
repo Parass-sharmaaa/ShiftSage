@@ -1,74 +1,56 @@
 
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import {
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
+import { 
   Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
-import { useForm } from "react-hook-form"
-import { z } from "zod"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { CompanyFormValues, companyFormSchema } from "./companySettingsSchema"
-import { useState } from "react"
-import { Plus, X } from "lucide-react"
-import { isValidDomain } from "@/components/companies/form/domainUtils"
-import { Badge } from "@/components/ui/badge"
+  FormControl, 
+  FormDescription, 
+  FormField, 
+  FormItem, 
+  FormLabel, 
+  FormMessage 
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CompanyFormValues, companySettingsSchema } from "./companySettingsSchema";
+import { toast } from "sonner";
+import { useEffect } from "react";
+
+import { DomainManagement } from "@/components/companies/form/DomainManagement";
 
 interface CompanySettingsFormProps {
-  defaultValues: Partial<CompanyFormValues>
-  isLoading: boolean
-  onSubmit: (data: CompanyFormValues) => Promise<void>
+  defaultValues: Partial<CompanyFormValues>;
+  onSubmit: (data: CompanyFormValues) => Promise<void>;
+  isSubmitting: boolean;
 }
 
-export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: CompanySettingsFormProps) {
-  // Initialize the form
+export function CompanySettingsForm({ defaultValues, onSubmit, isSubmitting }: CompanySettingsFormProps) {
   const form = useForm<CompanyFormValues>({
-    resolver: zodResolver(companyFormSchema),
-    defaultValues
-  })
+    resolver: zodResolver(companySettingsSchema),
+    defaultValues,
+  });
   
-  const [newDomain, setNewDomain] = useState("")
-  
-  // Get current domains from form
-  const domains = form.watch("domains") || []
-  
-  const handleAddDomain = () => {
-    if (!newDomain.trim()) return
-    
-    // Validate domain format
-    if (!isValidDomain(newDomain)) {
-      form.setError("domains", { 
-        type: "manual", 
-        message: "Please enter a valid domain (e.g., example.com)" 
-      })
-      return
+  // Update form when defaultValues change (e.g. when data is loaded from API)
+  useEffect(() => {
+    if (defaultValues) {
+      form.reset(defaultValues);
     }
-    
-    // Add domain if it doesn't already exist
-    if (!domains.includes(newDomain)) {
-      form.setValue("domains", [...domains, newDomain])
-      setNewDomain("")
-    } else {
-      form.setError("domains", { 
-        type: "manual", 
-        message: "This domain has already been added" 
-      })
-    }
-  }
+  }, [defaultValues, form]);
   
-  const handleRemoveDomain = (domain: string) => {
-    form.setValue("domains", domains.filter(d => d !== domain))
-  }
-
+  const handleSubmit = async (data: CompanyFormValues) => {
+    try {
+      await onSubmit(data);
+    } catch (error: any) {
+      console.error("Error submitting form:", error);
+      toast.error(error.message || "Failed to save settings");
+    }
+  };
+  
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
         <FormField
           control={form.control}
           name="companyName"
@@ -76,52 +58,9 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
             <FormItem>
               <FormLabel>Company Name</FormLabel>
               <FormControl>
-                <Input {...field} placeholder="Enter company name" />
+                <Input {...field} />
               </FormControl>
-              <FormDescription>
-                This name will appear in all reports and notifications
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="maxOvertimeHours"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Maximum Overtime Hours (per week)</FormLabel>
-              <FormControl>
-                <Input type="number" {...field} placeholder="Enter maximum overtime hours" />
-              </FormControl>
-              <FormDescription>
-                Employees cannot exceed this limit of overtime hours per week
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="weekStartDay"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Week Start Day</FormLabel>
-              <FormControl>
-                <select 
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2"
-                  {...field}
-                >
-                  <option value="sunday">Sunday</option>
-                  <option value="monday">Monday</option>
-                  <option value="saturday">Saturday</option>
-                </select>
-              </FormControl>
-              <FormDescription>
-                The day on which the work week begins for scheduling
-              </FormDescription>
+              <FormDescription>The name of your company</FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -132,59 +71,78 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
           name="domains"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Company Domains</FormLabel>
-              <div className="flex gap-2">
-                <Input 
-                  placeholder="example.com"
-                  value={newDomain}
-                  onChange={(e) => setNewDomain(e.target.value)}
-                  className="flex-1"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddDomain();
-                    }
-                  }}
+              <FormLabel>Email Domains</FormLabel>
+              <FormControl>
+                <DomainManagement
+                  domains={field.value || []}
+                  onChange={field.onChange}
+                  disabled={isSubmitting}
                 />
-                <Button 
-                  type="button" 
-                  onClick={handleAddDomain}
-                  size="icon"
-                >
-                  <Plus className="h-4 w-4" />
-                </Button>
-              </div>
-              
-              <div className="flex flex-wrap gap-2 mt-2">
-                {domains.map(domain => (
-                  <Badge key={domain} variant="outline" className="py-1 px-2">
-                    {domain}
-                    <button 
-                      type="button" 
-                      onClick={() => handleRemoveDomain(domain)}
-                      className="ml-2 hover:text-destructive"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                ))}
-                {domains.length === 0 && (
-                  <p className="text-xs text-muted-foreground italic">No domains added</p>
-                )}
-              </div>
-              
+              </FormControl>
               <FormDescription>
-                Only email addresses from these domains will be allowed to join this company
+                Email domains associated with your company
               </FormDescription>
               <FormMessage />
             </FormItem>
           )}
         />
-
-        <Button type="submit" disabled={isLoading}>
-          {isLoading ? "Saving..." : "Save Company Settings"}
+        
+        <FormField
+          control={form.control}
+          name="maxOvertimeHours"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Maximum Overtime Hours</FormLabel>
+              <FormControl>
+                <Input type="number" {...field} />
+              </FormControl>
+              <FormDescription>
+                Maximum number of overtime hours allowed per week
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        
+        <FormField
+          control={form.control}
+          name="weekStartDay"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Week Start Day</FormLabel>
+              <Select
+                onValueChange={field.onChange}
+                defaultValue={field.value}
+                disabled={isSubmitting}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a day" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="monday">Monday</SelectItem>
+                  <SelectItem value="sunday">Sunday</SelectItem>
+                  <SelectItem value="saturday">Saturday</SelectItem>
+                </SelectContent>
+              </Select>
+              <FormDescription>The day when the work week starts</FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Saving...
+            </>
+          ) : (
+            'Save Changes'
+          )}
         </Button>
       </form>
     </Form>
-  )
+  );
 }

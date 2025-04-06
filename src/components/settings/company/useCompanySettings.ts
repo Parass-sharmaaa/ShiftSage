@@ -11,6 +11,7 @@ export function useCompanySettings() {
   const [settings, setSettings] = useState<CompanySettings | null>(null)
   const [company, setCompany] = useState<Company | null>(null)
   const { user } = useAuth()
+  const [isSubmitting, setIsSubmitting] = useState(false)
   
   // Default values for the form
   const defaultValues: Partial<CompanyFormValues> = {
@@ -29,8 +30,6 @@ export function useCompanySettings() {
     try {
       console.log("Fetching company settings and company data")
       setIsLoading(true)
-      
-      let companyQuery = supabase.from('companies').select('*')
       
       // If we have a user email, try to match by domain
       if (user?.email) {
@@ -63,7 +62,27 @@ export function useCompanySettings() {
               setSettings(settingsData as CompanySettings)
               return
             } else {
-              console.log("No company settings found for domain match, will use default")
+              console.log("No company settings found for domain match, will create default settings")
+              
+              // No settings found, create default settings for this company
+              const { error: insertError } = await supabase
+                .from('company_settings')
+                .insert({
+                  company_name: companyByDomain.name,
+                  max_overtime_hours: 20,
+                  week_start_day: "monday"
+                })
+                
+              if (insertError) {
+                console.error("Error creating default settings:", insertError)
+                toast.error("Failed to create default company settings")
+              } else {
+                toast.success("Created default company settings")
+                
+                // Fetch the newly created settings
+                fetchCompanyData()
+                return
+              }
             }
           } else {
             console.log("No company found for domain:", emailDomain)
@@ -72,13 +91,15 @@ export function useCompanySettings() {
       }
       
       // If we didn't find by domain or no user email, get first company
-      const { data: companyData, error: companyError } = await companyQuery
+      const { data: companyData, error: companyError } = await supabase
+        .from('companies')
+        .select('*')
         .limit(1)
         .maybeSingle()
       
       if (companyError) {
         console.error("Error fetching company data:", companyError)
-        toast.error("Failed to load company data")
+        toast.error(`Failed to load company data: ${companyError.message}`)
       } else if (companyData) {
         console.log("Company data loaded:", companyData)
         setCompany(companyData as Company)
@@ -87,20 +108,45 @@ export function useCompanySettings() {
         const { data: settingsData, error: settingsError } = await supabase
           .from('company_settings')
           .select('*')
+          .eq('company_name', companyData.name)
           .limit(1)
           .maybeSingle()
         
         if (settingsError) {
           console.error("Error fetching company settings:", settingsError)
-          toast.error("Failed to load company settings")
+          toast.error(`Failed to load company settings: ${settingsError.message}`)
         } else if (settingsData) {
           console.log("Company settings loaded:", settingsData)
           setSettings(settingsData as CompanySettings)
+        } else {
+          console.log("No company settings found for this company, will create default settings")
+          
+          // Create default settings
+          const { error: insertError } = await supabase
+            .from('company_settings')
+            .insert({
+              company_name: companyData.name,
+              max_overtime_hours: 20,
+              week_start_day: "monday"
+            })
+            
+          if (insertError) {
+            console.error("Error creating default settings:", insertError)
+            toast.error("Failed to create default company settings")
+          } else {
+            toast.success("Created default company settings")
+            
+            // Fetch the newly created settings
+            fetchCompanyData()
+          }
         }
+      } else {
+        console.log("No companies found in the database")
+        toast.warning("No companies found. Please create a company first.")
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error in fetchCompanyData:", error)
-      toast.error("An error occurred while loading company information")
+      toast.error(error.message || "An error occurred while loading company information")
     } finally {
       setIsLoading(false)
     }
@@ -109,22 +155,42 @@ export function useCompanySettings() {
   const saveSettings = async (data: CompanyFormValues) => {
     try {
       console.log("Saving company settings and data:", data)
-      setIsLoading(true)
+      setIsSubmitting(true)
       
-      // Check if we have existing settings to update
-      const { data: existingSettings, error: checkSettingsError } = await supabase
-        .from('company_settings')
-        .select('id')
-        .limit(1)
-        .maybeSingle()
-      
-      if (checkSettingsError) {
-        console.error("Error checking existing settings:", checkSettingsError)
-        toast.error("Failed to save company settings")
+      if (!company) {
+        toast.error("No company found to update settings")
         return
       }
       
-      let settingsError
+      // Update company data first (name and domains)
+      const { error: companyError } = await supabase
+        .from('companies')
+        .update({
+          name: data.companyName,
+          domains: data.domains || []
+        })
+        .eq('id', company.id)
+      
+      if (companyError) {
+        console.error("Error updating company:", companyError)
+        toast.error(`Failed to update company: ${companyError.message}`)
+        return
+      }
+      
+      // Now update company settings
+      const { data: existingSettings, error: checkError } = await supabase
+        .from('company_settings')
+        .select('id')
+        .eq('company_name', company.name)
+        .maybeSingle()
+      
+      if (checkError && checkError.code !== 'PGRST116') { // Not found is ok
+        console.error("Error checking existing settings:", checkError)
+        toast.error(`Failed to check company settings: ${checkError.message}`)
+        return
+      }
+      
+      let settingsError: any = null
       
       if (existingSettings) {
         console.log("Updating existing company settings")
@@ -141,7 +207,7 @@ export function useCompanySettings() {
         settingsError = error
       } else {
         console.log("Creating new company settings")
-        // Insert new settings (shouldn't happen in normal case because we inserted defaults in the migration)
+        // Insert new settings
         const { error } = await supabase
           .from('company_settings')
           .insert({
@@ -155,65 +221,32 @@ export function useCompanySettings() {
       
       if (settingsError) {
         console.error("Error saving company settings:", settingsError)
-        toast.error("Failed to save company settings")
-        return
-      }
-      
-      // Check if we have existing company data to update
-      const { data: existingCompany, error: checkCompanyError } = await supabase
-        .from('companies')
-        .select('id')
-        .limit(1)
-        .maybeSingle()
-      
-      if (checkCompanyError) {
-        console.error("Error checking existing company:", checkCompanyError)
-        toast.error("Failed to save company data")
-        return
-      }
-      
-      let companyError
-      
-      if (existingCompany) {
-        console.log("Updating existing company data")
-        // Update existing company
-        const { error } = await supabase
-          .from('companies')
-          .update({
-            name: data.companyName,
-            domains: data.domains || []
-          })
-          .eq('id', existingCompany.id)
-        
-        companyError = error
-      } else {
-        console.log("Creating new company record")
-        // Insert new company record
-        const { error } = await supabase
-          .from('companies')
-          .insert({
-            name: data.companyName,
-            domains: data.domains || [],
-            contact_email: 'admin@example.com' // Required field
-          })
-        
-        companyError = error
-      }
-      
-      if (companyError) {
-        console.error("Error saving company data:", companyError)
-        toast.error("Failed to save company data")
+        toast.error(`Failed to save company settings: ${settingsError.message}`)
         return
       }
       
       toast.success("Company information saved successfully")
-      // Refresh data after save
-      fetchCompanyData()
-    } catch (error) {
+      
+      // Update local state with new data
+      setCompany({
+        ...company,
+        name: data.companyName,
+        domains: data.domains || []
+      })
+      
+      if (settings) {
+        setSettings({
+          ...settings,
+          company_name: data.companyName,
+          max_overtime_hours: parseFloat(data.maxOvertimeHours),
+          week_start_day: data.weekStartDay
+        })
+      }
+    } catch (error: any) {
       console.error("Error in saveSettings:", error)
-      toast.error("An error occurred while saving company information")
+      toast.error(error.message || "An error occurred while saving company information")
     } finally {
-      setIsLoading(false)
+      setIsSubmitting(false)
     }
   }
 
@@ -228,7 +261,7 @@ export function useCompanySettings() {
         weekStartDay: settings?.week_start_day || defaultValues.weekStartDay,
         domains: company?.domains || defaultValues.domains || []
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error preparing form values:", error)
       return defaultValues
     }
@@ -236,9 +269,11 @@ export function useCompanySettings() {
 
   return {
     isLoading,
+    isSubmitting,
     settings,
     company,
     defaultValues: getFormValues(),
-    saveSettings
+    saveSettings,
+    refetch: fetchCompanyData
   }
 }

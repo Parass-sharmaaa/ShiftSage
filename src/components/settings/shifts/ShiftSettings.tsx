@@ -8,18 +8,21 @@ import {
   CardTitle 
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Plus, Loader2 } from "lucide-react"
+import { Plus, Loader2, AlertTriangle } from "lucide-react"
 import { toast } from "sonner"
 import { Shift } from "@/types"
 import { supabase } from "@/integrations/supabase/client"
 import { ShiftsList } from "./ShiftsList"
 import { ShiftFormDialog } from "./ShiftFormDialog"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import ErrorBoundary from "@/components/common/ErrorBoundary"
 
 export function ShiftSettings() {
   const [shifts, setShifts] = useState<Shift[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingShift, setEditingShift] = useState<Shift | null>(null)
+  const [error, setError] = useState<string | null>(null)
   
   // Fetch shifts from Supabase
   useEffect(() => {
@@ -29,6 +32,8 @@ export function ShiftSettings() {
   async function fetchShifts() {
     try {
       setIsLoading(true)
+      setError(null)
+      
       const { data, error } = await supabase
         .from('shifts')
         .select('*')
@@ -36,7 +41,8 @@ export function ShiftSettings() {
       
       if (error) {
         console.error("Error fetching shifts:", error)
-        toast.error("Failed to load shifts")
+        setError(`Failed to load shifts: ${error.message}`)
+        toast.error(`Failed to load shifts: ${error.message}`)
         return
       }
       
@@ -49,8 +55,9 @@ export function ShiftSettings() {
       }))
       
       setShifts(mappedShifts)
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error in fetchShifts:", error)
+      setError(error.message || "An error occurred while loading shifts")
       toast.error("An error occurred while loading shifts")
     } finally {
       setIsLoading(false)
@@ -81,16 +88,16 @@ export function ShiftSettings() {
         
         if (error) {
           console.error("Error deleting shift:", error)
-          toast.error("Failed to delete shift")
+          toast.error(`Failed to delete shift: ${error.message}`)
           return
         }
         
         // Update local state
         setShifts(shifts.filter(s => s.id !== id))
         toast.success("Shift deleted successfully")
-      } catch (error) {
+      } catch (error: any) {
         console.error("Error in deleteShift:", error)
-        toast.error("An error occurred while deleting the shift")
+        toast.error(error.message || "An error occurred while deleting the shift")
       }
     }
   }
@@ -99,14 +106,16 @@ export function ShiftSettings() {
   const handleShiftSaved = (savedShift: Shift, isNew: boolean) => {
     if (isNew) {
       setShifts([...shifts, savedShift])
+      toast.success("New shift added successfully")
     } else {
       setShifts(shifts.map(s => s.id === savedShift.id ? savedShift : s))
+      toast.success("Shift updated successfully")
     }
     setDialogOpen(false)
   }
   
   return (
-    <>
+    <ErrorBoundary>
       <Card>
         <CardHeader>
           <div className="flex justify-between items-center">
@@ -120,6 +129,13 @@ export function ShiftSettings() {
           </div>
         </CardHeader>
         <CardContent>
+          {error && (
+            <Alert variant="destructive" className="mb-4">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+          
           {isLoading ? (
             <div className="flex justify-center items-center h-40">
               <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -141,6 +157,6 @@ export function ShiftSettings() {
         onSave={handleShiftSaved}
         existingShifts={shifts}
       />
-    </>
-  )
+    </ErrorBoundary>
+  );
 }
