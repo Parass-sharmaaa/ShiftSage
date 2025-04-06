@@ -2,13 +2,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Edit, Trash2 } from "lucide-react";
-
-interface Department {
-  id: string;
-  name: string;
-  description: string | null;
-  company_id: string;
-}
+import { Department } from "@/types";
 
 interface DepartmentsListProps {
   departments: Department[];

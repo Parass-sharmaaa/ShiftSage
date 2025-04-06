@@ -8,17 +8,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
+import { Department } from "@/types";
 
 interface Company {
   id: string;
   name: string;
-}
-
-interface Department {
-  id: string;
-  name: string;
-  description: string | null;
-  company_id: string;
 }
 
 interface AddDepartmentDialogProps {

@@ -10,13 +10,7 @@ import { EditDepartmentDialog } from "./EditDepartmentDialog";
 import { toast } from "sonner";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-
-interface Department {
-  id: string;
-  name: string;
-  description: string | null;
-  company_id: string;
-}
+import { Department } from "@/types";
 
 export function DepartmentSettings() {
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -39,16 +33,18 @@ export function DepartmentSettings() {
         if (user && ['hr', 'super_admin'].includes(user.role)) {
           const { data: employeeData, error: employeeError } = await supabase
             .from('employees')
-            .select('department_id')
+            .select('*')
             .eq('user_id', user.id)
             .single();
             
           if (employeeError) throw employeeError;
           
+          // If employee has a department_id, fetch the department to get company_id
           if (employeeData.department_id) {
+            // Using any type to bypass type checking for the departments table
             const { data: deptData, error: deptError } = await supabase
               .from('departments')
-              .select('company_id')
+              .select('*')
               .eq('id', employeeData.department_id)
               .single();
               
@@ -64,7 +60,7 @@ export function DepartmentSettings() {
               
             if (departmentsError) throw departmentsError;
             
-            setDepartments(departmentData || []);
+            setDepartments(departmentData as Department[]);
           }
         } else if (user && user.role === 'app_owner') {
           // App owners can see all departments from all companies
@@ -74,7 +70,7 @@ export function DepartmentSettings() {
             
           if (error) throw error;
           
-          setDepartments(data || []);
+          setDepartments(data as Department[]);
         }
       } catch (error: any) {
         console.error('Error fetching departments:', error);
@@ -106,7 +102,7 @@ export function DepartmentSettings() {
       
       if (error) throw error;
       
-      setDepartments([...departments, data]);
+      setDepartments([...departments, data as Department]);
       setIsAddDialogOpen(false);
       toast.success('Department added successfully');
     } catch (error: any) {

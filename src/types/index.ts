@@ -189,3 +189,10 @@ export interface Company {
   contact_role?: string;
   domains?: string[];
 }
+
+export interface Department {
+  id: string;
+  name: string;
+  description: string | null;
+  company_id: string;
+}

@@ -6,13 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2 } from "lucide-react";
-
-interface Department {
-  id: string;
-  name: string;
-  description: string | null;
-  company_id: string;
-}
+import { Department } from "@/types";
 
 interface EditDepartmentDialogProps {
   open: boolean;
