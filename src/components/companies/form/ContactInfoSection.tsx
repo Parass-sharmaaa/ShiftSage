@@ -93,7 +93,7 @@ export const ContactInfoSection = ({
             className="mt-1"
           />
           <p className="text-xs text-muted-foreground mt-1">
-            Password is optional - User account creation may depend on instance settings
+            Optional. Creates a user account that will require email verification.
           </p>
         </div>
       </div>

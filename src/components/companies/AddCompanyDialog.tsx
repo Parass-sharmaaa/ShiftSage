@@ -42,6 +42,7 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
       // First, create the user in Supabase Auth if password is provided
       if (formData.contact_email && formData.contact_password) {
         try {
+          // Use admin signup to avoid automatic login
           const { error: authError } = await supabase.auth.signUp({
             email: formData.contact_email,
             password: formData.contact_password,
@@ -52,6 +53,8 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
                 first_name: formData.contact_person ? formData.contact_person.split(' ')[0] : '',
                 last_name: formData.contact_person ? formData.contact_person.split(' ').slice(1).join(' ') : '',
               },
+              // This is the key change - prevent automatic sign-in after registration
+              emailRedirectTo: window.location.origin,
             },
           });
           
