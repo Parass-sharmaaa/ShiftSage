@@ -18,12 +18,15 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   
-  // Get the intended destination from location state or default to "/"
-  const from = location.state?.from?.pathname || "/";
+  console.log("Login page rendering, isAuthenticated:", isAuthenticated);
+  
+  // Get the intended destination from location state or default to "/dashboard"
+  const from = location.state?.from?.pathname || "/dashboard";
   
   // Redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated) {
+      console.log("User is authenticated, redirecting to:", from);
       navigate(from, { replace: true });
     }
   }, [isAuthenticated, navigate, from]);
@@ -33,10 +36,15 @@ const Login = () => {
     setIsLoading(true);
     
     try {
+      console.log("Attempting login with:", email);
       const success = await login(email, password);
       if (success) {
+        console.log("Login successful, redirecting to:", from);
         navigate(from, { replace: true });
       }
+    } catch (error) {
+      console.error("Login error:", error);
+      toast.error("Failed to login. Please check your credentials.");
     } finally {
       setIsLoading(false);
     }
@@ -96,7 +104,7 @@ const Login = () => {
                 </div>
               </div>
               <div className="text-sm text-muted-foreground">
-                <p className="text-center">Please log in with your Supabase credentials</p>
+                <p className="text-center">Use your credentials to log in</p>
               </div>
             </CardContent>
             <CardFooter>

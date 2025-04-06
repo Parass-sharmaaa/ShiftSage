@@ -1,7 +1,7 @@
 
 import { BrowserRouter as Router, Routes, Route, Outlet } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Toaster as SonnerToaster } from 'sonner'; // Renamed for clarity
+import { Toaster as SonnerToaster } from 'sonner';
 import AuthGuard from './components/auth/AuthGuard';
 import AppLayout from './components/layout/AppLayout';
 import Dashboard from './pages/Dashboard';
@@ -11,6 +11,7 @@ import NotFound from './pages/NotFound';
 import Companies from './pages/Companies';
 import Index from './pages/Index';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import { Toaster } from "./components/ui/toaster";
 import "./App.css";
 
 // Create a client for React Query
@@ -42,8 +43,9 @@ function App() {
           </Routes>
         </Router>
         
-        {/* Add Sonner toast provider */}
+        {/* Add both toast providers */}
         <SonnerToaster position="top-right" closeButton richColors />
+        <Toaster /> {/* shadcn/ui Toaster */}
       </QueryClientProvider>
     </ErrorBoundary>
   );
