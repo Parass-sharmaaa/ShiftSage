@@ -12,7 +12,6 @@ import {
 import StatMetricCard from "./StatMetricCard"
 import AnalyticsTabs from "./AnalyticsTabs"
 import ProductivityTrendsChart from "./ProductivityTrendsChart"
-import CostAnalysisChart from "./CostAnalysisChart"
 import DepartmentComparisonChart from "./DepartmentComparisonChart"
 import ShiftOvertimeChart from "./ShiftOvertimeChart"
 import ResidencyPieChart from "./ResidencyPieChart"

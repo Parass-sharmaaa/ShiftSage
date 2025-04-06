@@ -31,8 +31,7 @@ const ProductivityTrendsChart = ({ data, isLoading = false }: ProductivityTrends
   const [activeTab, setActiveTab] = useState("productivity_trends")
   
   const tabs = [
-    { id: "productivity_trends", label: "Productivity Trends" },
-    { id: "overtime_correlation", label: "Overtime Correlation" }
+    { id: "productivity_trends", label: "Productivity Trends" }
   ]
   
   const handleDownload = () => {
