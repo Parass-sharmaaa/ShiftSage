@@ -54,7 +54,7 @@ export const AddEmployeeDialog = ({
   const [newUser, setNewUser] = useState({
     name: '',
     email: '',
-    role: 'department_head',
+    role: 'department_head' as UserRole,
     department: user?.role === 'app_owner' ? 'Production' : user?.department || 'Production',
     shift: 'Morning',
     position: '',
@@ -150,7 +150,7 @@ export const AddEmployeeDialog = ({
       setNewUser({
         name: '',
         email: '',
-        role: 'department_head',
+        role: 'department_head' as UserRole,
         department: user?.role === 'app_owner' ? 'Production' : user?.department || 'Production',
         shift: 'Morning',
         position: '',
