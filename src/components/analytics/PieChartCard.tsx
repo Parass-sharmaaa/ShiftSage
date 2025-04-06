@@ -77,6 +77,7 @@ const PieChartCard = ({ data, isLoading }: PieChartCardProps) => {
                           }
                           return [`${value}%`, 'Percentage'];
                         }}
+                        className="border-2 border-border/50 shadow-xl backdrop-blur-sm bg-background/95 z-50"
                       />
                     }
                   />

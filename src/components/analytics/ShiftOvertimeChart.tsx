@@ -90,23 +90,29 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
                   color: "hsl(var(--foreground))",
                   borderRadius: "8px",
                   border: "1px solid hsl(var(--border))",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
-                  padding: "8px 12px",
-                  fontWeight: "500"
+                  boxShadow: "0 8px 16px rgba(0, 0, 0, 0.25)",
+                  padding: "12px 16px",
+                  fontWeight: "500",
+                  backdropFilter: "blur(8px)",
+                  zIndex: 1000,
                 }}
                 labelStyle={{ 
                   color: "hsl(var(--foreground))", 
                   fontWeight: "600",
-                  marginBottom: "4px",
+                  marginBottom: "8px",
                   borderBottom: "1px solid hsl(var(--border))",
-                  paddingBottom: "4px"
+                  paddingBottom: "6px",
+                  fontSize: "0.9rem"
                 }}
                 itemStyle={{ 
                   color: "hsl(var(--foreground))",
-                  padding: "2px 0"
+                  padding: "4px 0",
+                  fontWeight: "500"
                 }}
                 wrapperStyle={{
-                  outline: "none"
+                  outline: "none",
+                  zIndex: 1000,
+                  filter: "drop-shadow(0px 2px 8px rgba(0, 0, 0, 0.25))"
                 }}
               />
               <Legend 

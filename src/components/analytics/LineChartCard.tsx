@@ -52,6 +52,7 @@ const LineChartCard = ({ data, isLoading }: LineChartCardProps) => {
                     content={
                       <ChartTooltipContent
                         formatter={(value) => [`${value} hours`, "Overtime"]}
+                        className="border-2 border-border/50 shadow-xl backdrop-blur-sm bg-background/95 z-50"
                       />
                     }
                   />

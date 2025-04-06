@@ -76,6 +76,7 @@ const RequestStatusChart = ({ statusData, isLoading }: RequestStatusChartProps) 
                       <ChartTooltipContent
                         labelKey="name"
                         formatter={(value, name) => [`${value} requests`, name]}
+                        className="border-2 border-border/50 shadow-xl backdrop-blur-sm bg-background/95 z-50"
                       />
                     }
                   />

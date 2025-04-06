@@ -107,21 +107,41 @@ const ProductivityTrendsChart = ({ data, isLoading = false }: ProductivityTrends
                 tick={{ fill: 'hsl(var(--chart-label))' }}
               />
               <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: "var(--background)",
-                  color: "var(--foreground)",
-                  borderRadius: "8px",
-                  border: "1px solid var(--border)",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
-                }}
                 formatter={(value, name) => {
                   if (name === "productivityIndex") {
                     return [value, "Productivity Index"];
                   }
                   return [`${value} units`, "Units Produced"];
                 }}
-                labelStyle={{ color: "var(--foreground)" }}
-                itemStyle={{ color: "var(--foreground)" }}
+                contentStyle={{ 
+                  backgroundColor: "var(--background)",
+                  color: "hsl(var(--foreground))",
+                  borderRadius: "8px",
+                  border: "1px solid hsl(var(--border))",
+                  boxShadow: "0 8px 16px rgba(0, 0, 0, 0.25)",
+                  padding: "12px 16px",
+                  fontWeight: "500",
+                  backdropFilter: "blur(8px)",
+                  zIndex: 1000
+                }}
+                labelStyle={{ 
+                  color: "hsl(var(--foreground))", 
+                  fontWeight: "600",
+                  marginBottom: "8px",
+                  borderBottom: "1px solid hsl(var(--border))",
+                  paddingBottom: "6px",
+                  fontSize: "0.9rem"
+                }}
+                itemStyle={{ 
+                  color: "hsl(var(--foreground))",
+                  padding: "4px 0",
+                  fontWeight: "500"
+                }}
+                wrapperStyle={{
+                  outline: "none",
+                  zIndex: 1000,
+                  filter: "drop-shadow(0px 2px 8px rgba(0, 0, 0, 0.25))"
+                }}
               />
               <Legend 
                 verticalAlign="bottom" 
