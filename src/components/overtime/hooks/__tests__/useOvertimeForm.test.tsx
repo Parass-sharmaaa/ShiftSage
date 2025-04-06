@@ -33,6 +33,8 @@ describe('useOvertimeForm', () => {
     date: '',
     selectedShift: '',
     hours: '',
+    startTime: '09:00',      // Added missing property
+    endTime: '17:00',        // Added missing property
     justification: '',
     employees: [],
     shifts: [],
@@ -45,6 +47,8 @@ describe('useOvertimeForm', () => {
     setDate: jest.fn(),
     setSelectedShift: jest.fn(),
     setHours: jest.fn(),
+    setStartTime: jest.fn(),  // Added missing property
+    setEndTime: jest.fn(),    // Added missing property
     setJustification: jest.fn(),
     setEmployees: jest.fn(),
     setShifts: jest.fn(),
@@ -59,7 +63,8 @@ describe('useOvertimeForm', () => {
     handleJustificationChange: jest.fn(),
     handleSubmit: jest.fn(),
     handleCancel: jest.fn(),
-    handleVpApprovalContinue: jest.fn()
+    handleVpApprovalContinue: jest.fn(),
+    handleTimeChange: jest.fn() // Added missing handler
   };
   
   beforeEach(() => {
@@ -86,6 +91,8 @@ describe('useOvertimeForm', () => {
       selectedShift: mockState.selectedShift,
       hours: mockState.hours,
       shifts: mockState.shifts,
+      startTime: mockState.startTime,       // Include these in the check
+      endTime: mockState.endTime,           // Include these in the check
       setEmployees: mockState.setEmployees,
       setShifts: mockState.setShifts,
       setHours: mockState.setHours,
@@ -105,6 +112,10 @@ describe('useOvertimeForm', () => {
       setDate: mockState.setDate,
       hours: mockState.hours,
       setHours: mockState.setHours,
+      startTime: mockState.startTime,       // Include these in the call check
+      setStartTime: mockState.setStartTime, // Include these in the call check
+      endTime: mockState.endTime,           // Include these in the call check
+      setEndTime: mockState.setEndTime,     // Include these in the call check
       justification: mockState.justification,
       setJustification: mockState.setJustification,
       setIsLoading: mockState.setIsLoading,
@@ -124,6 +135,8 @@ describe('useOvertimeForm', () => {
       date: mockState.date,
       selectedShift: mockState.selectedShift,
       hours: mockState.hours,
+      startTime: mockState.startTime,       // Include in result check
+      endTime: mockState.endTime,           // Include in result check
       setHours: mockState.setHours,
       justification: mockState.justification,
       isLoading: mockState.isLoading,
@@ -137,6 +150,7 @@ describe('useOvertimeForm', () => {
       handleSubmit: mockHandlers.handleSubmit,
       handleCancel: mockHandlers.handleCancel,
       handleVpApprovalContinue: mockHandlers.handleVpApprovalContinue,
+      handleTimeChange: mockHandlers.handleTimeChange, // Include new handler
       setShowVpApprovalDialog: mockState.setShowVpApprovalDialog
     });
   });

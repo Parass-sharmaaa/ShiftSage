@@ -48,6 +48,8 @@ describe('useOvertimeFormEffects', () => {
       selectedShift: '',
       hours: '',
       shifts: mockShifts,
+      startTime: '09:00',  // Added missing property
+      endTime: '17:00',    // Added missing property
       setEmployees,
       setShifts,
       setHours,
@@ -77,6 +79,8 @@ describe('useOvertimeFormEffects', () => {
       selectedShift: '',
       hours: '',
       shifts: mockShifts,
+      startTime: '09:00',  // Added missing property
+      endTime: '17:00',    // Added missing property
       setEmployees,
       setShifts,
       setHours,
@@ -106,6 +110,8 @@ describe('useOvertimeFormEffects', () => {
       selectedShift: 'shift-1',
       hours: '',
       shifts: mockShifts,
+      startTime: '09:00',  // Added missing property
+      endTime: '17:00',    // Added missing property
       setEmployees,
       setShifts,
       setHours,
@@ -113,5 +119,34 @@ describe('useOvertimeFormEffects', () => {
     }));
     
     expect(setHours).toHaveBeenCalledWith('8');
+  });
+
+  test('should calculate hours when start and end times change', () => {
+    const setEmployees = jest.fn();
+    const setShifts = jest.fn();
+    const setHours = jest.fn();
+    const setRequiresSuperAdminApproval = jest.fn();
+    
+    const user = createMockUser({ 
+      role: 'employee', 
+      department: 'eng' 
+    });
+    
+    renderHook(() => useOvertimeFormEffects({
+      user,
+      selectedEmployeeId: '',
+      selectedShift: '',
+      hours: '',
+      shifts: mockShifts,
+      startTime: '08:00',
+      endTime: '16:00',
+      setEmployees,
+      setShifts,
+      setHours,
+      setRequiresSuperAdminApproval
+    }));
+    
+    // The effect should calculate 8 hours difference between 08:00 and 16:00
+    expect(setHours).toHaveBeenCalledWith('8.0');
   });
 });

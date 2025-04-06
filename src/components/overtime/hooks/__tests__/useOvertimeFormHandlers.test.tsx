@@ -47,6 +47,10 @@ describe('useOvertimeFormHandlers', () => {
       setDate: jest.fn(),
       hours: '',
       setHours: jest.fn(),
+      startTime: '09:00',  // Added missing property
+      setStartTime: jest.fn(),  // Added missing property
+      endTime: '17:00',    // Added missing property
+      setEndTime: jest.fn(),    // Added missing property
       justification: '',
       setJustification: jest.fn(),
       setIsLoading: jest.fn(),
@@ -87,6 +91,10 @@ describe('useOvertimeFormHandlers', () => {
       setDate: jest.fn(),
       hours: '8',
       setHours: jest.fn(),
+      startTime: '09:00',  // Added missing property
+      setStartTime: jest.fn(),  // Added missing property
+      endTime: '17:00',    // Added missing property
+      setEndTime: jest.fn(),    // Added missing property
       justification: 'Urgent work',
       setJustification: jest.fn(),
       setIsLoading,
@@ -120,6 +128,10 @@ describe('useOvertimeFormHandlers', () => {
       setDate: jest.fn(),
       hours: '',
       setHours: jest.fn(),
+      startTime: '09:00',  // Added missing property
+      setStartTime: jest.fn(),  // Added missing property
+      endTime: '17:00',    // Added missing property
+      setEndTime: jest.fn(),    // Added missing property
       justification: '',
       setJustification: jest.fn(),
       setIsLoading: jest.fn(),
@@ -151,6 +163,10 @@ describe('useOvertimeFormHandlers', () => {
       setDate: jest.fn(),
       hours: '',
       setHours: jest.fn(),
+      startTime: '09:00',  // Added missing property
+      setStartTime: jest.fn(),  // Added missing property
+      endTime: '17:00',    // Added missing property
+      setEndTime: jest.fn(),    // Added missing property
       justification: '',
       setJustification: jest.fn(),
       setIsLoading: jest.fn(),
@@ -166,5 +182,47 @@ describe('useOvertimeFormHandlers', () => {
     
     expect(onRequestSubmitted).toHaveBeenCalled();
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  test('handleTimeChange should update time values correctly', () => {
+    const setStartTime = jest.fn();
+    const setEndTime = jest.fn();
+    
+    const { result } = renderHook(() => useOvertimeFormHandlers({
+      user: createMockUser({ role: 'employee' }),
+      selectedEmployeeId: '',
+      setSelectedEmployeeId: jest.fn(),
+      selectedEmployeeName: '',
+      setSelectedEmployeeName: jest.fn(),
+      selectedShift: '',
+      setSelectedShift: jest.fn(),
+      date: '',
+      setDate: jest.fn(),
+      hours: '',
+      setHours: jest.fn(),
+      startTime: '09:00',
+      setStartTime,
+      endTime: '17:00',
+      setEndTime,
+      justification: '',
+      setJustification: jest.fn(),
+      setIsLoading: jest.fn(),
+      shifts: [],
+      setShowVpApprovalDialog: jest.fn(),
+      setVpApprovalMessage: jest.fn(),
+      onRequestSubmitted: undefined
+    }));
+    
+    act(() => {
+      result.current.handleTimeChange('startTime', '08:00');
+    });
+    
+    expect(setStartTime).toHaveBeenCalledWith('08:00');
+    
+    act(() => {
+      result.current.handleTimeChange('endTime', '18:00');
+    });
+    
+    expect(setEndTime).toHaveBeenCalledWith('18:00');
   });
 });
