@@ -20,7 +20,7 @@ export function checkEmployeeOvertimeEligibility(
   employeeId: string,
   hours: number,
   overtimeRequests: OvertimeRequest[]
-): boolean {
+): { eligible: boolean; reason?: string; requiresVPApproval?: boolean } {
   // Filter requests for this employee
   const employeeRequests = overtimeRequests.filter(req => req.employeeId === employeeId);
   
@@ -41,17 +41,35 @@ export function checkEmployeeOvertimeEligibility(
   // Monthly limit check (default limit is 40 hours)
   const monthlyLimit = 40;
   if (currentMonthApprovedHours + hours > monthlyLimit) {
-    return false;
+    return { 
+      eligible: false,
+      reason: `Monthly limit exceeded: ${currentMonthApprovedHours}/${monthlyLimit} hours already used this month.`
+    };
   }
   
   // Weekly limit check (default limit is 15 hours)
   const weeklyLimit = 15;
   const currentWeekHours = getEmployeeWeeklyOvertimeHours(employeeId, overtimeRequests);
   if (currentWeekHours + hours > weeklyLimit) {
-    return false;
+    return { 
+      eligible: false,
+      reason: `Weekly limit exceeded: ${currentWeekHours}/${weeklyLimit} hours already used this week.`
+    };
   }
   
-  return true;
+  // Special VP approval check (104 hours threshold)
+  const annualLimit = 104;
+  const currentYearHours = getEmployeeAnnualOvertimeHours(employeeId, overtimeRequests);
+  if (currentYearHours + hours > annualLimit) {
+    return { 
+      eligible: true,
+      reason: `This request exceeds the annual limit of ${annualLimit} hours and requires VP approval.`,
+      requiresVPApproval: true
+    };
+  }
+  
+  // Employee is eligible with no special conditions
+  return { eligible: true };
 }
 
 export function getEmployeeOvertimeCompliance(
@@ -131,6 +149,7 @@ export function getEmployeeMonthlyOvertimeHours(
   return employeeRequests.reduce((sum, req) => sum + req.hours, 0);
 }
 
+// Helper function to get weekly overtime hours
 function getEmployeeWeeklyOvertimeHours(
   employeeId: string,
   overtimeRequests: OvertimeRequest[]
@@ -151,6 +170,27 @@ function getEmployeeWeeklyOvertimeHours(
     
     const requestDate = new Date(req.date);
     return requestDate >= startOfWeek;
+  });
+  
+  // Sum the hours
+  return employeeRequests.reduce((sum, req) => sum + req.hours, 0);
+}
+
+// Helper function to get annual overtime hours
+function getEmployeeAnnualOvertimeHours(
+  employeeId: string,
+  overtimeRequests: OvertimeRequest[]
+): number {
+  const currentYear = new Date().getFullYear();
+  
+  // Filter approved requests for this employee in the current year
+  const employeeRequests = overtimeRequests.filter(req => {
+    if (req.employeeId !== employeeId || req.status !== 'approved') {
+      return false;
+    }
+    
+    const requestDate = new Date(req.date);
+    return requestDate.getFullYear() === currentYear;
   });
   
   // Sum the hours

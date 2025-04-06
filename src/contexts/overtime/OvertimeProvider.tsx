@@ -1,4 +1,3 @@
-
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react'
 import { OvertimeRequest, OvertimeStatus, EmployeeOvertimeCompliance, WorkerType, User, OvertimeAnalytics, Shift } from '@/types'
 import { useAuth } from '../AuthContext'
@@ -392,10 +391,11 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     [user]
   )
 
+  // Modified checkEligibility function to return the correct type
   const checkEligibility = useCallback((employeeId: string, hours: number) => {
     const employee = employees.find(emp => emp.id === employeeId);
     return checkEmployeeOvertimeEligibility(employee, employeeId, hours, overtimeRequests);
-  }, [employees, overtimeRequests])
+  }, [employees, overtimeRequests]);
 
   const getCompliance = useCallback((employeeId: string): EmployeeOvertimeCompliance => {
     const employee = employees.find(emp => emp.id === employeeId);

@@ -115,6 +115,14 @@ export const submitDepartmentOvertimeRequest = async (
           request.hours, 
           overtimeRequests
         )
+        
+        // Check if eligible
+        if (!eligibility.eligible) {
+          console.warn(`Employee ${request.employeeId} not eligible for overtime: ${eligibility.reason}`)
+          toast.warning(`Employee ${request.employeeName} not eligible for overtime: ${eligibility.reason}`)
+          return null
+        }
+        
         const status = eligibility.requiresVPApproval ? 'pending_vp_approval' : 'pending'
         
         // Get worker type safely
@@ -135,7 +143,12 @@ export const submitDepartmentOvertimeRequest = async (
         console.error('Error processing request item:', error)
         throw error
       }
-    })
+    }).filter(Boolean) as OvertimeRequest[] // Filter out null values
+    
+    if (newRequests.length === 0) {
+      console.warn("No valid overtime requests to submit")
+      return false
+    }
     
     setOvertimeRequests(prev => [...newRequests, ...prev])
     console.log("Department requests submitted successfully:", newRequests.length)

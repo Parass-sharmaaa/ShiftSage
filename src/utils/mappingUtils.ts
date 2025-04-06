@@ -32,8 +32,9 @@ export function mapDbShiftToAppShift(shift: any): ShiftMapping {
 
 // Convert database role string to UserRole type
 export function mapDbRoleToUserRole(role: string): UserRole {
-  switch (role) {
+  switch (role.toLowerCase()) {
     case "admin":
+      return "administrator";
     case "administrator":
       return "administrator";
     case "employee":
@@ -47,6 +48,8 @@ export function mapDbRoleToUserRole(role: string): UserRole {
       return "plant_manager";
     case "super_admin":
       return "super_admin";
+    case "app_owner":
+      return "app_owner";
     default:
       return "employee";
   }
