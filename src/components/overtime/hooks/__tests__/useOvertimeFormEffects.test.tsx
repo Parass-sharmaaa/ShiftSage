@@ -17,7 +17,10 @@ describe('useOvertimeFormEffects', () => {
   const mockGetDepartmentEmployees = jest.fn().mockReturnValue(mockDepartmentEmployees);
   const mockGetAllEmployees = jest.fn().mockReturnValue(mockAllEmployees);
   const mockGetShifts = jest.fn().mockReturnValue(mockShifts);
-  const mockCheckEmployeeOvertimeEligibility = jest.fn().mockReturnValue({ requiresVPApproval: false });
+  const mockCheckEmployeeOvertimeEligibility = jest.fn().mockReturnValue({ 
+    eligible: true,
+    requiresVPApproval: false 
+  });
   
   beforeEach(() => {
     jest.clearAllMocks();
@@ -48,8 +51,8 @@ describe('useOvertimeFormEffects', () => {
       selectedShift: '',
       hours: '',
       shifts: mockShifts,
-      startTime: '09:00',  // Added missing property
-      endTime: '17:00',    // Added missing property
+      startTime: '09:00',
+      endTime: '17:00',
       setEmployees,
       setShifts,
       setHours,
@@ -79,8 +82,8 @@ describe('useOvertimeFormEffects', () => {
       selectedShift: '',
       hours: '',
       shifts: mockShifts,
-      startTime: '09:00',  // Added missing property
-      endTime: '17:00',    // Added missing property
+      startTime: '09:00',
+      endTime: '17:00',
       setEmployees,
       setShifts,
       setHours,
@@ -110,8 +113,8 @@ describe('useOvertimeFormEffects', () => {
       selectedShift: 'shift-1',
       hours: '',
       shifts: mockShifts,
-      startTime: '09:00',  // Added missing property
-      endTime: '17:00',    // Added missing property
+      startTime: '09:00',
+      endTime: '17:00',
       setEmployees,
       setShifts,
       setHours,
@@ -148,5 +151,45 @@ describe('useOvertimeFormEffects', () => {
     
     // The effect should calculate 8 hours difference between 08:00 and 16:00
     expect(setHours).toHaveBeenCalledWith('8.0');
+  });
+  
+  // Add test for VP approval requirement
+  test('should set requiresSuperAdminApproval when eligibility check returns requiresVPApproval', () => {
+    const setEmployees = jest.fn();
+    const setShifts = jest.fn();
+    const setHours = jest.fn();
+    const setRequiresSuperAdminApproval = jest.fn();
+    
+    const user = createMockUser({ 
+      role: 'employee', 
+      department: 'eng' 
+    });
+    
+    // Mock the eligibility check to return requiresVPApproval: true
+    mockCheckEmployeeOvertimeEligibility.mockReturnValueOnce({
+      eligible: true,
+      requiresVPApproval: true,
+      reason: "This request exceeds the annual limit of hours and requires VP approval."
+    });
+    
+    renderHook(() => useOvertimeFormEffects({
+      user,
+      selectedEmployeeId: 'emp-1',
+      selectedShift: 'shift-1',
+      hours: '10',
+      shifts: mockShifts,
+      startTime: '08:00',
+      endTime: '18:00',
+      setEmployees,
+      setShifts,
+      setHours,
+      setRequiresSuperAdminApproval
+    }));
+    
+    // Should check eligibility when employee ID, shift and hours are all provided
+    expect(mockCheckEmployeeOvertimeEligibility).toHaveBeenCalled();
+    
+    // Should set the VP approval flag
+    expect(setRequiresSuperAdminApproval).toHaveBeenCalledWith(true);
   });
 });

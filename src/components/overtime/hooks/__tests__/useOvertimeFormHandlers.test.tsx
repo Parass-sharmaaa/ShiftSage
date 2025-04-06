@@ -47,10 +47,10 @@ describe('useOvertimeFormHandlers', () => {
       setDate: jest.fn(),
       hours: '',
       setHours: jest.fn(),
-      startTime: '09:00',  // Added missing property
-      setStartTime: jest.fn(),  // Added missing property
-      endTime: '17:00',    // Added missing property
-      setEndTime: jest.fn(),    // Added missing property
+      startTime: '09:00',
+      setStartTime: jest.fn(),
+      endTime: '17:00',
+      setEndTime: jest.fn(),
       justification: '',
       setJustification: jest.fn(),
       setIsLoading: jest.fn(),
@@ -91,10 +91,10 @@ describe('useOvertimeFormHandlers', () => {
       setDate: jest.fn(),
       hours: '8',
       setHours: jest.fn(),
-      startTime: '09:00',  // Added missing property
-      setStartTime: jest.fn(),  // Added missing property
-      endTime: '17:00',    // Added missing property
-      setEndTime: jest.fn(),    // Added missing property
+      startTime: '09:00',
+      setStartTime: jest.fn(),
+      endTime: '17:00',
+      setEndTime: jest.fn(),
       justification: 'Urgent work',
       setJustification: jest.fn(),
       setIsLoading,
@@ -128,10 +128,10 @@ describe('useOvertimeFormHandlers', () => {
       setDate: jest.fn(),
       hours: '',
       setHours: jest.fn(),
-      startTime: '09:00',  // Added missing property
-      setStartTime: jest.fn(),  // Added missing property
-      endTime: '17:00',    // Added missing property
-      setEndTime: jest.fn(),    // Added missing property
+      startTime: '09:00',
+      setStartTime: jest.fn(),
+      endTime: '17:00',
+      setEndTime: jest.fn(),
       justification: '',
       setJustification: jest.fn(),
       setIsLoading: jest.fn(),
@@ -163,10 +163,10 @@ describe('useOvertimeFormHandlers', () => {
       setDate: jest.fn(),
       hours: '',
       setHours: jest.fn(),
-      startTime: '09:00',  // Added missing property
-      setStartTime: jest.fn(),  // Added missing property
-      endTime: '17:00',    // Added missing property
-      setEndTime: jest.fn(),    // Added missing property
+      startTime: '09:00',
+      setStartTime: jest.fn(),
+      endTime: '17:00',
+      setEndTime: jest.fn(),
       justification: '',
       setJustification: jest.fn(),
       setIsLoading: jest.fn(),
@@ -224,5 +224,50 @@ describe('useOvertimeFormHandlers', () => {
     });
     
     expect(setEndTime).toHaveBeenCalledWith('18:00');
+  });
+
+  // Add test for VP approval flow
+  test('handleVpApprovalContinue should submit request with VP approval flag', async () => {
+    const setIsLoading = jest.fn();
+    const setShowVpApprovalDialog = jest.fn();
+    
+    const user = createMockUser({ 
+      role: 'employee', 
+      department: 'eng' 
+    });
+    
+    const { result } = renderHook(() => useOvertimeFormHandlers({
+      user,
+      selectedEmployeeId: 'emp1',
+      setSelectedEmployeeId: jest.fn(),
+      selectedEmployeeName: 'Employee 1',
+      setSelectedEmployeeName: jest.fn(),
+      selectedShift: 'shift-1',
+      setSelectedShift: jest.fn(),
+      date: '2025-05-01',
+      setDate: jest.fn(),
+      hours: '15',
+      setHours: jest.fn(),
+      startTime: '09:00',
+      setStartTime: jest.fn(),
+      endTime: '17:00',
+      setEndTime: jest.fn(),
+      justification: 'Urgent work requiring VP approval',
+      setJustification: jest.fn(),
+      setIsLoading,
+      shifts: [],
+      setShowVpApprovalDialog,
+      setVpApprovalMessage: jest.fn(),
+      onRequestSubmitted: undefined
+    }));
+    
+    await act(async () => {
+      await result.current.handleVpApprovalContinue();
+    });
+    
+    expect(setIsLoading).toHaveBeenCalledWith(true);
+    expect(mockSubmitOvertimeRequest).toHaveBeenCalled();
+    expect(setShowVpApprovalDialog).toHaveBeenCalledWith(false);
+    expect(mockNavigate).toHaveBeenCalledWith('/my-requests');
   });
 });
