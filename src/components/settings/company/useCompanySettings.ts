@@ -4,11 +4,13 @@ import { toast } from "sonner"
 import { supabase } from "@/integrations/supabase/client"
 import { CompanySettings, Company } from "@/types"
 import { CompanyFormValues } from "./companySettingsSchema"
+import { useAuth } from "@/contexts/AuthContext"
 
 export function useCompanySettings() {
   const [isLoading, setIsLoading] = useState(false)
   const [settings, setSettings] = useState<CompanySettings | null>(null)
   const [company, setCompany] = useState<Company | null>(null)
+  const { user } = useAuth()
   
   // Default values for the form
   const defaultValues: Partial<CompanyFormValues> = {
@@ -21,32 +23,56 @@ export function useCompanySettings() {
   // Fetch existing settings on hook mount
   useEffect(() => {
     fetchCompanyData()
-  }, [])
+  }, [user])
 
   async function fetchCompanyData() {
     try {
       console.log("Fetching company settings and company data")
       setIsLoading(true)
       
-      // Fetch company settings
-      const { data: settingsData, error: settingsError } = await supabase
-        .from('company_settings')
-        .select('*')
-        .limit(1)
-        .single()
+      let companyQuery = supabase.from('companies').select('*')
       
-      if (settingsError) {
-        console.error("Error fetching company settings:", settingsError)
-        toast.error("Failed to load company settings")
-      } else if (settingsData) {
-        console.log("Company settings loaded:", settingsData)
-        setSettings(settingsData as CompanySettings)
+      // If we have a user email, try to match by domain
+      if (user?.email) {
+        const emailDomain = user.email.split('@')[1]
+        console.log("User email domain:", emailDomain)
+        
+        if (emailDomain) {
+          // First try to find company by matching domain
+          const { data: companyByDomain, error: domainError } = await supabase
+            .from('companies')
+            .select('*')
+            .contains('domains', [emailDomain])
+            .limit(1)
+            .maybeSingle()
+          
+          if (!domainError && companyByDomain) {
+            console.log("Found company by domain:", companyByDomain)
+            setCompany(companyByDomain as Company)
+            
+            // Once we have company, get its settings
+            const { data: settingsData, error: settingsError } = await supabase
+              .from('company_settings')
+              .select('*')
+              .eq('company_name', companyByDomain.name)
+              .limit(1)
+              .maybeSingle()
+            
+            if (!settingsError && settingsData) {
+              console.log("Company settings loaded:", settingsData)
+              setSettings(settingsData as CompanySettings)
+              return
+            } else {
+              console.log("No company settings found for domain match, will use default")
+            }
+          } else {
+            console.log("No company found for domain:", emailDomain)
+          }
+        }
       }
       
-      // Fetch company information
-      const { data: companyData, error: companyError } = await supabase
-        .from('companies')
-        .select('*')
+      // If we didn't find by domain or no user email, get first company
+      const { data: companyData, error: companyError } = await companyQuery
         .limit(1)
         .maybeSingle()
       
@@ -56,6 +82,21 @@ export function useCompanySettings() {
       } else if (companyData) {
         console.log("Company data loaded:", companyData)
         setCompany(companyData as Company)
+        
+        // Get settings for this company
+        const { data: settingsData, error: settingsError } = await supabase
+          .from('company_settings')
+          .select('*')
+          .limit(1)
+          .maybeSingle()
+        
+        if (settingsError) {
+          console.error("Error fetching company settings:", settingsError)
+          toast.error("Failed to load company settings")
+        } else if (settingsData) {
+          console.log("Company settings loaded:", settingsData)
+          setSettings(settingsData as CompanySettings)
+        }
       }
     } catch (error) {
       console.error("Error in fetchCompanyData:", error)

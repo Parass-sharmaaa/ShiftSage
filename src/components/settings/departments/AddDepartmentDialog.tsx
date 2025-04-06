@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
 import { Department } from "@/types";
+import { toast } from "sonner";
 
 interface Company {
   id: string;
@@ -69,29 +70,45 @@ export function AddDepartmentDialog({
       }
     } catch (error) {
       console.error('Error fetching companies:', error);
+      toast.error('Failed to load companies');
     } finally {
       setIsLoading(false);
     }
   };
   
   const handleSubmit = async () => {
-    if (!name.trim()) return;
-    
-    if (isAppOwner && !selectedCompanyId) {
-      alert('Please select a company');
+    if (!name.trim()) {
+      toast.error('Department name is required');
       return;
     }
     
-    const success = await onAdd({
-      name: name.trim(),
-      description: description.trim() || null,
-      company_id: selectedCompanyId || companyId || '',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    });
+    if (isAppOwner && !selectedCompanyId) {
+      toast.error('Please select a company');
+      return;
+    }
     
-    if (success) {
-      console.log('Department added successfully');
+    const finalCompanyId = selectedCompanyId || companyId;
+    if (!finalCompanyId) {
+      toast.error('No company selected or available');
+      return;
+    }
+    
+    try {
+      const success = await onAdd({
+        name: name.trim(),
+        description: description.trim() || null,
+        company_id: finalCompanyId,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      });
+      
+      if (success) {
+        toast.success('Department added successfully');
+        onOpenChange(false);
+      }
+    } catch (error) {
+      console.error('Error in department creation:', error);
+      toast.error('Failed to create department');
     }
   };
 

@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,7 +21,7 @@ export function useDepartmentSettings() {
       setIsLoading(true);
       setError(null);
 
-      // Get departments directly, without checking user permissions
+      // Get departments
       const { data: departmentData, error: departmentsError } = await supabase
         .from('departments')
         .select('*');
@@ -31,6 +30,7 @@ export function useDepartmentSettings() {
         throw departmentsError;
       }
       
+      console.log('Departments loaded:', departmentData);
       setDepartments(departmentData as Department[]);
       
       // Try to get a company ID for creating new departments
@@ -41,6 +41,7 @@ export function useDepartmentSettings() {
         
       if (!companyError && companyData && companyData.length > 0) {
         setCompanyId(companyData[0].id);
+        console.log('Default company ID set:', companyData[0].id);
       }
     } catch (error: any) {
       console.error('Error fetching departments:', error);
@@ -52,23 +53,21 @@ export function useDepartmentSettings() {
 
   const addDepartment = async (newDepartment: Omit<Department, 'id'>) => {
     try {
-      if (!companyId && user?.role !== 'app_owner' && !newDepartment.company_id) {
+      if (!newDepartment.company_id) {
         toast.error('Company ID is required to add a department');
         return false;
       }
       
-      console.log('Adding department with data:', {
-        name: newDepartment.name,
-        description: newDepartment.description,
-        company_id: companyId || newDepartment.company_id
-      });
+      console.log('Adding department with data:', newDepartment);
       
       const { data, error } = await supabase
         .from('departments')
         .insert({
           name: newDepartment.name,
-          description: newDepartment.description || null,
-          company_id: companyId || newDepartment.company_id
+          description: newDepartment.description,
+          company_id: newDepartment.company_id,
+          created_at: newDepartment.created_at,
+          updated_at: newDepartment.updated_at
         })
         .select();
       
@@ -86,7 +85,6 @@ export function useDepartmentSettings() {
       
       console.log('Department added successfully:', data[0]);
       setDepartments([...departments, data[0] as Department]);
-      toast.success('Department added successfully');
       return true;
     } catch (error: any) {
       console.error('Error adding department:', error);
