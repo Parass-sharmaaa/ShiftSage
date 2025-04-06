@@ -13,6 +13,7 @@ import { AddEmployeeDialog } from "./AddEmployeeDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileQuestion } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface Employee {
   id: string;
@@ -44,6 +45,9 @@ export function EmployeesSection({
   const [users, setUsers] = useState<Employee[]>([]);
   const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAuth();
+
+  const canCreateEmployees = user && ['app_owner', 'super_admin', 'hr'].includes(user.role);
 
   useEffect(() => {
     console.log('EmployeesSection mounted');
@@ -53,9 +57,15 @@ export function EmployeesSection({
         setIsLoading(true);
         console.log('Fetching employee data from Supabase');
         
-        const { data, error } = await supabase
-          .from('employees')
-          .select('*');
+        let query = supabase.from('employees').select('*');
+        
+        if (user && user.role !== 'app_owner') {
+          if (['hr', 'super_admin'].includes(user.role)) {
+            query = query.eq('department', user.department);
+          }
+        }
+        
+        const { data, error } = await query;
           
         if (error) throw error;
         
@@ -86,7 +96,7 @@ export function EmployeesSection({
     return () => {
       console.log('EmployeesSection unmounted');
     };
-  }, []);
+  }, [user]);
 
   const handleRoleChange = async (userId: string, newRole: UserRole) => {
     try {
@@ -135,6 +145,17 @@ export function EmployeesSection({
   const addEmployee = async (employee: Omit<Employee, 'id'>) => {
     try {
       console.log('Adding new employee:', employee);
+      
+      if (!canCreateEmployees) {
+        toast.error("You don't have permission to create employees");
+        return;
+      }
+      
+      if (user && ['hr', 'super_admin'].includes(user.role) && 
+          employee.department !== user.department) {
+        toast.error("You can only create employees for your own department/company");
+        return;
+      }
       
       const nameParts = employee.name.split(' ');
       const firstName = nameParts[0];
@@ -260,13 +281,15 @@ export function EmployeesSection({
           <FileQuestion className="h-16 w-16 text-muted-foreground mb-4" />
           <h3 className="text-xl font-semibold mb-2">No employees found</h3>
           <p className="text-muted-foreground mb-6 max-w-md">
-            You haven't added any employees yet. Click the "Add New Employee" button to get started.
+            You haven't added any employees yet. {canCreateEmployees ? "Click the \"Add New Employee\" button to get started." : "Please contact an administrator to add employees."}
           </p>
-          <AddEmployeeDialog
-            open={isNewUserDialogOpen}
-            onOpenChange={setIsNewUserDialogOpen}
-            onAddEmployee={addEmployee}
-          />
+          {canCreateEmployees && (
+            <AddEmployeeDialog
+              open={isNewUserDialogOpen}
+              onOpenChange={setIsNewUserDialogOpen}
+              onAddEmployee={addEmployee}
+            />
+          )}
         </div>
       );
     }
@@ -295,7 +318,7 @@ export function EmployeesSection({
           </p>
         </div>
         
-        {!isLoading && users.length > 0 && (
+        {!isLoading && users.length > 0 && canCreateEmployees && (
           <AddEmployeeDialog
             open={isNewUserDialogOpen}
             onOpenChange={setIsNewUserDialogOpen}

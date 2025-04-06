@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { 
   Dialog, 
   DialogContent, 
@@ -20,28 +20,30 @@ import {
   SelectValue 
 } from "@/components/ui/select";
 import { UserRole } from "@/types";
-import { supabase } from "@/integrations/supabase/client";
+import { departments, shifts } from "@/data/mockData";
 import { toast } from "sonner";
-import { useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface Employee {
+  id: string;
   name: string;
   email: string;
   role: UserRole;
   department: string;
   position: string;
   shift: string;
-  status?: string;
-  residency?: string;
+  status: string;
+  residency: string;
   password?: string;
 }
 
 interface AddEmployeeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAddEmployee: (employee: Employee) => void;
+  onAddEmployee: (employee: Omit<Employee, 'id'>) => void;
 }
 
 export const AddEmployeeDialog = ({
@@ -49,81 +51,56 @@ export const AddEmployeeDialog = ({
   onOpenChange,
   onAddEmployee
 }: AddEmployeeDialogProps) => {
-  const [departments, setDepartments] = useState<string[]>([]);
-  const [shifts, setShifts] = useState<string[]>([]);
-  const [isLoadingMetadata, setIsLoadingMetadata] = useState(true);
+  const { user } = useAuth();
+  const [newEmployee, setNewEmployee] = useState({
+    name: '',
+    email: '',
+    role: 'employee' as UserRole,
+    department: user?.department || 'Production',
+    shift: 'Morning',
+    position: '',
+    password: ''
+  });
+  
   const [acceptedDomains, setAcceptedDomains] = useState<string[]>([]);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  const [newEmployee, setNewEmployee] = useState<Employee>({
-    name: '',
-    email: '',
-    role: 'employee' as UserRole,
-    department: '',
-    shift: '',
-    position: '',
-    password: ''
-  });
-
-  // Fetch departments and shifts from Supabase
+  // Reset form when dialog opens/closes
   useEffect(() => {
-    async function fetchMetadata() {
-      try {
-        setIsLoadingMetadata(true);
+    if (!open) return;
+    
+    // Set default department to user's department for HR and super_admin
+    const defaultDept = user?.role === 'app_owner' ? 'Production' : user?.department || 'Production';
+    
+    setNewEmployee({
+      name: '',
+      email: '',
+      role: 'employee',
+      department: defaultDept,
+      shift: 'Morning',
+      position: '',
+      password: ''
+    });
+    
+    setEmailError(null);
+    setIsSubmitting(false);
+    
+    // Fetch company domains when dialog opens
+    async function fetchCompanyDomains() {
+      const { data, error } = await supabase
+        .from('companies')
+        .select('domains')
+        .limit(1);
         
-        // Fetch departments (unique values from employees table)
-        const { data: deptData, error: deptError } = await supabase
-          .from('employees')
-          .select('department')
-          .not('department', 'is', null);
-        
-        if (!deptError && deptData) {
-          const uniqueDepartments = [...new Set(deptData.map(item => item.department))].filter(Boolean);
-          setDepartments(uniqueDepartments.length > 0 ? uniqueDepartments : ['Production', 'Operations', 'HR']);
-          
-          // Set default department if we have one
-          if (uniqueDepartments.length > 0 && !newEmployee.department) {
-            setNewEmployee(prev => ({...prev, department: uniqueDepartments[0]}));
-          }
-        }
-        
-        // Fetch shifts from shifts table
-        const { data: shiftsData, error: shiftsError } = await supabase
-          .from('shifts')
-          .select('name');
-        
-        if (!shiftsError && shiftsData) {
-          const shiftNames = shiftsData.map(item => item.name);
-          setShifts(shiftNames.length > 0 ? shiftNames : ['Morning', 'Evening', 'Night']);
-          
-          // Set default shift if we have one
-          if (shiftNames.length > 0 && !newEmployee.shift) {
-            setNewEmployee(prev => ({...prev, shift: shiftNames[0]}));
-          }
-        }
-        
-        // Fetch company accepted domains
-        const { data: companyData, error: companyError } = await supabase
-          .from('companies')
-          .select('domains')
-          .limit(1);
-          
-        if (!companyError && companyData && companyData.length > 0) {
-          setAcceptedDomains(companyData[0].domains || []);
-        }
-      } catch (error) {
-        console.error("Error fetching metadata:", error);
-      } finally {
-        setIsLoadingMetadata(false);
+      if (!error && data && data.length > 0) {
+        setAcceptedDomains(data[0].domains || []);
       }
     }
     
-    if (open) {
-      fetchMetadata();
-    }
-  }, [open]);
-
+    fetchCompanyDomains();
+  }, [open, user]);
+  
   const validateEmail = (email: string): boolean => {
     if (!email) return false;
     
@@ -150,41 +127,38 @@ export const AddEmployeeDialog = ({
   };
 
   const createNewEmployee = async () => {
-    // Check if required fields are filled
-    if (!newEmployee.name.trim() || !newEmployee.email.trim() || !newEmployee.position.trim()) {
-      toast.error("Please fill all required fields");
-      return;
-    }
-    
-    // Validate email domain
-    if (!validateEmail(newEmployee.email)) {
-      return;
-    }
-    
-    setIsSubmitting(true);
-    
     try {
-      // Call the parent component's onAddEmployee function
-      await onAddEmployee(newEmployee);
+      // Check if required fields are filled
+      if (!newEmployee.name.trim() || !newEmployee.email.trim() || !newEmployee.position.trim()) {
+        toast.error("Please fill all required fields");
+        return;
+      }
       
-      // Reset form
-      setNewEmployee({
-        name: '',
-        email: '',
-        role: 'employee',
-        department: departments[0] || 'Production',
-        shift: shifts[0] || 'Morning',
-        position: '',
-        password: ''
-      });
+      // Validate email domain
+      if (!validateEmail(newEmployee.email)) {
+        return;
+      }
       
-      setEmailError(null);
+      // For HR and super_admin, enforce department restriction
+      if (user && ['hr', 'super_admin'].includes(user.role) && 
+          newEmployee.department !== user.department) {
+        toast.error("You can only create employees for your own department");
+        return;
+      }
+      
+      setIsSubmitting(true);
+      onAddEmployee(newEmployee);
+      
     } catch (error) {
       console.error("Error in createNewEmployee:", error);
+      toast.error("An unexpected error occurred");
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  // Determine if department selection should be disabled
+  const isDepartmentSelectionDisabled = user && ['hr', 'super_admin'].includes(user.role);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -253,20 +227,20 @@ export const AddEmployeeDialog = ({
           </div>
           
           <div className="grid gap-2">
-            <Label htmlFor="role">Role</Label>
+            <Label htmlFor="role">Role *</Label>
             <Select 
-              value={newEmployee.role} 
+              value={newEmployee.role}
               onValueChange={(value: UserRole) => setNewEmployee({...newEmployee, role: value})}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select role" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="employee">Employee</SelectItem>
-                <SelectItem value="manager">Manager</SelectItem>
+                <SelectItem value="department_head">Department Head</SelectItem>
+                <SelectItem value="plant_manager">Plant Manager</SelectItem>
                 <SelectItem value="hr">HR</SelectItem>
-                <SelectItem value="senior_management">Senior Management</SelectItem>
-                <SelectItem value="administrator">Administrator</SelectItem>
+                <SelectItem value="super_admin">Super Admin</SelectItem>
+                <SelectItem value="employee">Employee</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -274,8 +248,9 @@ export const AddEmployeeDialog = ({
           <div className="grid gap-2">
             <Label htmlFor="department">Department</Label>
             <Select 
-              value={newEmployee.department} 
+              value={newEmployee.department}
               onValueChange={(value: string) => setNewEmployee({...newEmployee, department: value})}
+              disabled={isDepartmentSelectionDisabled}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select department" />
@@ -286,12 +261,27 @@ export const AddEmployeeDialog = ({
                 ))}
               </SelectContent>
             </Select>
+            {isDepartmentSelectionDisabled && (
+              <p className="text-xs text-muted-foreground mt-1">
+                You can only create employees for your own department: {user?.department}
+              </p>
+            )}
+          </div>
+          
+          <div className="grid gap-2">
+            <Label htmlFor="position">Position *</Label>
+            <Input 
+              id="position"
+              value={newEmployee.position}
+              onChange={(e) => setNewEmployee({...newEmployee, position: e.target.value})}
+              placeholder="Enter position"
+            />
           </div>
           
           <div className="grid gap-2">
             <Label htmlFor="shift">Shift</Label>
             <Select 
-              value={newEmployee.shift} 
+              value={newEmployee.shift}
               onValueChange={(value: string) => setNewEmployee({...newEmployee, shift: value})}
             >
               <SelectTrigger>
@@ -304,25 +294,21 @@ export const AddEmployeeDialog = ({
               </SelectContent>
             </Select>
           </div>
-          
-          <div className="grid gap-2">
-            <Label htmlFor="position">Position *</Label>
-            <Input 
-              id="position" 
-              value={newEmployee.position}
-              onChange={(e) => setNewEmployee({...newEmployee, position: e.target.value})}
-              placeholder="Enter position"
-            />
-          </div>
         </div>
         
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button 
-            onClick={createNewEmployee} 
-            disabled={isLoadingMetadata || isSubmitting}
-          >
-            {isSubmitting ? 'Creating...' : 'Create Employee'}
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+            Cancel
+          </Button>
+          <Button onClick={createNewEmployee} disabled={isSubmitting}>
+            {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Creating...
+              </>
+            ) : (
+              "Create Employee"
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>

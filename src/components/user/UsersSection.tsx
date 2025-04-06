@@ -13,6 +13,8 @@ import { EditUserDialog } from "./EditUserDialog";
 import { toast } from "sonner";
 import { UserRole } from "@/types";
 import { mockUsers } from "@/data/mockData";
+import { useAuth } from "@/contexts/AuthContext";
+import { FileQuestion } from "lucide-react";
 
 // Updated User interface to include all required properties
 interface User {
@@ -32,6 +34,10 @@ export const UsersSection = () => {
   const [editUser, setEditUser] = useState<null | User>(null);
   const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const { user } = useAuth();
+  
+  // Check if user has permission to create user accounts
+  const canCreateUsers = user && ['app_owner', 'super_admin', 'hr'].includes(user.role);
   
   const handleRoleChange = (userId: string, newRole: UserRole) => {
     setUsers(users.map(user => 
@@ -64,15 +70,28 @@ export const UsersSection = () => {
   };
   
   const createNewUser = (userData: Omit<User, 'id' | 'status' | 'residency'>) => {
+    // Check if user has permission to create users
+    if (!canCreateUsers) {
+      toast.error("You don't have permission to create users");
+      return;
+    }
+    
+    // For HR and super_admin, enforce department restriction
+    if (user && ['hr', 'super_admin'].includes(user.role) && 
+        userData.department !== user.department) {
+      toast.error("You can only create users for your own department/company");
+      return;
+    }
+    
     // Create new user with mock ID and default values for status and residency
-    const user: User = {
+    const newUser: User = {
       ...userData,
       id: `${Date.now()}`,
       status: 'Active',
       residency: 'Resident'
     };
     
-    setUsers([...users, user]);
+    setUsers([...users, newUser]);
     setIsNewUserDialogOpen(false);
     
     toast.success("New user added successfully");
@@ -95,11 +114,13 @@ export const UsersSection = () => {
           </p>
         </div>
         
-        <AddUserDialog
-          open={isNewUserDialogOpen}
-          onOpenChange={setIsNewUserDialogOpen}
-          onAddUser={createNewUser}
-        />
+        {canCreateUsers && (
+          <AddUserDialog
+            open={isNewUserDialogOpen}
+            onOpenChange={setIsNewUserDialogOpen}
+            onAddUser={createNewUser}
+          />
+        )}
       </div>
       
       <Card>
@@ -108,13 +129,23 @@ export const UsersSection = () => {
           <CardDescription>View and manage all user accounts</CardDescription>
         </CardHeader>
         <CardContent>
-          <UserTable
-            users={users}
-            handleRoleChange={handleRoleChange}
-            handleDepartmentChange={handleDepartmentChange}
-            handleEditUser={handleEditUser}
-            deleteUser={deleteUser}
-          />
+          {users.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <FileQuestion className="h-16 w-16 text-muted-foreground mb-4" />
+              <h3 className="text-xl font-semibold mb-2">No users found</h3>
+              <p className="text-muted-foreground mb-6 max-w-md">
+                You haven't added any users yet. {canCreateUsers ? "Click the \"Add New User\" button to get started." : "Please contact an administrator to add users."}
+              </p>
+            </div>
+          ) : (
+            <UserTable
+              users={users}
+              handleRoleChange={handleRoleChange}
+              handleDepartmentChange={handleDepartmentChange}
+              handleEditUser={handleEditUser}
+              deleteUser={deleteUser}
+            />
+          )}
         </CardContent>
       </Card>
       
