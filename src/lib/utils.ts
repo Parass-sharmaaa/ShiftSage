@@ -1,7 +1,9 @@
+
 import { type ClassValue, clsx } from "clsx"
 import { twMerge } from "tailwind-merge"
-import { UserRole } from "@/types"
- 
+import { UserRole, OvertimeStatus, User, OvertimeRequest } from "@/types"
+import { format } from "date-fns"
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
@@ -23,4 +25,73 @@ export function getRoleLabel(role: UserRole): string {
     default:
       return role;
   }
+}
+
+// Date and time formatting utilities
+export function formatDate(dateString?: string): string {
+  if (!dateString) return 'N/A';
+  try {
+    return format(new Date(dateString), 'MMM d, yyyy');
+  } catch (e) {
+    return dateString;
+  }
+}
+
+export function formatTime(timeString?: string): string {
+  if (!timeString) return 'N/A';
+  try {
+    // Handle both time strings and datetime strings
+    const date = timeString.includes('T') 
+      ? new Date(timeString) 
+      : new Date(`1970-01-01T${timeString}`);
+    
+    return format(date, 'h:mm a');
+  } catch (e) {
+    return timeString;
+  }
+}
+
+export function formatDatetime(datetimeString?: string): string {
+  if (!datetimeString) return 'N/A';
+  try {
+    return format(new Date(datetimeString), 'MMM d, yyyy h:mm a');
+  } catch (e) {
+    return datetimeString;
+  }
+}
+
+export function formatHours(hours?: number): string {
+  if (hours === undefined || hours === null) return 'N/A';
+  return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+}
+
+// Status color utility
+export function getStatusColor(status: OvertimeStatus): string {
+  switch (status) {
+    case 'approved':
+      return 'bg-green-600 hover:bg-green-700';
+    case 'rejected':
+      return 'bg-red-500 hover:bg-red-600';
+    case 'pending':
+      return 'bg-orange-500 hover:bg-orange-600';
+    case 'pending_vp_approval':
+      return 'bg-purple-500 hover:bg-purple-600';
+    default:
+      return 'bg-slate-500 hover:bg-slate-600';
+  }
+}
+
+// Permission functions
+export function canApproveOvertime(user: User): boolean {
+  const approvalRoles: UserRole[] = ['department_head', 'plant_manager', 'hr', 'super_admin', 'app_owner'];
+  return approvalRoles.includes(user.role);
+}
+
+export function canEditRequest(user: User, request: OvertimeRequest): boolean {
+  // Only request creator or admin can edit
+  const isCreator = user.id === request.submittedById;
+  const isAdmin = user.role === 'super_admin' || user.role === 'app_owner';
+  const isPending = request.status === 'pending';
+  
+  return (isCreator || isAdmin) && isPending;
 }

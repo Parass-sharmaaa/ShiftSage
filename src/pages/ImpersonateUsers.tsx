@@ -23,6 +23,7 @@ import { getRoleLabel } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Search } from "lucide-react";
 import { toast } from "sonner";
+import { User, UserRole } from "@/types";
 
 const ImpersonateUsers = () => {
   const { user, impersonateUser } = useAuth();
@@ -41,7 +42,22 @@ const ImpersonateUsers = () => {
     );
   }
   
-  const filteredUsers = mockUsers.filter(u => 
+  // Convert mockUsers to proper User type
+  const typedUsers: User[] = mockUsers.map(u => ({
+    id: u.id,
+    email: u.email,
+    name: u.name,
+    firstName: u.firstName || "",
+    lastName: u.lastName || "",
+    role: u.role as UserRole,
+    department: u.department,
+    position: u.position,
+    shift: u.shift,
+    isActive: true,
+    avatar: u.avatar
+  }));
+  
+  const filteredUsers = typedUsers.filter(u => 
     u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     u.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
     u.role.toLowerCase().includes(searchTerm.toLowerCase())

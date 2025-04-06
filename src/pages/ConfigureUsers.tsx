@@ -45,7 +45,22 @@ import { getRoleLabel } from "@/lib/utils";
 
 const ConfigureUsers = () => {
   const { user } = useAuth();
-  const [users, setUsers] = useState<User[]>(mockUsers);
+  // Ensure mockUsers match the User type by filtering out non-conforming properties
+  const initialUsers: User[] = mockUsers.map(u => ({
+    id: u.id,
+    email: u.email,
+    name: u.name,
+    firstName: u.firstName || "",
+    lastName: u.lastName || "",
+    role: u.role as UserRole,
+    department: u.department,
+    position: u.position,
+    shift: u.shift,
+    isActive: true,
+    avatar: u.avatar
+  }));
+  
+  const [users, setUsers] = useState<User[]>(initialUsers);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [newUser, setNewUser] = useState({
     firstName: "",
