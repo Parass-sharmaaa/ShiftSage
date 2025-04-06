@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { 
   Dialog, 
   DialogContent, 
@@ -23,6 +23,8 @@ import { UserRole } from "@/types";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useEffect, useState as useStateFn } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
 
 interface Employee {
   name: string;
@@ -33,6 +35,7 @@ interface Employee {
   shift: string;
   status?: string;
   residency?: string;
+  password?: string;
 }
 
 interface AddEmployeeDialogProps {
@@ -49,6 +52,8 @@ export const AddEmployeeDialog = ({
   const [departments, setDepartments] = useState<string[]>([]);
   const [shifts, setShifts] = useState<string[]>([]);
   const [isLoadingMetadata, setIsLoadingMetadata] = useState(true);
+  const [acceptedDomains, setAcceptedDomains] = useState<string[]>([]);
+  const [emailError, setEmailError] = useState<string | null>(null);
   
   const [newEmployee, setNewEmployee] = useState<Employee>({
     name: '',
@@ -56,7 +61,8 @@ export const AddEmployeeDialog = ({
     role: 'employee' as UserRole,
     department: '',
     shift: '',
-    position: ''
+    position: '',
+    password: ''
   });
 
   // Fetch departments and shifts from Supabase
@@ -95,6 +101,16 @@ export const AddEmployeeDialog = ({
             setNewEmployee(prev => ({...prev, shift: shiftNames[0]}));
           }
         }
+        
+        // Fetch company accepted domains
+        const { data: companyData, error: companyError } = await supabase
+          .from('companies')
+          .select('domains')
+          .limit(1);
+          
+        if (!companyError && companyData && companyData.length > 0) {
+          setAcceptedDomains(companyData[0].domains || []);
+        }
       } catch (error) {
         console.error("Error fetching metadata:", error);
       } finally {
@@ -107,10 +123,40 @@ export const AddEmployeeDialog = ({
     }
   }, [open]);
 
+  const validateEmail = (email: string): boolean => {
+    if (!email) return false;
+    
+    // If no domains are configured, allow any email
+    if (!acceptedDomains.length) return true;
+    
+    const emailDomain = email.split('@')[1];
+    if (!emailDomain) {
+      setEmailError("Please enter a valid email address");
+      return false;
+    }
+    
+    const isDomainAccepted = acceptedDomains.some(domain => 
+      emailDomain.toLowerCase() === domain.toLowerCase()
+    );
+    
+    if (!isDomainAccepted) {
+      setEmailError(`Email domain must be one of: ${acceptedDomains.join(', ')}`);
+      return false;
+    }
+    
+    setEmailError(null);
+    return true;
+  };
+
   const createNewEmployee = () => {
     // Check if required fields are filled
     if (!newEmployee.name.trim() || !newEmployee.email.trim() || !newEmployee.position.trim()) {
       toast.error("Please fill all required fields");
+      return;
+    }
+    
+    // Validate email domain
+    if (!validateEmail(newEmployee.email)) {
       return;
     }
     
@@ -123,8 +169,11 @@ export const AddEmployeeDialog = ({
       role: 'employee',
       department: departments[0] || 'Production',
       shift: shifts[0] || 'Morning',
-      position: ''
+      position: '',
+      password: ''
     });
+    
+    setEmailError(null);
   };
 
   return (
@@ -157,9 +206,40 @@ export const AddEmployeeDialog = ({
               id="email" 
               type="email"
               value={newEmployee.email}
-              onChange={(e) => setNewEmployee({...newEmployee, email: e.target.value})}
+              onChange={(e) => {
+                setNewEmployee({...newEmployee, email: e.target.value});
+                if (e.target.value) validateEmail(e.target.value);
+              }}
               placeholder="Enter email address"
+              className={emailError ? "border-red-500" : ""}
             />
+            {emailError && (
+              <Alert variant="destructive" className="py-2 mt-1">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription className="text-xs">
+                  {emailError}
+                </AlertDescription>
+              </Alert>
+            )}
+            {acceptedDomains.length > 0 && (
+              <p className="text-xs text-muted-foreground mt-1">
+                Accepted domains: {acceptedDomains.join(', ')}
+              </p>
+            )}
+          </div>
+          
+          <div className="grid gap-2">
+            <Label htmlFor="password">Password</Label>
+            <Input 
+              id="password" 
+              type="password"
+              value={newEmployee.password || ''}
+              onChange={(e) => setNewEmployee({...newEmployee, password: e.target.value})}
+              placeholder="Create password for employee"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              Optional. Creates a user account that will require email verification.
+            </p>
           </div>
           
           <div className="grid gap-2">
@@ -174,6 +254,7 @@ export const AddEmployeeDialog = ({
               <SelectContent>
                 <SelectItem value="employee">Employee</SelectItem>
                 <SelectItem value="manager">Manager</SelectItem>
+                <SelectItem value="hr">HR</SelectItem>
                 <SelectItem value="senior_management">Senior Management</SelectItem>
                 <SelectItem value="administrator">Administrator</SelectItem>
               </SelectContent>

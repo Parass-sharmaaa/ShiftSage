@@ -22,6 +22,9 @@ import {
 import { UserRole } from "@/types";
 import { departments, shifts } from "@/data/mockData";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
 
 interface User {
   id: string;
@@ -33,6 +36,7 @@ interface User {
   shift: string;
   status: string;
   residency: string;
+  password?: string;
 }
 
 interface AddUserDialogProps {
@@ -52,13 +56,65 @@ export const AddUserDialog = ({
     role: 'department_head' as UserRole,
     department: 'Production',
     shift: 'Morning',
-    position: ''
+    position: '',
+    password: ''
   });
+  
+  const [acceptedDomains, setAcceptedDomains] = useState<string[]>([]);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  
+  // Fetch company domains when dialog opens
+  useState(() => {
+    if (!open) return;
+    
+    async function fetchCompanyDomains() {
+      const { data, error } = await supabase
+        .from('companies')
+        .select('domains')
+        .limit(1);
+        
+      if (!error && data && data.length > 0) {
+        setAcceptedDomains(data[0].domains || []);
+      }
+    }
+    
+    fetchCompanyDomains();
+  });
+  
+  const validateEmail = (email: string): boolean => {
+    if (!email) return false;
+    
+    // If no domains are configured, allow any email
+    if (!acceptedDomains.length) return true;
+    
+    const emailDomain = email.split('@')[1];
+    if (!emailDomain) {
+      setEmailError("Please enter a valid email address");
+      return false;
+    }
+    
+    const isDomainAccepted = acceptedDomains.some(domain => 
+      emailDomain.toLowerCase() === domain.toLowerCase()
+    );
+    
+    if (!isDomainAccepted) {
+      setEmailError(`Email domain must be one of: ${acceptedDomains.join(', ')}`);
+      return false;
+    }
+    
+    setEmailError(null);
+    return true;
+  };
 
   const createNewUser = () => {
     // Check if required fields are filled
     if (!newUser.name.trim() || !newUser.email.trim() || !newUser.position.trim()) {
       toast.error("Please fill all required fields");
+      return;
+    }
+    
+    // Validate email domain
+    if (!validateEmail(newUser.email)) {
       return;
     }
     
@@ -71,8 +127,11 @@ export const AddUserDialog = ({
       role: 'department_head',
       department: 'Production',
       shift: 'Morning',
-      position: ''
+      position: '',
+      password: ''
     });
+    
+    setEmailError(null);
   };
 
   return (
@@ -105,15 +164,46 @@ export const AddUserDialog = ({
               id="email" 
               type="email"
               value={newUser.email}
-              onChange={(e) => setNewUser({...newUser, email: e.target.value})}
+              onChange={(e) => {
+                setNewUser({...newUser, email: e.target.value});
+                if (e.target.value) validateEmail(e.target.value);
+              }}
               placeholder="Enter email address"
+              className={emailError ? "border-red-500" : ""}
             />
+            {emailError && (
+              <Alert variant="destructive" className="py-2 mt-1">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription className="text-xs">
+                  {emailError}
+                </AlertDescription>
+              </Alert>
+            )}
+            {acceptedDomains.length > 0 && (
+              <p className="text-xs text-muted-foreground mt-1">
+                Accepted domains: {acceptedDomains.join(', ')}
+              </p>
+            )}
           </div>
           
           <div className="grid gap-2">
-            <Label htmlFor="role">Role</Label>
+            <Label htmlFor="password">Password</Label>
+            <Input 
+              id="password" 
+              type="password"
+              value={newUser.password || ''}
+              onChange={(e) => setNewUser({...newUser, password: e.target.value})}
+              placeholder="Create password for user"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              Optional. Creates a user account that will require email verification.
+            </p>
+          </div>
+          
+          <div className="grid gap-2">
+            <Label htmlFor="role">Role *</Label>
             <Select 
-              value={newUser.role} 
+              value={newUser.role}
               onValueChange={(value: UserRole) => setNewUser({...newUser, role: value})}
             >
               <SelectTrigger>
@@ -124,6 +214,7 @@ export const AddUserDialog = ({
                 <SelectItem value="plant_manager">Plant Manager</SelectItem>
                 <SelectItem value="hr">HR</SelectItem>
                 <SelectItem value="super_admin">Super Admin</SelectItem>
+                <SelectItem value="employee">Employee</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -131,7 +222,7 @@ export const AddUserDialog = ({
           <div className="grid gap-2">
             <Label htmlFor="department">Department</Label>
             <Select 
-              value={newUser.department} 
+              value={newUser.department}
               onValueChange={(value: string) => setNewUser({...newUser, department: value})}
             >
               <SelectTrigger>
@@ -146,9 +237,19 @@ export const AddUserDialog = ({
           </div>
           
           <div className="grid gap-2">
+            <Label htmlFor="position">Position *</Label>
+            <Input 
+              id="position"
+              value={newUser.position}
+              onChange={(e) => setNewUser({...newUser, position: e.target.value})}
+              placeholder="Enter position"
+            />
+          </div>
+          
+          <div className="grid gap-2">
             <Label htmlFor="shift">Shift</Label>
             <Select 
-              value={newUser.shift} 
+              value={newUser.shift}
               onValueChange={(value: string) => setNewUser({...newUser, shift: value})}
             >
               <SelectTrigger>
@@ -160,16 +261,6 @@ export const AddUserDialog = ({
                 ))}
               </SelectContent>
             </Select>
-          </div>
-          
-          <div className="grid gap-2">
-            <Label htmlFor="position">Position *</Label>
-            <Input 
-              id="position" 
-              value={newUser.position}
-              onChange={(e) => setNewUser({...newUser, position: e.target.value})}
-              placeholder="Enter position"
-            />
           </div>
         </div>
         
