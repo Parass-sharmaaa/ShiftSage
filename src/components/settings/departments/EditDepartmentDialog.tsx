@@ -12,18 +12,19 @@ interface EditDepartmentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   department: Department;
-  onSave: (department: Department) => void;
+  onSave: (department: Department) => Promise<boolean>;
+  isSubmitting: boolean;
 }
 
 export function EditDepartmentDialog({
   open,
   onOpenChange,
   department,
-  onSave
+  onSave,
+  isSubmitting
 }: EditDepartmentDialogProps) {
   const [name, setName] = useState(department.name);
   const [description, setDescription] = useState(department.description || '');
-  const [isSubmitting, setIsSubmitting] = useState(false);
   
   // Update form when department changes
   useEffect(() => {
@@ -33,18 +34,18 @@ export function EditDepartmentDialog({
     }
   }, [open, department]);
   
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!name.trim()) return;
     
-    setIsSubmitting(true);
-    
-    onSave({
+    const success = await onSave({
       ...department,
       name: name.trim(),
       description: description.trim() || null,
     });
     
-    setIsSubmitting(false);
+    if (success) {
+      console.log('Department updated successfully');
+    }
   };
 
   return (
@@ -65,6 +66,7 @@ export function EditDepartmentDialog({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Enter department name"
+              disabled={isSubmitting}
             />
           </div>
           
@@ -76,12 +78,13 @@ export function EditDepartmentDialog({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Enter department description"
               rows={3}
+              disabled={isSubmitting}
             />
           </div>
         </div>
         
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={!name.trim() || isSubmitting}>
