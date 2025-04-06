@@ -87,13 +87,27 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
                 }}
                 contentStyle={{ 
                   backgroundColor: "var(--background)",
-                  color: "var(--foreground)",
+                  color: "hsl(var(--foreground))",
                   borderRadius: "8px",
-                  border: "1px solid var(--border)",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
+                  border: "1px solid hsl(var(--border))",
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
+                  padding: "8px 12px",
+                  fontWeight: "500"
                 }}
-                labelStyle={{ color: "hsl(var(--foreground))" }}
-                itemStyle={{ color: "hsl(var(--foreground))" }}
+                labelStyle={{ 
+                  color: "hsl(var(--foreground))", 
+                  fontWeight: "600",
+                  marginBottom: "4px",
+                  borderBottom: "1px solid hsl(var(--border))",
+                  paddingBottom: "4px"
+                }}
+                itemStyle={{ 
+                  color: "hsl(var(--foreground))",
+                  padding: "2px 0"
+                }}
+                wrapperStyle={{
+                  outline: "none"
+                }}
               />
               <Legend 
                 payload={[
