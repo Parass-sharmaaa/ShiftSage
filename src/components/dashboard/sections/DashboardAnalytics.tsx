@@ -23,17 +23,14 @@ const DashboardAnalytics = memo(function DashboardAnalytics({
 }: DashboardAnalyticsProps) {
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <DepartmentComparisonChart data={departmentComparison} isLoading={loading} />
+        <ProductivityTrendsChart data={productivityMetrics} />
       </div>
       
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <ShiftOvertimeChart data={shiftOvertimeTrends} />
         <ResidencyPieChart data={residencyData} />
-      </div>
-      
-      <div className="grid grid-cols-1 gap-6">
-        <ProductivityTrendsChart data={productivityMetrics} />
       </div>
     </div>
   )
