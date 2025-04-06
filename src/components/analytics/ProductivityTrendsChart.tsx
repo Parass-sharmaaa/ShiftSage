@@ -79,33 +79,33 @@ const ProductivityTrendsChart = ({ data, isLoading = false }: ProductivityTrends
             >
               <XAxis 
                 dataKey="month" 
-                axisLine={{ stroke: 'var(--foreground)' }}
+                axisLine={{ stroke: 'hsl(var(--chart-label))' }}
                 tickLine={false}
                 tickMargin={10}
-                stroke="var(--foreground)"
-                tick={{ fill: 'var(--foreground)' }}
+                stroke="hsl(var(--chart-label))"
+                tick={{ fill: 'hsl(var(--chart-label))' }}
               />
               <YAxis 
                 yAxisId="left"
                 orientation="left"
-                axisLine={{ stroke: 'var(--foreground)' }}
+                axisLine={{ stroke: 'hsl(var(--chart-label))' }}
                 tickLine={false}
                 tickMargin={10} 
                 domain={[0.80, 1.00]}
                 tickCount={5}
-                stroke="var(--foreground)"
-                tick={{ fill: 'var(--foreground)' }}
+                stroke="hsl(var(--chart-label))"
+                tick={{ fill: 'hsl(var(--chart-label))' }}
               />
               <YAxis 
                 yAxisId="right"
                 orientation="right"
-                axisLine={{ stroke: 'var(--foreground)' }}
+                axisLine={{ stroke: 'hsl(var(--chart-label))' }}
                 tickLine={false}
                 tickMargin={10}
                 domain={[11000, 13000]}
                 tickCount={5}
-                stroke="var(--foreground)"
-                tick={{ fill: 'var(--foreground)' }}
+                stroke="hsl(var(--chart-label))"
+                tick={{ fill: 'hsl(var(--chart-label))' }}
               />
               <Tooltip 
                 contentStyle={{ 
@@ -130,11 +130,7 @@ const ProductivityTrendsChart = ({ data, isLoading = false }: ProductivityTrends
                 iconType="circle"
                 formatter={(value) => {
                   try {
-                    const colors = {
-                      'Productivity Index': '#4F46E5',
-                      'Units Produced': '#F97316'
-                    };
-                    return <span style={{ color: 'var(--foreground)' }}>{value}</span>;
+                    return <span style={{ color: 'hsl(var(--chart-label))' }}>{value}</span>;
                   } catch (error) {
                     console.error("Error rendering legend item:", error);
                     return <span>{value}</span>;

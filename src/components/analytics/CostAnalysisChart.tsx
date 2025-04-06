@@ -79,22 +79,22 @@ const CostAnalysisChart = ({ data, isLoading = false }: CostAnalysisChartProps) 
             >
               <XAxis 
                 dataKey="month" 
-                axisLine={{ stroke: 'var(--foreground)' }}
+                axisLine={{ stroke: 'hsl(var(--chart-label))' }}
                 tickLine={false}
                 tickMargin={10}
-                stroke="var(--foreground)"
-                tick={{ fill: 'var(--foreground)' }}
+                stroke="hsl(var(--chart-label))"
+                tick={{ fill: 'hsl(var(--chart-label))' }}
               />
               <YAxis 
                 orientation="left"
-                axisLine={{ stroke: 'var(--foreground)' }}
+                axisLine={{ stroke: 'hsl(var(--chart-label))' }}
                 tickLine={false}
                 tickMargin={10}
                 tickFormatter={(value) => `$${value / 1000}k`}
                 domain={[0, 'dataMax + 5000']}
                 tickCount={5}
-                stroke="var(--foreground)"
-                tick={{ fill: 'var(--foreground)' }}
+                stroke="hsl(var(--chart-label))"
+                tick={{ fill: 'hsl(var(--chart-label))' }}
               />
               <Tooltip 
                 formatter={(value) => [`$${value.toLocaleString()}`, "Amount"]}
@@ -117,7 +117,7 @@ const CostAnalysisChart = ({ data, isLoading = false }: CostAnalysisChartProps) 
                 height={36} 
                 formatter={(value) => {
                   try {
-                    return <span style={{ color: 'var(--foreground)' }}>{value}</span>;
+                    return <span style={{ color: 'hsl(var(--chart-label))' }}>{value}</span>;
                   } catch (error) {
                     console.error("Error rendering legend item:", error);
                     return <span>{value}</span>;
