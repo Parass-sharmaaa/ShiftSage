@@ -1,13 +1,29 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
+import { ChartContainer, ChartLegend, ChartLegendContent } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
-import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts"
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, TooltipProps } from "recharts"
 
 interface RequestStatusChartProps {
   statusData: Array<{ name: string; value: number }>
   isLoading: boolean
 }
+
+// Custom tooltip component for consistent styling
+const CustomTooltip = ({ active, payload }: TooltipProps<number, string>) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="rounded-lg border border-border/50 bg-card/95 p-3 shadow-lg backdrop-blur-sm z-50">
+        <p className="font-medium text-base mb-1">{payload[0].name}</p>
+        <p className="text-base">
+          <span className="font-semibold">Requests: </span>
+          {payload[0].value}
+        </p>
+      </div>
+    );
+  }
+  return null;
+};
 
 const RequestStatusChart = ({ statusData, isLoading }: RequestStatusChartProps) => {
   const statusColors = {
@@ -71,14 +87,8 @@ const RequestStatusChart = ({ statusData, isLoading }: RequestStatusChartProps) 
                       />
                     ))}
                   </Pie>
-                  <ChartTooltip
-                    content={
-                      <ChartTooltipContent
-                        labelKey="name"
-                        formatter={(value, name) => [`${value} requests`, name]}
-                        className="border-2 border-border/50 shadow-xl backdrop-blur-sm bg-background/95 z-50"
-                      />
-                    }
+                  <Tooltip
+                    content={<CustomTooltip />}
                   />
                   <ChartLegend
                     content={

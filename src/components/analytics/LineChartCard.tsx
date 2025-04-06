@@ -1,14 +1,30 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
+import { ChartContainer, ChartTooltip } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
-import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Legend } from "recharts"
+import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Legend, TooltipProps } from "recharts"
 import { OvertimeTrend } from "@/types"
 
 interface LineChartCardProps {
   data: OvertimeTrend[]
   isLoading: boolean
 }
+
+// Custom tooltip component for consistent styling
+const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="rounded-lg border border-border/50 bg-card/95 p-3 shadow-lg backdrop-blur-sm z-50">
+        <p className="font-medium text-base mb-1">{label}</p>
+        <p className="text-base">
+          <span className="font-semibold">Overtime: </span>
+          {payload[0].value} hours
+        </p>
+      </div>
+    );
+  }
+  return null;
+};
 
 const LineChartCard = ({ data, isLoading }: LineChartCardProps) => {
   return (
@@ -48,14 +64,7 @@ const LineChartCard = ({ data, isLoading }: LineChartCardProps) => {
                     axisLine={{ stroke: 'var(--foreground)' }}
                     tick={{ fontSize: 12, fill: 'var(--foreground)' }}
                   />
-                  <ChartTooltip
-                    content={
-                      <ChartTooltipContent
-                        formatter={(value) => [`${value} hours`, "Overtime"]}
-                        className="border-2 border-border/50 shadow-xl backdrop-blur-sm bg-background/95 z-50"
-                      />
-                    }
-                  />
+                  <ChartTooltip content={<CustomTooltip />} cursor={{ stroke: 'var(--foreground)', strokeOpacity: 0.2, strokeWidth: 1 }} />
                   <Legend 
                     verticalAlign="top" 
                     height={36}

@@ -5,6 +5,7 @@ import {
   BarChart,
   ResponsiveContainer,
   Tooltip,
+  TooltipProps,
   XAxis,
   YAxis,
   Legend
@@ -25,6 +26,25 @@ interface DepartmentComparisonChartProps {
   data: DepartmentComparison[]
   isLoading?: boolean
 }
+
+// Custom tooltip component for consistent styling
+const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
+  if (active && payload && payload.length) {
+    const dataKey = payload[0].dataKey;
+    const unit = dataKey === "hours" ? "hours" : "hours/employee";
+    
+    return (
+      <div className="rounded-lg border border-border/50 bg-card/95 p-3 shadow-lg backdrop-blur-sm z-50">
+        <p className="font-medium text-base mb-1">Department: {label}</p>
+        <p className="text-base">
+          <span className="font-semibold">{dataKey === "hours" ? "Overtime: " : "Per Employee: "}</span>
+          {payload[0].value} {unit}
+        </p>
+      </div>
+    );
+  }
+  return null;
+};
 
 const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentComparisonChartProps) => {
   const [activeTab, setActiveTab] = useState("hours")
@@ -47,16 +67,6 @@ const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentCompar
   const formatYAxisTick = (value: number): string => {
     if (activeTab === "hours") {
       return `${value}h`
-    }
-    return value.toString()
-  }
-  
-  // Format tooltip values based on active tab
-  const formatTooltipValue = (value: number) => {
-    if (activeTab === "hours") {
-      return `${value} hours`
-    } else if (activeTab === "per_employee") {
-      return `${value} hours/employee`
     }
     return value.toString()
   }
@@ -115,17 +125,8 @@ const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentCompar
                 tick={{ fill: 'hsl(var(--chart-label))' }}
               />
               <Tooltip 
-                formatter={(value) => [formatTooltipValue(Number(value)), ""]}
-                labelFormatter={(label) => `Department: ${label}`}
-                contentStyle={{ 
-                  backgroundColor: "var(--background)",
-                  color: "var(--foreground)",
-                  borderRadius: "8px",
-                  border: "1px solid var(--border)",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
-                }}
-                labelStyle={{ color: "var(--foreground)" }}
-                itemStyle={{ color: "var(--foreground)" }}
+                content={<CustomTooltip />}
+                cursor={{ fill: 'hsl(var(--chart-label)/0.1)' }}
               />
               <Bar 
                 dataKey={getDataKey()} 

@@ -1,7 +1,7 @@
 
 import { useState, useEffect, useMemo } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from "recharts"
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, TooltipProps } from "recharts"
 import { OvertimeByDepartment } from "@/types"
 import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "sonner"
@@ -10,6 +10,22 @@ interface DepartmentOverviewProps {
   data: OvertimeByDepartment[]
   isLoading?: boolean
 }
+
+// Custom tooltip component for consistent styling
+const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="rounded-lg border border-border/50 bg-card/95 p-3 shadow-lg backdrop-blur-sm z-50">
+        <p className="font-medium text-base mb-1">Department: {label}</p>
+        <p className="text-base">
+          <span className="font-semibold">Overtime: </span> 
+          {payload[0].value} hours
+        </p>
+      </div>
+    );
+  }
+  return null;
+};
 
 const DepartmentOverview = ({ data, isLoading = false }: DepartmentOverviewProps) => {
   // Memoize the sorted data to prevent unnecessary re-calculations
@@ -59,17 +75,8 @@ const DepartmentOverview = ({ data, isLoading = false }: DepartmentOverviewProps
                   stroke="hsl(var(--chart-label))"
                 />
                 <Tooltip 
-                  formatter={(value) => [`${value} hours`, 'Overtime']}
-                  labelFormatter={(label) => `Department: ${label}`}
-                  contentStyle={{ 
-                    backgroundColor: "var(--background)",
-                    color: "hsl(var(--chart-label))",
-                    borderRadius: "8px",
-                    border: "1px solid hsl(var(--border))",
-                    boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
-                  }}
-                  labelStyle={{ color: "hsl(var(--chart-label))" }}
-                  itemStyle={{ color: "hsl(var(--chart-label))" }}
+                  content={<CustomTooltip />} 
+                  cursor={{ fill: 'hsl(var(--chart-label)/0.1)' }}
                 />
                 <Bar 
                   dataKey="hours" 

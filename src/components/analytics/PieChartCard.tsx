@@ -1,8 +1,8 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
+import { ChartContainer } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend } from "recharts"
+import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, TooltipProps } from "recharts"
 import { OvertimeByDepartment } from "@/types"
 
 interface PieChartCardProps {
@@ -20,6 +20,22 @@ const COLORS = [
   '#34d399', // teal
   '#fcd34d', // yellow
 ];
+
+// Custom tooltip component for consistent styling
+const CustomTooltip = ({ active, payload }: TooltipProps<number, string>) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="rounded-lg border border-border/50 bg-card/95 p-3 shadow-lg backdrop-blur-sm z-50">
+        <p className="font-medium text-base mb-1">{payload[0].name}</p>
+        <p className="text-base">
+          <span className="font-semibold">Percentage: </span>
+          {typeof payload[0].value === 'number' ? `${payload[0].value.toFixed(1)}%` : '0.0%'}
+        </p>
+      </div>
+    );
+  }
+  return null;
+};
 
 const PieChartCard = ({ data, isLoading }: PieChartCardProps) => {
   return (
@@ -66,21 +82,7 @@ const PieChartCard = ({ data, isLoading }: PieChartCardProps) => {
                       />
                     ))}
                   </Pie>
-                  <ChartTooltip
-                    content={
-                      <ChartTooltipContent
-                        labelFormatter={(label) => `${label}`}
-                        formatter={(value) => {
-                          // Safely handle the value formatting
-                          if (typeof value === 'number') {
-                            return [`${value.toFixed(1)}%`, 'Percentage'];
-                          }
-                          return [`${value}%`, 'Percentage'];
-                        }}
-                        className="border-2 border-border/50 shadow-xl backdrop-blur-sm bg-background/95 z-50"
-                      />
-                    }
-                  />
+                  <Tooltip content={<CustomTooltip />} />
                   <Legend 
                     layout="horizontal" 
                     verticalAlign="bottom" 
