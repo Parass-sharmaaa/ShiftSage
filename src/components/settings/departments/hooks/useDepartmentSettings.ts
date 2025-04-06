@@ -21,122 +21,26 @@ export function useDepartmentSettings() {
     try {
       setIsLoading(true);
       setError(null);
-      
-      // Get user's company info if they are HR or Super Admin
-      if (user && ['hr', 'super_admin'].includes(user.role)) {
-        // For super_admin, we don't need to filter by department
-        if (user.role === 'super_admin') {
-          // Super admins can see all departments in their company
-          const { data: companyData, error: companyError } = await supabase
-            .from('companies')
-            .select('id')
-            .limit(1);
-            
-          if (companyError) throw companyError;
-          
-          if (companyData && companyData.length > 0) {
-            const companyId = companyData[0].id;
-            setCompanyId(companyId);
-            
-            // Fetch all departments for this company
-            const { data: departmentData, error: departmentsError } = await supabase
-              .from('departments')
-              .select('*')
-              .eq('company_id', companyId);
-              
-            if (departmentsError) throw departmentsError;
-            
-            setDepartments(departmentData as Department[]);
-          }
-        } else if (user.role === 'hr') {
-          // For HR, they may have a department association
-          const { data: employeeData, error: employeeError } = await supabase
-            .from('employees')
-            .select('*')
-            .eq('user_id', user.id)
-            .single();
-            
-          if (employeeError) {
-            // If no employee record, try to get company from another source
-            const { data: companyData, error: companyError } = await supabase
-              .from('companies')
-              .select('id')
-              .limit(1);
-              
-            if (companyError) throw companyError;
-            
-            if (companyData && companyData.length > 0) {
-              const companyId = companyData[0].id;
-              setCompanyId(companyId);
-              
-              // Fetch all departments for this company
-              const { data: departmentData, error: departmentsError } = await supabase
-                .from('departments')
-                .select('*')
-                .eq('company_id', companyId);
-                
-              if (departmentsError) throw departmentsError;
-              
-              setDepartments(departmentData as Department[]);
-            }
-            return;
-          }
-          
-          // If employee has a department_id, fetch the department to get company_id
-          if (employeeData.department_id) {
-            const { data: deptData, error: deptError } = await supabase
-              .from('departments')
-              .select('*')
-              .eq('id', employeeData.department_id)
-              .single();
-              
-            if (deptError) throw deptError;
-            
-            setCompanyId(deptData.company_id);
-            
-            // Now fetch departments for this company
-            const { data: departmentData, error: departmentsError } = await supabase
-              .from('departments')
-              .select('*')
-              .eq('company_id', deptData.company_id);
-              
-            if (departmentsError) throw departmentsError;
-            
-            setDepartments(departmentData as Department[]);
-          } else {
-            // HR without a department_id
-            const { data: companyData, error: companyError } = await supabase
-              .from('companies')
-              .select('id')
-              .limit(1);
-              
-            if (companyError) throw companyError;
-            
-            if (companyData && companyData.length > 0) {
-              const companyId = companyData[0].id;
-              setCompanyId(companyId);
-              
-              // Fetch all departments for this company
-              const { data: departmentData, error: departmentsError } = await supabase
-                .from('departments')
-                .select('*')
-                .eq('company_id', companyId);
-                
-              if (departmentsError) throw departmentsError;
-              
-              setDepartments(departmentData as Department[]);
-            }
-          }
-        }
-      } else if (user && user.role === 'app_owner') {
-        // App owners can see all departments from all companies
-        const { data, error } = await supabase
-          .from('departments')
-          .select('*');
-          
-        if (error) throw error;
+
+      // Get departments directly, without checking user permissions
+      const { data: departmentData, error: departmentsError } = await supabase
+        .from('departments')
+        .select('*');
         
-        setDepartments(data as Department[]);
+      if (departmentsError) {
+        throw departmentsError;
+      }
+      
+      setDepartments(departmentData as Department[]);
+      
+      // Try to get a company ID for creating new departments
+      const { data: companyData, error: companyError } = await supabase
+        .from('companies')
+        .select('id')
+        .limit(1);
+        
+      if (!companyError && companyData && companyData.length > 0) {
+        setCompanyId(companyData[0].id);
       }
     } catch (error: any) {
       console.error('Error fetching departments:', error);
@@ -166,16 +70,22 @@ export function useDepartmentSettings() {
           description: newDepartment.description || null,
           company_id: companyId || newDepartment.company_id
         })
-        .select()
-        .single();
+        .select();
       
       if (error) {
         console.error('Supabase error:', error);
-        throw error;
+        toast.error(`Failed to add department: ${error.message}`);
+        return false;
       }
       
-      console.log('Department added successfully:', data);
-      setDepartments([...departments, data as Department]);
+      if (!data || data.length === 0) {
+        console.error('No data returned after insert');
+        toast.error('Failed to add department: No data returned');
+        return false;
+      }
+      
+      console.log('Department added successfully:', data[0]);
+      setDepartments([...departments, data[0] as Department]);
       toast.success('Department added successfully');
       return true;
     } catch (error: any) {
@@ -195,7 +105,9 @@ export function useDepartmentSettings() {
         })
         .eq('id', updatedDepartment.id);
       
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       
       setDepartments(departments.map(dept => 
         dept.id === updatedDepartment.id ? updatedDepartment : dept
@@ -250,6 +162,7 @@ export function useDepartmentSettings() {
       
       // Update state to remove the deleted department
       setDepartments(prev => prev.filter(dept => dept.id !== id));
+      toast.success('Department deleted successfully');
       return true;
     } catch (error: any) {
       console.error('Error deleting department:', error);

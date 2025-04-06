@@ -27,21 +27,32 @@ export function DepartmentDialogs({
   companyId,
   isAppOwner
 }: DepartmentDialogsProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
   const handleAdd = async (department: Omit<Department, 'id'>) => {
-    const success = await onAdd(department);
-    if (success) {
-      setIsAddDialogOpen(false);
+    setIsSubmitting(true);
+    try {
+      const success = await onAdd(department);
+      if (success) {
+        setIsAddDialogOpen(false);
+      }
+      return success;
+    } finally {
+      setIsSubmitting(false);
     }
-    return success;
   };
   
   const handleEdit = async (department: Department) => {
-    const success = await onEdit(department);
-    if (success) {
-      setIsEditDialogOpen(false);
+    setIsSubmitting(true);
+    try {
+      const success = await onEdit(department);
+      if (success) {
+        setIsEditDialogOpen(false);
+      }
+      return success;
+    } finally {
+      setIsSubmitting(false);
     }
-    return success;
   };
 
   return (
@@ -52,6 +63,7 @@ export function DepartmentDialogs({
         onAdd={handleAdd}
         companyId={companyId}
         isAppOwner={isAppOwner}
+        isSubmitting={isSubmitting}
       />
       
       {selectedDepartment && (
@@ -60,6 +72,7 @@ export function DepartmentDialogs({
           onOpenChange={setIsEditDialogOpen}
           department={selectedDepartment}
           onSave={handleEdit}
+          isSubmitting={isSubmitting}
         />
       )}
     </>

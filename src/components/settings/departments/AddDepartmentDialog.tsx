@@ -18,9 +18,10 @@ interface Company {
 interface AddDepartmentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (department: Omit<Department, 'id'>) => void;
+  onAdd: (department: Omit<Department, 'id'>) => Promise<boolean>;
   companyId: string | null;
   isAppOwner: boolean;
+  isSubmitting: boolean;
 }
 
 export function AddDepartmentDialog({
@@ -28,14 +29,14 @@ export function AddDepartmentDialog({
   onOpenChange,
   onAdd,
   companyId,
-  isAppOwner
+  isAppOwner,
+  isSubmitting
 }: AddDepartmentDialogProps) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(companyId);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   
   // Reset form when dialog opens
   useEffect(() => {
@@ -73,7 +74,7 @@ export function AddDepartmentDialog({
     }
   };
   
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!name.trim()) return;
     
     if (isAppOwner && !selectedCompanyId) {
@@ -81,15 +82,15 @@ export function AddDepartmentDialog({
       return;
     }
     
-    setIsSubmitting(true);
-    
-    onAdd({
+    const success = await onAdd({
       name: name.trim(),
       description: description.trim() || null,
       company_id: selectedCompanyId || companyId || '',
     });
     
-    setIsSubmitting(false);
+    if (success) {
+      console.log('Department added successfully');
+    }
   };
 
   return (
@@ -109,7 +110,7 @@ export function AddDepartmentDialog({
               <Select 
                 value={selectedCompanyId || undefined} 
                 onValueChange={(value) => setSelectedCompanyId(value)}
-                disabled={isLoading}
+                disabled={isLoading || isSubmitting}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select company" />
@@ -133,6 +134,7 @@ export function AddDepartmentDialog({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Enter department name"
+              disabled={isSubmitting}
             />
           </div>
           
@@ -144,12 +146,13 @@ export function AddDepartmentDialog({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Enter department description"
               rows={3}
+              disabled={isSubmitting}
             />
           </div>
         </div>
         
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={!name.trim() || isSubmitting}>
