@@ -15,6 +15,10 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CompanyFormValues, companyFormSchema } from "./companySettingsSchema"
+import { useState } from "react"
+import { Plus, X } from "lucide-react"
+import { isValidDomain } from "@/components/companies/form/domainUtils"
+import { Badge } from "@/components/ui/badge"
 
 interface CompanySettingsFormProps {
   defaultValues: Partial<CompanyFormValues>
@@ -28,6 +32,39 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
     resolver: zodResolver(companyFormSchema),
     defaultValues
   })
+  
+  const [newDomain, setNewDomain] = useState("")
+  
+  // Get current domains from form
+  const domains = form.watch("domains") || []
+  
+  const handleAddDomain = () => {
+    if (!newDomain.trim()) return
+    
+    // Validate domain format
+    if (!isValidDomain(newDomain)) {
+      form.setError("domains", { 
+        type: "manual", 
+        message: "Please enter a valid domain (e.g., example.com)" 
+      })
+      return
+    }
+    
+    // Add domain if it doesn't already exist
+    if (!domains.includes(newDomain)) {
+      form.setValue("domains", [...domains, newDomain])
+      setNewDomain("")
+    } else {
+      form.setError("domains", { 
+        type: "manual", 
+        message: "This domain has already been added" 
+      })
+    }
+  }
+  
+  const handleRemoveDomain = (domain: string) => {
+    form.setValue("domains", domains.filter(d => d !== domain))
+  }
 
   return (
     <Form {...form}>
@@ -84,6 +121,60 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
               </FormControl>
               <FormDescription>
                 The day on which the work week begins for scheduling
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        
+        <FormField
+          control={form.control}
+          name="domains"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Company Domains</FormLabel>
+              <div className="flex gap-2">
+                <Input 
+                  placeholder="example.com"
+                  value={newDomain}
+                  onChange={(e) => setNewDomain(e.target.value)}
+                  className="flex-1"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddDomain();
+                    }
+                  }}
+                />
+                <Button 
+                  type="button" 
+                  onClick={handleAddDomain}
+                  size="icon"
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+              
+              <div className="flex flex-wrap gap-2 mt-2">
+                {domains.map(domain => (
+                  <Badge key={domain} variant="outline" className="py-1 px-2">
+                    {domain}
+                    <button 
+                      type="button" 
+                      onClick={() => handleRemoveDomain(domain)}
+                      className="ml-2 hover:text-destructive"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                ))}
+                {domains.length === 0 && (
+                  <p className="text-xs text-muted-foreground italic">No domains added</p>
+                )}
+              </div>
+              
+              <FormDescription>
+                Only email addresses from these domains will be allowed to join this company
               </FormDescription>
               <FormMessage />
             </FormItem>

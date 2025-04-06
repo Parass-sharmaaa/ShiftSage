@@ -2,48 +2,64 @@
 import { useState, useEffect } from "react"
 import { toast } from "sonner"
 import { supabase } from "@/integrations/supabase/client"
-import { CompanySettings } from "@/types"
+import { CompanySettings, Company } from "@/types"
 import { CompanyFormValues } from "./companySettingsSchema"
 
 export function useCompanySettings() {
   const [isLoading, setIsLoading] = useState(false)
   const [settings, setSettings] = useState<CompanySettings | null>(null)
+  const [company, setCompany] = useState<Company | null>(null)
   
   // Default values for the form
   const defaultValues: Partial<CompanyFormValues> = {
     companyName: "",
     maxOvertimeHours: "",
-    weekStartDay: "monday"
+    weekStartDay: "monday",
+    domains: []
   }
 
   // Fetch existing settings on hook mount
   useEffect(() => {
-    fetchCompanySettings()
+    fetchCompanyData()
   }, [])
 
-  async function fetchCompanySettings() {
+  async function fetchCompanyData() {
     try {
-      console.log("Fetching company settings")
+      console.log("Fetching company settings and company data")
       setIsLoading(true)
-      const { data, error } = await supabase
+      
+      // Fetch company settings
+      const { data: settingsData, error: settingsError } = await supabase
         .from('company_settings')
         .select('*')
         .limit(1)
         .single()
       
-      if (error) {
-        console.error("Error fetching company settings:", error)
+      if (settingsError) {
+        console.error("Error fetching company settings:", settingsError)
         toast.error("Failed to load company settings")
-        return
+      } else if (settingsData) {
+        console.log("Company settings loaded:", settingsData)
+        setSettings(settingsData as CompanySettings)
       }
       
-      if (data) {
-        console.log("Company settings loaded:", data)
-        setSettings(data as CompanySettings)
+      // Fetch company information
+      const { data: companyData, error: companyError } = await supabase
+        .from('companies')
+        .select('*')
+        .limit(1)
+        .maybeSingle()
+      
+      if (companyError) {
+        console.error("Error fetching company data:", companyError)
+        toast.error("Failed to load company data")
+      } else if (companyData) {
+        console.log("Company data loaded:", companyData)
+        setCompany(companyData as Company)
       }
     } catch (error) {
-      console.error("Error in fetchCompanySettings:", error)
-      toast.error("An error occurred while loading settings")
+      console.error("Error in fetchCompanyData:", error)
+      toast.error("An error occurred while loading company information")
     } finally {
       setIsLoading(false)
     }
@@ -51,24 +67,25 @@ export function useCompanySettings() {
 
   const saveSettings = async (data: CompanyFormValues) => {
     try {
-      console.log("Saving company settings:", data)
+      console.log("Saving company settings and data:", data)
       setIsLoading(true)
       
       // Check if we have existing settings to update
-      const { data: existingSettings, error: checkError } = await supabase
+      const { data: existingSettings, error: checkSettingsError } = await supabase
         .from('company_settings')
         .select('id')
         .limit(1)
+        .maybeSingle()
       
-      if (checkError) {
-        console.error("Error checking existing settings:", checkError)
+      if (checkSettingsError) {
+        console.error("Error checking existing settings:", checkSettingsError)
         toast.error("Failed to save company settings")
         return
       }
       
-      let saveError
+      let settingsError
       
-      if (existingSettings && existingSettings.length > 0) {
+      if (existingSettings) {
         console.log("Updating existing company settings")
         // Update existing settings
         const { error } = await supabase
@@ -78,9 +95,9 @@ export function useCompanySettings() {
             max_overtime_hours: parseFloat(data.maxOvertimeHours),
             week_start_day: data.weekStartDay
           })
-          .eq('id', existingSettings[0].id)
+          .eq('id', existingSettings.id)
         
-        saveError = error
+        settingsError = error
       } else {
         console.log("Creating new company settings")
         // Insert new settings (shouldn't happen in normal case because we inserted defaults in the migration)
@@ -92,20 +109,68 @@ export function useCompanySettings() {
             week_start_day: data.weekStartDay
           })
         
-        saveError = error
+        settingsError = error
       }
       
-      if (saveError) {
-        console.error("Error saving company settings:", saveError)
+      if (settingsError) {
+        console.error("Error saving company settings:", settingsError)
         toast.error("Failed to save company settings")
-      } else {
-        toast.success("Company settings saved successfully")
-        // Refresh data after save
-        fetchCompanySettings()
+        return
       }
+      
+      // Check if we have existing company data to update
+      const { data: existingCompany, error: checkCompanyError } = await supabase
+        .from('companies')
+        .select('id')
+        .limit(1)
+        .maybeSingle()
+      
+      if (checkCompanyError) {
+        console.error("Error checking existing company:", checkCompanyError)
+        toast.error("Failed to save company data")
+        return
+      }
+      
+      let companyError
+      
+      if (existingCompany) {
+        console.log("Updating existing company data")
+        // Update existing company
+        const { error } = await supabase
+          .from('companies')
+          .update({
+            name: data.companyName,
+            domains: data.domains || []
+          })
+          .eq('id', existingCompany.id)
+        
+        companyError = error
+      } else {
+        console.log("Creating new company record")
+        // Insert new company record
+        const { error } = await supabase
+          .from('companies')
+          .insert({
+            name: data.companyName,
+            domains: data.domains || [],
+            contact_email: 'admin@example.com' // Required field
+          })
+        
+        companyError = error
+      }
+      
+      if (companyError) {
+        console.error("Error saving company data:", companyError)
+        toast.error("Failed to save company data")
+        return
+      }
+      
+      toast.success("Company information saved successfully")
+      // Refresh data after save
+      fetchCompanyData()
     } catch (error) {
       console.error("Error in saveSettings:", error)
-      toast.error("An error occurred while saving settings")
+      toast.error("An error occurred while saving company information")
     } finally {
       setIsLoading(false)
     }
@@ -114,12 +179,13 @@ export function useCompanySettings() {
   // Prepare form values from settings
   const getFormValues = (): Partial<CompanyFormValues> => {
     try {
-      if (!settings) return defaultValues
+      if (!settings && !company) return defaultValues
       
       return {
-        companyName: settings.company_name,
-        maxOvertimeHours: settings.max_overtime_hours.toString(),
-        weekStartDay: settings.week_start_day
+        companyName: settings?.company_name || company?.name || defaultValues.companyName,
+        maxOvertimeHours: settings ? settings.max_overtime_hours.toString() : defaultValues.maxOvertimeHours,
+        weekStartDay: settings?.week_start_day || defaultValues.weekStartDay,
+        domains: company?.domains || defaultValues.domains || []
       }
     } catch (error) {
       console.error("Error preparing form values:", error)
@@ -130,6 +196,7 @@ export function useCompanySettings() {
   return {
     isLoading,
     settings,
+    company,
     defaultValues: getFormValues(),
     saveSettings
   }
