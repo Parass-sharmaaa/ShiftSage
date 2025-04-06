@@ -77,7 +77,7 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
   }
   
   return (
-    <Card className="max-w-2xl mx-auto">
+    <Card className="max-w-2xl mx-auto bg-muted/30">
       <CardHeader>
         <CardTitle>Submit Overtime Request</CardTitle>
         <CardDescription>

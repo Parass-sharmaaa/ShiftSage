@@ -112,6 +112,11 @@
   body {
     @apply bg-background text-foreground;
   }
+  
+  /* Fix for time input color scheme in dark mode */
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    @apply filter dark:invert;
+  }
 }
 
 @layer components {

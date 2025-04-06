@@ -91,7 +91,7 @@ export const FormContent = memo(function FormContent({
                 type="time"
                 value={startTime}
                 onChange={(e) => onTimeChange('startTime', e.target.value)}
-                className="flex h-10 w-full rounded-md border border-input bg-background pl-10 pr-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                className="flex h-10 w-full rounded-md border border-input bg-background pl-10 pr-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 [color-scheme:light] dark:[color-scheme:dark]"
                 required
               />
             </div>
@@ -105,7 +105,7 @@ export const FormContent = memo(function FormContent({
                 type="time"
                 value={endTime}
                 onChange={(e) => onTimeChange('endTime', e.target.value)}
-                className="flex h-10 w-full rounded-md border border-input bg-background pl-10 pr-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                className="flex h-10 w-full rounded-md border border-input bg-background pl-10 pr-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 [color-scheme:light] dark:[color-scheme:dark]"
                 required
               />
             </div>
@@ -129,7 +129,7 @@ export const FormContent = memo(function FormContent({
         />
         
         {requiresSuperAdminApproval && (
-          <Alert variant="destructive" className="mt-4 bg-amber-50 text-amber-800 border-amber-200">
+          <Alert variant="destructive" className="mt-4 bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950 dark:text-amber-200 dark:border-amber-800">
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
               This request will be sent to the Super Admin for approval as it exceeds 104 overtime hours for the current month.
