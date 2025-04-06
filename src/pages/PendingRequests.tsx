@@ -9,11 +9,14 @@ import { useAuth } from "@/contexts/AuthContext"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 const PendingRequests = () => {
+  console.log("Rendering PendingRequests page")
   const { getPendingRequests, refreshRequests, loading } = useOvertime()
   const { user } = useAuth()
   const [refreshing, setRefreshing] = useState(false)
   
+  console.log("PendingRequests: user =", user)
   const pendingRequests = getPendingRequests()
+  console.log("PendingRequests: pendingRequests =", pendingRequests)
   
   const handleRefresh = async () => {
     setRefreshing(true)

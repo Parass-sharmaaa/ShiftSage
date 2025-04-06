@@ -22,47 +22,55 @@ import Companies from './pages/Companies'
 import ConfigureUsers from './pages/ConfigureUsers'
 import ImpersonateUsers from './pages/ImpersonateUsers'
 import OvertimeManagement from './pages/OvertimeManagement'
+import { Toaster as SonnerToaster } from 'sonner'
+import { Toaster } from '@/components/ui/toaster'
 
 const App = () => {
   const { isAuthenticated } = useAuth()
   
   return (
-    <Routes>
-      <Route path="/login" element={
-        isAuthenticated ? <Navigate to="/" replace /> : <Login />
-      } />
-      
-      <Route 
-        path="/"
-        element={
-          <AuthGuard>
-            <AppLayout />
-          </AuthGuard>
-        }
-      >
-        <Route index element={<Dashboard />} />
-        <Route path="submit-request" element={<SubmitRequest />} />
-        <Route path="pending-requests" element={<PendingRequests />} />
-        <Route path="department" element={<DepartmentAnalytics />} />
-        <Route path="settings" element={<Settings />} />
-        <Route path="my-requests" element={<MyRequests />} />
-        <Route path="request/:id" element={<RequestDetails />} />
-        <Route path="approve/:id" element={<ApproveRequest />} />
-        <Route path="reject/:id" element={<RejectRequest />} />
-        <Route path="users" element={<UserManagement />} />
-        <Route path="analytics" element={<Analytics />} />
-        <Route path="employees" element={<EmployeeManagement />} />
-        <Route path="schedule" element={<MySchedule />} />
-        <Route path="overtime" element={<OvertimeManagement />} />
+    <>
+      <Routes>
+        <Route path="/login" element={
+          isAuthenticated ? <Navigate to="/" replace /> : <Login />
+        } />
         
-        {/* App Owner Routes */}
-        <Route path="companies" element={<Companies />} />
-        <Route path="configure" element={<ConfigureUsers />} />
-        <Route path="impersonate" element={<ImpersonateUsers />} />
-      </Route>
+        <Route 
+          path="/"
+          element={
+            <AuthGuard>
+              <AppLayout />
+            </AuthGuard>
+          }
+        >
+          <Route index element={<Dashboard />} />
+          <Route path="submit-request" element={<SubmitRequest />} />
+          <Route path="pending-requests" element={<PendingRequests />} />
+          <Route path="department" element={<DepartmentAnalytics />} />
+          <Route path="settings" element={<Settings />} />
+          <Route path="my-requests" element={<MyRequests />} />
+          <Route path="request/:id" element={<RequestDetails />} />
+          <Route path="approve/:id" element={<ApproveRequest />} />
+          <Route path="reject/:id" element={<RejectRequest />} />
+          <Route path="users" element={<UserManagement />} />
+          <Route path="analytics" element={<Analytics />} />
+          <Route path="employees" element={<EmployeeManagement />} />
+          <Route path="schedule" element={<MySchedule />} />
+          <Route path="overtime" element={<OvertimeManagement />} />
+          
+          {/* App Owner Routes */}
+          <Route path="companies" element={<Companies />} />
+          <Route path="configure" element={<ConfigureUsers />} />
+          <Route path="impersonate" element={<ImpersonateUsers />} />
+        </Route>
+        
+        <Route path="*" element={<NotFound />} />
+      </Routes>
       
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+      {/* Add both toast providers */}
+      <SonnerToaster />
+      <Toaster />
+    </>
   )
 }
 
