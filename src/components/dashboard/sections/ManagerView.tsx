@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList"
 import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics"
 import { OvertimeRequest, OvertimeTrend } from "@/types"
-import { useAuth } from "@/contexts/AuthContext"
+import { useAuth } from "@/contexts/auth"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { ShieldAlert } from "lucide-react"
 

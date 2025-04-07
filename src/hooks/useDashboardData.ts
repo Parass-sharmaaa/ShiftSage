@@ -1,4 +1,3 @@
-
 import { useAuth } from "@/contexts/auth"
 import { useOvertime } from "@/contexts/overtime"
 import { useState, useMemo } from "react"
@@ -147,28 +146,47 @@ export const useDashboardData = () => {
   const recentRequests = useMemo(() => {
     try {
       if (user.role === 'plant_manager' || user.role === 'super_admin' || user.role === 'hr') {
-        return [...departmentRequests].sort((a, b) => {
-          // Safety check for undefined or invalid dates
-          if (!a.submittedAt || !b.submittedAt) {
-            return 0; // If either date is missing, don't change the order
+        const requests = [...departmentRequests];
+        
+        // Add safe date sorting with validation
+        return requests.sort((a, b) => {
+          // Check for valid submittedAt values
+          if (!a.submittedAt && !b.submittedAt) return 0;
+          if (!a.submittedAt) return 1; // b comes first if a has no date
+          if (!b.submittedAt) return -1; // a comes first if b has no date
+          
+          // Safely handle date parsing
+          let dateA, dateB;
+          
+          try {
+            dateA = typeof a.submittedAt === 'string' ? new Date(a.submittedAt) : a.submittedAt;
+            if (isNaN(dateA.getTime())) {
+              console.error('Invalid date A:', a.submittedAt);
+              dateA = new Date(0); // Default to epoch
+            }
+          } catch (error) {
+            console.error('Error parsing date A:', error, a.submittedAt);
+            dateA = new Date(0);
           }
           
-          // Safely create Date objects
-          const dateA = typeof a.submittedAt === 'string' ? new Date(a.submittedAt) : a.submittedAt;
-          const dateB = typeof b.submittedAt === 'string' ? new Date(b.submittedAt) : b.submittedAt;
-          
-          // Check if dates are valid before comparing
-          if (isNaN(dateA.getTime()) || isNaN(dateB.getTime())) {
-            return 0;
+          try {
+            dateB = typeof b.submittedAt === 'string' ? new Date(b.submittedAt) : b.submittedAt;
+            if (isNaN(dateB.getTime())) {
+              console.error('Invalid date B:', b.submittedAt);
+              dateB = new Date(0);
+            }
+          } catch (error) {
+            console.error('Error parsing date B:', error, b.submittedAt);
+            dateB = new Date(0);
           }
           
           return dateB.getTime() - dateA.getTime();
-        })
+        });
       }
       return userRequests;
     } catch (error) {
-      console.error("Error calculating recent requests:", error)
-      return []
+      console.error("Error calculating recent requests:", error);
+      return [];
     }
   }, [user.role, departmentRequests, userRequests]);
   

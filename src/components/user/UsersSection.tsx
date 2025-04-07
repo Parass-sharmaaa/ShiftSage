@@ -13,7 +13,7 @@ import { EditUserDialog } from "./EditUserDialog";
 import { toast } from "sonner";
 import { UserRole } from "@/types";
 import { mockUsers } from "@/data/mockData";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { FileQuestion } from "lucide-react";
 
 // Updated User interface to include all required properties

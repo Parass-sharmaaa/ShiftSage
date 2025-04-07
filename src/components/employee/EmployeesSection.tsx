@@ -13,7 +13,7 @@ import { AddEmployeeDialog } from "./AddEmployeeDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileQuestion } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 
 interface Employee {
   id: string;
