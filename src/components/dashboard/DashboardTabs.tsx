@@ -6,7 +6,7 @@ interface Tab {
   label: string
 }
 
-interface DashboardTabsProps {
+export interface DashboardTabsProps {
   tabs: Tab[]
   activeTab: string
   onChange: (tabId: string) => void
