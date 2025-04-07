@@ -55,4 +55,7 @@ export interface OvertimeContextType {
   getAllEmployees: () => User[]
   getShifts: () => Shift[]
   checkEmployeeOvertimeEligibility: (employeeId: string, hours: number) => { requiresVPApproval: boolean }
+  
+  // Add the missing getAllRequests method
+  getAllRequests: () => OvertimeRequest[]
 }

@@ -51,7 +51,10 @@ export const OvertimeContext = createContext<OvertimeContextType>({
   getDepartmentEmployees: () => [],
   getAllEmployees: () => [], 
   getShifts: () => [],
-  checkEmployeeOvertimeEligibility: () => ({ requiresVPApproval: false })
+  checkEmployeeOvertimeEligibility: () => ({ requiresVPApproval: false }),
+  
+  // Add the missing getAllRequests method to the default context value
+  getAllRequests: () => []
 });
 
 export function OvertimeProvider({ children }: { children: ReactNode }) {
