@@ -46,9 +46,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   
   // Set up auth state listener and get initial session
   useEffect(() => {
+    console.log('Setting up auth state listener');
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
@@ -73,11 +75,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     // THEN check for existing session
     supabase.auth.getSession().then(({ data: { session } }) => {
+      console.log('Checking existing session:', session ? 'exists' : 'none');
       setSession(session);
       
       if (session?.user) {
         setIsAuthenticated(true);
         fetchUserProfile(session.user);
+      } else {
+        setIsLoadingAuth(false);
       }
     });
 
@@ -89,6 +94,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   // Fetch user profile from profiles table
   const fetchUserProfile = async (supabaseUser: SupabaseUser) => {
     try {
+      console.log('Fetching user profile for:', supabaseUser.id);
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
@@ -97,10 +103,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         
       if (error) {
         console.error('Error fetching user profile:', error);
+        setIsLoadingAuth(false);
         return;
       }
       
       if (data) {
+        console.log('User profile found:', data);
         // Convert profile data to UserProfile
         const userProfile: UserProfile = {
           id: data.id,
@@ -124,8 +132,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         // Fetch notifications for the user
         fetchNotifications(data.id);
       }
+      setIsLoadingAuth(false);
     } catch (error) {
       console.error('Exception when fetching profile:', error);
+      setIsLoadingAuth(false);
     }
   };
   
@@ -153,6 +163,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
+      console.log('Attempting login for:', email);
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
@@ -165,6 +176,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
       
       toast.success('Logged in successfully');
+      console.log('Login successful');
       return true;
     } catch (error) {
       console.error('Login exception:', error);

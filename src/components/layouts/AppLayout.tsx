@@ -1,22 +1,27 @@
 
 import { useState, useEffect } from "react";
-import { Outlet, useNavigate } from "react-router-dom";
+import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import TopNavbar from "../layout/TopNavbar";
 import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
 
 export function AppLayout() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [isMounted, setIsMounted] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     setIsMounted(true);
     
     // Redirect to login if not authenticated
     if (!isAuthenticated) {
-      navigate('/login');
+      console.log("Not authenticated, redirecting to login");
+      navigate('/login', { state: { from: location } });
     }
-  }, [isAuthenticated, navigate]);
+    
+    console.log("AppLayout mounted, auth state:", { isAuthenticated, userRole: user?.role });
+  }, [isAuthenticated, navigate, location, user]);
 
   if (!isAuthenticated) {
     return null; // Will be redirected by the effect
