@@ -17,6 +17,10 @@ export default function DashboardPage() {
     getDepartmentRequests,
     getOvertimeByDepartment,
     getOvertimeTrend,
+    getProductivityMetrics,
+    getDepartmentComparison,
+    getShiftOvertimeTrends,
+    getResidencyData,
     realTimeEnabled
   } = useOvertime();
   
@@ -28,6 +32,10 @@ export default function DashboardPage() {
   const [userRequests, setUserRequests] = useState([]);
   const [pendingRequests, setPendingRequests] = useState([]);
   const [recentRequests, setRecentRequests] = useState([]);
+  const [productivityMetrics, setProductivityMetrics] = useState([]);
+  const [departmentComparison, setDepartmentComparison] = useState([]);
+  const [shiftOvertimeTrends, setShiftOvertimeTrends] = useState([]);
+  const [residencyData, setResidencyData] = useState([]);
 
   useEffect(() => {
     const loadDashboard = async () => {
@@ -50,6 +58,10 @@ export default function DashboardPage() {
       setRecentRequests(getDepartmentRequests());
       setDepartmentData(getOvertimeByDepartment());
       setTrendData(getOvertimeTrend());
+      setProductivityMetrics(getProductivityMetrics());
+      setDepartmentComparison(getDepartmentComparison());
+      setShiftOvertimeTrends(getShiftOvertimeTrends());
+      setResidencyData(getResidencyData());
     }
   }, [
     user,
@@ -57,7 +69,11 @@ export default function DashboardPage() {
     getPendingRequests,
     getDepartmentRequests,
     getOvertimeByDepartment,
-    getOvertimeTrend
+    getOvertimeTrend,
+    getProductivityMetrics,
+    getDepartmentComparison,
+    getShiftOvertimeTrends,
+    getResidencyData
   ]);
 
   if (!user) {
@@ -82,6 +98,10 @@ export default function DashboardPage() {
           pendingRequests={pendingRequests}
           userRequests={userRequests}
           recentRequests={recentRequests}
+          productivityMetrics={productivityMetrics}
+          departmentComparison={departmentComparison}
+          shiftOvertimeTrends={shiftOvertimeTrends}
+          residencyData={residencyData}
         />
       </div>
     </div>

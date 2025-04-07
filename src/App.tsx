@@ -9,7 +9,7 @@ import AppLayout from "./components/layouts/AppLayout";
 import Dashboard from "./pages/Dashboard";
 import EmployeeManagement from "./pages/EmployeeManagement";
 import OvertimeRequests from "./pages/OvertimeRequests";
-import MyRequests from "./pages/MyRequests"; // Import MyRequests component
+import MyRequests from "./pages/MyRequests"; 
 import Analytics from "./pages/Analytics";
 import Settings from "./pages/Settings";
 import Companies from "./pages/Companies";
@@ -20,6 +20,7 @@ import Overtime from "./pages/Overtime";
 import PendingRequests from "./pages/PendingRequests"; 
 import ApproveRequest from "./pages/ApproveRequest";
 import RejectRequest from "./pages/RejectRequest";
+import MySchedule from "./pages/MySchedule"; // Import MySchedule component
 
 // Auth components
 import Login from "./pages/auth/Login";
@@ -76,6 +77,7 @@ function App() {
             <Route path="overtime" element={<Overtime />} />
             <Route path="my-requests" element={<MyRequests />} />
             <Route path="pending-requests" element={<PendingRequests />} />
+            <Route path="schedule" element={<MySchedule />} />
             
             {/* Routes requiring specific roles */}
             <Route path="employees" element={

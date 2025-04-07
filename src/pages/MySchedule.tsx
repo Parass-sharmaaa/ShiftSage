@@ -1,31 +1,126 @@
 
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { CalendarIcon } from "lucide-react";
 
-// Sample schedule data
-const scheduleData = {
-  currentWeek: [
-    { day: 'Monday', date: '2023-05-22', start: '08:00', end: '16:00', type: 'regular' },
-    { day: 'Tuesday', date: '2023-05-23', start: '08:00', end: '16:00', type: 'regular' },
-    { day: 'Wednesday', date: '2023-05-24', start: '08:00', end: '16:00', type: 'regular' },
-    { day: 'Thursday', date: '2023-05-25', start: '08:00', end: '17:30', type: 'overtime' },
-    { day: 'Friday', date: '2023-05-26', start: '08:00', end: '16:00', type: 'regular' },
-    { day: 'Saturday', date: '2023-05-27', start: '', end: '', type: 'off' },
-    { day: 'Sunday', date: '2023-05-28', start: '', end: '', type: 'off' }
-  ],
-  nextWeek: [
-    { day: 'Monday', date: '2023-05-29', start: '08:00', end: '16:00', type: 'regular' },
-    { day: 'Tuesday', date: '2023-05-30', start: '08:00', end: '16:00', type: 'regular' },
-    { day: 'Wednesday', date: '2023-05-31', start: '08:00', end: '16:00', type: 'regular' },
-    { day: 'Thursday', date: '2023-06-01', start: '08:00', end: '16:00', type: 'regular' },
-    { day: 'Friday', date: '2023-06-02', start: '08:00', end: '18:00', type: 'overtime' },
-    { day: 'Saturday', date: '2023-06-03', start: '', end: '', type: 'off' },
-    { day: 'Sunday', date: '2023-06-04', start: '', end: '', type: 'off' }
-  ]
+// Generate current week dates
+const getCurrentWeekDates = () => {
+  const today = new Date();
+  const currentDay = today.getDay(); // 0 = Sunday, 1 = Monday, etc.
+  const diff = today.getDate() - currentDay + (currentDay === 0 ? -6 : 1); // Adjust to get Monday
+  
+  const monday = new Date(today.setDate(diff));
+  
+  return Array(7).fill(null).map((_, index) => {
+    const date = new Date(monday);
+    date.setDate(monday.getDate() + index);
+    return date;
+  });
 };
+
+// Generate next week dates
+const getNextWeekDates = () => {
+  const nextWeek = getCurrentWeekDates();
+  return nextWeek.map(date => {
+    const nextDate = new Date(date);
+    nextDate.setDate(date.getDate() + 7);
+    return nextDate;
+  });
+};
+
+// Format date to YYYY-MM-DD
+const formatDate = (date) => {
+  return date.toISOString().split('T')[0];
+};
+
+// Day name
+const getDayName = (date) => {
+  return date.toLocaleDateString('en-US', { weekday: 'long' });
+};
+
+// Generate schedule data for current and next week
+const generateScheduleData = () => {
+  const currentWeekDates = getCurrentWeekDates();
+  const nextWeekDates = getNextWeekDates();
+  
+  // Generate current week schedule
+  const currentWeek = currentWeekDates.map((date, index) => {
+    // Weekend days off
+    if (index >= 5) { // Saturday and Sunday
+      return {
+        day: getDayName(date),
+        date: formatDate(date),
+        start: '',
+        end: '',
+        type: 'off'
+      };
+    }
+    
+    // Add some overtime on Thursday
+    if (index === 3) {
+      return {
+        day: getDayName(date),
+        date: formatDate(date),
+        start: '08:00',
+        end: '17:30',
+        type: 'overtime'
+      };
+    }
+    
+    // Regular workday
+    return {
+      day: getDayName(date),
+      date: formatDate(date),
+      start: '08:00',
+      end: '16:00',
+      type: 'regular'
+    };
+  });
+  
+  // Generate next week schedule
+  const nextWeek = nextWeekDates.map((date, index) => {
+    // Weekend days off
+    if (index >= 5) { // Saturday and Sunday
+      return {
+        day: getDayName(date),
+        date: formatDate(date),
+        start: '',
+        end: '',
+        type: 'off'
+      };
+    }
+    
+    // Add some overtime on Friday for next week
+    if (index === 4) {
+      return {
+        day: getDayName(date),
+        date: formatDate(date),
+        start: '08:00',
+        end: '18:00',
+        type: 'overtime'
+      };
+    }
+    
+    // Regular workday
+    return {
+      day: getDayName(date),
+      date: formatDate(date),
+      start: '08:00',
+      end: '16:00',
+      type: 'regular'
+    };
+  });
+  
+  return {
+    currentWeek,
+    nextWeek
+  };
+};
+
+const scheduleData = generateScheduleData();
 
 const MySchedule = () => {
   const { user } = useAuth();
@@ -34,14 +129,18 @@ const MySchedule = () => {
   if (!user) return null;
   
   const schedule = scheduleData[activeWeek];
+  const today = new Date().toDateString();
   
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">My Schedule</h1>
-        <p className="text-muted-foreground">
-          View your work schedule and overtime assignments
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">My Schedule</h1>
+          <p className="text-muted-foreground">
+            View your work schedule and overtime assignments
+          </p>
+        </div>
+        <CalendarIcon className="h-6 w-6 text-muted-foreground" />
       </div>
       
       <div className="flex space-x-2 mb-4">
@@ -96,7 +195,7 @@ const MySchedule = () => {
                     hours = (endTime.getTime() - startTime.getTime()) / (1000 * 60 * 60);
                   }
                   
-                  const isToday = new Date(shift.date).toDateString() === new Date().toDateString();
+                  const isToday = new Date(shift.date).toDateString() === today;
                   
                   return (
                     <TableRow
@@ -145,7 +244,7 @@ const MySchedule = () => {
           <div className="mt-4 text-sm text-muted-foreground">
             <p>Your assigned shift: {user.shift} Shift</p>
             <p>Department: {user.department}</p>
-            <p>Position: {user.position}</p>
+            <p>Position: {user.position || 'Not assigned'}</p>
           </div>
         </CardContent>
       </Card>

@@ -1,79 +1,88 @@
 
-import { useAuth } from "@/contexts/auth";
-import { useOvertime } from "@/contexts/overtime";
-import DepartmentOverview from "@/components/dashboard/DepartmentOverview";
-import RecentActivity from "@/components/dashboard/RecentActivity";
-import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics";
-import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList";
-import { useState, useEffect } from "react";
-import { User } from "@/types";
+import { Tabs, TabsContent } from "@/components/ui/tabs"
+import DashboardTabs from "@/components/dashboard/DashboardTabs"
+import EmployeeView from "./EmployeeView"
+import ManagerView from "./ManagerView"
+import DashboardOverview from "./DashboardOverview"
+import DashboardAnalytics from "./DashboardAnalytics"
+import DashboardReports from "./DashboardReports"
+import { User, DashboardStats, OvertimeByDepartment, OvertimeTrend, OvertimeRequest } from "@/types"
 
-// Add an interface for the component props
-export interface DashboardContentProps {
-  user: User;
-  loading: boolean;
-  departmentData: any[];
-  trendData: any[];
-  pendingRequests: any[];
-  userRequests: any[];
-  recentRequests: any[];
+interface DashboardContentProps {
+  user: User
+  loading: boolean
+  stats: DashboardStats
+  departmentData: OvertimeByDepartment[]
+  trendData: OvertimeTrend[]
+  pendingRequests: OvertimeRequest[]
+  userRequests: OvertimeRequest[]
+  recentRequests: OvertimeRequest[]
+  productivityMetrics: any[]
+  departmentComparison: any[]
+  shiftOvertimeTrends: any[]
+  residencyData: any[]
 }
 
 const DashboardContent = ({
   user,
   loading,
+  stats,
   departmentData,
   trendData,
   pendingRequests,
   userRequests,
-  recentRequests
+  recentRequests,
+  productivityMetrics,
+  departmentComparison,
+  shiftOvertimeTrends,
+  residencyData
 }: DashboardContentProps) => {
-  // Updated role check to use valid roles
-  const isManager = user?.role === 'plant_manager' || user?.role === 'super_admin';
+  const isManager = user.role === 'plant_manager' || user.role === 'department_head'
+  const isEmployee = user.role === 'employee'
   
   return (
-    <>
-      {/* Main Content - Two Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Left Column */}
-        <DepartmentOverview data={departmentData} isLoading={loading} />
-        
-        {/* Right Column - Conditional based on role */}
-        {isManager ? (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold">Pending Approvals</h2>
-              <div>
-                {/* This div is intentionally left empty to maintain the layout */}
-              </div>
-            </div>
-            <p className="text-sm text-muted-foreground">Overtime requests awaiting your approval</p>
-            <PendingApprovalsList requests={pendingRequests} loading={loading} />
-          </div>
-        ) : (
-          <OvertimeStatistics data={trendData} isLoading={loading} />
-        )}
-      </div>
+    <Tabs defaultValue="overview">
+      <DashboardTabs />
       
-      {/* Bottom Section - Two Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <RecentActivity requests={recentRequests} />
-        {isManager ? (
-          <OvertimeStatistics data={trendData} isLoading={loading} />
+      <TabsContent value="overview" className="space-y-6">
+        {isEmployee ? (
+          <EmployeeView 
+            user={user}
+            loading={loading}
+            stats={stats}
+            departmentData={departmentData}
+            trendData={trendData}
+            userRequests={userRequests}
+          />
         ) : (
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold">My Requests</h2>
-              <div>
-                {/* This div is intentionally left empty to maintain the layout */}
-              </div>
-            </div>
-            <PendingApprovalsList requests={userRequests.filter(req => req.status === 'pending')} loading={loading} />
-          </div>
+          <DashboardOverview 
+            user={user}
+            loading={loading}
+            stats={stats}
+            departmentData={departmentData}
+            trendData={trendData}
+            pendingRequests={pendingRequests}
+            userRequests={userRequests}
+            recentRequests={recentRequests}
+          />
         )}
-      </div>
-    </>
-  );
-};
+      </TabsContent>
+      
+      <TabsContent value="analytics" className="space-y-6">
+        <DashboardAnalytics 
+          loading={loading}
+          departmentComparison={departmentComparison}
+          shiftOvertimeTrends={shiftOvertimeTrends}
+          residencyData={residencyData}
+          productivityMetrics={productivityMetrics}
+        />
+      </TabsContent>
+      
+      <TabsContent value="reports" className="space-y-6">
+        <DashboardReports />
+      </TabsContent>
+    </Tabs>
+  )
+}
 
-export default DashboardContent;
+export default DashboardContent
