@@ -9,8 +9,25 @@ import { useDashboardRefresh } from "@/hooks/dashboard/useDashboardRefresh";
 export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const { user } = useAuth();
-  const { refreshRequests } = useOvertime();
+  const { 
+    refreshRequests,
+    loading,
+    getUserRequests,
+    getPendingRequests,
+    getDepartmentRequests,
+    getOvertimeByDepartment,
+    getOvertimeTrend,
+    realTimeEnabled
+  } = useOvertime();
+  
   const { refreshing, handleRefresh, isConnected } = useDashboardRefresh();
+  
+  // Initialize state for the dashboard data
+  const [departmentData, setDepartmentData] = useState([]);
+  const [trendData, setTrendData] = useState([]);
+  const [userRequests, setUserRequests] = useState([]);
+  const [pendingRequests, setPendingRequests] = useState([]);
+  const [recentRequests, setRecentRequests] = useState([]);
 
   useEffect(() => {
     const loadDashboard = async () => {
@@ -25,6 +42,24 @@ export default function DashboardPage() {
     loadDashboard();
   }, [refreshRequests]);
 
+  // Load data when user becomes available
+  useEffect(() => {
+    if (user) {
+      setUserRequests(getUserRequests());
+      setPendingRequests(getPendingRequests());
+      setRecentRequests(getDepartmentRequests());
+      setDepartmentData(getOvertimeByDepartment());
+      setTrendData(getOvertimeTrend());
+    }
+  }, [
+    user,
+    getUserRequests,
+    getPendingRequests,
+    getDepartmentRequests,
+    getOvertimeByDepartment,
+    getOvertimeTrend
+  ]);
+
   if (!user) {
     return <div>Loading...</div>;
   }
@@ -37,9 +72,17 @@ export default function DashboardPage() {
           error={error} 
           refreshing={refreshing} 
           onRefresh={handleRefresh} 
-          isConnected={isConnected}
+          isConnected={isConnected || realTimeEnabled}
         />
-        <DashboardContent />
+        <DashboardContent 
+          user={user}
+          loading={loading}
+          departmentData={departmentData}
+          trendData={trendData}
+          pendingRequests={pendingRequests}
+          userRequests={userRequests}
+          recentRequests={recentRequests}
+        />
       </div>
     </div>
   );

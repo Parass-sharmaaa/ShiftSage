@@ -6,41 +6,28 @@ import RecentActivity from "@/components/dashboard/RecentActivity";
 import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics";
 import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList";
 import { useState, useEffect } from "react";
+import { User } from "@/types";
 
-const DashboardContent = () => {
-  const { user } = useAuth();
-  const { 
-    getUserRequests,
-    getPendingRequests,
-    getDepartmentRequests,
-    getOvertimeByDepartment,
-    getOvertimeTrend,
-    loading 
-  } = useOvertime();
-  
-  const [departmentData, setDepartmentData] = useState([]);
-  const [trendData, setTrendData] = useState([]);
-  const [userRequests, setUserRequests] = useState([]);
-  const [pendingRequests, setPendingRequests] = useState([]);
-  const [recentRequests, setRecentRequests] = useState([]);
-  
-  useEffect(() => {
-    if (user) {
-      setUserRequests(getUserRequests());
-      setPendingRequests(getPendingRequests());
-      setRecentRequests(getDepartmentRequests());
-      setDepartmentData(getOvertimeByDepartment());
-      setTrendData(getOvertimeTrend());
-    }
-  }, [
-    user, 
-    getUserRequests, 
-    getPendingRequests, 
-    getDepartmentRequests,
-    getOvertimeByDepartment,
-    getOvertimeTrend
-  ]);
-  
+// Add an interface for the component props
+export interface DashboardContentProps {
+  user: User;
+  loading: boolean;
+  departmentData: any[];
+  trendData: any[];
+  pendingRequests: any[];
+  userRequests: any[];
+  recentRequests: any[];
+}
+
+const DashboardContent = ({
+  user,
+  loading,
+  departmentData,
+  trendData,
+  pendingRequests,
+  userRequests,
+  recentRequests
+}: DashboardContentProps) => {
   // Updated role check to use valid roles
   const isManager = user?.role === 'plant_manager' || user?.role === 'super_admin';
   
