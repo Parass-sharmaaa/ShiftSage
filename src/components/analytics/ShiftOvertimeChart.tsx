@@ -51,6 +51,8 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps) => {
+  console.log("ShiftOvertimeChart rendering with data:", data);
+  
   // Ensure data is formatted correctly
   const formattedData = Array.isArray(data) ? data : [];
   
@@ -76,6 +78,8 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
     formattedData.some(item => 
       (item.morningShift > 0 || item.afternoonShift > 0 || item.nightShift > 0)
     );
+  
+  console.log("Has shift data:", hasData);
   
   return (
     <Card className="overflow-hidden">

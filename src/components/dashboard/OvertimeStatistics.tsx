@@ -29,6 +29,8 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = false }: OvertimeStatisticsProps) {
+  console.log("OvertimeStatistics rendering with data:", data);
+
   // Memoize the sorted data to prevent unnecessary re-calculations
   const chartData = useMemo(() => {
     try {
@@ -40,33 +42,49 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
         end: endOfMonth(now)
       })
       
+      console.log("Processing months:", months.map(m => format(m, "MMM")));
+      
       const formattedData = months.map(month => {
         try {
           const monthStr = format(month, "MMM")
-          const existingData = Array.isArray(data) ? data.find(d => {
-            try {
-              // Handle both date string and Date object formats
-              let date;
-              if (typeof d.date === 'string') {
-                date = parseISO(d.date);
-              } else if (d.date && typeof d.date === 'object') {
-                // Check if it has a Date-like interface by safely checking for the valueOf method
-                if (typeof (d.date as any).valueOf === 'function') {
-                  date = new Date((d.date as any).valueOf());
+          let existingData = null;
+          
+          if (Array.isArray(data)) {
+            existingData = data.find(d => {
+              try {
+                // Handle both date string and Date object formats
+                let date;
+                if (typeof d.date === 'string') {
+                  date = parseISO(d.date);
+                  console.log(`Parsed date string "${d.date}" to:`, format(date, "MMM"));
+                } else if (d.date && typeof d.date === 'object') {
+                  // Check if it has a Date-like interface by safely checking for the valueOf method
+                  if (typeof (d.date as any).valueOf === 'function') {
+                    date = new Date((d.date as any).valueOf());
+                  } else {
+                    // If it doesn't have valueOf but is still an object, try to create a date
+                    date = new Date(d.date as any);
+                  }
+                  console.log(`Processed object date to:`, format(date, "MMM"));
                 } else {
-                  // If it doesn't have valueOf but is still an object, try to create a date
-                  date = new Date(d.date as any);
+                  // If date is not a string or object, compare directly
+                  console.log(`Direct comparison: "${d.date}" vs "${monthStr}"`);
+                  return d.date === monthStr;
                 }
-              } else {
-                return format(month, "MMM") === d.date;
+                
+                // Compare the month strings
+                const dateMonth = format(date, "MMM");
+                const matches = dateMonth === monthStr;
+                if (matches) {
+                  console.log(`Found match for ${monthStr} with hours: ${d.hours}`);
+                }
+                return matches;
+              } catch (parseError) {
+                console.error(`Error parsing date ${d.date}:`, parseError)
+                return false
               }
-              
-              return date && format(date, "MMM") === monthStr;
-            } catch (parseError) {
-              console.error(`Error parsing date ${d.date}:`, parseError)
-              return false
-            }
-          }) : null;
+            });
+          }
           
           return {
             date: monthStr,
@@ -78,6 +96,7 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
         }
       })
       
+      console.log("Final chart data:", formattedData);
       return formattedData;
     } catch (error) {
       console.error("Error generating chart data:", error)
@@ -88,6 +107,7 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
   
   // Check if we have any data with hours > 0
   const hasData = chartData.some(item => item.hours > 0);
+  console.log("Has data:", hasData);
   
   return (
     <Card>

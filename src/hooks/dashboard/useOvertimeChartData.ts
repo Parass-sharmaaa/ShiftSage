@@ -30,8 +30,23 @@ export const useOvertimeChartData = () => {
   
   const trendData = useMemo(() => {
     try {
+      // Log detailed information about the trend data
       const data = getOvertimeTrend();
-      console.log("Trend data:", data);
+      console.log("Raw overtime trend data:", data);
+      
+      // Validate the data structure
+      if (!Array.isArray(data)) {
+        console.error("Overtime trend data is not an array:", data);
+        return [];
+      }
+      
+      if (data.length === 0) {
+        console.log("Overtime trend data array is empty");
+      } else {
+        // Log sample item structure
+        console.log("Trend data first item:", JSON.stringify(data[0], null, 2));
+      }
+      
       return data;
     } catch (error) {
       console.error("Error getting overtime trends:", error);

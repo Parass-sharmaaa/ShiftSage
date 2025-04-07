@@ -38,25 +38,46 @@ export const useAnalyticsData = (
   
   const getOvertimeTrend = () => {
     try {
+      console.log("getOvertimeTrend - Processing requests:", overtimeRequests.length);
+      
+      if (!overtimeRequests || overtimeRequests.length === 0) {
+        console.log("No overtime requests to process for trends");
+        return [];
+      }
+      
       const monthlyData: { [key: string]: number } = {}
       
       overtimeRequests.forEach(request => {
         if (request.date) {
-          const month = new Date(request.date).toLocaleString('default', { month: 'short' })
-          if (monthlyData[month]) {
-            monthlyData[month] += request.hours
-          } else {
-            monthlyData[month] = request.hours
+          try {
+            // Convert date string to Date object and get month abbreviation
+            const dateObj = new Date(request.date);
+            const month = dateObj.toLocaleString('default', { month: 'short' });
+            
+            console.log(`Request date: ${request.date}, Month: ${month}, Hours: ${request.hours}`);
+            
+            if (monthlyData[month]) {
+              monthlyData[month] += request.hours;
+            } else {
+              monthlyData[month] = request.hours;
+            }
+          } catch (dateError) {
+            console.error(`Error processing date ${request.date}:`, dateError);
           }
         }
       })
       
-      return Object.entries(monthlyData).map(([month, hours]) => ({
+      console.log("Monthly data aggregation:", monthlyData);
+      
+      const result = Object.entries(monthlyData).map(([month, hours]) => ({
         name: month,
         value: hours,
         date: month,
         hours: hours
-      }))
+      }));
+      
+      console.log("Final overtime trend result:", result);
+      return result;
     } catch (error) {
       console.error("Error in getOvertimeTrend:", error);
       return [];
