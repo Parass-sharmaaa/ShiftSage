@@ -1,3 +1,4 @@
+
 import { OvertimeRequest } from "@/types"
 import { toast } from "sonner"
 import { supabase } from "@/integrations/supabase/client"
@@ -27,12 +28,15 @@ export const useOvertimeRequests = (
         .from('company_settings')
         .select('max_overtime_hours')
         .limit(1)
+        .maybeSingle()
       
       if (settingsError) {
         console.error("Error fetching company settings:", settingsError)
       }
       
-      const maxOvertime = settingsData && settingsData[0]?.max_overtime_hours || 104
+      // Use the company setting if available, otherwise fall back to default
+      const maxOvertime = settingsData?.max_overtime_hours || 104
+      console.log("Max overtime hours from settings:", maxOvertime)
       
       // Check if this request requires VP approval
       let vpApprovalRequired = false
@@ -57,6 +61,8 @@ export const useOvertimeRequests = (
           }
           return total
         }, 0)
+        
+        console.log(`Current monthly hours: ${monthlyHours}, requested hours: ${request.hours}, max allowed: ${maxOvertime}`)
         
         // Check if this request would exceed the max overtime
         vpApprovalRequired = (monthlyHours + request.hours) > maxOvertime
@@ -117,8 +123,10 @@ export const useOvertimeRequests = (
         .from('company_settings')
         .select('max_overtime_hours')
         .limit(1)
+        .maybeSingle()
       
-      const maxOvertime = settingsData && settingsData[0]?.max_overtime_hours || 104
+      const maxOvertime = settingsData?.max_overtime_hours || 104
+      console.log("Max overtime hours for eligibility check:", maxOvertime)
       
       // Get approved requests for this employee in the current month
       const now = new Date()
@@ -141,6 +149,8 @@ export const useOvertimeRequests = (
           return total
         }, 0)
         
+        console.log(`Eligibility check - Current monthly: ${monthlyHours}, requested: ${hours}, max: ${maxOvertime}`)
+        
         // Check if this request would exceed the max overtime
         return { 
           requiresVPApproval: (monthlyHours + hours) > maxOvertime,
@@ -149,6 +159,7 @@ export const useOvertimeRequests = (
         }
       }
       
+      // If no approvedRequests data, use a simpler check
       return { requiresVPApproval: hours > maxOvertime / 2 };
     } catch (error) {
       console.error("Error checking overtime eligibility:", error)

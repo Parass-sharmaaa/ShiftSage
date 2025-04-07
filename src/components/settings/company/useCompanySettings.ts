@@ -36,22 +36,26 @@ export function useCompanySettings() {
       let companyName = "My Company"; // Default fallback
       
       if (user && user.companyId) {
+        safeLog(`User has company ID: ${user.companyId}`)
+        
         const { data: companyData, error: companyError } = await supabase
           .from('companies')
           .select('name, id')
           .eq('id', user.companyId)
-          .single();
+          .maybeSingle()
           
         if (companyError) {
-          console.error("Error fetching company info:", companyError);
-          safeLog(`Error fetching company: ${companyError.message}`);
+          console.error("Error fetching company info:", companyError)
+          safeLog(`Error fetching company: ${companyError.message}`)
         } else if (companyData) {
-          companyName = companyData.name;
-          setCompanyId(companyData.id);
-          safeLog(`Found company name: ${companyName}`);
+          companyName = companyData.name
+          setCompanyId(companyData.id)
+          safeLog(`Found company name: ${companyName}`)
+        } else {
+          safeLog("No company data found for the given ID")
         }
       } else {
-        safeLog("No company ID in user profile, using default company name");
+        safeLog("No company ID in user profile, using default company name")
       }
       
       // Then get or create company settings
@@ -83,6 +87,7 @@ export function useCompanySettings() {
           created_at: data.created_at,
           updated_at: data.updated_at
         }
+        safeLog("Mapped settings:", mappedSettings)
         setSettings(mappedSettings)
       } else {
         // No settings found, this could be first use - let's create default settings
@@ -108,7 +113,8 @@ export function useCompanySettings() {
         .insert({
           company_name: companyName,
           max_overtime_hours: 40,
-          week_start_day: "monday"
+          week_start_day: "monday",
+          updated_at: new Date().toISOString()
         })
         .select()
       
@@ -147,6 +153,20 @@ export function useCompanySettings() {
           setIsLoading(false)
           return
         }
+        
+        // Also update the user's profile if they have one
+        if (user && user.id) {
+          safeLog(`Updating company name in user profile for user ${user.id}`)
+          const { error: profileError } = await supabase
+            .from('profiles')
+            .update({ name: data.companyName })
+            .eq('id', user.id)
+            
+          if (profileError) {
+            safeLog(`Warning: Could not update profile: ${profileError.message}`)
+            // Non-blocking - we continue even if this fails
+          }
+        }
       }
       
       // Check if we have existing settings to update
@@ -154,6 +174,7 @@ export function useCompanySettings() {
         .from('company_settings')
         .select('id')
         .limit(1)
+        .maybeSingle()
       
       if (checkError) {
         console.error("Error checking existing settings:", checkError)
@@ -162,9 +183,10 @@ export function useCompanySettings() {
         return
       }
       
-      let saveError
+      const now = new Date().toISOString()
+      let saveError = null
       
-      if (existingSettings && existingSettings.length > 0) {
+      if (existingSettings && existingSettings.id) {
         safeLog("Updating existing company settings")
         // Update existing settings
         const { error } = await supabase
@@ -173,9 +195,9 @@ export function useCompanySettings() {
             company_name: data.companyName,
             max_overtime_hours: parseFloat(data.maxOvertimeHours),
             week_start_day: data.weekStartDay,
-            updated_at: new Date().toISOString()
+            updated_at: now
           })
-          .eq('id', existingSettings[0].id)
+          .eq('id', existingSettings.id)
         
         saveError = error
       } else {
@@ -186,7 +208,8 @@ export function useCompanySettings() {
           .insert({
             company_name: data.companyName,
             max_overtime_hours: parseFloat(data.maxOvertimeHours),
-            week_start_day: data.weekStartDay
+            week_start_day: data.weekStartDay,
+            updated_at: now
           })
         
         saveError = error
@@ -198,7 +221,7 @@ export function useCompanySettings() {
       } else {
         toast.success("Company settings saved successfully")
         // Refresh data after save
-        fetchCompanySettings()
+        await fetchCompanySettings()
       }
     } catch (error: any) {
       safeErrorLog("CompanySettings", error, "Exception in saveSettings")
@@ -213,10 +236,12 @@ export function useCompanySettings() {
     try {
       if (!settings) return defaultValues
       
+      safeLog("Getting form values from settings", settings)
+      
       return {
-        companyName: settings.company_name || "",
-        maxOvertimeHours: settings.max_overtime_hours?.toString() || "",
-        weekStartDay: settings.week_start_day || "monday"
+        companyName: settings.companyName || "",
+        maxOvertimeHours: settings.maxOvertimeHours?.toString() || "",
+        weekStartDay: settings.weekStartDay || "monday"
       }
     } catch (error) {
       safeErrorLog("CompanySettings", error, "Error preparing form values")
