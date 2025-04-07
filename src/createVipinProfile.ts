@@ -4,19 +4,22 @@ import { supabase } from "@/integrations/supabase/client";
 export const createVipinProfile = async () => {
   try {
     // First, check if the user already exists in auth.users
-    const { data: authUser, error: authError } = await supabase.auth.admin.getUserByEmail('vipin@metasage.ai');
+    // Using listUsers and filtering by email instead of getUserByEmail
+    const { data: usersData, error: usersError } = await supabase.auth.admin.listUsers();
     
-    if (authError) {
-      console.error('Error checking for user:', authError);
-      return { success: false, message: 'Error checking for user: ' + authError.message };
+    if (usersError) {
+      console.error('Error listing users:', usersError);
+      return { success: false, message: 'Error listing users: ' + usersError.message };
     }
     
-    if (!authUser?.user) {
+    const authUser = usersData?.users.find(user => user.email === 'vipin@metasage.ai');
+    
+    if (!authUser) {
       console.log('User does not exist in auth.users. They need to sign up first.');
       return { success: false, message: 'User does not exist. They need to sign up first.' };
     }
     
-    const userId = authUser.user.id;
+    const userId = authUser.id;
     
     // Check if profile already exists
     const { data: existingProfile, error: profileError } = await supabase
