@@ -53,11 +53,23 @@ export const useAuthState = (): [
 
   // Effect to set up auth state listener and check for existing session
   useEffect(() => {
-    // Don't log sensitive auth state setup
+    console.log("Setting up auth state listener");
+    
+    // Timeout to ensure we don't get stuck in loading state
+    const loadingTimeout = setTimeout(() => {
+      if (state.isLoadingAuth) {
+        console.log("Auth loading timeout reached, forcing to non-authenticated state");
+        setIsLoadingAuth(false);
+        setIsAuthenticated(false);
+      }
+    }, 5000); // 5 second timeout
     
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, sessionData) => {
-        // Remove detailed logging
+        console.log("Auth state changed:", event);
+        
+        // Clear the loading timeout since we got an auth state change
+        clearTimeout(loadingTimeout);
         
         // Update session state immediately
         setSession(sessionData);
@@ -67,6 +79,7 @@ export const useAuthState = (): [
           setIsAuthenticated(true);
           
           const userId = sessionData.user.id;
+          console.log("User authenticated, fetching profile for:", userId);
           
           // Prevent multiple fetches for the same user
           if (!fetchingProfileForId || fetchingProfileForId !== userId) {
@@ -78,6 +91,7 @@ export const useAuthState = (): [
                 const userProfile = await fetchUserProfile(sessionData.user);
                 
                 if (userProfile) {
+                  console.log("User profile fetched successfully");
                   setUser(userProfile);
                   
                   // Update the current user in authActions as well
@@ -88,9 +102,13 @@ export const useAuthState = (): [
                   // Only fetch notifications if we have a valid profile
                   const notifications = await fetchNotifications(userId);
                   setNotifications(notifications);
+                } else {
+                  console.log("No user profile found, setting authenticated to false");
+                  setIsAuthenticated(false);
                 }
               } catch (error) {
                 console.error('Error processing user profile');
+                setIsAuthenticated(false);
               } finally {
                 setFetchingProfileForId(null);
                 setIsLoadingAuth(false);
@@ -104,6 +122,7 @@ export const useAuthState = (): [
           }
         } else {
           // No user, clear state
+          console.log("No user in session, not authenticated");
           setIsAuthenticated(false);
           setUser(null);
           setIsLoadingAuth(false);
@@ -115,8 +134,9 @@ export const useAuthState = (): [
     );
 
     // Check for existing session
+    console.log("Checking for existing session");
     supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
-      // Remove detailed session logging
+      console.log("Initial session check complete:", initialSession ? "Session found" : "No session");
       
       // Update session state
       setSession(initialSession);
@@ -126,6 +146,7 @@ export const useAuthState = (): [
         setIsAuthenticated(true);
         
         const userId = initialSession.user.id;
+        console.log("Found existing session, fetching profile for:", userId);
         
         // Prevent duplicate profile fetches
         setFetchingProfileForId(userId);
@@ -136,6 +157,7 @@ export const useAuthState = (): [
             const userProfile = await fetchUserProfile(initialSession.user);
             
             if (userProfile) {
+              console.log("User profile fetched successfully");
               setUser(userProfile);
               
               // Update the current user in authActions as well
@@ -146,27 +168,34 @@ export const useAuthState = (): [
               // Only fetch notifications if we have a valid profile
               const notifications = await fetchNotifications(userId);
               setNotifications(notifications);
+            } else {
+              console.log("No user profile found, setting authenticated to false");
+              setIsAuthenticated(false);
             }
           } catch (error) {
             console.error('Error processing initial user profile');
+            setIsAuthenticated(false);
           } finally {
             setFetchingProfileForId(null);
             setIsLoadingAuth(false);
           }
         }, 0);
       } else {
+        console.log("No initial session found");
         setIsLoadingAuth(false);
       }
       
       // Initial auth check is complete
       setIsInitialAuthCheck(false);
     }).catch(error => {
-      console.error('Failed to get initial session');
+      console.error('Failed to get initial session:', error);
       setIsLoadingAuth(false);
       setIsInitialAuthCheck(false);
+      setIsAuthenticated(false);
     });
 
     return () => {
+      clearTimeout(loadingTimeout);
       subscription.unsubscribe();
     };
   }, []);

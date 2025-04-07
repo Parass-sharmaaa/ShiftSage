@@ -1,5 +1,5 @@
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Toaster } from "@/components/ui/sonner";
 import { Routes, Route } from 'react-router-dom';
 import AppLayout from "@/components/layouts/AppLayout";
@@ -31,16 +31,32 @@ import OvertimeManagement from "@/pages/OvertimeManagement";
 import ImpersonateUsers from "@/pages/ImpersonateUsers";
 import { ensureMetaSageCompany } from "./services/companySetup";
 import { enableRealTimeUpdates } from "./services/databaseSetup";
+import { AuthProvider } from './contexts/auth';
 
 function App() {
+  const [dbInitialized, setDbInitialized] = useState(false);
+
   // Initialize company data and enable real-time updates on app start
+  // but don't block rendering or authentication
   useEffect(() => {
-    ensureMetaSageCompany();
-    enableRealTimeUpdates();
+    const initDatabase = async () => {
+      try {
+        console.log("Initializing database...");
+        await ensureMetaSageCompany();
+        await enableRealTimeUpdates();
+        console.log("Database initialization complete");
+      } catch (error) {
+        console.error("Database initialization error:", error);
+      } finally {
+        setDbInitialized(true);
+      }
+    };
+    
+    initDatabase();
   }, []);
 
   return (
-    <>
+    <AuthProvider>
       <Toaster />
       <Routes>
         <Route element={<AppLayout />}>
@@ -147,7 +163,7 @@ function App() {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-    </>
+    </AuthProvider>
   );
 }
 

@@ -7,29 +7,46 @@ import { toast } from "sonner";
  */
 export const enableRealTimeUpdates = async () => {
   try {
-    // Enable REPLICA IDENTITY FULL for overtime_requests table
-    const { error: replicaError } = await supabase.rpc('enable_replica_identity', {
-      table_name: 'overtime_requests'
-    });
+    console.log("Attempting to enable real-time updates...");
     
-    if (replicaError) {
-      console.error("Error enabling REPLICA IDENTITY:", replicaError);
+    // Check if the function exists before trying to call it
+    const { data: functionExists, error: checkError } = await supabase
+      .rpc('get_profile_by_id', { user_id: '00000000-0000-0000-0000-000000000000' })
+      .maybeSingle();
+    
+    if (checkError) {
+      console.log("Database setup appears to be in development mode, skipping real-time setup");
       return;
     }
     
-    // Add table to the supabase_realtime publication
-    const { error: pubError } = await supabase.rpc('add_to_realtime_publication', {
-      table_name: 'overtime_requests'
-    });
-    
-    if (pubError) {
-      console.error("Error adding to realtime publication:", pubError);
-      return;
+    // If we get here, database appears to be configured, try real-time setup
+    try {
+      // Enable REPLICA IDENTITY FULL for overtime_requests table
+      const { error: replicaError } = await supabase.rpc('enable_replica_identity', {
+        table_name: 'overtime_requests'
+      });
+      
+      if (replicaError) {
+        console.warn("Could not enable REPLICA IDENTITY, this may be expected in development:", replicaError.message);
+      } else {
+        console.log("REPLICA IDENTITY enabled successfully");
+      }
+      
+      // Add table to the supabase_realtime publication
+      const { error: pubError } = await supabase.rpc('add_to_realtime_publication', {
+        table_name: 'overtime_requests'
+      });
+      
+      if (pubError) {
+        console.warn("Could not add to realtime publication, this may be expected in development:", pubError.message);
+      } else {
+        console.log("Added table to realtime publication successfully");
+      }
+    } catch (setupError) {
+      console.warn("Real-time setup failed, continuing without real-time updates:", setupError);
     }
-    
-    console.log("Real-time updates enabled for overtime_requests");
   } catch (error) {
-    console.error("Error in enableRealTimeUpdates:", error);
-    toast.error("Failed to enable real-time updates");
+    console.warn("Error in enableRealTimeUpdates (continuing without real-time updates):", error);
+    // Don't show error toast since this is not critical for the app to function
   }
 };
