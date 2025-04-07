@@ -32,26 +32,67 @@ export function useCompanySettings() {
       setIsLoading(true)
       setError(null)
       
-      if (!user || !user.companyId) {
-        console.error("DEBUG: No company ID found for user", user)
+      console.log("DEBUG: Full user object:", JSON.stringify(user, null, 2))
+      
+      let userCompanyId = user?.companyId
+      
+      // If user.companyId is null, try to get it from the profiles table directly
+      if (!userCompanyId) {
+        console.log("DEBUG: No company ID in user object, checking profiles table directly")
+        
+        if (!user || !user.id) {
+          console.error("DEBUG: No user ID found")
+          setError("No user ID found")
+          toast.error("Unable to load user information")
+          setIsLoading(false)
+          return
+        }
+        
+        // Try to get company ID directly from profiles table
+        const { data: profileData, error: profileError } = await supabase
+          .from('profiles')
+          .select('company_id')
+          .eq('id', user.id)
+          .single()
+        
+        console.log("DEBUG: Profile query result:", { profileData, profileError })
+        
+        if (profileError || !profileData) {
+          console.error("DEBUG: Error fetching profile or no profile found", profileError)
+          setError("No company association found for your account")
+          toast.error("Your account is not associated with any company")
+          setIsLoading(false)
+          return
+        }
+        
+        if (!profileData.company_id) {
+          console.error("DEBUG: No company_id in profile", profileData)
+          setError("No company ID found in your profile")
+          toast.error("Your profile doesn't have a company association")
+          setIsLoading(false)
+          return
+        }
+        
+        userCompanyId = profileData.company_id
+        console.log("DEBUG: Found company ID from profiles table:", userCompanyId)
+      }
+      
+      if (!userCompanyId) {
+        console.error("DEBUG: No company ID found after all checks")
         setError("No company ID found for the current user")
         toast.error("Unable to load company settings. No company assigned to your account.")
         setIsLoading(false)
         return
       }
       
-      console.log("DEBUG: User object:", {
-        id: user.id,
-        companyId: user.companyId,
-        email: user.email,
-        role: user.role
-      })
+      setCompanyId(userCompanyId)
+      console.log("DEBUG: Using company ID for settings:", userCompanyId)
       
       // First, fetch the company data from companies table
       const { data: companyData, error: companyError } = await supabase
         .from('companies')
         .select('name, id')
-        .eq('id', user.companyId)
+        .eq('id', userCompanyId)
         .maybeSingle()
       
       console.log("DEBUG: Company data query result:", { companyData, companyError })
@@ -66,9 +107,9 @@ export function useCompanySettings() {
       } 
       
       if (!companyData) {
-        console.error("DEBUG: No company found with ID", user.companyId)
+        console.error("DEBUG: No company found with ID", userCompanyId)
         safeLog("No company data found for the given ID")
-        setError(`No company found with ID ${user.companyId}`)
+        setError(`No company found with ID ${userCompanyId}`)
         toast.error("Company information not found")
         setIsLoading(false)
         return
@@ -169,18 +210,53 @@ export function useCompanySettings() {
       if (user && user.id) {
         console.log(`DEBUG: Updating profile for user ${user.id} with company name ${data.companyName}`)
         safeLog(`Updating company name in user profile for user ${user.id}`)
-        const { error: profileError } = await supabase
+        
+        // First check if the user's profile has a company_id
+        const { data: profileData, error: profileQueryError } = await supabase
           .from('profiles')
-          .update({ 
-            name: data.companyName,
-            updated_at: new Date().toISOString()
-          })
+          .select('company_id')
           .eq('id', user.id)
+          .single()
           
-        if (profileError) {
-          console.error("DEBUG: Error updating profile:", profileError)
-          safeLog(`Warning: Could not update profile: ${profileError.message}`)
-          // Non-blocking - we continue even if this fails
+        console.log("DEBUG: Profile check result:", { profileData, profileQueryError })
+        
+        if (!profileQueryError && profileData) {
+          // If profile exists but has no company_id, update it
+          if (!profileData.company_id) {
+            console.log(`DEBUG: Profile exists but no company_id, updating with ${companyId}`)
+            
+            const { error: profileUpdateError } = await supabase
+              .from('profiles')
+              .update({ 
+                name: data.companyName,
+                company_id: companyId,
+                updated_at: new Date().toISOString()
+              })
+              .eq('id', user.id)
+              
+            if (profileUpdateError) {
+              console.error("DEBUG: Error updating profile:", profileUpdateError)
+              safeLog(`Warning: Could not update profile: ${profileUpdateError.message}`)
+              // Non-blocking - we continue even if this fails
+            } else {
+              console.log("DEBUG: Successfully updated profile with company_id")
+            }
+          } else {
+            // Just update the name
+            const { error: profileError } = await supabase
+              .from('profiles')
+              .update({ 
+                name: data.companyName,
+                updated_at: new Date().toISOString()
+              })
+              .eq('id', user.id)
+              
+            if (profileError) {
+              console.error("DEBUG: Error updating profile:", profileError)
+              safeLog(`Warning: Could not update profile: ${profileError.message}`)
+              // Non-blocking - we continue even if this fails
+            }
+          }
         }
       }
       

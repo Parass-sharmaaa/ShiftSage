@@ -25,7 +25,8 @@ export const useOvertimeRequests = (
       
       console.log("DEBUG: Fetching company settings for overtime limits, user:", {
         userId: user.id,
-        companyId: user.companyId
+        companyId: user.companyId,
+        email: user.email
       })
       
       // Get company settings for max overtime
