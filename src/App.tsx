@@ -45,27 +45,101 @@ function App() {
       <Routes>
         <Route element={<AppLayout />}>
           <Route path="/" element={<Index />} />
-          <Route element={<AuthGuard>{/* Auth protected routes */}</AuthGuard>}>
-            <Route path="dashboard" element={<Dashboard />} />
-            <Route path="analytics" element={<Analytics />} />
-            <Route path="department-analytics" element={<DepartmentAnalytics />} />
-            <Route path="overtime" element={<Overtime />} />
-            <Route path="my-requests" element={<MyRequests />} />
-            <Route path="pending-requests" element={<PendingRequests />} />
-            <Route path="overtime-requests" element={<OvertimeRequests />} />
-            <Route path="submit-request" element={<SubmitRequest />} />
-            <Route path="request-details/:id" element={<RequestDetails />} />
-            <Route path="approve-request/:id" element={<ApproveRequest />} />
-            <Route path="reject-request/:id" element={<RejectRequest />} />
-            <Route path="settings" element={<Settings />} />
-            <Route path="schedule" element={<MySchedule />} />
-            <Route path="companies" element={<Companies />} />
-            <Route path="configure-users" element={<ConfigureUsers />} />
-            <Route path="user-management" element={<UserManagement />} />
-            <Route path="employee-management" element={<EmployeeManagement />} />
-            <Route path="overtime-management" element={<OvertimeManagement />} />
-            <Route path="impersonate-users" element={<ImpersonateUsers />} />
-          </Route>
+          <Route path="dashboard" element={
+            <AuthGuard>
+              <Dashboard />
+            </AuthGuard>
+          } />
+          <Route path="analytics" element={
+            <AuthGuard>
+              <Analytics />
+            </AuthGuard>
+          } />
+          <Route path="department-analytics" element={
+            <AuthGuard>
+              <DepartmentAnalytics />
+            </AuthGuard>
+          } />
+          <Route path="overtime" element={
+            <AuthGuard>
+              <Overtime />
+            </AuthGuard>
+          } />
+          <Route path="my-requests" element={
+            <AuthGuard>
+              <MyRequests />
+            </AuthGuard>
+          } />
+          <Route path="pending-requests" element={
+            <AuthGuard>
+              <PendingRequests />
+            </AuthGuard>
+          } />
+          <Route path="overtime-requests" element={
+            <AuthGuard>
+              <OvertimeRequests />
+            </AuthGuard>
+          } />
+          <Route path="submit-request" element={
+            <AuthGuard>
+              <SubmitRequest />
+            </AuthGuard>
+          } />
+          <Route path="request-details/:id" element={
+            <AuthGuard>
+              <RequestDetails />
+            </AuthGuard>
+          } />
+          <Route path="approve-request/:id" element={
+            <AuthGuard>
+              <ApproveRequest />
+            </AuthGuard>
+          } />
+          <Route path="reject-request/:id" element={
+            <AuthGuard>
+              <RejectRequest />
+            </AuthGuard>
+          } />
+          <Route path="settings" element={
+            <AuthGuard>
+              <Settings />
+            </AuthGuard>
+          } />
+          <Route path="schedule" element={
+            <AuthGuard>
+              <MySchedule />
+            </AuthGuard>
+          } />
+          <Route path="companies" element={
+            <AuthGuard>
+              <Companies />
+            </AuthGuard>
+          } />
+          <Route path="configure-users" element={
+            <AuthGuard>
+              <ConfigureUsers />
+            </AuthGuard>
+          } />
+          <Route path="user-management" element={
+            <AuthGuard>
+              <UserManagement />
+            </AuthGuard>
+          } />
+          <Route path="employee-management" element={
+            <AuthGuard>
+              <EmployeeManagement />
+            </AuthGuard>
+          } />
+          <Route path="overtime-management" element={
+            <AuthGuard>
+              <OvertimeManagement />
+            </AuthGuard>
+          } />
+          <Route path="impersonate-users" element={
+            <AuthGuard>
+              <ImpersonateUsers />
+            </AuthGuard>
+          } />
         </Route>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
