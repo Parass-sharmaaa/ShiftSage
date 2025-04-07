@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { User, UserRole, UserProfile } from '@/types';
+import { User, UserRole, UserProfile, Notification } from '@/types';
 import { AuthError, Session, User as SupabaseUser } from '@supabase/supabase-js';
 
 export interface AuthContextType {

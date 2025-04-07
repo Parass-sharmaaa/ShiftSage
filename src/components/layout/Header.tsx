@@ -1,4 +1,3 @@
-
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/contexts/AuthContext"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -19,6 +18,7 @@ import { BellIcon, UserIcon, CheckIcon } from "lucide-react"
 import { getRoleLabel } from "@/lib/utils"
 import { format, formatDistanceToNow } from "date-fns"
 import RoleSwitch from "@/components/auth/RoleSwitch"
+import { Notification } from "@/types"
 
 export function Header() {
   const { user, logout, notifications, markNotificationAsRead, unreadNotificationsCount } = useAuth()
@@ -64,7 +64,7 @@ export function Header() {
                 </div>
               ) : (
                 <div className="divide-y">
-                  {notifications.map((notification) => (
+                  {notifications.map((notification: Notification) => (
                     <div 
                       key={notification.id} 
                       className={`p-4 hover:bg-accent/50 transition-colors cursor-pointer ${notification.read ? 'opacity-70' : 'font-medium'}`}

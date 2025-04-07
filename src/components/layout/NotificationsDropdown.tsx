@@ -1,4 +1,3 @@
-
 import { useAuth } from "@/contexts/AuthContext";
 import { BellIcon, CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +7,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { formatDistanceToNow } from "date-fns";
+import { Notification } from "@/types";
 
 export function NotificationsDropdown() {
   const { notifications, markNotificationAsRead, unreadNotificationsCount } = useAuth();
