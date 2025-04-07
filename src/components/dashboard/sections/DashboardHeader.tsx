@@ -1,85 +1,71 @@
 
-import { Button } from "@/components/ui/button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { AlertCircle, RefreshCw, Wifi, WifiOff } from "lucide-react"
-import { User } from "@/types"
-import { Badge } from "@/components/ui/badge"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { Button } from "@/components/ui/button";
+import { User } from "@/types";
+import { RefreshCw, Database, Clock, Signal } from "lucide-react";
 
 interface DashboardHeaderProps {
-  user: User
-  error: string | null
-  refreshing: boolean
-  onRefresh: () => void
-  isConnected?: boolean
+  user: User;
+  error: string | null;
+  refreshing: boolean;
+  onRefresh: () => void;
+  isConnected?: boolean;
 }
 
-const DashboardHeader = ({ 
+export default function DashboardHeader({ 
   user, 
   error, 
   refreshing, 
   onRefresh,
-  isConnected = false 
-}: DashboardHeaderProps) => {
+  isConnected 
+}: DashboardHeaderProps) {
   return (
-    <>
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-muted-foreground">
-            Welcome back, {user.name || user.email}
+    <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div>
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
+          Welcome back{user?.firstName ? `, ${user.firstName}` : ''}
+        </h1>
+        <p className="text-muted-foreground">
+          Here's an overview of overtime requests and department statistics.
+        </p>
+        {error && (
+          <p className="text-red-600 mt-2">
+            Error: {error}
           </p>
-        </div>
-        
-        <div className="flex items-center gap-2">
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Badge 
-                  variant={isConnected ? "default" : "outline"} 
-                  className={isConnected ? "bg-green-600" : "border-amber-500 text-amber-500"}
-                >
-                  {isConnected ? (
-                    <Wifi className="h-3 w-3 mr-1" />
-                  ) : (
-                    <WifiOff className="h-3 w-3 mr-1" />
-                  )}
-                  {isConnected ? "Real-time" : "Offline"}
-                </Badge>
-              </TooltipTrigger>
-              <TooltipContent>
-                {isConnected 
-                  ? "Real-time updates are active" 
-                  : "Real-time updates are unavailable, use refresh button instead"}
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-          
-          {!isConnected && (
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={onRefresh}
-              disabled={refreshing}
-            >
-              <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-              Refresh
-            </Button>
-          )}
-        </div>
+        )}
       </div>
       
-      {error && (
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Error</AlertTitle>
-          <AlertDescription>
-            {error}. Please try refreshing the page or contact support.
-          </AlertDescription>
-        </Alert>
-      )}
-    </>
-  )
+      <div className="flex items-center gap-4">
+        {isConnected ? (
+          <div className="flex items-center text-sm text-green-600">
+            <Signal className="h-4 w-4 mr-1" />
+            <span>Real-time active</span>
+          </div>
+        ) : (
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={onRefresh} 
+            disabled={refreshing}
+          >
+            {refreshing ? (
+              <>
+                <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                Refreshing
+              </>
+            ) : (
+              <>
+                <RefreshCw className="mr-2 h-4 w-4" />
+                Refresh
+              </>
+            )}
+          </Button>
+        )}
+        
+        <Button variant="default" size="sm">
+          <Clock className="mr-2 h-4 w-4" />
+          Request Overtime
+        </Button>
+      </div>
+    </div>
+  );
 }
-
-export default DashboardHeader

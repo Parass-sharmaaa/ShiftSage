@@ -1,34 +1,48 @@
 
-import { User } from "@/types"
-import DepartmentOverview from "@/components/dashboard/DepartmentOverview"
-import RecentActivity from "@/components/dashboard/RecentActivity"
-import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics"
-import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList"
-import ManagerView from "./ManagerView"
-import EmployeeView from "./EmployeeView"
-import { OvertimeByDepartment, OvertimeTrend, OvertimeRequest } from "@/types"
+import { useAuth } from "@/contexts/auth";
+import { useOvertime } from "@/contexts/overtime";
+import DepartmentOverview from "@/components/dashboard/DepartmentOverview";
+import RecentActivity from "@/components/dashboard/RecentActivity";
+import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics";
+import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList";
+import { useState, useEffect } from "react";
 
-interface DashboardContentProps {
-  user: User
-  loading: boolean
-  departmentData: OvertimeByDepartment[]
-  trendData: OvertimeTrend[]
-  pendingRequests: OvertimeRequest[]
-  userRequests: OvertimeRequest[]
-  recentRequests: OvertimeRequest[]
-}
-
-const DashboardContent = ({
-  user,
-  loading,
-  departmentData,
-  trendData,
-  pendingRequests,
-  userRequests,
-  recentRequests
-}: DashboardContentProps) => {
+const DashboardContent = () => {
+  const { user } = useAuth();
+  const { 
+    getUserRequests,
+    getPendingRequests,
+    getDepartmentRequests,
+    getOvertimeByDepartment,
+    getOvertimeTrend,
+    loading 
+  } = useOvertime();
+  
+  const [departmentData, setDepartmentData] = useState([]);
+  const [trendData, setTrendData] = useState([]);
+  const [userRequests, setUserRequests] = useState([]);
+  const [pendingRequests, setPendingRequests] = useState([]);
+  const [recentRequests, setRecentRequests] = useState([]);
+  
+  useEffect(() => {
+    if (user) {
+      setUserRequests(getUserRequests());
+      setPendingRequests(getPendingRequests());
+      setRecentRequests(getDepartmentRequests());
+      setDepartmentData(getOvertimeByDepartment());
+      setTrendData(getOvertimeTrend());
+    }
+  }, [
+    user, 
+    getUserRequests, 
+    getPendingRequests, 
+    getDepartmentRequests,
+    getOvertimeByDepartment,
+    getOvertimeTrend
+  ]);
+  
   // Updated role check to use valid roles
-  const isManager = user.role === 'plant_manager' || user.role === 'super_admin'
+  const isManager = user?.role === 'plant_manager' || user?.role === 'super_admin';
   
   return (
     <>
