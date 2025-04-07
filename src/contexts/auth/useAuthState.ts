@@ -35,7 +35,7 @@ export const useAuthState = (): [
   const setIsLoadingAuth = (isLoadingAuth: boolean) =>
     setState(prev => ({ ...prev, isLoadingAuth }));
 
-  // Create actions first (without callbacks) so we can use logout in fetchUserProfile
+  // Create actions with the state setters
   const authActions = useAuthActions(
     setUser,
     setIsAuthenticated,

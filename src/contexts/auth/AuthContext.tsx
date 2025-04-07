@@ -43,8 +43,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     notifications: state.notifications,
     unreadNotificationsCount,
     markNotificationAsRead: actions.markNotificationAsRead,
-    switchRole: (role) => actions.switchRole(role, state.user),
-    impersonateUser: (userId) => actions.impersonateUser(userId, state.user),
+    switchRole: actions.switchRole,
+    impersonateUser: actions.impersonateUser,
     isLoadingAuth: state.isLoadingAuth,
   };
   
