@@ -19,15 +19,9 @@ export function AuthGuard({
   const { isAuthenticated, user, isLoadingAuth } = useAuth()
   const location = useLocation()
 
-  // Log current auth state for debugging
+  // Remove detailed authentication logging
   useEffect(() => {
-    console.log("AuthGuard check:", { 
-      isAuthenticated, 
-      userRole: user?.role, 
-      path: location.pathname,
-      allowedRoles,
-      isLoading: isLoadingAuth
-    });
+    // Authentication check monitoring without logging sensitive data
   }, [isAuthenticated, user, location.pathname, allowedRoles, isLoadingAuth]);
 
   // Show loading state while authentication is being checked
@@ -44,7 +38,8 @@ export function AuthGuard({
 
   // Redirect to login if not authenticated and auth is required
   if (requireAuth && !isAuthenticated) {
-    console.log("AuthGuard: Redirecting to login, not authenticated");
+    // Remove detailed logging about redirect
+    
     // Don't show error toast when initially loading the app
     if (location.pathname !== "/") {
       toast.error("You must be logged in to access this page");
@@ -54,13 +49,13 @@ export function AuthGuard({
 
   // Redirect to dashboard if authenticated and trying to access auth pages
   if (!requireAuth && isAuthenticated) {
-    console.log("AuthGuard: Already authenticated, redirecting to dashboard");
+    // Remove detailed logging about redirect
     return <Navigate to="/" replace />
   }
 
   // For routes that require role-based access
   if (requireAuth && isAuthenticated && allowedRoles && user && !allowedRoles.includes(user.role)) {
-    console.log(`AuthGuard: User role ${user.role} not in allowed roles:`, allowedRoles);
+    // Remove detailed logging about role restrictions
     toast.error("You don't have permission to access this page");
     return <Navigate to="/" replace />
   }

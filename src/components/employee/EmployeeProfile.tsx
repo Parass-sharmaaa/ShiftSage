@@ -33,29 +33,19 @@ interface EmployeeProfileProps {
 export function EmployeeProfile({ employee, onClose }: EmployeeProfileProps) {
   const [activeTab, setActiveTab] = useState("overview");
   
-  // Add logging for component lifecycle and error tracking
+  // Remove detailed logging for component lifecycle and error tracking
   useEffect(() => {
     try {
-      console.log('EmployeeProfile mounted for employee:', employee?.id);
-      
-      // Log important employee details for debugging
-      if (employee) {
-        console.log('Employee details loaded:', {
-          id: employee.id,
-          name: employee.name,
-          role: employee.role,
-          department: employee.department
-        });
-      }
+      // Employee profile mounted
     } catch (error) {
-      console.error('Error in EmployeeProfile mount:', error);
+      console.error('Error in EmployeeProfile mount');
     }
     
     return () => {
       try {
-        console.log('EmployeeProfile unmounting for employee:', employee?.id);
+        // Employee profile unmounting
       } catch (error) {
-        console.error('Error in EmployeeProfile unmount:', error);
+        console.error('Error in EmployeeProfile unmount');
       }
     };
   }, [employee]);
@@ -63,10 +53,9 @@ export function EmployeeProfile({ employee, onClose }: EmployeeProfileProps) {
   // Safely handle tab changes
   const handleTabChange = (value: string) => {
     try {
-      console.log('Changing profile tab to:', value);
       setActiveTab(value);
     } catch (error) {
-      console.error('Error changing tab:', error);
+      console.error('Error changing tab');
       toast.error('Failed to change tab');
     }
   };
@@ -74,13 +63,12 @@ export function EmployeeProfile({ employee, onClose }: EmployeeProfileProps) {
   // Handle close action properly - simplified to avoid timing issues
   const handleClose = () => {
     try {
-      console.log('Handling close action in EmployeeProfile');
       // Reset state immediately
       setActiveTab("overview");
       // Call onClose directly without setTimeout which can cause issues
       onClose();
     } catch (error) {
-      console.error('Error in profile close handler:', error);
+      console.error('Error in profile close handler');
       toast.error('Failed to close profile properly');
       onClose();
     }

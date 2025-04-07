@@ -16,7 +16,7 @@ export const useRoleActions = (
         
         toast.success(`Switched to ${role} role`);
       } catch (error) {
-        console.error('Error switching role:', error);
+        console.error('Error switching role');
         toast.error('Failed to switch role');
       }
     }
@@ -51,7 +51,7 @@ export const useRoleActions = (
         });
           
         if (error) {
-          console.error('Error fetching user to impersonate:', error);
+          console.error('Error fetching user to impersonate');
           toast.error('Failed to impersonate user');
           return;
         }
@@ -89,7 +89,7 @@ export const useRoleActions = (
           toast.error('User not found');
         }
       } catch (error) {
-        console.error('Exception when impersonating user:', error);
+        console.error('Exception when impersonating user');
         toast.error('Failed to impersonate user');
       }
     } else {

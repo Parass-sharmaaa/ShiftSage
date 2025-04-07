@@ -9,9 +9,7 @@ export const trackRender = (componentName: string) => {
     const endMark = `${componentName}_end`;
     const measureName = `${componentName}_render`;
     
-    console.log(`Starting render measurement for ${componentName}`);
-    
-    // Mark the start of the render
+    // Mark the start of the render - no need to log to console
     performance.mark(startMark);
     
     // Return a function to call at end of render
@@ -20,19 +18,19 @@ export const trackRender = (componentName: string) => {
         performance.mark(endMark);
         performance.measure(measureName, startMark, endMark);
         
-        // Optional: Log to console in development only
+        // Optional: Log to console in development only - but without details
         if (process.env.NODE_ENV === 'development') {
           const measurements = performance.getEntriesByName(measureName);
           if (measurements.length) {
-            console.log(`${componentName} rendered in ${measurements[0].duration.toFixed(2)}ms`);
+            // Report performance without details
           }
         }
       } catch (measureError) {
-        console.error(`Error measuring ${componentName} performance:`, measureError);
+        console.error('Performance measurement error');
       }
     };
   } catch (e) {
-    console.error('Performance tracking error:', e);
+    console.error('Performance tracking error');
     return () => {};
   }
 };
@@ -45,19 +43,19 @@ export const trackRender = (componentName: string) => {
 export const preloadImage = (src: string): Promise<HTMLImageElement> => {
   return new Promise((resolve, reject) => {
     try {
-      console.log(`Preloading image: ${src}`);
+      // Don't log image sources
       const img = new Image();
       img.src = src;
       img.onload = () => {
-        console.log(`Image preloaded successfully: ${src}`);
+        // Don't log image details
         resolve(img);
       };
       img.onerror = (error) => {
-        console.error(`Failed to preload image: ${src}`, error);
+        console.error('Failed to preload image');
         reject(error);
       };
     } catch (error) {
-      console.error(`Error setting up image preload for: ${src}`, error);
+      console.error('Error setting up image preload');
       reject(error);
     }
   });
@@ -82,11 +80,11 @@ export function debounce<T extends (...args: any[]) => any>(
         try {
           fn(...args);
         } catch (fnError) {
-          console.error('Error in debounced function:', fnError);
+          console.error('Error in debounced function');
         }
       }, delay);
     } catch (error) {
-      console.error('Error in debounce setup:', error);
+      console.error('Error in debounce setup');
     }
   };
 }
@@ -109,7 +107,7 @@ export function throttle<T extends (...args: any[]) => any>(
         try {
           fn(...args);
         } catch (fnError) {
-          console.error('Error in throttled function:', fnError);
+          console.error('Error in throttled function');
         }
         inThrottle = true;
         setTimeout(() => {
@@ -117,7 +115,7 @@ export function throttle<T extends (...args: any[]) => any>(
         }, limit);
       }
     } catch (error) {
-      console.error('Error in throttle setup:', error);
+      console.error('Error in throttle setup');
     }
   };
 }
@@ -132,16 +130,10 @@ export function logError(component: string, error: unknown, message?: string): v
   try {
     const errorMessage = error instanceof Error ? error.message : String(error);
     const timestamp = new Date().toISOString();
-    const logEntry = {
-      timestamp,
-      component,
-      message: message || "An error occurred",
-      error: errorMessage,
-      stack: error instanceof Error ? error.stack : undefined
-    };
     
-    console.error(`[${timestamp}] [${component}] Error:`, logEntry);
+    // Log errors without sensitive details
+    console.error(`[${timestamp}] [${component}] Error: ${message || "An error occurred"}`);
   } catch (logError) {
-    console.error('Failed to log error:', logError);
+    console.error('Failed to log error');
   }
 }

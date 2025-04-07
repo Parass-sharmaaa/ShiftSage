@@ -1,4 +1,3 @@
-
 import { useAuth } from "@/contexts/auth";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import DashboardHeader from "@/components/dashboard/sections/DashboardHeader";
@@ -25,11 +24,10 @@ const Dashboard = () => {
     handleRefresh
   } = useDashboardData();
 
-  console.log("Dashboard rendering with user:", user);
+  // Remove detailed dashboard rendering logs
 
   // Handle user not being loaded yet
   if (!user) {
-    console.log("Dashboard data: No user found");
     return null; // Return null instead of redirecting to avoid loops
   }
 

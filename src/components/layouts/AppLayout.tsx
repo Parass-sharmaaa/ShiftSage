@@ -14,16 +14,10 @@ export function AppLayout() {
   useEffect(() => {
     setIsMounted(true);
     
-    // Log the auth state for debugging
-    console.log("AppLayout mounted, auth state:", { 
-      isAuthenticated, 
-      userRole: user?.role,
-      isLoading: isLoadingAuth
-    });
+    // Remove detailed auth state logging
     
     // Only redirect when we're sure auth is done loading and user is not authenticated
     if (!isLoadingAuth && !isAuthenticated) {
-      console.log("Not authenticated, redirecting to login");
       navigate('/login', { state: { from: location } });
     }
   }, [isAuthenticated, isLoadingAuth, navigate, location, user]);

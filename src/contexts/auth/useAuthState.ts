@@ -53,11 +53,11 @@ export const useAuthState = (): [
 
   // Effect to set up auth state listener and check for existing session
   useEffect(() => {
-    console.log('Setting up auth state listener');
+    // Don't log sensitive auth state setup
     
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, sessionData) => {
-        console.log('Auth state changed:', event, sessionData?.user?.id);
+        // Remove detailed logging
         
         // Update session state immediately
         setSession(sessionData);
@@ -76,7 +76,6 @@ export const useAuthState = (): [
             setTimeout(async () => {
               try {
                 const userProfile = await fetchUserProfile(sessionData.user);
-                console.log('User profile found:', userProfile);
                 
                 if (userProfile) {
                   setUser(userProfile);
@@ -91,7 +90,7 @@ export const useAuthState = (): [
                   setNotifications(notifications);
                 }
               } catch (error) {
-                console.error('Error processing user profile:', error);
+                console.error('Error processing user profile');
               } finally {
                 setFetchingProfileForId(null);
                 setIsLoadingAuth(false);
@@ -117,7 +116,7 @@ export const useAuthState = (): [
 
     // Check for existing session
     supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
-      console.log('Checking existing session:', initialSession ? 'exists' : 'none');
+      // Remove detailed session logging
       
       // Update session state
       setSession(initialSession);
@@ -135,7 +134,6 @@ export const useAuthState = (): [
         setTimeout(async () => {
           try {
             const userProfile = await fetchUserProfile(initialSession.user);
-            console.log('Initial user profile:', userProfile);
             
             if (userProfile) {
               setUser(userProfile);
@@ -150,7 +148,7 @@ export const useAuthState = (): [
               setNotifications(notifications);
             }
           } catch (error) {
-            console.error('Error processing initial user profile:', error);
+            console.error('Error processing initial user profile');
           } finally {
             setFetchingProfileForId(null);
             setIsLoadingAuth(false);
@@ -163,7 +161,7 @@ export const useAuthState = (): [
       // Initial auth check is complete
       setIsInitialAuthCheck(false);
     }).catch(error => {
-      console.error('Failed to get initial session:', error);
+      console.error('Failed to get initial session');
       setIsLoadingAuth(false);
       setIsInitialAuthCheck(false);
     });

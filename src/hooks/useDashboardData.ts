@@ -1,3 +1,4 @@
+
 import { useAuth } from "@/contexts/auth"
 import { useOvertime } from "@/contexts/overtime"
 import { useState, useMemo } from "react"
@@ -28,17 +29,17 @@ export const useDashboardData = () => {
   const [refreshing, setRefreshing] = useState(false)
   
   if (!user) {
-    console.log("Dashboard data: No user found")
+    // Remove detailed logging
     return { loading, error, refreshing }
   }
   
   // Memoize expensive calculations
   const stats = useMemo(() => {
     try {
-      console.log("Calculating dashboard stats")
+      // Remove detailed logging
       return getDashboardStats()
     } catch (error) {
-      console.error("Error getting dashboard stats:", error)
+      console.error("Error getting dashboard stats")
       toast.error("Failed to load dashboard statistics")
       return {
         totalRequests: 0,
@@ -53,10 +54,10 @@ export const useDashboardData = () => {
   
   const departmentData = useMemo(() => {
     try {
-      console.log("Calculating department data")
+      // Remove detailed logging
       return getOvertimeByDepartment()
     } catch (error) {
-      console.error("Error getting overtime by department:", error)
+      console.error("Error getting overtime by department")
       toast.error("Failed to load department data")
       return []
     }
@@ -64,10 +65,10 @@ export const useDashboardData = () => {
   
   const trendData = useMemo(() => {
     try {
-      console.log("Calculating trend data")
+      // Remove detailed logging
       return getOvertimeTrend()
     } catch (error) {
-      console.error("Error getting overtime trends:", error)
+      console.error("Error getting overtime trends")
       toast.error("Failed to load overtime trend data")
       return []
     }
@@ -77,7 +78,7 @@ export const useDashboardData = () => {
     try {
       return getProductivityMetrics()
     } catch (error) {
-      console.error("Error getting productivity metrics:", error)
+      console.error("Error getting productivity metrics")
       return []
     }
   }, [getProductivityMetrics]);
@@ -86,7 +87,7 @@ export const useDashboardData = () => {
     try {
       return getDepartmentComparison()
     } catch (error) {
-      console.error("Error getting department comparison:", error)
+      console.error("Error getting department comparison")
       return []
     }
   }, [getDepartmentComparison]);
@@ -95,7 +96,7 @@ export const useDashboardData = () => {
     try {
       return getShiftOvertimeTrends()
     } catch (error) {
-      console.error("Error getting shift overtime trends:", error)
+      console.error("Error getting shift overtime trends")
       return []
     }
   }, [getShiftOvertimeTrends]);
@@ -104,17 +105,17 @@ export const useDashboardData = () => {
     try {
       return getResidencyData()
     } catch (error) {
-      console.error("Error getting residency data:", error)
+      console.error("Error getting residency data")
       return []
     }
   }, [getResidencyData]);
   
   const userRequests = useMemo(() => {
     try {
-      console.log("Getting user requests")
+      // Remove detailed logging
       return getUserRequests()
     } catch (error) {
-      console.error("Error getting user requests:", error)
+      console.error("Error getting user requests")
       toast.error("Failed to load your requests")
       return []
     }
@@ -122,10 +123,10 @@ export const useDashboardData = () => {
   
   const pendingRequests = useMemo(() => {
     try {
-      console.log("Getting pending requests")
+      // Remove detailed logging
       return getPendingRequests()
     } catch (error) {
-      console.error("Error getting pending requests:", error)
+      console.error("Error getting pending requests")
       toast.error("Failed to load pending requests")
       return []
     }
@@ -133,10 +134,10 @@ export const useDashboardData = () => {
   
   const departmentRequests = useMemo(() => {
     try {
-      console.log("Getting department requests")
+      // Remove detailed logging
       return getDepartmentRequests()
     } catch (error) {
-      console.error("Error getting department requests:", error)
+      console.error("Error getting department requests")
       toast.error("Failed to load department requests")
       return []
     }
@@ -161,22 +162,22 @@ export const useDashboardData = () => {
           try {
             dateA = typeof a.submittedAt === 'string' ? new Date(a.submittedAt) : a.submittedAt;
             if (isNaN(dateA.getTime())) {
-              console.error('Invalid date A:', a.submittedAt);
+              console.error('Invalid date A');
               dateA = new Date(0); // Default to epoch
             }
           } catch (error) {
-            console.error('Error parsing date A:', error, a.submittedAt);
+            console.error('Error parsing date A');
             dateA = new Date(0);
           }
           
           try {
             dateB = typeof b.submittedAt === 'string' ? new Date(b.submittedAt) : b.submittedAt;
             if (isNaN(dateB.getTime())) {
-              console.error('Invalid date B:', b.submittedAt);
+              console.error('Invalid date B');
               dateB = new Date(0);
             }
           } catch (error) {
-            console.error('Error parsing date B:', error, b.submittedAt);
+            console.error('Error parsing date B');
             dateB = new Date(0);
           }
           
@@ -185,19 +186,19 @@ export const useDashboardData = () => {
       }
       return userRequests;
     } catch (error) {
-      console.error("Error calculating recent requests:", error);
+      console.error("Error calculating recent requests");
       return [];
     }
   }, [user.role, departmentRequests, userRequests]);
   
   const handleRefresh = async () => {
     try {
-      console.log("Refreshing dashboard data")
+      // Remove detailed logging
       setRefreshing(true)
       await refreshRequests()
       toast.success("Dashboard data refreshed")
     } catch (error) {
-      console.error("Error refreshing requests:", error)
+      console.error("Error refreshing requests")
       toast.error("Failed to refresh dashboard data")
     } finally {
       setRefreshing(false)

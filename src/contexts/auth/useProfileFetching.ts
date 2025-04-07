@@ -7,7 +7,7 @@ import { toast } from "sonner";
 export const useProfileFetching = (logout: () => Promise<void>) => {
   const fetchUserProfile = async (supabaseUser: SupabaseUser) => {
     try {
-      console.log('Fetching user profile for:', supabaseUser.id);
+      // Remove detailed logging with user ID
       
       // First try to fetch the profile directly from the profiles table
       const { data: profileData, error: profileError } = await supabase
@@ -17,7 +17,7 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         .single();
       
       if (profileError) {
-        console.error('Error fetching user profile directly:', profileError);
+        console.error('Error fetching user profile');
         
         // Fallback to using the RPC method if direct query fails
         const { data: rpcData, error: rpcError } = await supabase.rpc('get_profile_by_id', {
@@ -25,7 +25,7 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         });
           
         if (rpcError || !rpcData || rpcData.length === 0) {
-          console.error('Error fetching user profile with fallback:', rpcError);
+          console.error('Error fetching user profile with fallback');
           
           // Instead of creating a profile, notify the user
           toast.error('No user profile found. The app owner has been notified.');
@@ -37,15 +37,11 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
               .select('email, name, id')
               .eq('role', 'app_owner');
               
-            console.log('App owners who should be notified:', appOwners);
+            // Remove sensitive logging about app owners
             
             // Here you would implement the actual notification to app owners
-            // For now we'll just log it
-            if (appOwners && appOwners.length > 0) {
-              console.log(`App owner notification: User ${supabaseUser.email} attempted to login but has no profile.`);
-            }
           } catch (notifyError) {
-            console.error('Error notifying app owners:', notifyError);
+            console.error('Error notifying app owners');
           }
           
           await logout();
@@ -80,7 +76,7 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
       }
       
       if (profileData) {
-        console.log('User profile found:', profileData);
+        // Remove detailed profile logging
         
         // Extract company name from the join if available
         const companyName = profileData.companies ? profileData.companies.name : null;
@@ -114,7 +110,7 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
       return null;
       
     } catch (err) {
-      console.error('Exception when fetching profile:', err);
+      console.error('Exception when fetching profile');
       toast.error('An unexpected error occurred. Please try again.');
       await logout();
       return null;
@@ -130,13 +126,13 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         .order('created_at', { ascending: false });
         
       if (error) {
-        console.error('Error fetching notifications:', error);
+        console.error('Error fetching notifications');
         return [];
       }
       
       return data || [];
     } catch (error) {
-      console.error('Error fetching notifications:', error);
+      console.error('Error fetching notifications');
       return [];
     }
   };
