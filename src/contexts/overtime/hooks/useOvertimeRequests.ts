@@ -32,10 +32,18 @@ export const useOvertimeRequests = (
       
       if (settingsError) {
         console.error("Error fetching company settings:", settingsError)
+        setError("Could not fetch overtime limits")
+        return false
       }
       
-      // Use the company setting if available, otherwise fall back to default
-      const maxOvertime = settingsData?.max_overtime_hours || 104
+      if (!settingsData) {
+        console.error("No company settings found")
+        setError("Company overtime settings not configured")
+        toast.error("Company overtime settings not found")
+        return false
+      }
+      
+      const maxOvertime = settingsData.max_overtime_hours
       console.log("Max overtime hours from settings:", maxOvertime)
       
       // Check if this request requires VP approval
@@ -52,21 +60,31 @@ export const useOvertimeRequests = (
         .eq('employee_id', employeeId)
         .eq('status', 'approved')
       
-      if (!requestsError && approvedRequests) {
-        // Calculate total hours for this month
-        const monthlyHours = approvedRequests.reduce((total, req) => {
-          const reqDate = new Date(req.date)
-          if (reqDate.getMonth() === currentMonth && reqDate.getFullYear() === currentYear) {
-            return total + req.hours
-          }
-          return total
-        }, 0)
-        
-        console.log(`Current monthly hours: ${monthlyHours}, requested hours: ${request.hours}, max allowed: ${maxOvertime}`)
-        
-        // Check if this request would exceed the max overtime
-        vpApprovalRequired = (monthlyHours + request.hours) > maxOvertime
+      if (requestsError) {
+        console.error("Error fetching approved requests:", requestsError)
+        setError("Could not check existing overtime hours")
+        return false
       }
+      
+      if (!approvedRequests) {
+        console.error("No approved requests data returned")
+        setError("Could not retrieve overtime history")
+        return false
+      }
+      
+      // Calculate total hours for this month
+      const monthlyHours = approvedRequests.reduce((total, req) => {
+        const reqDate = new Date(req.date)
+        if (reqDate.getMonth() === currentMonth && reqDate.getFullYear() === currentYear) {
+          return total + req.hours
+        }
+        return total
+      }, 0)
+      
+      console.log(`Current monthly hours: ${monthlyHours}, requested hours: ${request.hours}, max allowed: ${maxOvertime}`)
+      
+      // Check if this request would exceed the max overtime
+      vpApprovalRequired = (monthlyHours + request.hours) > maxOvertime
       
       const requestData = {
         employee_id: employeeId,
@@ -88,29 +106,35 @@ export const useOvertimeRequests = (
         .insert(requestData)
         .select()
       
-      if (error) throw error
-      
-      if (data && data.length > 0) {
-        const newRequest = {
-          ...data[0],
-          employeeId: data[0].employee_id,
-          employeeName: data[0].employee_name,
-          startTime: data[0].start_time,
-          endTime: data[0].end_time,
-          submittedAt: data[0].submitted_at,
-          updatedAt: data[0].updated_at,
-          vpApprovalRequired: data[0].vp_approval_required
-        }
-        
-        setOvertimeRequests(prevRequests => [newRequest, ...prevRequests])
+      if (error) {
+        console.error("Error submitting request:", error)
+        setError(`Failed to submit request: ${error.message}`)
+        return false
       }
       
+      if (!data || data.length === 0) {
+        setError("No data returned after submission")
+        return false
+      }
+      
+      const newRequest = {
+        ...data[0],
+        employeeId: data[0].employee_id,
+        employeeName: data[0].employee_name,
+        startTime: data[0].start_time,
+        endTime: data[0].end_time,
+        submittedAt: data[0].submitted_at,
+        updatedAt: data[0].updated_at,
+        vpApprovalRequired: data[0].vp_approval_required
+      }
+      
+      setOvertimeRequests(prevRequests => [newRequest, ...prevRequests])
       toast.success("Request submitted successfully!")
       return true
       
-    } catch (err) {
+    } catch (err: any) {
       console.error("Error submitting overtime request:", err)
-      setError("Failed to submit overtime request")
+      setError(`Failed to submit overtime request: ${err.message}`)
       return false
     } finally {
       setLoading(false)
@@ -119,13 +143,23 @@ export const useOvertimeRequests = (
   
   const checkEmployeeOvertimeEligibility = async (employeeId: string, hours: number) => {
     try {
-      const { data: settingsData } = await supabase
+      const { data: settingsData, error: settingsError } = await supabase
         .from('company_settings')
         .select('max_overtime_hours')
         .limit(1)
         .maybeSingle()
       
-      const maxOvertime = settingsData?.max_overtime_hours || 104
+      if (settingsError) {
+        console.error("Error fetching company settings:", settingsError)
+        throw new Error("Could not fetch overtime limits")
+      }
+      
+      if (!settingsData) {
+        console.error("No company settings found")
+        throw new Error("Company overtime settings not configured")
+      }
+      
+      const maxOvertime = settingsData.max_overtime_hours
       console.log("Max overtime hours for eligibility check:", maxOvertime)
       
       // Get approved requests for this employee in the current month
@@ -133,37 +167,49 @@ export const useOvertimeRequests = (
       const currentMonth = now.getMonth()
       const currentYear = now.getFullYear()
       
-      const { data: approvedRequests } = await supabase
+      const { data: approvedRequests, error: requestsError } = await supabase
         .from('overtime_requests')
         .select('hours, date')
         .eq('employee_id', employeeId)
         .eq('status', 'approved')
       
-      if (approvedRequests) {
-        // Calculate total hours for this month
-        const monthlyHours = approvedRequests.reduce((total, req) => {
-          const reqDate = new Date(req.date)
-          if (reqDate.getMonth() === currentMonth && reqDate.getFullYear() === currentYear) {
-            return total + req.hours
-          }
-          return total
-        }, 0)
-        
-        console.log(`Eligibility check - Current monthly: ${monthlyHours}, requested: ${hours}, max: ${maxOvertime}`)
-        
-        // Check if this request would exceed the max overtime
+      if (requestsError) {
+        console.error("Error checking overtime history:", requestsError)
+        throw new Error("Could not check existing overtime hours")
+      }
+      
+      if (!approvedRequests) {
         return { 
-          requiresVPApproval: (monthlyHours + hours) > maxOvertime,
-          currentMonthlyHours: monthlyHours,
+          requiresVPApproval: true, // Be conservative if we can't verify
+          currentMonthlyHours: 0,
           maxAllowedHours: maxOvertime
         }
       }
       
-      // If no approvedRequests data, use a simpler check
-      return { requiresVPApproval: hours > maxOvertime / 2 };
-    } catch (error) {
+      // Calculate total hours for this month
+      const monthlyHours = approvedRequests.reduce((total, req) => {
+        const reqDate = new Date(req.date)
+        if (reqDate.getMonth() === currentMonth && reqDate.getFullYear() === currentYear) {
+          return total + req.hours
+        }
+        return total
+      }, 0)
+      
+      console.log(`Eligibility check - Current monthly: ${monthlyHours}, requested: ${hours}, max: ${maxOvertime}`)
+      
+      // Check if this request would exceed the max overtime
+      return { 
+        requiresVPApproval: (monthlyHours + hours) > maxOvertime,
+        currentMonthlyHours: monthlyHours,
+        maxAllowedHours: maxOvertime
+      }
+    } catch (error: any) {
       console.error("Error checking overtime eligibility:", error)
-      return { requiresVPApproval: hours > 20 };
+      toast.error("Error checking overtime eligibility")
+      return { 
+        requiresVPApproval: true, // Conservative approach if we can't check
+        error: error.message
+      };
     }
   }
   

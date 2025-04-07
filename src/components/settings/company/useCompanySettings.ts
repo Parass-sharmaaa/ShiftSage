@@ -32,33 +32,43 @@ export function useCompanySettings() {
       setIsLoading(true)
       setError(null)
       
-      // First, get the user's company information from their profile
-      let companyName = "My Company"; // Default fallback
-      
-      if (user && user.companyId) {
-        safeLog(`User has company ID: ${user.companyId}`)
-        
-        const { data: companyData, error: companyError } = await supabase
-          .from('companies')
-          .select('name, id')
-          .eq('id', user.companyId)
-          .maybeSingle()
-          
-        if (companyError) {
-          console.error("Error fetching company info:", companyError)
-          safeLog(`Error fetching company: ${companyError.message}`)
-        } else if (companyData) {
-          companyName = companyData.name
-          setCompanyId(companyData.id)
-          safeLog(`Found company name: ${companyName}`)
-        } else {
-          safeLog("No company data found for the given ID")
-        }
-      } else {
-        safeLog("No company ID in user profile, using default company name")
+      if (!user || !user.companyId) {
+        setError("No company ID found for the current user")
+        toast.error("Unable to load company settings. No company assigned to your account.")
+        setIsLoading(false)
+        return
       }
       
-      // Then get or create company settings
+      safeLog(`User has company ID: ${user.companyId}`)
+      
+      const { data: companyData, error: companyError } = await supabase
+        .from('companies')
+        .select('name, id')
+        .eq('id', user.companyId)
+        .maybeSingle()
+        
+      if (companyError) {
+        console.error("Error fetching company info:", companyError)
+        safeLog(`Error fetching company: ${companyError.message}`)
+        setError(`Failed to load company information: ${companyError.message}`)
+        toast.error("Failed to load company information")
+        setIsLoading(false)
+        return
+      } 
+      
+      if (!companyData) {
+        safeLog("No company data found for the given ID")
+        setError(`No company found with ID ${user.companyId}`)
+        toast.error("Company information not found")
+        setIsLoading(false)
+        return
+      }
+      
+      const companyName = companyData.name
+      setCompanyId(companyData.id)
+      safeLog(`Found company name: ${companyName}`)
+      
+      // Then get company settings
       const { data, error } = await supabase
         .from('company_settings')
         .select('*')
@@ -70,6 +80,7 @@ export function useCompanySettings() {
         safeLog(`Supabase error code: ${error.code}, message: ${error.message}`)
         setError(`Failed to load settings: ${error.message}`)
         toast.error("Failed to load company settings")
+        setIsLoading(false)
         return
       }
       
@@ -78,7 +89,7 @@ export function useCompanySettings() {
         // Convert from DB snake_case to our camelCase
         const mappedSettings: CompanySettings = {
           id: data.id,
-          company_name: companyName, // Use the company name from the profile
+          company_name: companyName,
           companyName: companyName,
           max_overtime_hours: data.max_overtime_hours,
           maxOvertimeHours: data.max_overtime_hours,
@@ -90,9 +101,10 @@ export function useCompanySettings() {
         safeLog("Mapped settings:", mappedSettings)
         setSettings(mappedSettings)
       } else {
-        // No settings found, this could be first use - let's create default settings
-        safeLog("No company settings found, will use defaults")
-        await createDefaultSettings(companyName)
+        // No settings found - unlike before, we'll just show an error instead of creating defaults
+        safeLog("No company settings found in database")
+        setError("Company settings have not been configured")
+        toast.error("Company settings not found")
       }
     } catch (error: any) {
       safeErrorLog("CompanySettings", error, "Error in fetchCompanySettings")
@@ -103,69 +115,49 @@ export function useCompanySettings() {
     }
   }
 
-  // Create default settings if none exist
-  const createDefaultSettings = async (companyName: string) => {
-    try {
-      safeLog("Creating default company settings with company name: " + companyName)
-      
-      const { data, error } = await supabase
-        .from('company_settings')
-        .insert({
-          company_name: companyName,
-          max_overtime_hours: 40,
-          week_start_day: "monday",
-          updated_at: new Date().toISOString()
-        })
-        .select()
-      
-      if (error) {
-        safeErrorLog("CompanySettings", error, "Failed to create default settings")
-        return
-      }
-      
-      if (data && data.length > 0) {
-        safeLog("Default company settings created:", data[0])
-        toast.success("Default company settings created")
-        // Refresh to get the newly created settings
-        fetchCompanySettings()
-      }
-    } catch (error) {
-      safeErrorLog("CompanySettings", error, "Exception creating default settings")
-    }
-  }
-
   const saveSettings = async (data: CompanyFormValues) => {
     try {
       safeLog("Saving company settings:", data)
       setIsLoading(true)
       
-      // First update the company name in the companies table if we have a companyId
-      if (companyId) {
-        safeLog(`Updating company name to ${data.companyName} in companies table`)
-        const { error: companyError } = await supabase
-          .from('companies')
-          .update({ name: data.companyName })
-          .eq('id', companyId)
-          
-        if (companyError) {
-          safeErrorLog("CompanySettings", companyError, "Error updating company name")
-          toast.error("Failed to update company name")
-          setIsLoading(false)
-          return
-        }
+      if (!companyId) {
+        setError("Cannot save settings: No company ID")
+        toast.error("Failed to save: No company ID found")
+        setIsLoading(false)
+        return
+      }
+      
+      // First update the company name in the companies table
+      safeLog(`Updating company name to ${data.companyName} in companies table`)
+      const { error: companyError } = await supabase
+        .from('companies')
+        .update({ 
+          name: data.companyName,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', companyId)
         
-        // Also update the user's profile if they have one
-        if (user && user.id) {
-          safeLog(`Updating company name in user profile for user ${user.id}`)
-          const { error: profileError } = await supabase
-            .from('profiles')
-            .update({ name: data.companyName })
-            .eq('id', user.id)
-            
-          if (profileError) {
-            safeLog(`Warning: Could not update profile: ${profileError.message}`)
-            // Non-blocking - we continue even if this fails
-          }
+      if (companyError) {
+        safeErrorLog("CompanySettings", companyError, "Error updating company name")
+        toast.error("Failed to update company name")
+        setIsLoading(false)
+        return
+      }
+      
+      // Also update the user's profile if they have one
+      if (user && user.id) {
+        safeLog(`Updating company name in user profile for user ${user.id}`)
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .update({ 
+            name: data.companyName,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', user.id)
+          
+        if (profileError) {
+          safeLog(`Warning: Could not update profile: ${profileError.message}`)
+          // Non-blocking - we continue even if this fails
         }
       }
       
@@ -202,7 +194,7 @@ export function useCompanySettings() {
         saveError = error
       } else {
         safeLog("Creating new company settings")
-        // Insert new settings (shouldn't happen in normal case because we inserted defaults in the migration)
+        // Insert new settings
         const { error } = await supabase
           .from('company_settings')
           .insert({
