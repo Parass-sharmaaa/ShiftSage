@@ -1,3 +1,4 @@
+
 // Auth types
 export type UserRole = 'employee' | 'department_head' | 'hr' | 'plant_manager' | 'super_admin' | 'app_owner';
 
@@ -32,6 +33,7 @@ export interface UserProfile {
   isActive?: boolean;           // Added for user status
   createdAt?: string;           // Added for timestamp tracking
   updatedAt?: string;           // Added for timestamp tracking
+  workerType?: string;          // Added for eligibility checks
 }
 
 // Overtime request status
