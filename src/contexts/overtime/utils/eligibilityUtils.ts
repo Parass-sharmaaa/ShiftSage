@@ -1,4 +1,3 @@
-
 import { User } from "@/types";
 import { OvertimeRequest } from "@/types";
 import { calculateDashboardStats } from "./dashboardUtils";
@@ -218,3 +217,11 @@ function getEmployeeAnnualOvertimeHours(
   // Sum the hours
   return employeeRequests.reduce((sum, req) => sum + req.hours, 0);
 }
+
+export const checkOvertime104HourLimit = (
+  currentMonthHours: number,
+  requestedHours: number
+): boolean => {
+  const MAX_MONTHLY_HOURS = 104;
+  return (currentMonthHours + requestedHours) <= MAX_MONTHLY_HOURS;
+};

@@ -14,6 +14,7 @@ export interface User {
   avatar?: string;              // Added for user display components
   workerType?: string;          // Added for eligibility checks
   shift?: string;               // Added for shift assignments
+  isActive?: boolean;           // Added for user status
 }
 
 // User profile from Auth Context
@@ -25,6 +26,10 @@ export interface UserProfile {
   department?: string;
   position?: string;
   username?: string;
+  avatar?: string;              // Added for profile image display
+  firstName?: string;           // Added for compatibility
+  lastName?: string;            // Added for compatibility
+  shift?: string;               // Added for shift assignments
 }
 
 // Overtime request status
@@ -134,6 +139,7 @@ export interface CostAnalysisData {
   month: string;
   actualCost: number;
   budget: number;
+  variance?: number; // Added missing property
 }
 
 export interface OvertimeAnalytics {

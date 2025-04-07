@@ -87,7 +87,7 @@ export function AddDepartmentDialog({
     const success = await onAdd({
       name: name.trim(),
       description: description.trim() || null,
-      company_id: selectedCompanyId || companyId || '',
+      companyId: selectedCompanyId || companyId || '',
     });
     
     if (success) {

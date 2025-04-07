@@ -60,9 +60,9 @@ export const CompanyList = ({
         {companies.map((company) => (
           <TableRow key={company.id}>
             <TableCell className="font-medium">{company.name}</TableCell>
-            <TableCell>{company.contact_person || '-'}</TableCell>
-            <TableCell>{company.contact_email}</TableCell>
-            <TableCell>{formatRole(company.contact_role || 'app_owner')}</TableCell>
+            <TableCell>{company.contactPerson || '-'}</TableCell>
+            <TableCell>{company.contactEmail}</TableCell>
+            <TableCell>{formatRole(company.contactRole || 'app_owner')}</TableCell>
             <TableCell>
               {company.domains && company.domains.length > 0 
                 ? company.domains.join(", ")

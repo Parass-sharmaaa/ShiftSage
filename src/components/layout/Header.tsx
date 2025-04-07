@@ -26,10 +26,10 @@ export function Header() {
   if (!user) return null
 
   const userInitials = user.name
-    .split(' ')
+    ?.split(' ')
     .map(name => name[0])
     .join('')
-    .toUpperCase()
+    .toUpperCase() || 'U';
 
   return (
     <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">

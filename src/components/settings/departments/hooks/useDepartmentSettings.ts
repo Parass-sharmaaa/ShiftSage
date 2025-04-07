@@ -39,7 +39,15 @@ export function useDepartmentSettings() {
         throw departmentsError;
       }
       
-      setDepartments(departmentData as Department[]);
+      // Map snake_case DB fields to camelCase for our Department type
+      const mappedDepartments = (departmentData || []).map(dept => ({
+        id: dept.id,
+        name: dept.name,
+        description: dept.description || null,
+        companyId: dept.company_id,
+      })) as Department[];
+      
+      setDepartments(mappedDepartments);
       
       // Try to get a company ID for creating new departments
       const { data: companyData, error: companyError } = await supabase
@@ -65,7 +73,7 @@ export function useDepartmentSettings() {
         return false;
       }
       
-      if (!companyId && !newDepartment.company_id) {
+      if (!companyId && !newDepartment.companyId) {
         toast.error('Company ID is required to add a department');
         return false;
       }
@@ -73,7 +81,7 @@ export function useDepartmentSettings() {
       console.log('Adding department with data:', {
         name: newDepartment.name,
         description: newDepartment.description,
-        company_id: companyId || newDepartment.company_id
+        company_id: companyId || newDepartment.companyId
       });
       
       const { data, error } = await supabase
@@ -81,7 +89,7 @@ export function useDepartmentSettings() {
         .insert({
           name: newDepartment.name,
           description: newDepartment.description || null,
-          company_id: companyId || newDepartment.company_id
+          company_id: companyId || newDepartment.companyId
         })
         .select();
       
@@ -97,8 +105,16 @@ export function useDepartmentSettings() {
         return false;
       }
       
-      console.log('Department added successfully:', data[0]);
-      setDepartments([...departments, data[0] as Department]);
+      // Convert from DB format to our type format
+      const newDept: Department = {
+        id: data[0].id,
+        name: data[0].name,
+        description: data[0].description || null,
+        companyId: data[0].company_id,
+      };
+      
+      console.log('Department added successfully:', newDept);
+      setDepartments([...departments, newDept]);
       toast.success('Department added successfully');
       return true;
     } catch (error: any) {
@@ -120,6 +136,7 @@ export function useDepartmentSettings() {
         .update({
           name: updatedDepartment.name,
           description: updatedDepartment.description,
+          company_id: updatedDepartment.companyId
         })
         .eq('id', updatedDepartment.id);
       

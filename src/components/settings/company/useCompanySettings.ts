@@ -39,7 +39,16 @@ export function useCompanySettings() {
       
       if (data) {
         console.log("Company settings loaded:", data)
-        setSettings(data as CompanySettings)
+        // Convert from DB snake_case to our camelCase
+        const mappedSettings: CompanySettings = {
+          id: data.id,
+          companyName: data.company_name,
+          maxOvertimeHours: data.max_overtime_hours,
+          weekStartDay: data.week_start_day,
+          createdAt: data.created_at,
+          updatedAt: data.updated_at
+        }
+        setSettings(mappedSettings)
       }
     } catch (error) {
       console.error("Error in fetchCompanySettings:", error)
@@ -117,9 +126,9 @@ export function useCompanySettings() {
       if (!settings) return defaultValues
       
       return {
-        companyName: settings.company_name,
-        maxOvertimeHours: settings.max_overtime_hours.toString(),
-        weekStartDay: settings.week_start_day
+        companyName: settings.companyName,
+        maxOvertimeHours: settings.maxOvertimeHours?.toString() || "",
+        weekStartDay: settings.weekStartDay || "monday"
       }
     } catch (error) {
       console.error("Error preparing form values:", error)
