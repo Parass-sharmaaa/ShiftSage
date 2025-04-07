@@ -18,7 +18,7 @@ import RequestDetails from "./pages/RequestDetails";
 
 // Auth components
 import Login from "./pages/auth/Login";
-import Register from "./pages/Register";
+import Register from "./pages/auth/Register";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import ResetPassword from "./pages/auth/ResetPassword";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -35,9 +35,21 @@ function App() {
             <Login />
           </AuthGuard>
         } />
-        <Route path="/register" element={<Register />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/register" element={
+          <AuthGuard requireAuth={false}>
+            <Register />
+          </AuthGuard>
+        } />
+        <Route path="/forgot-password" element={
+          <AuthGuard requireAuth={false}>
+            <ForgotPassword />
+          </AuthGuard>
+        } />
+        <Route path="/reset-password" element={
+          <AuthGuard requireAuth={false}>
+            <ResetPassword />
+          </AuthGuard>
+        } />
         
         {/* Protected routes - require authentication */}
         <Route 

@@ -14,7 +14,7 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const { login, isAuthenticated, user, isLoadingAuth } = useAuth();
+  const { login, isAuthenticated, isLoadingAuth } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   
@@ -34,10 +34,13 @@ const Login = () => {
     setIsLoading(true);
     
     try {
+      console.log("Attempting login with:", email);
       const success = await login(email, password);
+      
       if (success) {
         console.log("Login successful, redirecting to:", from);
         toast.success("Login successful!");
+        navigate(from, { replace: true });
       }
     } catch (error) {
       console.error("Login failed:", error);
@@ -47,6 +50,7 @@ const Login = () => {
     }
   };
 
+  // Show loading while checking auth state
   if (isLoadingAuth) {
     return (
       <div className="h-screen flex items-center justify-center">
@@ -56,6 +60,11 @@ const Login = () => {
         </div>
       </div>
     );
+  }
+
+  // Don't show login page if already authenticated
+  if (isAuthenticated) {
+    return null; // Will be redirected by useEffect
   }
 
   return (

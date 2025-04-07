@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -50,26 +49,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   
-  // Set up auth state listener and get initial session
   useEffect(() => {
     console.log('Setting up auth state listener');
     
-    // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        console.log('Auth state changed:', event);
-        setSession(session);
+      (event, sessionData) => {
+        console.log('Auth state changed:', event, sessionData?.user?.id);
         
-        if (session?.user) {
-          // If session exists, user is authenticated
+        setSession(sessionData);
+        
+        if (sessionData?.user) {
           setIsAuthenticated(true);
           
-          // Fetch user profile from profiles table
           setTimeout(() => {
-            fetchUserProfile(session.user);
+            fetchUserProfile(sessionData.user);
           }, 0);
         } else {
-          // If no session, user is not authenticated
           setIsAuthenticated(false);
           setUser(null);
           setIsLoadingAuth(false);
@@ -77,17 +72,19 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
     );
 
-    // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      console.log('Checking existing session:', session ? 'exists' : 'none');
-      setSession(session);
+    supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
+      console.log('Checking existing session:', initialSession ? 'exists' : 'none');
       
-      if (session?.user) {
+      if (initialSession?.user) {
+        setSession(initialSession);
         setIsAuthenticated(true);
-        fetchUserProfile(session.user);
+        fetchUserProfile(initialSession.user);
       } else {
         setIsLoadingAuth(false);
       }
+    }).catch(error => {
+      console.error('Failed to get initial session:', error);
+      setIsLoadingAuth(false);
     });
 
     return () => {
@@ -95,19 +92,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     };
   }, []);
   
-  // Fetch user profile from profiles table
   const fetchUserProfile = async (supabaseUser: SupabaseUser) => {
     try {
       console.log('Fetching user profile for:', supabaseUser.id);
       
-      // Create a fallback user profile in case of database error
       const fallbackUserProfile: UserProfile = {
         id: supabaseUser.id,
         email: supabaseUser.email || '',
         name: supabaseUser.user_metadata?.name || supabaseUser.email || 'User',
         firstName: supabaseUser.user_metadata?.first_name || '',
         lastName: supabaseUser.user_metadata?.last_name || '',
-        // Default to app_owner for the logged in user if there's a database error
         role: 'app_owner' as UserRole,
         department: '',
         position: '',
@@ -119,16 +113,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         workerType: 'full_time',
       };
       
-      // Try to fetch the profile from the database
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', supabaseUser.id)
-        .single();
+        .maybeSingle();
         
       if (error) {
         console.error('Error fetching user profile:', error);
-        // Use fallback profile but show a toast notification
         toast.error('Error loading user profile. Using default settings.');
         setUser(fallbackUserProfile);
         setIsLoadingAuth(false);
@@ -137,7 +129,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       
       if (data) {
         console.log('User profile found:', data);
-        // Convert profile data to UserProfile
         const userProfile: UserProfile = {
           id: data.id,
           email: data.email,
@@ -157,20 +148,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         
         setUser(userProfile);
         
-        // Fetch notifications for the user
         fetchNotifications(data.id);
       } else {
-        // No profile found, use fallback
         console.log('No user profile found, using fallback');
         setUser(fallbackUserProfile);
       }
       
       setIsLoadingAuth(false);
     } catch (err) {
-      // Handle any other exceptions
       console.error('Exception when fetching profile:', err);
       
-      // Create fallback profile here to ensure it's defined
       const fallbackUserProfile: UserProfile = {
         id: supabaseUser.id,
         email: supabaseUser.email || '',
@@ -194,7 +181,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
   
-  // Fetch notifications
   const fetchNotifications = async (userId: string) => {
     try {
       const { data, error } = await supabase
@@ -352,14 +338,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const switchRole = async (role: UserRole) => {
     if (user && user.role === 'app_owner') {
       try {
-        // Update local state first for immediate UI feedback
         setUser({
           ...user,
           role
         });
         
-        // For app_owner users who can switch roles, we don't need to update the database
-        // This is just a temporary switch for viewing the app as different roles
         toast.success(`Switched to ${role} role`);
       } catch (error) {
         console.error('Error switching role:', error);
@@ -384,7 +367,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }
         
         if (data) {
-          // Create user profile from data
           const impersonatedUser: UserProfile = {
             id: data.id,
             email: data.email,

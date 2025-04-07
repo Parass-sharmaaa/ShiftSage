@@ -42,11 +42,20 @@ export function AuthGuard({
     );
   }
 
-  // Redirect to login if not authenticated
+  // Redirect to login if not authenticated and auth is required
   if (requireAuth && !isAuthenticated) {
     console.log("AuthGuard: Redirecting to login, not authenticated");
-    toast.error("You must be logged in to access this page");
+    // Don't show error toast when initially loading the app
+    if (location.pathname !== "/") {
+      toast.error("You must be logged in to access this page");
+    }
     return <Navigate to="/login" state={{ from: location }} replace />
+  }
+
+  // Redirect to dashboard if authenticated and trying to access auth pages
+  if (isAuthenticated && !requireAuth) {
+    console.log("AuthGuard: Already authenticated, redirecting to dashboard");
+    return <Navigate to="/" replace />
   }
 
   // For routes that require role-based access
@@ -56,13 +65,7 @@ export function AuthGuard({
     return <Navigate to="/" replace />
   }
 
-  // Force redirect to dashboard after login for app owners
-  if (isAuthenticated && user?.role === 'app_owner' && location.pathname === '/login') {
-    console.log("AuthGuard: App owner logged in, redirecting to dashboard");
-    return <Navigate to="/" replace />
-  }
-
-  // Render children if authenticated or auth not required
+  // Render children if authentication checks pass
   return <>{children}</>
 }
 
