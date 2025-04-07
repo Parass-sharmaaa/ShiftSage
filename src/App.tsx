@@ -30,7 +30,11 @@ function App() {
       <Toaster position="top-right" richColors />
       <Routes>
         {/* Auth routes - no auth required */}
-        <Route path="/login" element={<Login />} />
+        <Route path="/login" element={
+          <AuthGuard requireAuth={false}>
+            <Login />
+          </AuthGuard>
+        } />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />

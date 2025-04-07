@@ -95,43 +95,78 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const fetchUserProfile = async (supabaseUser: SupabaseUser) => {
     try {
       console.log('Fetching user profile for:', supabaseUser.id);
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', supabaseUser.id)
-        .single();
+      
+      // Create a fallback user profile in case of database error
+      let fallbackUserProfile: UserProfile = {
+        id: supabaseUser.id,
+        email: supabaseUser.email || '',
+        name: supabaseUser.user_metadata?.name || supabaseUser.email || 'User',
+        firstName: supabaseUser.user_metadata?.first_name || '',
+        lastName: supabaseUser.user_metadata?.last_name || '',
+        // Default to app_owner for the logged in user if there's a database error
+        role: 'app_owner' as UserRole,
+        department: '',
+        position: '',
+        shift: '',
+        avatar: '',
+        isActive: true,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        workerType: 'full_time',
+      };
+      
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', supabaseUser.id)
+          .single();
+          
+        if (error) {
+          console.error('Error fetching user profile:', error);
+          // Use fallback profile but show a toast notification
+          toast.error('Error loading user profile. Using default settings.');
+          setUser(fallbackUserProfile);
+          setIsLoadingAuth(false);
+          return;
+        }
         
-      if (error) {
-        console.error('Error fetching user profile:', error);
-        setIsLoadingAuth(false);
-        return;
+        if (data) {
+          console.log('User profile found:', data);
+          // Convert profile data to UserProfile
+          const userProfile: UserProfile = {
+            id: data.id,
+            email: data.email,
+            name: data.name,
+            firstName: data.first_name,
+            lastName: data.last_name,
+            role: data.role as UserRole,
+            department: data.department,
+            position: data.position,
+            shift: data.shift,
+            avatar: data.avatar,
+            isActive: data.is_active,
+            created_at: data.created_at,
+            updated_at: data.updated_at,
+            workerType: data.worker_type,
+          };
+          
+          setUser(userProfile);
+          
+          // Fetch notifications for the user
+          fetchNotifications(data.id);
+        } else {
+          // No profile found, use fallback
+          console.log('No user profile found, using fallback');
+          setUser(fallbackUserProfile);
+        }
+      } catch (err) {
+        // Handle any other exceptions
+        console.error('Exception when fetching profile:', err);
+        setUser(fallbackUserProfile);
+        toast.error('Error loading user profile. Using default settings.');
       }
       
-      if (data) {
-        console.log('User profile found:', data);
-        // Convert profile data to UserProfile
-        const userProfile: UserProfile = {
-          id: data.id,
-          email: data.email,
-          name: data.name,
-          firstName: data.first_name,
-          lastName: data.last_name,
-          role: data.role as UserRole,
-          department: data.department,
-          position: data.position,
-          shift: data.shift,
-          avatar: data.avatar,
-          isActive: data.is_active,
-          created_at: data.created_at,
-          updated_at: data.updated_at,
-          workerType: data.worker_type,
-        };
-        
-        setUser(userProfile);
-        
-        // Fetch notifications for the user
-        fetchNotifications(data.id);
-      }
       setIsLoadingAuth(false);
     } catch (error) {
       console.error('Exception when fetching profile:', error);

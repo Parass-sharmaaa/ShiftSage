@@ -42,6 +42,12 @@ export function AuthGuard({
     return <Navigate to="/" replace />
   }
 
+  // Force redirect to dashboard after login for app owners
+  if (isAuthenticated && user?.role === 'app_owner' && location.pathname === '/login') {
+    console.log("AuthGuard: App owner logged in, redirecting to dashboard");
+    return <Navigate to="/" replace />
+  }
+
   // Render children if authenticated or auth not required
   return <>{children}</>
 }
