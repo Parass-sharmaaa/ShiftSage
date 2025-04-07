@@ -1,8 +1,10 @@
+
 import { useState, useEffect } from "react"
 import { useOvertime } from "@/contexts/overtime"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { AlertCircle } from "lucide-react"
 import EnhancedAnalyticsContainer from "@/components/analytics/EnhancedAnalyticsContainer"
+import { AnalyticsSummary } from "@/types"
 
 const Analytics = () => {
   const { 

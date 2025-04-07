@@ -35,8 +35,6 @@ export function DepartmentDialogs({
         onOpenChange={onAddDialogOpenChange}
         onAddDepartment={onAddDepartment}
         companyId={companyId}
-        isAppOwner={isAppOwner}
-        isSubmitting={isSubmitting}
       />
       
       {selectedDepartment && (
