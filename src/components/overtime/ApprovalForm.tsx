@@ -15,6 +15,7 @@ import {
 import { useOvertime } from "@/contexts/overtime"
 import { OvertimeRequest } from "@/types"
 import { formatDate, formatHours } from "@/lib/utils"
+import { toast } from "sonner"
 
 interface ApprovalFormProps {
   request: OvertimeRequest
@@ -29,21 +30,34 @@ export function ApprovalForm({ request, type }: ApprovalFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    
+    if (!comment.trim()) {
+      toast.error("Please provide a comment before proceeding");
+      return;
+    }
+    
     setIsLoading(true)
     
     try {
-      let success
+      let success = false;
+      
       if (type === 'approve') {
-        success = await approveOvertimeRequest(request.id, comment)
+        success = await approveOvertimeRequest(request.id, comment);
       } else {
-        success = await rejectOvertimeRequest(request.id, comment)
+        success = await rejectOvertimeRequest(request.id, comment);
       }
       
       if (success) {
-        navigate('/pending-requests')
+        toast.success(type === 'approve' ? "Request approved successfully" : "Request rejected successfully");
+        navigate('/pending-requests');
+      } else {
+        toast.error("Failed to process the request");
       }
+    } catch (error) {
+      console.error("Error processing request:", error);
+      toast.error("An error occurred while processing the request");
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
   }
 
@@ -52,40 +66,40 @@ export function ApprovalForm({ request, type }: ApprovalFormProps) {
   const buttonClass = type === 'approve' ? "bg-green-600 hover:bg-green-700" : "bg-red-600 hover:bg-red-700"
 
   return (
-    <Card className="max-w-2xl mx-auto">
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>
-          Review overtime request details and provide comments
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="p-4 bg-muted rounded-md">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <h3 className="text-sm font-medium text-muted-foreground">Employee</h3>
-              <p className="text-base">{request.employeeName}</p>
+    <form onSubmit={handleSubmit}>
+      <Card className="max-w-2xl mx-auto">
+        <CardHeader>
+          <CardTitle>{title}</CardTitle>
+          <CardDescription>
+            Review overtime request details and provide comments
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="p-4 bg-muted rounded-md">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <h3 className="text-sm font-medium text-muted-foreground">Employee</h3>
+                <p className="text-base">{request.employeeName || request.employee_name}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-muted-foreground">Department</h3>
+                <p className="text-base">{request.department}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-muted-foreground">Date</h3>
+                <p className="text-base">{formatDate(request.date)}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-muted-foreground">Hours</h3>
+                <p className="text-base">{formatHours(request.hours)}</p>
+              </div>
             </div>
-            <div>
-              <h3 className="text-sm font-medium text-muted-foreground">Department</h3>
-              <p className="text-base">{request.department}</p>
-            </div>
-            <div>
-              <h3 className="text-sm font-medium text-muted-foreground">Date</h3>
-              <p className="text-base">{formatDate(request.date)}</p>
-            </div>
-            <div>
-              <h3 className="text-sm font-medium text-muted-foreground">Hours</h3>
-              <p className="text-base">{formatHours(request.hours)}</p>
+            <div className="mt-3">
+              <h3 className="text-sm font-medium text-muted-foreground">Justification</h3>
+              <p className="text-base">{request.justification}</p>
             </div>
           </div>
-          <div className="mt-3">
-            <h3 className="text-sm font-medium text-muted-foreground">Justification</h3>
-            <p className="text-base">{request.justification}</p>
-          </div>
-        </div>
-        
-        <form onSubmit={handleSubmit}>
+          
           <div className="space-y-2">
             <Label htmlFor="comment">Your Comment</Label>
             <Textarea
@@ -105,7 +119,7 @@ export function ApprovalForm({ request, type }: ApprovalFormProps) {
             <Button 
               variant="outline" 
               type="button" 
-              onClick={() => navigate(-1)}
+              onClick={() => navigate('/pending-requests')}
             >
               Cancel
             </Button>
@@ -117,9 +131,9 @@ export function ApprovalForm({ request, type }: ApprovalFormProps) {
               {isLoading ? "Processing..." : buttonText}
             </Button>
           </div>
-        </form>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </form>
   )
 }
 

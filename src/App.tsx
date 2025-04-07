@@ -17,7 +17,9 @@ import ImpersonateUsers from "./pages/ImpersonateUsers";
 import ConfigureUsers from "./pages/ConfigureUsers";
 import RequestDetails from "./pages/RequestDetails"; 
 import Overtime from "./pages/Overtime";
-import PendingRequests from "./pages/PendingRequests"; // Import PendingRequests component
+import PendingRequests from "./pages/PendingRequests"; 
+import ApproveRequest from "./pages/ApproveRequest";
+import RejectRequest from "./pages/RejectRequest";
 
 // Auth components
 import Login from "./pages/auth/Login";
@@ -69,9 +71,11 @@ function App() {
           >
             <Route index element={<Dashboard />} />
             <Route path="request/:requestId" element={<RequestDetails />} />
+            <Route path="approve/:requestId" element={<ApproveRequest />} />
+            <Route path="reject/:requestId" element={<RejectRequest />} />
             <Route path="overtime" element={<Overtime />} />
-            <Route path="my-requests" element={<MyRequests />} /> {/* Add route for my requests */}
-            <Route path="pending-requests" element={<PendingRequests />} /> {/* Add route for pending requests */}
+            <Route path="my-requests" element={<MyRequests />} />
+            <Route path="pending-requests" element={<PendingRequests />} />
             
             {/* Routes requiring specific roles */}
             <Route path="employees" element={

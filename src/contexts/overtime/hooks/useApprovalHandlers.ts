@@ -19,6 +19,11 @@ export function useApprovalHandlers(
       return false
     }
     
+    if (!comment || !comment.trim()) {
+      toast.error("Please provide a comment before approving")
+      return false
+    }
+    
     try {
       setIsApproving(true)
       
@@ -34,7 +39,10 @@ export function useApprovalHandlers(
         })
         .eq('id', requestId)
       
-      if (error) throw error
+      if (error) {
+        console.error("Supabase error while approving request:", error)
+        throw error
+      }
       
       // Update the local state
       setOvertimeRequests((prev: OvertimeRequest[]) => 
@@ -69,6 +77,11 @@ export function useApprovalHandlers(
       return false
     }
     
+    if (!comment || !comment.trim()) {
+      toast.error("Please provide a reason for rejection")
+      return false
+    }
+    
     try {
       setIsRejecting(true)
       
@@ -84,7 +97,10 @@ export function useApprovalHandlers(
         })
         .eq('id', requestId)
       
-      if (error) throw error
+      if (error) {
+        console.error("Supabase error while rejecting request:", error)
+        throw error
+      }
       
       // Update the local state
       setOvertimeRequests((prev: OvertimeRequest[]) => 
@@ -119,6 +135,11 @@ export function useApprovalHandlers(
       return false
     }
     
+    if (!comment || !comment.trim()) {
+      toast.error("Please provide a comment before approving")
+      return false
+    }
+    
     try {
       setIsApproving(true)
       
@@ -134,7 +155,10 @@ export function useApprovalHandlers(
         })
         .eq('id', requestId)
       
-      if (error) throw error
+      if (error) {
+        console.error("Supabase error while VP approving request:", error)
+        throw error
+      }
       
       // Update the local state
       setOvertimeRequests((prev: OvertimeRequest[]) => 

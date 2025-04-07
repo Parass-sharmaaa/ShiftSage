@@ -5,11 +5,26 @@ import ApprovalForm from "@/components/overtime/ApprovalForm"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ArrowLeft } from "lucide-react"
+import { Skeleton } from "@/components/ui/skeleton"
 
 const ApproveRequest = () => {
   const { requestId } = useParams<{ requestId: string }>()
-  const { getOvertimeRequestById } = useOvertime()
+  const { getOvertimeRequestById, loading } = useOvertime()
   const navigate = useNavigate()
+  
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Approve Request</h1>
+            <p className="text-muted-foreground">Loading request details...</p>
+          </div>
+        </div>
+        <Skeleton className="h-[400px] w-full" />
+      </div>
+    )
+  }
   
   if (!requestId) {
     return (
@@ -18,7 +33,7 @@ const ApproveRequest = () => {
           <h1 className="text-2xl font-bold tracking-tight">Approve Request</h1>
           <p className="text-muted-foreground">Invalid request ID</p>
         </div>
-        <Button onClick={() => navigate(-1)} variant="outline" size="sm">
+        <Button onClick={() => navigate('/pending-requests')} variant="outline" size="sm">
           <ArrowLeft className="h-4 w-4 mr-2" />
           Go Back
         </Button>
@@ -35,7 +50,7 @@ const ApproveRequest = () => {
           <h1 className="text-2xl font-bold tracking-tight">Approve Request</h1>
           <p className="text-muted-foreground">Request not found</p>
         </div>
-        <Button onClick={() => navigate(-1)} variant="outline" size="sm">
+        <Button onClick={() => navigate('/pending-requests')} variant="outline" size="sm">
           <ArrowLeft className="h-4 w-4 mr-2" />
           Go Back
         </Button>
@@ -43,7 +58,7 @@ const ApproveRequest = () => {
     )
   }
   
-  if (request.status !== 'pending') {
+  if (request.status !== 'pending' && request.status !== 'pending_vp_approval') {
     return (
       <div className="space-y-6">
         <div>
@@ -52,7 +67,7 @@ const ApproveRequest = () => {
             This request has already been {request.status}
           </p>
         </div>
-        <Button onClick={() => navigate(-1)} variant="outline" size="sm">
+        <Button onClick={() => navigate('/pending-requests')} variant="outline" size="sm">
           <ArrowLeft className="h-4 w-4 mr-2" />
           Go Back
         </Button>
@@ -69,20 +84,13 @@ const ApproveRequest = () => {
             Review and approve overtime request
           </p>
         </div>
-        <Button onClick={() => navigate(-1)} variant="outline" size="sm">
+        <Button onClick={() => navigate('/pending-requests')} variant="outline" size="sm">
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back to Requests
         </Button>
       </div>
       
-      <Card>
-        <CardHeader>
-          <CardTitle>Overtime Request Details</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ApprovalForm request={request} type="approve" />
-        </CardContent>
-      </Card>
+      <ApprovalForm request={request} type="approve" />
     </div>
   )
 }
