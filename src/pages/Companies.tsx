@@ -37,6 +37,7 @@ const Companies = () => {
         const { data, error } = await supabase
           .from('companies')
           .select('*')
+          .eq('is_deleted', false) // Only fetch non-deleted companies
           .order('name', { ascending: true });
         
         if (error) {
@@ -107,18 +108,19 @@ const Companies = () => {
         return;
       }
       
-      // Then delete the company
+      // Then soft delete the company by setting is_deleted to true
       const { error } = await supabase
         .from('companies')
-        .delete()
+        .update({ is_deleted: true })
         .eq('id', companyToDelete);
       
       if (error) {
-        console.error('Error deleting company:', error);
+        console.error('Error soft-deleting company:', error);
         toast.error(`Failed to delete company: ${error.message}`);
         return;
       }
       
+      // Remove the company from the UI
       setCompanies(companies.filter(c => c.id !== companyToDelete));
       toast.success("Company deleted successfully");
       setIsDeleteDialogOpen(false);
@@ -170,7 +172,7 @@ const Companies = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the company and all of its data.
+              This will remove the company from view. The data will be preserved in the database but no longer accessible through the application.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

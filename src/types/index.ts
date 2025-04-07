@@ -182,13 +182,14 @@ export interface CostAnalysisData {
 export interface Company {
   id: string;
   name: string;
-  address: string | null;
+  address?: string;
   contact_person: string | null;
   contact_email: string;
-  contact_phone: string | null;
-  created_at?: string;
+  contact_phone?: string | null;
   contact_role?: string;
   domains?: string[];
+  created_at?: string;
+  is_deleted?: boolean;
 }
 
 export interface Department {

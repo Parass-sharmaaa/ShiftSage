@@ -19,6 +19,7 @@ export type Database = {
           created_at: string
           domains: string[] | null
           id: string
+          is_deleted: boolean
           name: string
         }
         Insert: {
@@ -30,6 +31,7 @@ export type Database = {
           created_at?: string
           domains?: string[] | null
           id?: string
+          is_deleted?: boolean
           name: string
         }
         Update: {
@@ -41,6 +43,7 @@ export type Database = {
           created_at?: string
           domains?: string[] | null
           id?: string
+          is_deleted?: boolean
           name?: string
         }
         Relationships: []
