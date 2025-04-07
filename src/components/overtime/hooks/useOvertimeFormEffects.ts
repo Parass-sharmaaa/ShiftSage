@@ -102,18 +102,22 @@ export function useOvertimeFormEffects({
   
   // Check eligibility when employee or hours change
   useEffect(() => {
-    if (selectedEmployeeId) {
+    if (selectedEmployeeId && hours) {
       checkEligibility()
     }
   }, [selectedEmployeeId, hours])
   
-  const checkEligibility = () => {
+  const checkEligibility = async () => {
     try {
       if (!selectedEmployeeId || !hours) return
       
       console.log("Checking overtime eligibility for", selectedEmployeeId)
-      const eligibilityCheck = checkEmployeeOvertimeEligibility(selectedEmployeeId, parseFloat(hours || "0"))
+      
+      // Properly await the Promise returned by checkEmployeeOvertimeEligibility
+      const eligibilityCheck = await checkEmployeeOvertimeEligibility(selectedEmployeeId, parseFloat(hours || "0"))
       console.log("Eligibility check result:", eligibilityCheck)
+      
+      // Now we can safely access the properties of the resolved Promise
       setRequiresSuperAdminApproval(!!eligibilityCheck.requiresVPApproval)
     } catch (error) {
       console.error("Error checking eligibility:", error)
