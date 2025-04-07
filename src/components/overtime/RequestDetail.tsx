@@ -7,7 +7,6 @@ import { format } from "date-fns";
 import { OvertimeRequest, OvertimeStatus } from "@/types";
 import { getStatusColor } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { useState } from "react";
 import { Link } from "react-router-dom";
 
 interface RequestDetailProps {
@@ -50,6 +49,10 @@ export function RequestDetail({ request }: RequestDetailProps) {
       return timeString;
     }
   };
+
+  // Check if this is a VP approval request that's still pending
+  const isPendingVpApproval = request.vp_approval_required && request.status === 'pending';
+  const displayStatus = isPendingVpApproval ? 'pending_vp_approval' : request.status;
 
   return (
     <Card>
@@ -95,8 +98,8 @@ export function RequestDetail({ request }: RequestDetailProps) {
         </div>
         <div className="space-y-1">
           <p className="text-sm font-medium leading-none">Status</p>
-          <Badge className={getStatusColor(request.status as OvertimeStatus)}>
-            {request.status}
+          <Badge className={getStatusColor(displayStatus as OvertimeStatus)}>
+            {isPendingVpApproval ? 'Pending VP Approval' : request.status}
           </Badge>
         </div>
       </CardContent>

@@ -72,14 +72,8 @@ export function useOvertimeSubscription({ user, onDataChange }: UseOvertimeSubsc
         console.log('Subscription status:', status)
         setIsConnected(status === 'SUBSCRIBED')
         
-        // Only show connection toasts once per session
-        if (status === 'SUBSCRIBED' && !connectionToastShown.current) {
-          toast.success('Real-time updates active', {
-            description: 'You will now receive updates automatically',
-            duration: 3000,
-          })
-          connectionToastShown.current = true
-        } else if (status === 'CHANNEL_ERROR' && !connectionToastShown.current) {
+        // Only show error toast if connection fails, removed success toast
+        if (status === 'CHANNEL_ERROR' && !connectionToastShown.current) {
           toast.error('Failed to connect to real-time updates', {
             description: 'Changes may not appear automatically',
             duration: 5000,
