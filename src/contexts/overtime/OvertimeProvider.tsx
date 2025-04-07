@@ -82,22 +82,22 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     getShifts
   } = useOvertimeData()
   
-  // Import submission handlers
+  // Convert UserProfile to User type
+  const adaptedUser = userProfileToUser(user)
+  
+  // Import submission handlers with converted user type
   const {
     submitOvertimeRequest: hookSubmitOvertimeRequest,
     submitDepartmentOvertimeRequest: hookSubmitDepartmentOvertimeRequest,
     uploadWorkerTypeMetadata: hookUploadWorkerTypeMetadata
-  } = useSubmissionHandlers(user, employees, overtimeRequests, setOvertimeRequests)
+  } = useSubmissionHandlers(adaptedUser, employees, overtimeRequests, setOvertimeRequests)
   
-  // Import approval handlers
+  // Import approval handlers with converted user type
   const {
     approveOvertimeRequest: hookApproveOvertimeRequest,
     rejectOvertimeRequest: hookRejectOvertimeRequest,
     approveOvertimeRequestAsVP: hookApproveOvertimeRequestAsVP
-  } = useApprovalHandlers(user, setOvertimeRequests)
-  
-  // Convert UserProfile to User type
-  const adaptedUser = userProfileToUser(user)
+  } = useApprovalHandlers(adaptedUser, setOvertimeRequests)
   
   // Create wrapper functions that match the expected interface
   const submitOvertimeRequest = async (employeeId: string, request: any): Promise<boolean> => {
