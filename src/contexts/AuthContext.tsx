@@ -1,228 +1,215 @@
 
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react'
-import { User, UserRole, Notification } from '@/types'
-import { useToast } from "@/hooks/use-toast"
-import { supabase } from "@/integrations/supabase/client"
-import { toast as sonnerToast } from "sonner"
-import { Session } from '@supabase/supabase-js'
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { supabase } from '../integrations/supabase/client';
+import { toast } from 'sonner';
 
-interface AuthContextType {
-  user: User | null
-  login: (email: string, password: string) => Promise<boolean>
-  logout: () => void
-  isAuthenticated: boolean
-  notifications: Notification[]
-  markNotificationAsRead: (id: string) => void
-  unreadNotificationsCount: number
-  switchRole: (role: UserRole) => void
-  impersonateUser: (userId: string) => void
+export type UserRole = 'department_head' | 'plant_manager' | 'hr' | 'super_admin' | 'app_owner';
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  name: string;
+  avatar?: string;
+  role: UserRole;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined)
+export interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  read: boolean;
+  created_at: string;
+}
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [session, setSession] = useState<Session | null>(null)
-  const [notifications, setNotifications] = useState<Notification[]>([])
-  const { toast } = useToast()
+export interface AuthContextType {
+  isAuthenticated: boolean;
+  user: UserProfile | null;
+  login: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string, name: string) => Promise<void>;
+  logout: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
+  confirmPasswordReset: (token: string, newPassword: string) => Promise<void>;
+  notifications: Notification[];
+  unreadNotificationsCount: number;
+  markNotificationAsRead: (id: string) => void;
+}
+
+export const AuthContext = createContext<AuthContextType>({
+  isAuthenticated: false,
+  user: null,
+  login: async () => {},
+  register: async () => {},
+  logout: async () => {},
+  resetPassword: async () => {},
+  confirmPasswordReset: async () => {},
+  notifications: [],
+  unreadNotificationsCount: 0,
+  markNotificationAsRead: () => {},
+});
+
+export const useAuth = () => useContext(AuthContext);
+
+interface AuthProviderProps {
+  children: React.ReactNode;
+}
+
+export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   
-  // Set up the auth state listener for Supabase
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      setSession(session)
-      
-      if (session?.user) {
-        // Map Supabase user to our User type
-        const userData: User = {
-          id: session.user.id,
-          name: session.user.user_metadata?.name || 'User',
-          firstName: session.user.user_metadata?.first_name || 'User',
-          lastName: session.user.user_metadata?.last_name || '',
-          email: session.user.email || '',
-          role: (session.user.user_metadata?.role as UserRole) || 'app_owner',
-          department: session.user.user_metadata?.department || 'Administration',
-          shift: session.user.user_metadata?.shift || 'Day',
-          position: session.user.user_metadata?.position || 'User',
-          avatar: session.user.user_metadata?.avatar || '/avatar-1.png',
-          isActive: true
-        }
-        setUser(userData)
-      } else {
-        setUser(null)
-      }
-    })
+    // Set up demo user and notifications for development
+    const demoUser = {
+      id: '1',
+      email: 'user@example.com',
+      name: 'Demo User',
+      role: 'department_head' as UserRole,
+    };
     
-    // Check for existing session
-    const initializeAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (session?.user) {
-        // Set the session
-        setSession(session)
+    setUser(demoUser);
+    setIsAuthenticated(true);
+    
+    // Demo notifications
+    setNotifications([
+      {
+        id: '1',
+        title: 'New overtime request',
+        message: 'John Doe has submitted an overtime request',
+        read: false,
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: '2',
+        title: 'Request approved',
+        message: 'Your overtime request for April 5th has been approved',
+        read: true,
+        created_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+      },
+    ]);
+  }, []);
+  
+  const login = async (email: string, password: string): Promise<void> => {
+    try {
+      // In a real app, this would call supabase.auth.signInWithPassword
+      console.log('Logging in with:', email, password);
+      
+      // Simulate successful login
+      if (email && password) {
+        const demoUser = {
+          id: '1',
+          email,
+          name: 'Demo User',
+          role: 'department_head' as UserRole,
+        };
         
-        // Map Supabase user to our User type
-        const userData: User = {
-          id: session.user.id,
-          name: session.user.user_metadata?.name || 'User',
-          firstName: session.user.user_metadata?.first_name || 'User',
-          lastName: session.user.user_metadata?.last_name || '',
-          email: session.user.email || '',
-          role: (session.user.user_metadata?.role as UserRole) || 'app_owner',
-          department: session.user.user_metadata?.department || 'Administration',
-          shift: session.user.user_metadata?.shift || 'Day',
-          position: session.user.user_metadata?.position || 'User',
-          avatar: session.user.user_metadata?.avatar || '/avatar-1.png',
-          isActive: true
-        }
-        setUser(userData)
+        setUser(demoUser);
+        setIsAuthenticated(true);
+        toast.success('Logged in successfully');
+      } else {
+        throw new Error('Invalid credentials');
       }
+    } catch (error) {
+      console.error('Login error:', error);
+      toast.error('Login failed');
+      throw error;
     }
-    
-    initializeAuth()
-    
-    return () => {
-      subscription.unsubscribe()
-    }
-  }, [])
+  };
   
-  const loadNotifications = async (userId: string) => {
+  const register = async (email: string, password: string, name: string): Promise<void> => {
     try {
-      const { data, error } = await supabase
-        .from('notifications')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false })
+      // In a real app, this would call supabase.auth.signUp
+      console.log('Registering with:', email, password, name);
       
-      if (error) {
-        console.error('Error loading notifications:', error)
-        return
-      }
-      
-      if (data) {
-        setNotifications(data)
+      // Simulate successful registration
+      if (email && password && name) {
+        toast.success('Registration successful! Please log in.');
+      } else {
+        throw new Error('Invalid registration data');
       }
     } catch (error) {
-      console.error('Error loading notifications:', error)
+      console.error('Registration error:', error);
+      toast.error('Registration failed');
+      throw error;
     }
-  }
-
-  const markNotificationAsRead = async (id: string) => {
+  };
+  
+  const logout = async (): Promise<void> => {
     try {
-      const { error } = await supabase
-        .from('notifications')
-        .update({ read: true })
-        .eq('id', id)
+      // In a real app, this would call supabase.auth.signOut
+      setUser(null);
+      setIsAuthenticated(false);
+      toast.success('Logged out successfully');
+    } catch (error) {
+      console.error('Logout error:', error);
+      toast.error('Logout failed');
+    }
+  };
+  
+  const resetPassword = async (email: string): Promise<void> => {
+    try {
+      // In a real app, this would call supabase.auth.resetPasswordForEmail
+      console.log('Reset password for:', email);
       
-      if (error) {
-        console.error('Error marking notification as read:', error)
-        return
+      // Simulate successful password reset request
+      if (email) {
+        toast.success('Password reset email sent');
+      } else {
+        throw new Error('Invalid email');
       }
+    } catch (error) {
+      console.error('Password reset error:', error);
+      toast.error('Failed to send password reset email');
+      throw error;
+    }
+  };
+  
+  const confirmPasswordReset = async (token: string, newPassword: string): Promise<void> => {
+    try {
+      // In a real app, this would verify the token and change the password
+      console.log('Confirming password reset with token:', token);
       
-      setNotifications(prevNotifications => 
-        prevNotifications.map(notification => 
-          notification.id === id 
-            ? { ...notification, read: true } 
-            : notification
-        )
+      // Simulate successful password reset
+      if (token && newPassword) {
+        toast.success('Password has been reset successfully');
+      } else {
+        throw new Error('Invalid token or password');
+      }
+    } catch (error) {
+      console.error('Confirm password reset error:', error);
+      toast.error('Failed to reset password');
+      throw error;
+    }
+  };
+  
+  const markNotificationAsRead = (id: string) => {
+    setNotifications((prev) =>
+      prev.map((notification) =>
+        notification.id === id ? { ...notification, read: true } : notification
       )
-    } catch (error) {
-      console.error('Error marking notification as read:', error)
-    }
-  }
-
-  const login = async (email: string, password: string): Promise<boolean> => {
-    try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
-      
-      if (error) {
-        toast({
-          title: "Login failed",
-          description: error.message,
-          variant: "destructive"
-        })
-        return false
-      }
-      
-      toast({
-        title: "Login successful",
-        description: "Welcome back!",
-      })
-      
-      return true
-    } catch (error) {
-      console.error('Login error:', error)
-      toast({
-        title: "Login error",
-        description: "An unexpected error occurred",
-        variant: "destructive"
-      })
-      return false
-    }
-  }
-
-  const logout = async () => {
-    try {
-      await supabase.auth.signOut()
-      setUser(null)
-      setNotifications([])
-      toast({
-        title: "Logged out",
-        description: "You have been successfully logged out"
-      })
-    } catch (error) {
-      console.error('Logout error:', error)
-      toast({
-        title: "Logout error",
-        description: "An error occurred during logout",
-        variant: "destructive"
-      })
-    }
-  }
-
-  const switchRole = (role: UserRole) => {
-    if (!user) return;
-    
-    // Since we're using Supabase auth, this would need to update the user's role in their metadata
-    // This is just a placeholder for demo purposes
-    sonnerToast.success(`Role switching is disabled when using Supabase authentication`);
-  }
-
-  const impersonateUser = (userId: string) => {
-    if (!user || user.role !== 'app_owner') return;
-    
-    // Since we're using Supabase auth, impersonation would require admin privileges
-    sonnerToast.success(`User impersonation is disabled when using Supabase authentication`);
-  }
-
-  const unreadNotificationsCount = notifications.filter(n => !n.read).length
-
-  // When the user is set, load their notifications
-  useEffect(() => {
-    if (user) {
-      loadNotifications(user.id)
-    }
-  }, [user])
-
+    );
+  };
+  
+  const unreadNotificationsCount = notifications.filter(
+    (notification) => !notification.read
+  ).length;
+  
   return (
-    <AuthContext.Provider value={{ 
-      user, 
-      login, 
-      logout, 
-      isAuthenticated: !!user,
-      notifications,
-      markNotificationAsRead,
-      unreadNotificationsCount,
-      switchRole,
-      impersonateUser
-    }}>
+    <AuthContext.Provider
+      value={{
+        isAuthenticated,
+        user,
+        login,
+        register,
+        logout,
+        resetPassword,
+        confirmPasswordReset,
+        notifications,
+        unreadNotificationsCount,
+        markNotificationAsRead,
+      }}
+    >
       {children}
     </AuthContext.Provider>
-  )
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext)
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider')
-  }
-  return context
-}
+  );
+};
