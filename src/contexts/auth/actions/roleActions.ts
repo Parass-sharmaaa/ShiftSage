@@ -7,7 +7,7 @@ export const useRoleActions = (
   setUser: React.Dispatch<React.SetStateAction<UserProfile | null>>
 ) => {
   const switchRole = async (role: UserRole, user: UserProfile | null) => {
-    if (user && user.role === 'app_owner') {
+    if (user && (user.role === 'app_owner' || user.role === 'super_admin')) {
       try {
         setUser({
           ...user,
@@ -23,8 +23,23 @@ export const useRoleActions = (
   };
   
   const impersonateUser = async (userId: string, user: UserProfile | null) => {
-    if (user && user.role === 'app_owner') {
+    if (user && (user.role === 'app_owner' || user.role === 'super_admin')) {
       try {
+        // Check if super_admin is trying to impersonate a user outside their company
+        if (user.role === 'super_admin' && user.companyId) {
+          const { data: targetUser } = await supabase
+            .from('profiles')
+            .select('company_id')
+            .eq('id', userId)
+            .single();
+            
+          // If target user is from a different company, prevent impersonation
+          if (targetUser && targetUser.company_id !== user.companyId) {
+            toast.error('You can only impersonate users within your company');
+            return;
+          }
+        }
+        
         // Use the RPC function to get user data safely
         const { data, error } = await supabase.rpc('get_profile_by_id', {
           user_id: userId
@@ -40,7 +55,7 @@ export const useRoleActions = (
           // Get additional profile data
           const { data: profileData } = await supabase
             .from('profiles')
-            .select('*')
+            .select('*, companies:company_id(name)')
             .eq('id', userId)
             .maybeSingle();
             
@@ -59,6 +74,8 @@ export const useRoleActions = (
             createdAt: profileData?.created_at || new Date().toISOString(),
             updatedAt: profileData?.updated_at || new Date().toISOString(),
             workerType: profileData?.worker_type || 'full_time',
+            companyId: profileData?.company_id || null,
+            companyName: profileData?.companies?.name || null,
           };
           
           setUser(impersonatedUser);
