@@ -1,4 +1,3 @@
-
 import { User, Shift } from '@/types';
 
 // Create mock user data that matches the User interface
@@ -34,12 +33,16 @@ export const createMockEmployees = (): User[] => [
   createMockEmployee({ id: 'emp2', name: 'Employee 2', department: 'Sales', position: 'Sales Rep' })
 ];
 
-// Create mock shift data that matches the Shift interface
+// Update the createMockShift function to ensure required properties are non-optional
 export const createMockShift = (overrides?: Partial<Shift>): Shift => ({
   id: 'shift-1',
   name: 'Morning Shift',
-  startTime: '09:00',
-  endTime: '17:00',
+  start_time: '08:00',
+  end_time: '16:00',
+  startTime: '08:00',  
+  endTime: '16:00',
+  created_at: '2023-01-01T00:00:00Z',
+  updated_at: '2023-01-01T00:00:00Z',
   ...overrides
 });
 

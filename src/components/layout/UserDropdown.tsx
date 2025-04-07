@@ -1,57 +1,68 @@
-import { useAuth } from "@/contexts/auth";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { 
-  DropdownMenu, 
+import {
+  DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { UserIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { getRoleLabel } from "@/lib/utils";
+} from "@/components/ui/dropdown-menu"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { useAuth } from "@/contexts/auth"
+import { useNavigate } from "react-router-dom"
+import { UserRole } from "@/types"
 
 export function UserDropdown() {
-  const { user, logout } = useAuth();
+  const { user, logout, switchRole } = useAuth()
+  const navigate = useNavigate()
 
-  if (!user) return null;
+  const handleLogout = async () => {
+    await logout()
+    navigate("/login")
+  }
 
-  const userInitials = user.name
-    ?.split(' ')
-    .map(name => name[0])
-    .join('')
-    .toUpperCase() || 'U';
+  if (!user) return null
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+        <button className="h-8 w-8 rounded-full">
           <Avatar className="h-8 w-8">
-            <AvatarImage src={user.avatar} alt={user.name} />
-            <AvatarFallback>{userInitials}</AvatarFallback>
+            <AvatarImage src={user?.avatar} alt={user?.name} />
+            <AvatarFallback>{user?.name?.slice(0, 2).toUpperCase()}</AvatarFallback>
           </Avatar>
-        </Button>
+        </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="end" forceMount>
-        <DropdownMenuLabel className="font-normal">
+        <DropdownMenuItem className="cursor-default">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">{user.name}</p>
-            <p className="text-xs leading-none text-muted-foreground">
+            <span className="text-sm font-medium leading-none">{user.name}</span>
+            <span className="text-xs leading-none text-muted-foreground">
               {user.email}
-            </p>
+            </span>
           </div>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem>
-          <UserIcon className="mr-2 h-4 w-4" />
-          <span>Role: {getRoleLabel(user.role)}</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => logout()}>
-          Log out
-        </DropdownMenuItem>
+        {user.role === 'app_owner' && (
+          <>
+            <DropdownMenuItem onClick={() => switchRole("super_admin" as UserRole)}>
+              Switch to Super Admin
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => switchRole("hr" as UserRole)}>
+              Switch to HR
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => switchRole("department_head" as UserRole)}>
+              Switch to Department Head
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => switchRole("plant_manager" as UserRole)}>
+              Switch to Plant Manager
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        <DropdownMenuItem onClick={() => navigate("/profile")}>Profile</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => navigate("/settings")}>Settings</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
+  )
 }

@@ -16,6 +16,36 @@ describe('checkOvertime104HourLimit', () => {
     position: 'Developer'
   }
   
+  // Helper function to create test OvertimeRequest objects with required snake_case properties
+  const createTestRequest = (id: string, employeeId: string, date: string, hours: number, status: string = 'approved') => ({
+    id,
+    employeeId,
+    employee_id: employeeId,
+    employeeName: 'John Doe',
+    employee_name: 'John Doe',
+    department: 'Engineering',
+    date,
+    hours,
+    startTime: '09:00',
+    start_time: '09:00',
+    endTime: '17:00',
+    end_time: '17:00',
+    justification: 'Project deadline',
+    status,
+    submittedAt: '2023-05-01T00:00:00Z',
+    submitted_at: '2023-05-01T00:00:00Z',
+    updatedAt: '2023-05-02T00:00:00Z',
+    updated_at: '2023-05-02T00:00:00Z',
+    approverId: null,
+    approver_id: null,
+    approverName: null,
+    approver_name: null,
+    approverComment: null,
+    approver_comment: null,
+    vpApprovalRequired: false,
+    vp_approval_required: false
+  });
+
   // Case 1: No existing approved requests, below 104 hour limit
   test('returns false when under 104 hour limit', () => {
     // Test setup: no existing approved requests
@@ -34,18 +64,7 @@ describe('checkOvertime104HourLimit', () => {
   test('returns false when total hours below 104 hour limit', () => {
     // Test data: one approved request for 50 hours
     const approvedRequests: OvertimeRequest[] = [
-      {
-        id: '1',
-        employeeId: '1',
-        employeeName: 'John Doe',
-        department: 'Engineering',
-        date: '2023-05-10',
-        hours: 50,
-        justification: 'Project deadline',
-        status: 'approved',
-        submittedAt: '2023-05-01T00:00:00Z',
-        updatedAt: '2023-05-02T00:00:00Z'
-      }
+      createTestRequest('1', '1', '2023-05-10', 50)
     ]
     const requestedHours = 20
     
@@ -61,30 +80,8 @@ describe('checkOvertime104HourLimit', () => {
   test('returns true when total hours exceed 104 hour limit', () => {
     // Test data: existing approved requests for 90 hours total
     const approvedRequests: OvertimeRequest[] = [
-      {
-        id: '1',
-        employeeId: '1',
-        employeeName: 'John Doe',
-        department: 'Engineering',
-        date: '2023-05-10',
-        hours: 40,
-        justification: 'Project deadline',
-        status: 'approved',
-        submittedAt: '2023-05-01T00:00:00Z',
-        updatedAt: '2023-05-02T00:00:00Z'
-      },
-      {
-        id: '2',
-        employeeId: '1',
-        employeeName: 'John Doe',
-        department: 'Engineering',
-        date: '2023-05-12',
-        hours: 50,
-        justification: 'System migration',
-        status: 'approved',
-        submittedAt: '2023-05-03T00:00:00Z',
-        updatedAt: '2023-05-04T00:00:00Z'
-      }
+      createTestRequest('1', '1', '2023-05-10', 40),
+      createTestRequest('2', '1', '2023-05-12', 50)
     ]
     const requestedHours = 20
     
@@ -101,31 +98,9 @@ describe('checkOvertime104HourLimit', () => {
     // Test data: approvals from different months
     const approvedRequests: OvertimeRequest[] = [
       // Current month: May 2023
-      {
-        id: '1',
-        employeeId: '1',
-        employeeName: 'John Doe',
-        department: 'Engineering',
-        date: '2023-05-10',
-        hours: 40,
-        justification: 'Project deadline',
-        status: 'approved',
-        submittedAt: '2023-05-01T00:00:00Z',
-        updatedAt: '2023-05-02T00:00:00Z'
-      },
+      createTestRequest('1', '1', '2023-05-10', 40),
       // Previous month: April 2023 - should be ignored
-      {
-        id: '2',
-        employeeId: '1',
-        employeeName: 'John Doe',
-        department: 'Engineering',
-        date: '2023-04-15',
-        hours: 60,
-        justification: 'System migration',
-        status: 'approved',
-        submittedAt: '2023-04-10T00:00:00Z',
-        updatedAt: '2023-04-11T00:00:00Z'
-      }
+      createTestRequest('2', '1', '2023-04-15', 60)
     ]
     const requestedHours = 50
     
@@ -155,18 +130,7 @@ describe('checkOvertime104HourLimit', () => {
   test('returns false when total hours exactly at 104 hour limit', () => {
     // Existing approval for 54 hours
     const approvedRequests: OvertimeRequest[] = [
-      {
-        id: '1',
-        employeeId: '1',
-        employeeName: 'John Doe',
-        department: 'Engineering',
-        date: '2023-05-10',
-        hours: 54,
-        justification: 'Project deadline',
-        status: 'approved',
-        submittedAt: '2023-05-01T00:00:00Z',
-        updatedAt: '2023-05-02T00:00:00Z'
-      }
+      createTestRequest('1', '1', '2023-05-10', 54)
     ]
     const requestedHours = 50
     
@@ -183,44 +147,11 @@ describe('checkOvertime104HourLimit', () => {
     // Mix of approved, pending and rejected requests
     const approvedRequests: OvertimeRequest[] = [
       // Approved - counts
-      {
-        id: '1',
-        employeeId: '1',
-        employeeName: 'John Doe',
-        department: 'Engineering',
-        date: '2023-05-10',
-        hours: 40,
-        justification: 'Project deadline',
-        status: 'approved',
-        submittedAt: '2023-05-01T00:00:00Z',
-        updatedAt: '2023-05-02T00:00:00Z'
-      },
+      createTestRequest('1', '1', '2023-05-10', 40),
       // Pending - ignored
-      {
-        id: '2',
-        employeeId: '1',
-        employeeName: 'John Doe',
-        department: 'Engineering',
-        date: '2023-05-12',
-        hours: 30,
-        justification: 'System migration',
-        status: 'pending',
-        submittedAt: '2023-05-03T00:00:00Z',
-        updatedAt: '2023-05-03T00:00:00Z'
-      },
+      createTestRequest('2', '1', '2023-05-12', 30, 'pending'),
       // Rejected - ignored
-      {
-        id: '3',
-        employeeId: '1',
-        employeeName: 'John Doe',
-        department: 'Engineering',
-        date: '2023-05-15',
-        hours: 25,
-        justification: 'Database optimization',
-        status: 'rejected',
-        submittedAt: '2023-05-05T00:00:00Z',
-        updatedAt: '2023-05-06T00:00:00Z'
-      }
+      createTestRequest('3', '1', '2023-05-15', 25, 'rejected')
     ]
     const requestedHours = 70
     
@@ -236,18 +167,7 @@ describe('checkOvertime104HourLimit', () => {
   test('handles requests for future months separately', () => {
     // Existing approvals for current month (May 2023)
     const approvedRequests: OvertimeRequest[] = [
-      {
-        id: '1',
-        employeeId: '1',
-        employeeName: 'John Doe',
-        department: 'Engineering',
-        date: '2023-05-10',
-        hours: 90,
-        justification: 'Project deadline',
-        status: 'approved',
-        submittedAt: '2023-05-01T00:00:00Z',
-        updatedAt: '2023-05-02T00:00:00Z'
-      }
+      createTestRequest('1', '1', '2023-05-10', 90)
     ]
     
     // New request is for next month (June 2023)
@@ -276,31 +196,9 @@ describe('checkOvertime104HourLimit', () => {
     // A mix of current and future month approvals
     const approvedRequests: OvertimeRequest[] = [
       // Current month (May 2023)
-      {
-        id: '1',
-        employeeId: '1',
-        employeeName: 'John Doe',
-        department: 'Engineering',
-        date: '2023-05-10',
-        hours: 40,
-        justification: 'Project deadline',
-        status: 'approved',
-        submittedAt: '2023-05-01T00:00:00Z',
-        updatedAt: '2023-05-02T00:00:00Z'
-      },
+      createTestRequest('1', '1', '2023-05-10', 40),
       // Future month (June 2023)
-      {
-        id: '2',
-        employeeId: '1',
-        employeeName: 'John Doe',
-        department: 'Engineering',
-        date: '2023-06-15',
-        hours: 60,
-        justification: 'System migration',
-        status: 'approved',
-        submittedAt: '2023-05-20T00:00:00Z',
-        updatedAt: '2023-05-21T00:00:00Z'
-      }
+      createTestRequest('2', '1', '2023-06-15', 60)
     ]
     
     // New request for current month (May 2023)
@@ -319,31 +217,9 @@ describe('checkOvertime104HourLimit', () => {
     // Approved requests for multiple employees
     const approvedRequests: OvertimeRequest[] = [
       // User 1 (John)
-      {
-        id: '1',
-        employeeId: '1',
-        employeeName: 'John Doe',
-        department: 'Engineering',
-        date: '2023-05-10',
-        hours: 40,
-        justification: 'Project deadline',
-        status: 'approved',
-        submittedAt: '2023-05-01T00:00:00Z',
-        updatedAt: '2023-05-02T00:00:00Z'
-      },
+      createTestRequest('1', '1', '2023-05-10', 40),
       // User 2 (Jane)
-      {
-        id: '2',
-        employeeId: '2',
-        employeeName: 'Jane Smith',
-        department: 'Engineering',
-        date: '2023-05-12',
-        hours: 90,
-        justification: 'System migration',
-        status: 'approved',
-        submittedAt: '2023-05-03T00:00:00Z',
-        updatedAt: '2023-05-04T00:00:00Z'
-      }
+      createTestRequest('2', '2', '2023-05-12', 90)
     ]
     
     const user2: User = {

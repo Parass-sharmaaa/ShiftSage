@@ -39,14 +39,15 @@ export function DepartmentDialogs({
         isSubmitting={isSubmitting}
       />
       
-      <EditDepartmentDialog 
-        open={editDialogOpen}
-        onOpenChange={onEditDialogOpenChange}
-        department={selectedDepartment}
-        onUpdateDepartment={onUpdateDepartment}
-        isAppOwner={isAppOwner}
-        isSubmitting={isSubmitting}
-      />
+      {selectedDepartment && (
+        <EditDepartmentDialog 
+          open={editDialogOpen}
+          onOpenChange={onEditDialogOpenChange}
+          department={selectedDepartment}
+          onSave={onUpdateDepartment}
+          isSubmitting={isSubmitting}
+        />
+      )}
     </>
   );
 }

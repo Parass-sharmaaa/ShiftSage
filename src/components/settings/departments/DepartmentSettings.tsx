@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -70,7 +69,6 @@ export function DepartmentSettings() {
     }
   };
 
-  // Check if user is authorized to manage departments
   const canManageDepartments = user?.role === 'hr' || user?.role === 'super_admin' || isAppOwner;
 
   if (error) {
@@ -105,15 +103,16 @@ export function DepartmentSettings() {
       </CardContent>
       
       <DepartmentDialogs
-        isAddDialogOpen={isAddDialogOpen}
-        setIsAddDialogOpen={setIsAddDialogOpen}
-        isEditDialogOpen={isEditDialogOpen}
-        setIsEditDialogOpen={setIsEditDialogOpen}
-        selectedDepartment={selectedDepartment}
-        onAdd={addDepartment}
-        onEdit={updateDepartment}
+        addDialogOpen={isAddDialogOpen}
+        onAddDialogOpenChange={setIsAddDialogOpen}
+        onAddDepartment={addDepartment}
         companyId={companyId}
+        editDialogOpen={isEditDialogOpen}
+        onEditDialogOpenChange={setIsEditDialogOpen}
+        selectedDepartment={selectedDepartment}
+        onUpdateDepartment={updateDepartment}
         isAppOwner={isAppOwner}
+        isSubmitting={isSubmitting}
       />
       
       {selectedDepartment && (

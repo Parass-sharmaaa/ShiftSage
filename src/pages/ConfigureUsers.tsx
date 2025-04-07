@@ -1,282 +1,261 @@
-import { useState } from "react";
-import { useAuth } from "@/contexts/AuthContext";
-import { User, UserRole } from "@/types";
-import { 
-  Card, 
-  CardContent, 
-  CardDescription, 
-  CardHeader, 
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
   CardTitle,
-  CardFooter
 } from "@/components/ui/card";
-import { 
+import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { UsersIcon, UserPlusIcon, Building } from "lucide-react";
-import { toast } from "sonner";
-import { mockUsers } from "@/data/mockData";
-import { getRoleLabel } from "@/lib/utils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useToast } from "@/components/ui/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import { User, UserRole } from "@/types";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
 
-const ConfigureUsers = () => {
-  const { user } = useAuth();
-  const [users, setUsers] = useState<User[]>(mockUsers as User[]);
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+const ConfigureUsersPage = () => {
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [newUser, setNewUser] = useState({
-    firstName: "",
-    lastName: "",
     email: "",
-    role: "department_head" as UserRole,
-    department: "Production",
-    position: "",
-    shift: "Morning"
+    role: "employee",
   });
-  
-  if (user?.role !== 'app_owner') {
+  const [isCreating, setIsCreating] = useState(false);
+  const { toast } = useToast();
+  const { user: authUser } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const fetchUsers = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      // Simulate fetching users from a database or API
+      const mockUsers: User[] = [
+        {
+          id: "1",
+          email: "john.doe@example.com",
+          role: "employee",
+          name: "John Doe",
+          department: "Engineering",
+          position: "Software Engineer",
+        },
+        {
+          id: "2",
+          email: "jane.smith@example.com",
+          role: "manager",
+          name: "Jane Smith",
+          department: "Marketing",
+          position: "Marketing Manager",
+        },
+        {
+          id: "3",
+          email: "admin@example.com",
+          role: "super_admin",
+          name: "Admin User",
+          department: "IT",
+          position: "System Administrator",
+        },
+      ];
+      setUsers(mockUsers);
+    } catch (e: any) {
+      setError(e.message || "Failed to fetch users");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRoleChange = (userId: string, role: UserRole) => {
+    setUsers((prevUsers) =>
+      prevUsers.map((user) =>
+        user.id === userId ? { ...user, role: role } : user
+      )
+    );
+    toast({
+      title: "Role Updated",
+      description: `User role updated to ${role}`,
+    });
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setNewUser((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSelectChange = (role: UserRole) => {
+    setNewUser((prev) => ({ ...prev, role: role }));
+  };
+
+  const createUser = async () => {
+    setIsCreating(true);
+    try {
+      // Simulate creating a user
+      const newUserWithId: User = {
+        ...newUser,
+        id: String(Date.now()), // Mock ID
+      };
+      setUsers((prevUsers) => [...prevUsers, newUserWithId]);
+      setNewUser({
+        email: "",
+        role: "employee",
+      });
+      toast({
+        title: "User Created",
+        description: `User ${newUser.email} created with role ${newUser.role}`,
+      });
+    } catch (e: any) {
+      setError(e.message || "Failed to create user");
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  if (!authUser || authUser.role !== "super_admin") {
     return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Access Denied</h1>
-          <p className="text-muted-foreground">
-            Only App Owners can access this page.
-          </p>
-        </div>
+      <div className="flex flex-col items-center justify-center h-screen">
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Unauthorized</AlertTitle>
+          <AlertDescription>
+            You do not have permission to access this page.
+          </AlertDescription>
+        </Alert>
+        <Button
+          variant="ghost"
+          className="mt-4"
+          onClick={() => navigate("/")}
+        >
+          <ArrowLeft className="mr-2" /> Back to Dashboard
+        </Button>
       </div>
     );
   }
-  
-  const handleAddUser = () => {
-    if (!newUser.firstName || !newUser.lastName || !newUser.email || !newUser.position) {
-      toast.error("Please fill all required fields");
-      return;
-    }
-    
-    const userToAdd: User = {
-      id: Date.now().toString(),
-      name: `${newUser.firstName} ${newUser.lastName}`,
-      firstName: newUser.firstName,
-      lastName: newUser.lastName,
-      email: newUser.email,
-      role: newUser.role,
-      department: newUser.department,
-      position: newUser.position,
-      shift: newUser.shift,
-      isActive: true,
-      avatar: `/avatar-${Math.floor(Math.random() * 5) + 1}.png`
-    };
-    
-    setUsers([...users, userToAdd]);
-    setNewUser({
-      firstName: "",
-      lastName: "",
-      email: "",
-      role: "department_head",
-      department: "Production",
-      position: "",
-      shift: "Morning"
-    });
-    setIsAddDialogOpen(false);
-    toast.success("User added successfully");
-  };
-  
+
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Configure Users</h1>
-          <p className="text-muted-foreground">
-            Configure user accounts and roles for ShiftSage companies
-          </p>
-        </div>
-        
-        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-          <DialogTrigger asChild>
-            <Button className="flex items-center gap-2">
-              <UserPlusIcon className="h-4 w-4" />
-              Add User
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Add New User</DialogTitle>
-              <DialogDescription>
-                Create a new user with appropriate role and permissions
-              </DialogDescription>
-            </DialogHeader>
-            
-            <div className="grid gap-4 py-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="first-name">First Name *</Label>
-                  <Input 
-                    id="first-name"
-                    value={newUser.firstName}
-                    onChange={(e) => setNewUser({...newUser, firstName: e.target.value})}
-                  />
-                </div>
-                
-                <div className="grid gap-2">
-                  <Label htmlFor="last-name">Last Name *</Label>
-                  <Input 
-                    id="last-name"
-                    value={newUser.lastName}
-                    onChange={(e) => setNewUser({...newUser, lastName: e.target.value})}
-                  />
-                </div>
-              </div>
-              
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email *</Label>
-                <Input 
-                  id="email"
+    <div className="container py-10">
+      <Card>
+        <CardHeader>
+          <CardTitle>Configure Users</CardTitle>
+          <CardDescription>
+            Manage user roles and permissions.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {error && (
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Error</AlertTitle>
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+          <div className="grid gap-4">
+            <h2 className="text-lg font-semibold">Create New User</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="email">Email</Label>
+                <Input
                   type="email"
+                  id="email"
+                  name="email"
                   value={newUser.email}
-                  onChange={(e) => setNewUser({...newUser, email: e.target.value})}
+                  onChange={handleInputChange}
                 />
               </div>
-              
-              <div className="grid gap-2">
-                <Label htmlFor="role">Role *</Label>
-                <Select 
-                  value={newUser.role}
-                  onValueChange={(value: UserRole) => setNewUser({...newUser, role: value})}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select role" />
+              <div>
+                <Label htmlFor="role">Role</Label>
+                <Select onValueChange={(role) => handleSelectChange(role as UserRole)}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select a role" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="department_head">Department Head</SelectItem>
-                    <SelectItem value="plant_manager">Plant Manager</SelectItem>
-                    <SelectItem value="hr">HR</SelectItem>
-                    <SelectItem value="super_admin">Super Admin</SelectItem>
                     <SelectItem value="employee">Employee</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <div className="grid gap-2">
-                <Label htmlFor="department">Department</Label>
-                <Select 
-                  value={newUser.department}
-                  onValueChange={(value: string) => setNewUser({...newUser, department: value})}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select department" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Production">Production</SelectItem>
-                    <SelectItem value="Engineering">Engineering</SelectItem>
-                    <SelectItem value="Quality Control">Quality Control</SelectItem>
-                    <SelectItem value="Maintenance">Maintenance</SelectItem>
-                    <SelectItem value="Human Resources">Human Resources</SelectItem>
-                    <SelectItem value="Administration">Administration</SelectItem>
-                    <SelectItem value="MetaSage">MetaSage</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <div className="grid gap-2">
-                <Label htmlFor="position">Position *</Label>
-                <Input 
-                  id="position"
-                  value={newUser.position}
-                  onChange={(e) => setNewUser({...newUser, position: e.target.value})}
-                />
-              </div>
-              
-              <div className="grid gap-2">
-                <Label htmlFor="shift">Shift</Label>
-                <Select 
-                  value={newUser.shift}
-                  onValueChange={(value: string) => setNewUser({...newUser, shift: value})}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select shift" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Morning">Morning</SelectItem>
-                    <SelectItem value="Afternoon">Afternoon</SelectItem>
-                    <SelectItem value="Night">Night</SelectItem>
-                    <SelectItem value="Day">Day</SelectItem>
+                    <SelectItem value="manager">Manager</SelectItem>
+                    <SelectItem value="super_admin">Super Admin</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
-            
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>Cancel</Button>
-              <Button onClick={handleAddUser}>Add User</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </div>
-      
-      <Card>
-        <CardHeader>
-          <CardTitle>User Directory</CardTitle>
-          <CardDescription>All configured users for ShiftSage companies</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Department</TableHead>
-                <TableHead>Position</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {users.map((u) => (
-                <TableRow key={u.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <Avatar className="h-8 w-8">
-                        <AvatarImage src={u.avatar} alt={u.name} />
-                        <AvatarFallback>
-                          {u.firstName?.[0]}{u.lastName?.[0]}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span>{u.name}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>{u.email}</TableCell>
-                  <TableCell>{getRoleLabel(u.role)}</TableCell>
-                  <TableCell>{u.department}</TableCell>
-                  <TableCell>{u.position}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+            <Button onClick={createUser} disabled={isCreating}>
+              {isCreating ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                "Create User"
+              )}
+            </Button>
+          </div>
+          <div className="mt-8">
+            <h2 className="text-lg font-semibold">Existing Users</h2>
+            {loading ? (
+              <div>Loading users...</div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {users.map((user) => (
+                    <TableRow key={user.id}>
+                      <TableCell>{user.email}</TableCell>
+                      <TableCell>
+                        <Select
+                          defaultValue={user.role}
+                          onValueChange={(role) =>
+                            handleRoleChange(user.id, role as UserRole)
+                          }
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a role" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="employee">Employee</SelectItem>
+                            <SelectItem value="manager">Manager</SelectItem>
+                            <SelectItem value="super_admin">Super Admin</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="outline">Edit</Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>
   );
 };
 
-export default ConfigureUsers;
+export default ConfigureUsersPage;

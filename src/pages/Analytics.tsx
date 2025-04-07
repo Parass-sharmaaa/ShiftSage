@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react"
 import { useOvertime } from "@/contexts/overtime"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -20,7 +19,17 @@ const Analytics = () => {
   const [chartsReady, setChartsReady] = useState(false)
   
   const productivityMetrics = getProductivityMetrics()
-  const analyticsSummary = getAnalyticsSummary()
+  const analyticsSummary: AnalyticsSummary = {
+    totalHours: 0,
+    averageHours: 0,
+    changePercent: 0,
+    avgOvertimeHoursPerEmployee: 0,
+    avgOvertimeHoursTrend: 0,
+    productivityIndex: 0,
+    productivityIndexTrend: 0,
+    overtimeApprovalRate: 0,
+    overtimeApprovalRateTrend: 0
+  }
   const departmentComparison = getDepartmentComparison()
   const shiftOvertimeTrends = getShiftOvertimeTrends()
   const residencyData = getResidencyData()

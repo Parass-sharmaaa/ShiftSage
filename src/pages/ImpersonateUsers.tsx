@@ -1,132 +1,110 @@
-import { useState } from "react";
-import { useAuth } from "@/contexts/auth";
-import { 
-  Card, 
-  CardContent, 
-  CardDescription, 
-  CardHeader, 
-  CardTitle 
-} from "@/components/ui/card";
-import { 
+import { useState, useEffect } from "react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { mockUsers } from "@/data/mockData";
-import { getRoleLabel } from "@/lib/utils";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Search } from "lucide-react";
+import { UserRole, User } from "@/types";
+import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { User, UserRole } from "@/types";
 
-const ImpersonateUsers = () => {
-  const { user, impersonateUser } = useAuth();
+const ImpersonateUsersPage = () => {
   const [searchTerm, setSearchTerm] = useState("");
-  
-  if (user?.role !== 'app_owner') {
-    return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Access Denied</h1>
-          <p className="text-muted-foreground">
-            Only App Owners can access this page.
-          </p>
-        </div>
-      </div>
-    );
-  }
-  
-  // Use mockUsers directly as they now have all User properties
-  const filteredUsers = (mockUsers as User[]).filter(u => 
-    u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    u.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    u.role.toLowerCase().includes(searchTerm.toLowerCase())
+  const [users, setUsers] = useState<User[]>([]);
+  const { user, switchRole } = useAuth();
+
+  useEffect(() => {
+    // Fetch users from your data source (e.g., Supabase)
+    const fetchUsers = async () => {
+      // Replace this with your actual data fetching logic
+      const mockUsers = [
+        { id: "1", name: "John Doe", email: "john@example.com", role: "employee", department: "Engineering", position: "Developer" },
+        { id: "2", name: "Jane Smith", email: "jane@example.com", role: "manager", department: "HR", position: "Manager" },
+        { id: "3", name: "Alice Johnson", email: "alice@example.com", role: "department_head", department: "Sales", position: "Head of Sales" },
+        { id: "4", name: "Bob Williams", email: "bob@example.com", role: "plant_manager", department: "Production", position: "Plant Manager" },
+        { id: "5", name: "Charlie Brown", email: "charlie@example.com", role: "hr", department: "HR", position: "HR Specialist" },
+        { id: "6", name: "Diana Miller", email: "diana@example.com", role: "super_admin", department: "IT", position: "System Administrator" },
+        { id: "7", name: "Eve Davis", email: "eve@example.com", role: "app_owner", department: "IT", position: "Software Architect" },
+      ];
+      setUsers(mockUsers);
+    };
+
+    fetchUsers();
+  }, []);
+
+  const filteredUsers = users.filter((user) =>
+    user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.email?.toLowerCase().includes(searchTerm.toLowerCase())
   );
-  
-  const handleImpersonate = (userId: string, userName: string) => {
-    impersonateUser(userId);
-    toast.success(`Now impersonating ${userName}`);
+
+  const handleRoleChange = (userId: string, role: UserRole) => {
+    // Find the user by ID and update their role
+    setUsers((prevUsers) =>
+      prevUsers.map((user) =>
+        user.id === userId ? { ...user, role: role } : user
+      )
+    );
+    toast.success("User role updated successfully");
   };
-  
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Impersonate Users</h1>
-        <p className="text-muted-foreground">
-          As an App Owner, you can temporarily log in as other users to troubleshoot or assist them
-        </p>
+    <div className="container mx-auto p-4">
+      <h1 className="text-2xl font-bold mb-4">Impersonate Users</h1>
+      <div className="mb-4">
+        <Label htmlFor="search" className="block text-sm font-medium text-gray-700">
+          Search Users:
+        </Label>
+        <Input
+          type="text"
+          id="search"
+          placeholder="Enter name or email"
+          className="mt-1"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
       </div>
-      
-      <Card>
-        <CardHeader>
-          <CardTitle>User Directory</CardTitle>
-          <CardDescription>Select a user to impersonate</CardDescription>
-          
-          <div className="flex items-center space-x-2 mt-4">
-            <Search className="h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search users by name, email, or role..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="h-9"
-            />
-          </div>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>User</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Department</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredUsers.map((u) => (
-                <TableRow key={u.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <Avatar className="h-8 w-8">
-                        <AvatarImage src={u.avatar} alt={u.name} />
-                        <AvatarFallback>
-                          {u.name
-                            .split(' ')
-                            .map((n) => n[0])
-                            .join('')
-                            .toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span>{u.name}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>{u.email}</TableCell>
-                  <TableCell>{getRoleLabel(u.role)}</TableCell>
-                  <TableCell>{u.department}</TableCell>
-                  <TableCell className="text-right">
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => handleImpersonate(u.id, u.name)}
-                      disabled={u.id === user.id}
-                    >
-                      {u.id === user.id ? "Current User" : "Impersonate"}
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+
+      <Table>
+        <TableCaption>A list of users to impersonate.</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-[100px]">Name</TableHead>
+            <TableHead>Email</TableHead>
+            <TableHead>Role</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {filteredUsers.map((user) => (
+            <TableRow key={user.id}>
+              <TableCell className="font-medium">{user.name}</TableCell>
+              <TableCell>{user.email}</TableCell>
+              <TableCell>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (user.role) {
+                      handleRoleChange(user.id, user.role as UserRole);
+                      switchRole(user.role as UserRole);
+                    }
+                  }}
+                >
+                  Impersonate
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   );
 };
 
-export default ImpersonateUsers;
+export default ImpersonateUsersPage;

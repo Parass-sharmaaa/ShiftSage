@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client"
 import { OvertimeRequest, OvertimeStatus } from "@/types"
 import { toast } from "sonner"
@@ -37,20 +36,31 @@ export const fetchOvertimeRequests = async () => {
       // Transform and cache the data
       const transformedData = data.map(item => ({
         id: item.id,
-        employeeId: item.employee_id,
-        employeeName: item.employee_name,
+        employee_id: item.employeeId,
+        employeeId: item.employeeId, // Camel case alias
+        employee_name: item.employeeName,
+        employeeName: item.employeeName, // Camel case alias
         department: item.department,
         date: item.date,
         hours: item.hours,
-        startTime: item.start_time,
-        endTime: item.end_time,
+        start_time: item.startTime,
+        startTime: item.startTime, // Camel case alias
+        end_time: item.endTime,
+        endTime: item.endTime, // Camel case alias
         justification: item.justification,
-        status: item.status as OvertimeStatus,
-        submittedAt: item.submitted_at,
-        updatedAt: item.updated_at,
-        approverId: item.approver_id,
-        approverName: item.approver_name,
-        approverComment: item.approver_comment
+        status: item.status,
+        submitted_at: item.submittedAt,
+        submittedAt: item.submittedAt, // Camel case alias
+        updated_at: item.updatedAt,
+        updatedAt: item.updatedAt, // Camel case alias
+        approver_id: item.approverId,
+        approverId: item.approverId, // Camel case alias
+        approver_name: item.approverName,
+        approverName: item.approverName, // Camel case alias
+        approver_comment: item.approverComment,
+        approverComment: item.approverComment, // Camel case alias
+        vp_approval_required: false,
+        vpApprovalRequired: false // Camel case alias
       }));
       
       requestsCache = transformedData;
