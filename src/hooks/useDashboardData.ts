@@ -148,7 +148,21 @@ export const useDashboardData = () => {
     try {
       if (user.role === 'plant_manager' || user.role === 'super_admin' || user.role === 'hr') {
         return [...departmentRequests].sort((a, b) => {
-          return new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
+          // Safety check for undefined or invalid dates
+          if (!a.submittedAt || !b.submittedAt) {
+            return 0; // If either date is missing, don't change the order
+          }
+          
+          // Safely create Date objects
+          const dateA = typeof a.submittedAt === 'string' ? new Date(a.submittedAt) : a.submittedAt;
+          const dateB = typeof b.submittedAt === 'string' ? new Date(b.submittedAt) : b.submittedAt;
+          
+          // Check if dates are valid before comparing
+          if (isNaN(dateA.getTime()) || isNaN(dateB.getTime())) {
+            return 0;
+          }
+          
+          return dateB.getTime() - dateA.getTime();
         })
       }
       return userRequests;

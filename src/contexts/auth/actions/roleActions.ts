@@ -23,6 +23,11 @@ export const useRoleActions = (
   };
   
   const impersonateUser = async (userId: string, user: UserProfile | null) => {
+    if (!user) {
+      toast.error('You need to be logged in to impersonate users');
+      return;
+    }
+    
     if (user && (user.role === 'app_owner' || user.role === 'super_admin')) {
       try {
         // Check if super_admin is trying to impersonate a user outside their company
@@ -80,11 +85,15 @@ export const useRoleActions = (
           
           setUser(impersonatedUser);
           toast.success(`Now impersonating ${impersonatedUser.name}`);
+        } else {
+          toast.error('User not found');
         }
       } catch (error) {
         console.error('Exception when impersonating user:', error);
         toast.error('Failed to impersonate user');
       }
+    } else {
+      toast.error('You don\'t have permission to impersonate users');
     }
   };
 

@@ -28,8 +28,8 @@ export const useAuthActions = (
     ...basicActions,
     ...passwordActions,
     ...notificationActions,
-    switchRole: (role: UserRole) => roleActions.switchRole(role, null),
-    impersonateUser: (userId: string) => roleActions.impersonateUser(userId, null),
+    switchRole: (role: UserRole) => roleActions.switchRole(role, basicActions.getCurrentUser()),
+    impersonateUser: (userId: string) => roleActions.impersonateUser(userId, basicActions.getCurrentUser()),
     fetchUserProfile: profileUtils.fetchUserProfile,
     fetchNotifications: profileUtils.fetchNotifications
   };
