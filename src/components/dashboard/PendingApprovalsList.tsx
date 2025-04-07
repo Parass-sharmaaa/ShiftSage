@@ -1,6 +1,4 @@
 
-// Using the original file content but with the correct property names
-
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -56,8 +54,8 @@ const PendingApprovalsList = ({ requests, loading }: PendingApprovalsListProps) 
             <div key={request.id} className="flex justify-between items-center">
               <div>
                 <div className="flex items-center space-x-2">
-                  <span className="font-medium">{request.employee_name}</span>
-                  {request.vp_approval_required && (
+                  <span className="font-medium">{request.employee_name || request.employeeName}</span>
+                  {(request.vp_approval_required || request.vpApprovalRequired) && (
                     <Badge variant="secondary" className="text-xs bg-amber-100 text-amber-800 border-amber-200">VP Approval</Badge>
                   )}
                 </div>
@@ -68,7 +66,7 @@ const PendingApprovalsList = ({ requests, loading }: PendingApprovalsListProps) 
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => navigate(`/requests/${request.id}`)}
+                onClick={() => navigate(`/request/${request.id}`)}
               >
                 <ChevronRight className="h-5 w-5" />
               </Button>

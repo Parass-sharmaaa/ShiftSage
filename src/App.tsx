@@ -9,13 +9,15 @@ import AppLayout from "./components/layouts/AppLayout";
 import Dashboard from "./pages/Dashboard";
 import EmployeeManagement from "./pages/EmployeeManagement";
 import OvertimeRequests from "./pages/OvertimeRequests";
+import MyRequests from "./pages/MyRequests"; // Import MyRequests component
 import Analytics from "./pages/Analytics";
 import Settings from "./pages/Settings";
 import Companies from "./pages/Companies";
 import ImpersonateUsers from "./pages/ImpersonateUsers";
 import ConfigureUsers from "./pages/ConfigureUsers";
 import RequestDetails from "./pages/RequestDetails"; 
-import Overtime from "./pages/Overtime"; // Add import for new page
+import Overtime from "./pages/Overtime";
+import PendingRequests from "./pages/PendingRequests"; // Import PendingRequests component
 
 // Auth components
 import Login from "./pages/auth/Login";
@@ -67,7 +69,9 @@ function App() {
           >
             <Route index element={<Dashboard />} />
             <Route path="request/:requestId" element={<RequestDetails />} />
-            <Route path="overtime" element={<Overtime />} /> {/* Add new route */}
+            <Route path="overtime" element={<Overtime />} />
+            <Route path="my-requests" element={<MyRequests />} /> {/* Add route for my requests */}
+            <Route path="pending-requests" element={<PendingRequests />} /> {/* Add route for pending requests */}
             
             {/* Routes requiring specific roles */}
             <Route path="employees" element={
