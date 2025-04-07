@@ -100,6 +100,20 @@ export interface OvertimeByDepartment {
   percentage: number;
 }
 
+export interface OvertimeStats {
+  totalRequests: number;
+  pendingRequests: number;
+  approvedRequests: number;
+  rejectedRequests: number;
+  totalHours: number;
+  approvedHours: number;
+}
+
+export interface Metrics {
+  name: string;
+  value: number;
+}
+
 export interface ProductivityMetric {
   month: string;
   productivityIndex: number;
@@ -130,6 +144,7 @@ export interface DepartmentComparison {
   hours: number;
   perEmployee: number;
   color?: string;
+  overtimeHours?: number; // Added to match usage in useOvertimeData.ts
 }
 
 export interface ShiftOvertimeTrend {
@@ -139,11 +154,18 @@ export interface ShiftOvertimeTrend {
   nightShift: number;
 }
 
+export interface ShiftTrend {
+  shift: string;
+  overtimeHours: number;
+}
+
 export interface ResidencyData {
   category: string;
   value: number;
   percentage: number;
   color?: string;
+  residency?: string; // Added to match usage in useOvertimeData.ts
+  overtimeHours?: number; // Added to match usage in useOvertimeData.ts
 }
 
 export interface CostAnalysisData {

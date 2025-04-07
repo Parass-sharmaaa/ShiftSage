@@ -15,7 +15,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { MoreHorizontalIcon, EyeIcon, CheckIcon, XIcon, AlertCircle, PlusIcon, ShieldAlert, UserPlusIcon } from "lucide-react"
 import { Link } from "react-router-dom"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useAuth } from "@/contexts/AuthContext"
+import { useAuth } from "@/contexts/auth"
 
 interface RequestTableProps {
   requests: OvertimeRequest[]

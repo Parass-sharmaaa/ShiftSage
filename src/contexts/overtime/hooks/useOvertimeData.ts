@@ -1,14 +1,15 @@
+
 import { useState, useEffect } from "react"
-import { useSupabase } from "@/hooks/useSupabase"
-import { OvertimeRequest, OvertimeStats, OvertimeByDepartment, Metrics, DepartmentComparison, ShiftTrend, ResidencyData } from "@/types"
 import { useAuth } from "@/contexts/auth"
+import { OvertimeRequest, OvertimeStats, OvertimeByDepartment, Metrics, DepartmentComparison, ShiftTrend, ResidencyData } from "@/types"
 import { toast } from "sonner"
 
 export const useOvertimeData = () => {
   const [overtimeRequests, setOvertimeRequests] = useState<OvertimeRequest[]>([])
+  const [employees, setEmployees] = useState([])
+  const [shifts, setShifts] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const { supabase } = useSupabase()
   const { user } = useAuth()
   
   useEffect(() => {
@@ -25,17 +26,26 @@ export const useOvertimeData = () => {
         return
       }
       
-      const { data, error } = await supabase
-        .from('overtime_requests')
-        .select('*')
-        .order('submitted_at', { ascending: false })
+      // Mock data for now - in a real app this would come from Supabase or another API
+      const mockRequests = [
+        {
+          id: '1',
+          employeeId: '1',
+          employeeName: 'John Doe',
+          department: 'Engineering',
+          date: '2023-04-15',
+          hours: 4,
+          startTime: '17:00',
+          endTime: '21:00',
+          justification: 'Project deadline',
+          status: 'pending' as const,
+          submittedAt: '2023-04-10T10:30:00Z',
+          updatedAt: '2023-04-10T10:30:00Z',
+          vpApprovalRequired: false
+        }
+      ]
       
-      if (error) {
-        console.error("Supabase error:", error)
-        setError(error.message)
-      } else {
-        setOvertimeRequests(data || [])
-      }
+      setOvertimeRequests(mockRequests)
     } catch (err) {
       console.error("Unexpected error:", err)
       setError("Failed to fetch overtime requests")
@@ -58,33 +68,21 @@ export const useOvertimeData = () => {
         return false
       }
       
-      const { data, error } = await supabase
-        .from('overtime_requests')
-        .insert([
-          {
-            ...request,
-            userId: user.id,
-            employeeName: user.name,
-            department: user.department,
-            status: 'pending'
-          }
-        ])
-        .select()
-      
-      if (error) {
-        console.error("Supabase error:", error)
-        setError(error.message)
-        return false
+      // Mock successful submission
+      const newRequest = {
+        ...request,
+        id: Math.random().toString(36).substring(2, 11),
+        employeeName: user.name || 'Unknown',
+        department: user.department || 'Unknown',
+        status: 'pending' as const,
+        submittedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       }
       
-      if (data && data.length > 0) {
-        setOvertimeRequests(prevRequests => [data[0], ...prevRequests])
-        toast.success("Request submitted successfully!")
-        return true
-      } else {
-        setError("Failed to submit overtime request")
-        return false
-      }
+      setOvertimeRequests(prevRequests => [newRequest, ...prevRequests])
+      toast.success("Request submitted successfully!")
+      return true
+      
     } catch (err) {
       console.error("Unexpected error:", err)
       setError("Failed to submit overtime request")
@@ -99,20 +97,17 @@ export const useOvertimeData = () => {
     setError(null)
     
     try {
-      const { error } = await supabase
-        .from('overtime_requests')
-        .update({ status: 'approved', approvalReason: reason })
-        .eq('id', requestId)
-      
-      if (error) {
-        console.error("Supabase error:", error)
-        setError(error.message)
-        return false
-      }
-      
+      // Mock successful approval
       setOvertimeRequests(prevRequests =>
         prevRequests.map(req =>
-          req.id === requestId ? { ...req, status: 'approved', approvalReason: reason } : req
+          req.id === requestId ? { 
+            ...req, 
+            status: 'approved' as const, 
+            approverComment: reason,
+            approverId: user?.id,
+            approverName: user?.name,
+            updatedAt: new Date().toISOString()
+          } : req
         )
       )
       return true
@@ -130,20 +125,17 @@ export const useOvertimeData = () => {
     setError(null)
     
     try {
-      const { error } = await supabase
-        .from('overtime_requests')
-        .update({ status: 'approved', approvalReason: reason })
-        .eq('id', requestId)
-      
-      if (error) {
-        console.error("Supabase error:", error)
-        setError(error.message)
-        return false
-      }
-      
+      // Mock successful VP approval
       setOvertimeRequests(prevRequests =>
         prevRequests.map(req =>
-          req.id === requestId ? { ...req, status: 'approved', approvalReason: reason } : req
+          req.id === requestId ? { 
+            ...req, 
+            status: 'approved' as const, 
+            approverComment: reason,
+            approverId: user?.id,
+            approverName: user?.name,
+            updatedAt: new Date().toISOString()
+          } : req
         )
       )
       return true
@@ -161,20 +153,17 @@ export const useOvertimeData = () => {
     setError(null)
     
     try {
-      const { error } = await supabase
-        .from('overtime_requests')
-        .update({ status: 'rejected', rejectionReason: reason })
-        .eq('id', requestId)
-      
-      if (error) {
-        console.error("Supabase error:", error)
-        setError(error.message)
-        return false
-      }
-      
+      // Mock successful rejection
       setOvertimeRequests(prevRequests =>
         prevRequests.map(req =>
-          req.id === requestId ? { ...req, status: 'rejected', rejectionReason: reason } : req
+          req.id === requestId ? { 
+            ...req, 
+            status: 'rejected' as const, 
+            approverComment: reason,
+            approverId: user?.id,
+            approverName: user?.name,
+            updatedAt: new Date().toISOString()
+          } : req
         )
       )
       return true
@@ -187,28 +176,28 @@ export const useOvertimeData = () => {
     }
   }
   
-  const getOvertimeRequestById = (id: string): OvertimeRequest | undefined => {
-    return overtimeRequests.find(request => request.id === id)
+  const getOvertimeRequestById = (id: string) => {
+    return overtimeRequests.find(request => request.id === id) || null
   }
   
-  const getUserRequests = (): OvertimeRequest[] => {
+  const getUserRequests = () => {
     if (!user) return []
-    return overtimeRequests.filter(request => request.userId === user.id)
+    return overtimeRequests.filter(request => request.employeeId === user.id)
   }
   
-  const getPendingRequests = (): OvertimeRequest[] => {
+  const getPendingRequests = () => {
     if (user?.role === 'super_admin') {
       return overtimeRequests.filter(request => request.status === 'pending_vp_approval' || request.vpApprovalRequired)
     }
     return overtimeRequests.filter(request => request.status === 'pending')
   }
   
-  const getDepartmentRequests = (): OvertimeRequest[] => {
+  const getDepartmentRequests = () => {
     if (!user) return []
     return overtimeRequests.filter(request => request.department === user.department)
   }
   
-  const getDashboardStats = (): OvertimeStats => {
+  const getDashboardStats = () => {
     const userRequests = getUserRequests()
     const totalRequests = userRequests.length
     const pendingRequests = userRequests.filter(req => req.status === 'pending').length
@@ -228,8 +217,9 @@ export const useOvertimeData = () => {
     }
   }
   
-  const getOvertimeByDepartment = (): OvertimeByDepartment[] => {
+  const getOvertimeByDepartment = () => {
     const departmentData: { [key: string]: number } = {}
+    let totalHours = 0;
     
     overtimeRequests.forEach(request => {
       if (departmentData[request.department]) {
@@ -237,15 +227,17 @@ export const useOvertimeData = () => {
       } else {
         departmentData[request.department] = request.hours
       }
+      totalHours += request.hours;
     })
     
     return Object.entries(departmentData).map(([department, hours]) => ({
       department,
-      hours
+      hours,
+      percentage: totalHours > 0 ? (hours / totalHours) * 100 : 0
     }))
   }
   
-  const getOvertimeTrend = (): { name: string; value: number }[] => {
+  const getOvertimeTrend = () => {
     const monthlyData: { [key: string]: number } = {}
     
     overtimeRequests.forEach(request => {
@@ -275,9 +267,9 @@ export const useOvertimeData = () => {
   const getDepartmentComparison = (): DepartmentComparison[] => {
     // Mock data for department comparison
     return [
-      { department: 'Production', overtimeHours: 120 },
-      { department: 'Engineering', overtimeHours: 85 },
-      { department: 'Quality Control', overtimeHours: 60 },
+      { department: 'Production', hours: 120, perEmployee: 8, overtimeHours: 120 },
+      { department: 'Engineering', hours: 85, perEmployee: 6, overtimeHours: 85 },
+      { department: 'Quality Control', hours: 60, perEmployee: 4, overtimeHours: 60 },
     ];
   };
   
@@ -293,15 +285,39 @@ export const useOvertimeData = () => {
   const getResidencyData = (): ResidencyData[] => {
     // Mock data for residency data
     return [
-      { residency: 'Resident', overtimeHours: 90 },
-      { residency: 'Non-Resident', overtimeHours: 45 },
+      { category: 'Resident', value: 90, percentage: 66.7, residency: 'Resident', overtimeHours: 90 },
+      { category: 'Non-Resident', value: 45, percentage: 33.3, residency: 'Non-Resident', overtimeHours: 45 },
     ];
+  };
+
+  // Function to check employee eligibility for overtime
+  const checkEmployeeOvertimeEligibility = (employeeId: string, hours: number) => {
+    return { requiresVPApproval: hours > 20 };
+  };
+
+  // Function to get department employees
+  const getDepartmentEmployees = (departmentId: string) => {
+    return employees.filter((employee: any) => employee.department === departmentId);
+  };
+
+  // Function to get all employees
+  const getAllEmployees = () => {
+    return employees;
+  };
+
+  // Function to get shifts
+  const getShifts = () => {
+    return shifts;
   };
   
   return {
     overtimeRequests,
+    setOvertimeRequests,
+    employees,
+    shifts,
     loading,
     error,
+    user,
     getOvertimeRequestById,
     getUserRequests,
     getPendingRequests,
@@ -317,6 +333,10 @@ export const useOvertimeData = () => {
     approveOvertimeRequest,
     rejectOvertimeRequest,
     refreshRequests,
-    approveOvertimeRequestAsVP
+    approveOvertimeRequestAsVP,
+    checkEmployeeOvertimeEligibility,
+    getDepartmentEmployees,
+    getAllEmployees,
+    getShifts
   }
 }

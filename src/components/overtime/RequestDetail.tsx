@@ -1,3 +1,4 @@
+
 import { useState } from "react"
 import { OvertimeRequest } from "@/types"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -85,7 +86,7 @@ export function RequestDetail({ request }: RequestDetailProps) {
           </div>
           <div>
             <Label>Shift</Label>
-            <p>{request.shift}</p>
+            <p>{request.startTime} - {request.endTime}</p>
           </div>
           <div>
             <Label>Submitted</Label>
@@ -126,12 +127,12 @@ export function RequestDetail({ request }: RequestDetailProps) {
             </div>
           </div>
           
-          {request.status === "approved" && request.approvedBy && (
+          {request.status === "approved" && request.approverId && (
             <div>
               <Label>Approved By</Label>
               <div className="flex items-center space-x-2">
                 <UserCheck className="h-4 w-4 text-green-500" />
-                <span>{request.approvedBy}</span>
+                <span>{request.approverName || "Admin"}</span>
               </div>
             </div>
           )}
@@ -141,7 +142,7 @@ export function RequestDetail({ request }: RequestDetailProps) {
               <Label>Rejected Reason</Label>
               <div className="flex items-start space-x-2">
                 <XCircle className="h-4 w-4 text-red-500" />
-                <span>{request.rejectionReason}</span>
+                <span>{request.approverComment || "No reason provided"}</span>
               </div>
             </div>
           )}
