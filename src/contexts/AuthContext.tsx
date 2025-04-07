@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -100,7 +101,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       console.log('Fetching user profile for:', supabaseUser.id);
       
       // Create a fallback user profile in case of database error
-      let fallbackUserProfile: UserProfile = {
+      const fallbackUserProfile: UserProfile = {
         id: supabaseUser.id,
         email: supabaseUser.email || '',
         name: supabaseUser.user_metadata?.name || supabaseUser.email || 'User',
@@ -168,6 +169,25 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     } catch (err) {
       // Handle any other exceptions
       console.error('Exception when fetching profile:', err);
+      
+      // Create fallback profile here to ensure it's defined
+      const fallbackUserProfile: UserProfile = {
+        id: supabaseUser.id,
+        email: supabaseUser.email || '',
+        name: supabaseUser.user_metadata?.name || supabaseUser.email || 'User',
+        firstName: supabaseUser.user_metadata?.first_name || '',
+        lastName: supabaseUser.user_metadata?.last_name || '',
+        role: 'app_owner' as UserRole,
+        department: '',
+        position: '',
+        shift: '',
+        avatar: '',
+        isActive: true,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        workerType: 'full_time',
+      };
+      
       setUser(fallbackUserProfile);
       toast.error('Error loading user profile. Using default settings.');
       setIsLoadingAuth(false);
