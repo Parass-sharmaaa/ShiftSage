@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -97,92 +96,52 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       console.log('Fetching user profile for:', supabaseUser.id);
       
-      const fallbackUserProfile: UserProfile = {
-        id: supabaseUser.id,
-        email: supabaseUser.email || '',
-        name: supabaseUser.user_metadata?.name || supabaseUser.email || 'User',
-        firstName: supabaseUser.user_metadata?.first_name || '',
-        lastName: supabaseUser.user_metadata?.last_name || '',
-        role: 'app_owner' as UserRole,
-        department: '',
-        position: '',
-        shift: '',
-        avatar: '',
-        isActive: true,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        workerType: 'full_time',
-      };
-      
-      try {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', supabaseUser.id)
-          .maybeSingle();
-          
-        if (error) {
-          console.error('Error fetching user profile:', error);
-          toast.error('Error loading user profile. Using default settings.');
-          setUser(fallbackUserProfile);
-          setIsLoadingAuth(false);
-          return;
-        }
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', supabaseUser.id)
+        .maybeSingle();
         
-        if (data) {
-          console.log('User profile found:', data);
-          const userProfile: UserProfile = {
-            id: data.id,
-            email: data.email,
-            name: data.name,
-            firstName: data.first_name || '',
-            lastName: data.last_name || '',
-            role: data.role as UserRole,
-            department: data.department || '',
-            position: data.position || '',
-            shift: data.shift || '',
-            avatar: data.avatar || '',
-            isActive: data.is_active !== false,
-            createdAt: data.created_at || new Date().toISOString(),
-            updatedAt: data.updated_at || new Date().toISOString(),
-            workerType: data.worker_type || 'full_time',
-          };
-          
-          setUser(userProfile);
-          
-          fetchNotifications(data.id);
-        } else {
-          console.log('No user profile found, using fallback');
-          setUser(fallbackUserProfile);
-        }
-      } catch (profileError) {
-        console.error('Exception when fetching profile from database:', profileError);
-        setUser(fallbackUserProfile);
+      if (error) {
+        console.error('Error fetching user profile:', error);
+        toast.error('Error loading user profile. Please contact support.');
+        setIsLoadingAuth(false);
+        await logout();
+        return;
+      }
+      
+      if (data) {
+        console.log('User profile found:', data);
+        const userProfile: UserProfile = {
+          id: data.id,
+          email: data.email,
+          name: data.name,
+          firstName: data.first_name || '',
+          lastName: data.last_name || '',
+          role: data.role as UserRole,
+          department: data.department || '',
+          position: data.position || '',
+          shift: data.shift || '',
+          avatar: data.avatar || '',
+          isActive: data.is_active !== false,
+          createdAt: data.created_at || new Date().toISOString(),
+          updatedAt: data.updated_at || new Date().toISOString(),
+          workerType: data.worker_type || 'full_time',
+        };
+        
+        setUser(userProfile);
+        fetchNotifications(data.id);
+      } else {
+        console.error('No user profile found for authenticated user:', supabaseUser.id);
+        toast.error('User profile not found. Please contact support.');
+        await logout();
       }
       
       setIsLoadingAuth(false);
     } catch (err) {
       console.error('Exception when fetching profile:', err);
-      
-      const fallbackUserProfile: UserProfile = {
-        id: supabaseUser.id,
-        email: supabaseUser.email || '',
-        name: supabaseUser.user_metadata?.name || supabaseUser.email || 'User',
-        firstName: supabaseUser.user_metadata?.first_name || '',
-        lastName: supabaseUser.user_metadata?.last_name || '',
-        role: 'app_owner' as UserRole,
-        department: '',
-        position: '',
-        shift: '',
-        avatar: '',
-        isActive: true,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        workerType: 'full_time',
-      };
-      
-      setUser(fallbackUserProfile);
-      toast.error('Error loading user profile. Using default settings.');
+      toast.error('An unexpected error occurred. Please try again.');
+      await logout();
       setIsLoadingAuth(false);
     }
   };
