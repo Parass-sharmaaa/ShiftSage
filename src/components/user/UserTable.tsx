@@ -48,28 +48,27 @@ export const UserTable = ({
 }: UserTableProps) => {
   const [departments, setDepartments] = useState<string[]>([]);
   
-  // Fetch departments from database
   useEffect(() => {
-    const fetchDepartments = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('departments')
-          .select('name')
-          .order('name');
-          
-        if (error) throw error;
-        
-        if (data) {
-          const deptNames = data.map(dept => dept.name);
-          setDepartments(deptNames);
-        }
-      } catch (error) {
-        console.error('Error fetching departments:', error);
-      }
-    };
-    
     fetchDepartments();
   }, []);
+
+  const fetchDepartments = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('departments')
+        .select('name')
+        .order('name');
+          
+      if (error) throw error;
+      
+      if (data && data.length > 0) {
+        const deptNames = data.map(dept => dept.name);
+        setDepartments(deptNames);
+      }
+    } catch (error) {
+      console.error('Error fetching departments:', error);
+    }
+  };
 
   return (
     <Table>

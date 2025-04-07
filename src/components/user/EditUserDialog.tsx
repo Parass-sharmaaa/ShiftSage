@@ -18,7 +18,6 @@ import {
   SelectValue 
 } from "@/components/ui/select";
 import { UserRole } from "@/types";
-import { departments, shifts, statuses, residencyOptions } from "@/data/staticData";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -51,15 +50,17 @@ export const EditUserDialog = ({
 }: EditUserDialogProps) => {
   const [dbDepartments, setDbDepartments] = useState<string[]>([]);
   const [dbShifts, setDbShifts] = useState<string[]>([]);
+  const [dbStatuses, setDbStatuses] = useState<string[]>([]);
+  const [dbResidencyOptions, setDbResidencyOptions] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     if (open) {
-      fetchDepartmentsAndShifts();
+      fetchData();
     }
   }, [open]);
 
-  const fetchDepartmentsAndShifts = async () => {
+  const fetchData = async () => {
     setIsLoading(true);
     try {
       // Fetch departments
@@ -70,9 +71,9 @@ export const EditUserDialog = ({
 
       if (deptsError) {
         console.error("Error fetching departments:", deptsError);
-      } else {
+      } else if (departmentsData && departmentsData.length > 0) {
         const deptNames = departmentsData.map(d => d.name);
-        setDbDepartments(deptNames.length > 0 ? deptNames : departments);
+        setDbDepartments(deptNames);
       }
 
       // Fetch shifts
@@ -83,9 +84,43 @@ export const EditUserDialog = ({
 
       if (shiftsError) {
         console.error("Error fetching shifts:", shiftsError);
-      } else {
+      } else if (shiftsData && shiftsData.length > 0) {
         const shiftNames = shiftsData.map(s => s.name);
-        setDbShifts(shiftNames.length > 0 ? shiftNames : shifts);
+        setDbShifts(shiftNames);
+      }
+      
+      // Fetch status values from actual employee records
+      const { data: statusData, error: statusError } = await supabase
+        .from('employees')
+        .select('status')
+        .not('status', 'is', null)
+        .order('status');
+      
+      if (statusError) {
+        console.error("Error fetching statuses:", statusError);
+      } else if (statusData && statusData.length > 0) {
+        // Extract unique statuses
+        const uniqueStatuses = [...new Set(statusData.map(item => item.status))];
+        setDbStatuses(uniqueStatuses.length > 0 ? uniqueStatuses : ['Active', 'Inactive', 'On Leave', 'Terminated', 'Suspended']);
+      } else {
+        setDbStatuses(['Active', 'Inactive', 'On Leave', 'Terminated', 'Suspended']);
+      }
+      
+      // Fetch residency values from actual employee records
+      const { data: residencyData, error: residencyError } = await supabase
+        .from('employees')
+        .select('residency')
+        .not('residency', 'is', null)
+        .order('residency');
+      
+      if (residencyError) {
+        console.error("Error fetching residency options:", residencyError);
+      } else if (residencyData && residencyData.length > 0) {
+        // Extract unique residency options
+        const uniqueResidency = [...new Set(residencyData.map(item => item.residency))];
+        setDbResidencyOptions(uniqueResidency.length > 0 ? uniqueResidency : ['Resident', 'Non-resident']);
+      } else {
+        setDbResidencyOptions(['Resident', 'Non-resident']);
       }
     } catch (error) {
       console.error("Error fetching data:", error);
@@ -95,9 +130,6 @@ export const EditUserDialog = ({
   };
 
   if (!user) return null;
-
-  const departmentsToUse = dbDepartments.length > 0 ? dbDepartments : departments;
-  const shiftsToUse = dbShifts.length > 0 ? dbShifts : shifts;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -157,7 +189,7 @@ export const EditUserDialog = ({
                 <SelectValue placeholder="Select department" />
               </SelectTrigger>
               <SelectContent>
-                {departmentsToUse.map(dept => (
+                {dbDepartments.map(dept => (
                   <SelectItem key={dept} value={dept}>{dept}</SelectItem>
                 ))}
               </SelectContent>
@@ -174,7 +206,7 @@ export const EditUserDialog = ({
                 <SelectValue placeholder="Select shift" />
               </SelectTrigger>
               <SelectContent>
-                {shiftsToUse.map(shift => (
+                {dbShifts.map(shift => (
                   <SelectItem key={shift} value={shift}>{shift}</SelectItem>
                 ))}
               </SelectContent>
@@ -191,7 +223,7 @@ export const EditUserDialog = ({
                 <SelectValue placeholder="Select status" />
               </SelectTrigger>
               <SelectContent>
-                {statuses.map(status => (
+                {dbStatuses.map(status => (
                   <SelectItem key={status} value={status}>{status}</SelectItem>
                 ))}
               </SelectContent>
@@ -208,7 +240,7 @@ export const EditUserDialog = ({
                 <SelectValue placeholder="Select residency" />
               </SelectTrigger>
               <SelectContent>
-                {residencyOptions.map(option => (
+                {dbResidencyOptions.map(option => (
                   <SelectItem key={option} value={option}>{option}</SelectItem>
                 ))}
               </SelectContent>

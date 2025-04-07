@@ -1,4 +1,3 @@
-
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { 
@@ -63,28 +62,55 @@ export function EmployeeTable({
   openChangeStatusDialog
 }: EmployeeTableProps) {
   const [dbDepartments, setDbDepartments] = useState<string[]>([]);
+  const [dbShifts, setDbShifts] = useState<string[]>([]);
+  const [dbStatuses, setDbStatuses] = useState<string[]>([]);
 
   useEffect(() => {
-    fetchDepartments();
+    fetchData();
   }, []);
 
-  const fetchDepartments = async () => {
+  const fetchData = async () => {
     try {
-      const { data, error } = await supabase
+      // Fetch departments
+      const { data: deptsData, error: deptsError } = await supabase
         .from('departments')
         .select('name')
         .order('name');
       
-      if (error) {
-        console.error("Error fetching departments:", error);
-        return;
+      if (deptsError) {
+        console.error("Error fetching departments:", deptsError);
+      } else if (deptsData && deptsData.length > 0) {
+        setDbDepartments(deptsData.map(dept => dept.name));
       }
       
-      if (data && data.length > 0) {
-        setDbDepartments(data.map(dept => dept.name));
+      // Fetch shifts
+      const { data: shiftsData, error: shiftsError } = await supabase
+        .from('shifts')
+        .select('name')
+        .order('name');
+      
+      if (shiftsError) {
+        console.error("Error fetching shifts:", shiftsError);
+      } else if (shiftsData && shiftsData.length > 0) {
+        setDbShifts(shiftsData.map(shift => shift.name));
+      }
+      
+      // Fetch status values from actual employee records
+      const { data: statusData, error: statusError } = await supabase
+        .from('employees')
+        .select('status')
+        .not('status', 'is', null)
+        .order('status');
+      
+      if (statusError) {
+        console.error("Error fetching statuses:", statusError);
+      } else if (statusData && statusData.length > 0) {
+        // Extract unique statuses
+        const uniqueStatuses = [...new Set(statusData.map(item => item.status))];
+        setDbStatuses(uniqueStatuses);
       }
     } catch (error) {
-      console.error("Error in fetchDepartments:", error);
+      console.error("Error in fetchData:", error);
     }
   };
 

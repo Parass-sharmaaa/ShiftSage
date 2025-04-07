@@ -1,5 +1,5 @@
 
-import React, { createContext, ReactNode, useMemo, useState } from 'react'
+import React, { createContext, ReactNode, useMemo, useState, useEffect } from 'react'
 import { OvertimeContextType } from './OvertimeContextTypes'
 import { useOvertimeData } from './hooks/useOvertimeData'
 import { useApprovalHandlers } from './hooks/useApprovalHandlers'
@@ -7,6 +7,7 @@ import { useSubmissionHandlers } from './hooks/useSubmissionHandlers'
 import { useOvertimeDataRetrieval } from './hooks/useOvertimeDataRetrieval'
 import { userProfileToUser } from '@/utils/typeAdapters'
 import { User, OvertimeRequest, Shift } from '@/types'
+import { supabase } from '@/integrations/supabase/client'
 
 // Create the context with default values
 export const OvertimeContext = createContext<OvertimeContextType>({
@@ -54,12 +55,45 @@ export const OvertimeContext = createContext<OvertimeContextType>({
 });
 
 export function OvertimeProvider({ children }: { children: ReactNode }) {
+  // State for shifts from Supabase
+  const [dbShifts, setDbShifts] = useState<Shift[]>([]);
+  
+  useEffect(() => {
+    fetchShifts();
+  }, []);
+  
+  const fetchShifts = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('shifts')
+        .select('*')
+        .order('name');
+        
+      if (error) {
+        console.error("Error fetching shifts:", error);
+        return;
+      }
+      
+      if (data && data.length > 0) {
+        const formattedShifts: Shift[] = data.map(shift => ({
+          id: shift.id,
+          name: shift.name,
+          start_time: shift.start_time,
+          end_time: shift.end_time
+        }));
+        setDbShifts(formattedShifts);
+      }
+    } catch (error) {
+      console.error("Error in fetchShifts:", error);
+    }
+  };
+
   // Use our custom hooks to organize the logic
   const { 
     overtimeRequests, 
     setOvertimeRequests, 
     employees, 
-    shifts, 
+    shifts: defaultShifts, 
     loading, 
     error,
     refreshRequests,
@@ -79,8 +113,14 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     checkEmployeeOvertimeEligibility,
     getDepartmentEmployees,
     getAllEmployees,
-    getShifts
+    getShifts: originalGetShifts
   } = useOvertimeData()
+  
+  // Use database shifts if available, otherwise fall back to default shifts
+  const shifts = dbShifts.length > 0 ? dbShifts : defaultShifts;
+  
+  // Create a new getShifts function that uses our shifts state
+  const getShifts = () => shifts;
   
   // Convert UserProfile to User type
   const adaptedUser = userProfileToUser(user)
@@ -182,7 +222,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     getResidencyData,
     getDepartmentEmployees,
     getAllEmployees,
-    getShifts
+    shifts
   ])
 
   return (
