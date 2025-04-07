@@ -77,21 +77,37 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
             // Explicitly create a profile entry for the new user
             if (userId) {
               try {
-                const { error: profileError } = await supabase
+                // First check if profile already exists to prevent duplicates
+                const { data: existingProfile, error: checkError } = await supabase
                   .from('profiles')
-                  .upsert({
-                    id: userId,
-                    email: formData.contact_email,
-                    name: formData.contact_person || formData.contact_email,
-                    first_name: formData.contact_person ? formData.contact_person.split(' ')[0] : '',
-                    last_name: formData.contact_person ? formData.contact_person.split(' ').slice(1).join(' ') : '',
-                    role: formData.contact_role,
-                    is_active: true
-                  });
+                  .select('id')
+                  .eq('id', userId)
+                  .single();
                 
-                if (profileError) {
-                  console.error('Error creating user profile:', profileError);
-                  // Continue anyway since this isn't critical
+                if (checkError && checkError.code !== 'PGRST116') { // PGRST116 means no rows found
+                  console.error('Error checking existing profile:', checkError);
+                }
+                
+                // Only create profile if it doesn't exist
+                if (!existingProfile) {
+                  const { error: profileError } = await supabase
+                    .from('profiles')
+                    .upsert({
+                      id: userId,
+                      email: formData.contact_email,
+                      name: formData.contact_person || formData.contact_email,
+                      first_name: formData.contact_person ? formData.contact_person.split(' ')[0] : '',
+                      last_name: formData.contact_person ? formData.contact_person.split(' ').slice(1).join(' ') : '',
+                      role: formData.contact_role,
+                      is_active: true,
+                      created_at: new Date().toISOString(),
+                      updated_at: new Date().toISOString()
+                    });
+                  
+                  if (profileError) {
+                    console.error('Error creating user profile:', profileError);
+                    toast.error('User created but profile setup failed. Contact support.');
+                  }
                 }
               } catch (profileException) {
                 console.error('Exception creating user profile:', profileException);
