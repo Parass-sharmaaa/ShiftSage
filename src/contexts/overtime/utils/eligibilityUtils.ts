@@ -71,6 +71,9 @@ export async function checkOvertimeMonthlyLimit(
   };
 }
 
+// This function is used in eligibilityUtils.test.ts
+export const checkOvertime104HourLimit = checkOvertimeMonthlyLimit;
+
 // Function to check employee eligibility for overtime
 export async function checkEmployeeOvertimeEligibility(
   employee: User | undefined,

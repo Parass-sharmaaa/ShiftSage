@@ -105,11 +105,11 @@ export const submitDepartmentOvertimeRequest = async (
     }
 
     console.log("Submitting department overtime requests:", requests.length)
-    const newRequests = requests.map(request => {
+    const newRequestPromises = requests.map(async request => {
       try {
         const employee = employees.find(emp => emp.id === request.employeeId)
         
-        const eligibility = checkEmployeeOvertimeEligibility(
+        const eligibility = await checkEmployeeOvertimeEligibility(
           employee, 
           request.employeeId, 
           request.hours, 
@@ -143,7 +143,9 @@ export const submitDepartmentOvertimeRequest = async (
         console.error('Error processing request item:', error)
         throw error
       }
-    }).filter(Boolean) as OvertimeRequest[] // Filter out null values
+    })
+    
+    const newRequests = (await Promise.all(newRequestPromises)).filter(Boolean) as OvertimeRequest[]
     
     if (newRequests.length === 0) {
       console.warn("No valid overtime requests to submit")

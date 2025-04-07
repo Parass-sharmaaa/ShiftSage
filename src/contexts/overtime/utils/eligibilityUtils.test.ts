@@ -1,7 +1,7 @@
 import { User, OvertimeRequest } from '@/types'
-import { checkOvertime104HourLimit } from './eligibilityUtils'
+import { checkOvertimeMonthlyLimit } from './eligibilityUtils'
 
-describe('checkOvertime104HourLimit', () => {
+describe('checkOvertimeMonthlyLimit', () => {
   const currentDate = new Date('2023-05-15T12:00:00Z')
   
   // Mock user data
@@ -47,13 +47,13 @@ describe('checkOvertime104HourLimit', () => {
   });
 
   // Case 1: No existing approved requests, below 104 hour limit
-  test('returns false when under 104 hour limit', () => {
+  test('returns false when under 104 hour limit', async () => {
     // Test setup: no existing approved requests
     const approvedRequests: OvertimeRequest[] = []
     const requestedHours = 80
     
     // Expectations: should return requiresVPApproval: false
-    const result = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    const result = await checkOvertimeMonthlyLimit(user, approvedRequests, requestedHours, currentDate)
     expect(result.requiresVPApproval).toBe(false)
     expect(result.currentMonthHours).toBe(0)
     expect(result.totalHoursWithRequested).toBe(80)
@@ -61,7 +61,7 @@ describe('checkOvertime104HourLimit', () => {
   })
   
   // Case 2: Existing approved requests but still below 104 hour limit
-  test('returns false when total hours below 104 hour limit', () => {
+  test('returns false when total hours below 104 hour limit', async () => {
     // Test data: one approved request for 50 hours
     const approvedRequests: OvertimeRequest[] = [
       createTestRequest('1', '1', '2023-05-10', 50)
@@ -69,7 +69,7 @@ describe('checkOvertime104HourLimit', () => {
     const requestedHours = 20
     
     // Expectations: current = 50, requested = 20, total = 70, below 104 limit
-    const result = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    const result = await checkOvertimeMonthlyLimit(user, approvedRequests, requestedHours, currentDate)
     expect(result.requiresVPApproval).toBe(false)
     expect(result.currentMonthHours).toBe(50)
     expect(result.totalHoursWithRequested).toBe(70)
@@ -77,7 +77,7 @@ describe('checkOvertime104HourLimit', () => {
   })
   
   // Case 3: Existing approved requests push over 104 limit
-  test('returns true when total hours exceed 104 hour limit', () => {
+  test('returns true when total hours exceed 104 hour limit', async () => {
     // Test data: existing approved requests for 90 hours total
     const approvedRequests: OvertimeRequest[] = [
       createTestRequest('1', '1', '2023-05-10', 40),
@@ -86,7 +86,7 @@ describe('checkOvertime104HourLimit', () => {
     const requestedHours = 20
     
     // Expectations: current = 90, requested = 20, total = 110, over 104 limit
-    const result = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    const result = await checkOvertimeMonthlyLimit(user, approvedRequests, requestedHours, currentDate)
     expect(result.requiresVPApproval).toBe(true)
     expect(result.currentMonthHours).toBe(90)
     expect(result.totalHoursWithRequested).toBe(110)
@@ -94,7 +94,7 @@ describe('checkOvertime104HourLimit', () => {
   })
   
   // Case 4: Only count current month approvals
-  test('only counts approvals from current month', () => {
+  test('only counts approvals from current month', async () => {
     // Test data: approvals from different months
     const approvedRequests: OvertimeRequest[] = [
       // Current month: May 2023
@@ -105,7 +105,7 @@ describe('checkOvertime104HourLimit', () => {
     const requestedHours = 50
     
     // Expectations: current month = 40, requested = 50, total = 90, below 104
-    const result = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    const result = await checkOvertimeMonthlyLimit(user, approvedRequests, requestedHours, currentDate)
     expect(result.requiresVPApproval).toBe(false)
     expect(result.currentMonthHours).toBe(40)
     expect(result.totalHoursWithRequested).toBe(90)
@@ -113,13 +113,13 @@ describe('checkOvertime104HourLimit', () => {
   })
   
   // Case 5: Request alone exceeds 104 hours
-  test('returns true when request alone exceeds 104 hour limit', () => {
+  test('returns true when request alone exceeds 104 hour limit', async () => {
     // No existing approvals
     const approvedRequests: OvertimeRequest[] = []
     const requestedHours = 120
     
     // Expectations: massive overtime request requires VP approval
-    const result = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    const result = await checkOvertimeMonthlyLimit(user, approvedRequests, requestedHours, currentDate)
     expect(result.requiresVPApproval).toBe(true)
     expect(result.currentMonthHours).toBe(0)
     expect(result.totalHoursWithRequested).toBe(120)
@@ -127,7 +127,7 @@ describe('checkOvertime104HourLimit', () => {
   })
   
   // Case 6: Exactly at the 104 hour limit
-  test('returns false when total hours exactly at 104 hour limit', () => {
+  test('returns false when total hours exactly at 104 hour limit', async () => {
     // Existing approval for 54 hours
     const approvedRequests: OvertimeRequest[] = [
       createTestRequest('1', '1', '2023-05-10', 54)
@@ -135,7 +135,7 @@ describe('checkOvertime104HourLimit', () => {
     const requestedHours = 50
     
     // Expectations: current = 54, requested = 50, total = 104, exactly at limit
-    const result = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    const result = await checkOvertimeMonthlyLimit(user, approvedRequests, requestedHours, currentDate)
     expect(result.requiresVPApproval).toBe(false)
     expect(result.currentMonthHours).toBe(54)
     expect(result.totalHoursWithRequested).toBe(104)
@@ -143,7 +143,7 @@ describe('checkOvertime104HourLimit', () => {
   })
   
   // Case 7: Ignores pending and rejected requests
-  test('ignores pending and rejected requests', () => {
+  test('ignores pending and rejected requests', async () => {
     // Mix of approved, pending and rejected requests
     const approvedRequests: OvertimeRequest[] = [
       // Approved - counts
@@ -156,7 +156,7 @@ describe('checkOvertime104HourLimit', () => {
     const requestedHours = 70
     
     // Expectations: only count approved request (40), ignoring pending/rejected
-    const result = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    const result = await checkOvertimeMonthlyLimit(user, approvedRequests, requestedHours, currentDate)
     expect(result.requiresVPApproval).toBe(true)
     expect(result.currentMonthHours).toBe(40)
     expect(result.totalHoursWithRequested).toBe(110)
@@ -164,7 +164,7 @@ describe('checkOvertime104HourLimit', () => {
   })
   
   // Case 8: Request for future month doesn't include current month hours
-  test('handles requests for future months separately', () => {
+  test('handles requests for future months separately', async () => {
     // Existing approvals for current month (May 2023)
     const approvedRequests: OvertimeRequest[] = [
       createTestRequest('1', '1', '2023-05-10', 90)
@@ -178,7 +178,7 @@ describe('checkOvertime104HourLimit', () => {
     const requestDate = new Date('2023-06-10')
     
     // Expectations: Don't include May hours when calculating for June request
-    const result = checkOvertime104HourLimit(
+    const result = await checkOvertimeMonthlyLimit(
       user, 
       approvedRequests, 
       requestedHours, 
@@ -192,7 +192,7 @@ describe('checkOvertime104HourLimit', () => {
   })
   
   // Case 9: Request for current month includes existing approvals
-  test('includes existing approvals for the target month', () => {
+  test('includes existing approvals for the target month', async () => {
     // A mix of current and future month approvals
     const approvedRequests: OvertimeRequest[] = [
       // Current month (May 2023)
@@ -205,7 +205,7 @@ describe('checkOvertime104HourLimit', () => {
     const requestedHours = 50
     
     // Expectations: Only include May hours (40) + new request (50)
-    const result = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    const result = await checkOvertimeMonthlyLimit(user, approvedRequests, requestedHours, currentDate)
     expect(result.requiresVPApproval).toBe(false)
     expect(result.currentMonthHours).toBe(40)
     expect(result.totalHoursWithRequested).toBe(90)
@@ -213,7 +213,7 @@ describe('checkOvertime104HourLimit', () => {
   })
   
   // Case 10: Different employees have separate hour tracking
-  test('separates hour tracking for different employees', () => {
+  test('separates hour tracking for different employees', async () => {
     // Approved requests for multiple employees
     const approvedRequests: OvertimeRequest[] = [
       // User 1 (John)
@@ -237,14 +237,14 @@ describe('checkOvertime104HourLimit', () => {
     const requestedHours = 50
     
     // Expectations: Only Jane's current hours (90) + new request (50)
-    const resultJane = checkOvertime104HourLimit(user2, approvedRequests, requestedHours, currentDate)
+    const resultJane = await checkOvertimeMonthlyLimit(user2, approvedRequests, requestedHours, currentDate)
     expect(resultJane.requiresVPApproval).toBe(true)
     expect(resultJane.currentMonthHours).toBe(90)
     expect(resultJane.totalHoursWithRequested).toBe(140)
     expect(resultJane.maxAllowedHours).toBe(104)
     
     // Checking for User 1 (John)
-    const resultJohn = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    const resultJohn = await checkOvertimeMonthlyLimit(user, approvedRequests, requestedHours, currentDate)
     expect(resultJohn.requiresVPApproval).toBe(false)
     expect(resultJohn.currentMonthHours).toBe(40)
     expect(resultJohn.totalHoursWithRequested).toBe(90)
@@ -252,13 +252,13 @@ describe('checkOvertime104HourLimit', () => {
   })
   
   // Case 11: Handles pending VP approval
-  test('identifies requests requiring VP approval', () => {
+  test('identifies requests requiring VP approval', async () => {
     // No existing approvals
     const approvedRequests: OvertimeRequest[] = []
     const requestedHours = 105
     
     // Expectations: requires VP approval due to 105 > 104
-    const result = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    const result = await checkOvertimeMonthlyLimit(user, approvedRequests, requestedHours, currentDate)
     expect(result.requiresVPApproval).toBe(true)
     expect(result.currentMonthHours).toBe(0)
     expect(result.totalHoursWithRequested).toBe(105)

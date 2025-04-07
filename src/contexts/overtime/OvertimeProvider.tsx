@@ -1,3 +1,4 @@
+
 import React, { createContext, ReactNode, useMemo, useState, useEffect } from 'react'
 import { OvertimeContextType } from './OvertimeContextTypes'
 import { useOvertimeData } from './hooks/useOvertimeData'
@@ -48,7 +49,7 @@ export const OvertimeContext = createContext<OvertimeContextType>({
   getDepartmentEmployees: () => [],
   getAllEmployees: () => [], 
   getShifts: () => [],
-  checkEmployeeOvertimeEligibility: () => ({ requiresVPApproval: false }),
+  checkEmployeeOvertimeEligibility: async () => ({ requiresVPApproval: false }),
   getAllRequests: () => [],
   realTimeEnabled: false
 });
@@ -177,6 +178,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     ];
   };
   
+  // Wrapper function to make this return a Promise to match the context type definition
   const syncCheckEmployeeOvertimeEligibility = async (employeeId: string, hours: number) => {
     try {
       const { data, error } = await supabase

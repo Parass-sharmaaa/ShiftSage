@@ -40,7 +40,11 @@ export interface OvertimeContextType {
   getDepartmentEmployees: (departmentId: string) => User[]
   getAllEmployees: () => User[]
   getShifts: () => Shift[]
-  checkEmployeeOvertimeEligibility: (employeeId: string, hours: number) => { requiresVPApproval: boolean }
+  checkEmployeeOvertimeEligibility: (employeeId: string, hours: number) => Promise<{ 
+    requiresVPApproval: boolean;
+    currentMonthlyHours?: number;
+    maxAllowedHours?: number;
+  }>
   getAllRequests: () => OvertimeRequest[]
-  realTimeEnabled: boolean  // Changed from optional to required
+  realTimeEnabled: boolean
 }
