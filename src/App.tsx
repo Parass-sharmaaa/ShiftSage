@@ -15,6 +15,7 @@ import Companies from "./pages/Companies";
 import ImpersonateUsers from "./pages/ImpersonateUsers";
 import ConfigureUsers from "./pages/ConfigureUsers";
 import RequestDetails from "./pages/RequestDetails"; 
+import Overtime from "./pages/Overtime"; // Add import for new page
 
 // Auth components
 import Login from "./pages/auth/Login";
@@ -66,6 +67,7 @@ function App() {
           >
             <Route index element={<Dashboard />} />
             <Route path="request/:requestId" element={<RequestDetails />} />
+            <Route path="overtime" element={<Overtime />} /> {/* Add new route */}
             
             {/* Routes requiring specific roles */}
             <Route path="employees" element={
