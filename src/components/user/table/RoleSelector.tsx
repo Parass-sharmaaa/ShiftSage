@@ -1,0 +1,31 @@
+
+import { UserRole } from "@/types";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+interface RoleSelectorProps {
+  role: UserRole;
+  onChange: (value: UserRole) => void;
+}
+
+export const RoleSelector = ({ role, onChange }: RoleSelectorProps) => {
+  return (
+    <Select value={role} onValueChange={(value: UserRole) => onChange(value)}>
+      <SelectTrigger className="w-[180px]">
+        <SelectValue placeholder="Select role" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="department_head">Department Head</SelectItem>
+        <SelectItem value="plant_manager">Plant Manager</SelectItem>
+        <SelectItem value="hr">HR</SelectItem>
+        <SelectItem value="super_admin">Super Admin</SelectItem>
+        <SelectItem value="employee">Employee</SelectItem>
+      </SelectContent>
+    </Select>
+  );
+};
