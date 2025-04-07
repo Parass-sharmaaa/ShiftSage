@@ -1,4 +1,3 @@
-
 import React, { createContext, ReactNode, useMemo, useState, useEffect } from 'react'
 import { OvertimeContextType } from './OvertimeContextTypes'
 import { useOvertimeData } from './hooks/useOvertimeData'
@@ -8,6 +7,7 @@ import { useOvertimeDataRetrieval } from './hooks/useOvertimeDataRetrieval'
 import { userProfileToUser } from '@/utils/typeAdapters'
 import { User, OvertimeRequest, Shift } from '@/types'
 import { supabase } from '@/integrations/supabase/client'
+import { toast } from 'sonner'
 
 // Create the context with default values
 export const OvertimeContext = createContext<OvertimeContextType>({
@@ -47,22 +47,21 @@ export const OvertimeContext = createContext<OvertimeContextType>({
   }),
   getEmployeeMonthlyOvertimeHours: () => 0,
   
-  // Added missing methods
   getDepartmentEmployees: () => [],
   getAllEmployees: () => [], 
   getShifts: () => [],
   checkEmployeeOvertimeEligibility: () => ({ requiresVPApproval: false }),
-  
-  // Add the missing getAllRequests method to the default context value
   getAllRequests: () => []
 });
 
 export function OvertimeProvider({ children }: { children: ReactNode }) {
   // State for shifts from Supabase
   const [dbShifts, setDbShifts] = useState<Shift[]>([]);
+  const [realTimeEnabled, setRealTimeEnabled] = useState(false);
   
   useEffect(() => {
     fetchShifts();
+    setupRealtimeSubscription();
   }, []);
   
   const fetchShifts = async () => {
@@ -90,6 +89,33 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
       console.error("Error in fetchShifts:", error);
     }
   };
+  
+  // Setup real-time subscription for the overtime_requests table
+  const setupRealtimeSubscription = async () => {
+    try {
+      // Create a channel for real-time updates
+      const channel = supabase.channel('overtime-context-changes')
+        .on('postgres_changes', {
+          event: '*', // Listen for all events (INSERT, UPDATE, DELETE)
+          schema: 'public',
+          table: 'overtime_requests'
+        }, (payload) => {
+          console.log('OvertimeContext received real-time update:', payload);
+          // Refresh the data
+          refreshRequests();
+        })
+        .subscribe((status) => {
+          console.log('OvertimeContext subscription status:', status);
+          setRealTimeEnabled(status === 'SUBSCRIBED');
+        });
+        
+      return () => {
+        supabase.removeChannel(channel);
+      };
+    } catch (error) {
+      console.error("Error setting up real-time subscription:", error);
+    }
+  };
 
   // Use our custom hooks to organize the logic
   const { 
@@ -101,7 +127,6 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     error,
     refreshRequests,
     user,
-    // Adding other used functions
     getOvertimeRequestById,
     getUserRequests,
     getPendingRequests,
@@ -201,7 +226,8 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     getAllEmployees,
     getShifts,
     checkEmployeeOvertimeEligibility: syncCheckEmployeeOvertimeEligibility,
-    getAllRequests // Add the getAllRequests method to the context value
+    getAllRequests,
+    realTimeEnabled
   }), [
     overtimeRequests,
     employees,
@@ -228,7 +254,8 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     getDepartmentEmployees,
     getAllEmployees,
     shifts,
-    getAllRequests // Add getAllRequests to the dependency array
+    getAllRequests,
+    realTimeEnabled
   ])
 
   return (

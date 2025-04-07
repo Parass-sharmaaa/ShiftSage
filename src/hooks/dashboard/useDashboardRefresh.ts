@@ -2,6 +2,7 @@
 import { useOvertime } from "@/contexts/overtime"
 import { useState } from "react"
 import { toast } from "sonner"
+import { useOvertimeSubscriptions } from "./useOvertimeSubscriptions"
 
 /**
  * Hook to handle dashboard refresh operations
@@ -24,8 +25,12 @@ export const useDashboardRefresh = () => {
     }
   }
   
+  // Set up real-time subscriptions that will automatically refresh data
+  const { isConnected } = useOvertimeSubscriptions(handleRefresh)
+  
   return {
     refreshing,
-    handleRefresh
+    handleRefresh,
+    isConnected
   }
 }

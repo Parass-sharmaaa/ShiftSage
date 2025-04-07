@@ -5,17 +5,31 @@ import { useOvertime } from "@/contexts/overtime";
 import RequestDetail from "@/components/overtime/RequestDetail";
 import { Spinner } from "@/components/ui/spinner";
 import { OvertimeRequest } from "@/types";
+import { useOvertimeSubscription } from "@/hooks/useOvertimeSubscription";
+import { useAuth } from "@/contexts/auth";
 
 export function RequestDetails() {
   const { requestId } = useParams<{ requestId: string }>();
   const { getOvertimeRequestById, loading } = useOvertime();
   const [request, setRequest] = useState<OvertimeRequest | null>(null);
-
-  useEffect(() => {
+  const { user } = useAuth();
+  
+  // Function to fetch the request details
+  const fetchRequestDetails = () => {
     if (requestId) {
       const overtimeRequest = getOvertimeRequestById(requestId);
       setRequest(overtimeRequest);
     }
+  };
+  
+  // Set up real-time subscription
+  useOvertimeSubscription({
+    user,
+    onDataChange: fetchRequestDetails
+  });
+
+  useEffect(() => {
+    fetchRequestDetails();
   }, [requestId, getOvertimeRequestById]);
 
   if (loading) {

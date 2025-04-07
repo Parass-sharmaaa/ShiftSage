@@ -1,99 +1,46 @@
 
-import { useAuth } from "@/contexts/auth"
-import { useDashboardData } from "@/hooks/useDashboardData"
-import DashboardHeader from "@/components/dashboard/sections/DashboardHeader"
-import DashboardOverview from "@/components/dashboard/sections/DashboardOverview"
-import ManagerView from "@/components/dashboard/sections/ManagerView"
-import { userProfileToUser } from "@/utils/typeAdapters"
-import { AppOwnerDashboard, LoadingDashboard } from "./RoleSpecificDashboard"
+import { useEffect, useState } from "react";
+import { useAuth } from "@/contexts/auth";
+import { useOvertime } from "@/contexts/overtime";
+import DashboardHeader from "@/components/dashboard/sections/DashboardHeader";
+import DashboardContent from "@/components/dashboard/sections/DashboardContent";
+import { useDashboardRefresh } from "@/hooks/dashboard/useDashboardRefresh";
 
-const DashboardPage = () => {
-  const { user } = useAuth()
-  const { 
-    loading,
-    stats,
-    departmentData,
-    trendData,
-    pendingRequests,
-    userRequests,
-    recentRequests,
-    error,
-    refreshing,
-    handleRefresh
-  } = useDashboardData()
+export default function DashboardPage() {
+  const [error, setError] = useState<string | null>(null);
+  const { user } = useAuth();
+  const { refreshRequests } = useOvertime();
+  const { refreshing, handleRefresh, isConnected } = useDashboardRefresh();
 
-  // Handle user not being loaded yet
+  useEffect(() => {
+    const loadDashboard = async () => {
+      try {
+        await refreshRequests();
+      } catch (err) {
+        setError("Failed to load dashboard data");
+        console.error("Dashboard loading error:", err);
+      }
+    };
+
+    loadDashboard();
+  }, [refreshRequests]);
+
   if (!user) {
-    return null; // Return null instead of redirecting to avoid loops
+    return <div>Loading...</div>;
   }
 
-  const adaptedUser = userProfileToUser(user)
-
-  // Render app owner dashboard for app_owner role
-  if (user.role === 'app_owner') {
-    return (
-      <div className="space-y-6">
-        {/* Header */}
-        <DashboardHeader 
-          user={adaptedUser} 
-          error={error} 
-          refreshing={refreshing} 
-          onRefresh={handleRefresh} 
-        />
-
-        {/* App Owner specific dashboard */}
-        <AppOwnerDashboard />
-      </div>
-    )
-  }
-
-  // Render loading state
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <DashboardHeader 
-          user={adaptedUser} 
-          error={error} 
-          refreshing={refreshing} 
-          onRefresh={handleRefresh} 
-        />
-        <LoadingDashboard />
-      </div>
-    )
-  }
-
-  // Render role-specific dashboard content
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <DashboardHeader 
-        user={adaptedUser} 
-        error={error} 
-        refreshing={refreshing} 
-        onRefresh={handleRefresh} 
-      />
-
-      {/* Role-specific Dashboard Content */}
-      {user.role === 'super_admin' || user.role === 'plant_manager' ? (
-        <ManagerView 
-          loading={loading}
-          pendingRequests={pendingRequests}
-          trendData={trendData}
+    <div className="flex flex-col h-full">
+      <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+        <DashboardHeader 
+          user={user} 
+          error={error} 
+          refreshing={refreshing} 
+          onRefresh={handleRefresh} 
+          isConnected={isConnected}
         />
-      ) : (
-        <DashboardOverview
-          user={adaptedUser}
-          loading={loading}
-          stats={stats}
-          departmentData={departmentData}
-          trendData={trendData}
-          pendingRequests={pendingRequests}
-          userRequests={userRequests}
-          recentRequests={recentRequests}
-        />
-      )}
+        <DashboardContent />
+      </div>
     </div>
-  )
+  );
 }
-
-export default DashboardPage
