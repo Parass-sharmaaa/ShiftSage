@@ -3,15 +3,17 @@ import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics"
 import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList"
-import { OvertimeRequest, OvertimeTrend } from "@/types"
+import { OvertimeRequest, OvertimeTrend, DashboardStats, OvertimeByDepartment } from "@/types"
 
 interface EmployeeViewProps {
   loading: boolean
-  userRequests: OvertimeRequest[]
+  stats: DashboardStats
+  departmentData: OvertimeByDepartment[]
   trendData: OvertimeTrend[]
+  userRequests: OvertimeRequest[]
 }
 
-const EmployeeView = ({ loading, userRequests, trendData }: EmployeeViewProps) => {
+const EmployeeView = ({ loading, stats, departmentData, trendData, userRequests }: EmployeeViewProps) => {
   const navigate = useNavigate();
   
   return (

@@ -5,6 +5,7 @@ import { useOvertime } from "@/contexts/overtime";
 import DashboardHeader from "@/components/dashboard/sections/DashboardHeader";
 import DashboardContent from "@/components/dashboard/sections/DashboardContent";
 import { useDashboardRefresh } from "@/hooks/dashboard/useDashboardRefresh";
+import { DashboardStats } from "@/types";
 
 export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
@@ -21,6 +22,7 @@ export default function DashboardPage() {
     getDepartmentComparison,
     getShiftOvertimeTrends,
     getResidencyData,
+    getDashboardStats,
     realTimeEnabled
   } = useOvertime();
   
@@ -36,6 +38,14 @@ export default function DashboardPage() {
   const [departmentComparison, setDepartmentComparison] = useState([]);
   const [shiftOvertimeTrends, setShiftOvertimeTrends] = useState([]);
   const [residencyData, setResidencyData] = useState([]);
+  const [stats, setStats] = useState<DashboardStats>({
+    totalRequests: 0,
+    pendingRequests: 0,
+    approvedRequests: 0,
+    rejectedRequests: 0,
+    totalHours: 0,
+    approvedHours: 0
+  });
 
   useEffect(() => {
     const loadDashboard = async () => {
@@ -62,6 +72,7 @@ export default function DashboardPage() {
       setDepartmentComparison(getDepartmentComparison());
       setShiftOvertimeTrends(getShiftOvertimeTrends());
       setResidencyData(getResidencyData());
+      setStats(getDashboardStats());
     }
   }, [
     user,
@@ -73,7 +84,8 @@ export default function DashboardPage() {
     getProductivityMetrics,
     getDepartmentComparison,
     getShiftOvertimeTrends,
-    getResidencyData
+    getResidencyData,
+    getDashboardStats
   ]);
 
   if (!user) {
@@ -93,6 +105,7 @@ export default function DashboardPage() {
         <DashboardContent 
           user={user}
           loading={loading}
+          stats={stats}
           departmentData={departmentData}
           trendData={trendData}
           pendingRequests={pendingRequests}
