@@ -1,79 +1,43 @@
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { 
-  Card, 
-  CardContent, 
-  CardDescription, 
-  CardHeader, 
-  CardTitle,
-} from "@/components/ui/card";
-import { supabase } from "@/integrations/supabase/client";
 import { Company } from "@/types";
-import { toast } from "sonner";
-import { CompanyList } from "@/components/companies/CompanyList";
-import { AddCompanyDialog } from "@/components/companies/AddCompanyDialog";
 import { EditCompanyDialog } from "@/components/companies/EditCompanyDialog";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button";
+import { CompanyHeader } from "@/components/companies/CompanyHeader";
+import { CompanyCard } from "@/components/companies/CompanyCard";
+import { DeleteCompanyDialog } from "@/components/companies/DeleteCompanyDialog";
+import { AccessDenied } from "@/components/companies/AccessDenied";
+import { useCompanies } from "@/hooks/useCompanies";
+import { useCompanyDelete } from "@/hooks/useCompanyDelete";
 
 const Companies = () => {
   const { user } = useAuth();
-  const [companies, setCompanies] = useState<Company[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [currentCompany, setCurrentCompany] = useState<Company | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [companyToDelete, setCompanyToDelete] = useState<string | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
   
-  // Fetch companies from Supabase
-  useEffect(() => {
-    async function fetchCompanies() {
-      try {
-        setIsLoading(true);
-        
-        const { data, error } = await supabase
-          .from('companies')
-          .select('*')
-          .eq('is_deleted', false) // Only fetch non-deleted companies
-          .order('name', { ascending: true });
-        
-        if (error) {
-          console.error('Error fetching companies:', error);
-          toast.error('Failed to load companies');
-          return;
-        }
-        
-        console.log('Fetched companies:', data);
-        setCompanies(data || []);
-      } catch (error) {
-        console.error('Exception when fetching companies:', error);
-        toast.error('An error occurred while loading companies');
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    
-    fetchCompanies();
-  }, []);
+  const {
+    companies,
+    isLoading,
+    addCompany,
+    updateCompany,
+    removeCompany
+  } = useCompanies();
   
+  const {
+    isDeleteDialogOpen,
+    setIsDeleteDialogOpen,
+    isDeleting,
+    handleConfirmDeleteCompany,
+    handleDeleteCompany
+  } = useCompanyDelete((deletedId) => removeCompany(deletedId));
+  
+  // Check if user is app owner
   if (user?.role !== 'app_owner') {
-    return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Access Denied</h1>
-          <p className="text-muted-foreground">
-            Only App Owners can access this page.
-          </p>
-        </div>
-      </div>
-    );
+    return <AccessDenied />;
   }
   
   const handleCompanyAdded = (company: Company) => {
-    setCompanies([...companies, company]);
+    addCompany(company);
   };
   
   const handleEditCompany = (company: Company) => {
@@ -82,71 +46,19 @@ const Companies = () => {
   };
   
   const handleCompanyUpdated = (updatedCompany: Company) => {
-    setCompanies(companies.map(c => c.id === updatedCompany.id ? updatedCompany : c));
-  };
-  
-  const handleConfirmDeleteCompany = (id: string) => {
-    setCompanyToDelete(id);
-    setIsDeleteDialogOpen(true);
-  };
-  
-  const handleDeleteCompany = async () => {
-    if (!companyToDelete) return;
-    
-    try {
-      setIsDeleting(true);
-      
-      // Simply mark the company as deleted with is_deleted flag
-      const { error } = await supabase
-        .from('companies')
-        .update({ is_deleted: true })
-        .eq('id', companyToDelete);
-      
-      if (error) {
-        console.error('Error soft-deleting company:', error);
-        toast.error(`Failed to delete company: ${error.message}`);
-        return;
-      }
-      
-      // Remove the company from the UI
-      setCompanies(companies.filter(c => c.id !== companyToDelete));
-      toast.success("Company deleted successfully");
-      setIsDeleteDialogOpen(false);
-    } catch (error) {
-      console.error('Exception when deleting company:', error);
-      toast.error('An error occurred while deleting company');
-    } finally {
-      setIsDeleting(false);
-    }
+    updateCompany(updatedCompany);
   };
   
   return (
     <div className="space-y-6">
-      <div className="flex justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Companies</h1>
-          <p className="text-muted-foreground">
-            Create and manage companies using ShiftSage
-          </p>
-        </div>
-        
-        <AddCompanyDialog onCompanyAdded={handleCompanyAdded} />
-      </div>
+      <CompanyHeader onCompanyAdded={handleCompanyAdded} />
       
-      <Card>
-        <CardHeader>
-          <CardTitle>Company List</CardTitle>
-          <CardDescription>All companies using ShiftSage</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <CompanyList
-            companies={companies}
-            isLoading={isLoading}
-            onEdit={handleEditCompany}
-            onDelete={handleConfirmDeleteCompany}
-          />
-        </CardContent>
-      </Card>
+      <CompanyCard
+        companies={companies}
+        isLoading={isLoading}
+        onEdit={handleEditCompany}
+        onDelete={handleConfirmDeleteCompany}
+      />
       
       <EditCompanyDialog
         company={currentCompany}
@@ -155,26 +67,12 @@ const Companies = () => {
         onCompanyUpdated={handleCompanyUpdated}
       />
 
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will remove the company from view. The company will be marked as deleted but its data will be preserved.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction 
-              onClick={handleDeleteCompany}
-              className={cn(buttonVariants({ variant: "destructive" }))}
-              disabled={isDeleting}
-            >
-              {isDeleting ? "Deleting..." : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteCompanyDialog
+        isOpen={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        onDelete={handleDeleteCompany}
+        isDeleting={isDeleting}
+      />
     </div>
   );
 };
