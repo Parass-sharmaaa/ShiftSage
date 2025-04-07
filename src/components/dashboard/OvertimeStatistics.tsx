@@ -5,8 +5,7 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "rec
 import { OvertimeTrend } from "@/types"
 import { Skeleton } from "@/components/ui/skeleton"
 import { format, parseISO, startOfMonth, endOfMonth, eachMonthOfInterval, addMonths } from "date-fns"
-import { BarChart2 } from "lucide-react"
-import { useSupabaseAnalytics } from "@/hooks/analytics/useSupabaseAnalytics"
+import { toast } from "sonner"
 
 interface OvertimeStatisticsProps {
   data: OvertimeTrend[]
@@ -29,28 +28,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null;
 };
 
-// Zero state component when no data is available
-const ZeroState = () => (
-  <div className="flex flex-col items-center justify-center h-60 w-full">
-    <BarChart2 className="h-16 w-16 text-muted-foreground mb-2" />
-    <h3 className="text-lg font-medium">No overtime data available</h3>
-    <p className="text-sm text-muted-foreground">Overtime statistics will appear here once data is available</p>
-  </div>
-);
-
 const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = false }: OvertimeStatisticsProps) {
-  // Fetch data from Supabase
-  const { loading: supabaseLoading, overtimeTrends: supabaseData } = useSupabaseAnalytics();
-  
-  // Use Supabase data if available, otherwise fall back to props
-  const effectiveData = useMemo(() => 
-    supabaseData.length > 0 ? supabaseData : data,
-    [supabaseData, data]
-  );
-  
-  // Show loading state if either prop loading or Supabase loading
-  const effectiveLoading = isLoading || supabaseLoading;
-  
   // Memoize the sorted data to prevent unnecessary re-calculations
   const chartData = useMemo(() => {
     try {
@@ -65,18 +43,10 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
       return months.map(month => {
         try {
           const monthStr = format(month, "MMM")
-          
-          // Find data for this month in our dataset
-          const existingData = effectiveData.find(d => {
+          const existingData = data.find(d => {
             try {
-              // If d.date is a string representing a date
-              if (d.date && typeof d.date === 'string' && d.date.includes('-')) {
-                const date = parseISO(d.date)
-                return format(date, "MMM") === monthStr
-              }
-              
-              // If d.date is already the month string
-              return (d.date === monthStr)
+              const date = parseISO(d.date)
+              return format(date, "MMM") === monthStr
             } catch (parseError) {
               console.error(`Error parsing date ${d.date}:`, parseError)
               return false
@@ -85,22 +55,19 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
           
           return {
             date: monthStr,
-            hours: existingData ? existingData.hours : 0,
-            value: existingData ? existingData.hours : 0  // Add value for tooltip
+            hours: existingData ? existingData.hours : 0
           }
         } catch (monthError) {
           console.error("Error processing month data:", monthError)
-          return { date: "Error", hours: 0, value: 0 }
+          return { date: "Error", hours: 0 }
         }
       })
     } catch (error) {
       console.error("Error generating chart data:", error)
+      toast.error("Failed to generate overtime statistics")
       return []
     }
-  }, [effectiveData]);
-  
-  // Check if there is actually data to display (all hours values are 0)
-  const hasData = chartData.some(item => item.hours > 0);
+  }, [data]);
   
   return (
     <Card>
@@ -110,10 +77,8 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
       </CardHeader>
       <CardContent>
         <div className="h-60 w-full">
-          {effectiveLoading ? (
+          {isLoading ? (
             <Skeleton className="h-full w-full" />
-          ) : !hasData ? (
-            <ZeroState />
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <LineChart

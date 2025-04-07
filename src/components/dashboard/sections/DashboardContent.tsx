@@ -7,7 +7,6 @@ import DashboardOverview from "./DashboardOverview"
 import DashboardAnalytics from "./DashboardAnalytics"
 import DashboardReports from "./DashboardReports"
 import { User, DashboardStats, OvertimeByDepartment, OvertimeTrend, OvertimeRequest } from "@/types"
-import { useState } from "react"
 
 interface DashboardContentProps {
   user: User
@@ -40,29 +39,15 @@ const DashboardContent = ({
 }: DashboardContentProps) => {
   const isManager = user.role === 'plant_manager' || user.role === 'department_head'
   const isEmployee = user.role === 'employee'
-  const [activeTab, setActiveTab] = useState("overview")
-  
-  const dashboardTabs = [
-    { id: "overview", label: "Overview" },
-    { id: "analytics", label: "Analytics" },
-    { id: "reports", label: "Reports" }
-  ]
-
-  const handleTabChange = (tabId: string) => {
-    setActiveTab(tabId)
-  }
   
   return (
-    <Tabs value={activeTab} onValueChange={setActiveTab}>
-      <DashboardTabs 
-        tabs={dashboardTabs} 
-        activeTab={activeTab} 
-        onChange={handleTabChange} 
-      />
+    <Tabs defaultValue="overview">
+      <DashboardTabs />
       
       <TabsContent value="overview" className="space-y-6">
         {isEmployee ? (
           <EmployeeView 
+            user={user}
             loading={loading}
             stats={stats}
             departmentData={departmentData}

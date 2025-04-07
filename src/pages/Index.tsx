@@ -1,7 +1,6 @@
-
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { CheckCircle, Clock, FileSpreadsheet, Users, BarChart2 } from "lucide-react";
+import { CheckCircle, Clock, FileSpreadsheet, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/auth";
 
@@ -69,11 +68,11 @@ const Index = () => {
               </Card>
             )}
 
-            {(user.role === 'hr' || user.role === 'super_admin' || user.role === 'department_head') && (
+            {(user.role === 'hr' || user.role === 'super_admin') && (
               <Card>
                 <CardHeader className="pb-2">
                   <div className="bg-status-completed/10 p-2 rounded-full w-fit mb-2">
-                    <BarChart2 className="h-6 w-6 text-status-completed" />
+                    <Users className="h-6 w-6 text-status-completed" />
                   </div>
                   <CardTitle className="text-xl">Department Overview</CardTitle>
                   <CardDescription>View department statistics</CardDescription>
