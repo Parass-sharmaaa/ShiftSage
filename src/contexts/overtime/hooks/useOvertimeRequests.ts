@@ -1,0 +1,95 @@
+
+import { OvertimeRequest } from "@/types"
+import { toast } from "sonner"
+import { supabase } from "@/integrations/supabase/client"
+
+/**
+ * Hook for overtime request submission functionality
+ */
+export const useOvertimeRequests = (
+  user: any, 
+  setOvertimeRequests: React.Dispatch<React.SetStateAction<OvertimeRequest[]>>,
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>,
+  setError: React.Dispatch<React.SetStateAction<string | null>>
+) => {
+  
+  const submitOvertimeRequest = async (employeeId: string, request: any): Promise<boolean> => {
+    setLoading(true)
+    setError(null)
+    
+    try {
+      if (!user?.id) {
+        setError("User ID is missing")
+        return false
+      }
+      
+      const requestData = {
+        employee_id: employeeId,
+        employee_name: user.name || 'Unknown',
+        department: user.department || 'Unknown',
+        date: request.date,
+        hours: request.hours,
+        start_time: request.startTime,
+        end_time: request.endTime,
+        justification: request.justification,
+        status: 'pending',
+        submitted_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        vp_approval_required: request.hours > 20
+      }
+      
+      const { data, error } = await supabase
+        .from('overtime_requests')
+        .insert(requestData)
+        .select()
+      
+      if (error) throw error
+      
+      if (data && data.length > 0) {
+        const newRequest = {
+          ...data[0],
+          employeeId: data[0].employee_id,
+          employeeName: data[0].employee_name,
+          startTime: data[0].start_time,
+          endTime: data[0].end_time,
+          submittedAt: data[0].submitted_at,
+          updatedAt: data[0].updated_at,
+          vpApprovalRequired: data[0].vp_approval_required
+        }
+        
+        setOvertimeRequests(prevRequests => [newRequest, ...prevRequests])
+      }
+      
+      toast.success("Request submitted successfully!")
+      return true
+      
+    } catch (err) {
+      console.error("Error submitting overtime request:", err)
+      setError("Failed to submit overtime request")
+      return false
+    } finally {
+      setLoading(false)
+    }
+  }
+  
+  const checkEmployeeOvertimeEligibility = async (employeeId: string, hours: number) => {
+    try {
+      const { data: settingsData } = await supabase
+        .from('company_settings')
+        .select('max_overtime_hours')
+        .limit(1)
+      
+      const maxOvertime = settingsData && settingsData[0]?.max_overtime_hours || 40
+      
+      return { requiresVPApproval: hours > maxOvertime / 2 };
+    } catch (error) {
+      console.error("Error checking overtime eligibility:", error)
+      return { requiresVPApproval: hours > 20 };
+    }
+  }
+  
+  return {
+    submitOvertimeRequest,
+    checkEmployeeOvertimeEligibility,
+  }
+}
