@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { supabase } from "@/integrations/supabase/client"
 import { OvertimeRequest, User } from "@/types"
 import { toast } from "sonner"
@@ -11,6 +11,8 @@ interface UseOvertimeSubscriptionProps {
 
 export function useOvertimeSubscription({ user, onDataChange }: UseOvertimeSubscriptionProps) {
   const [isConnected, setIsConnected] = useState(false)
+  const seenEvents = useRef<Set<string>>(new Set())
+  const connectionToastShown = useRef(false)
   
   useEffect(() => {
     if (!user) return
@@ -26,39 +28,60 @@ export function useOvertimeSubscription({ user, onDataChange }: UseOvertimeSubsc
       }, (payload) => {
         console.log('Received real-time update:', payload)
         
-        // Display a toast notification based on the event
-        if (payload.eventType === 'INSERT') {
-          toast.info('New overtime request submitted')
-        } else if (payload.eventType === 'UPDATE') {
-          const newStatus = payload.new?.status
-          if (newStatus === 'approved') {
-            toast.success('An overtime request was approved')
-          } else if (newStatus === 'rejected') {
-            toast.error('An overtime request was rejected')
-          } else {
-            toast.info('An overtime request was updated')
+        // Create a unique ID for this event to avoid duplicate toasts
+        const eventId = `${payload.eventType}-${payload.new?.id || payload.old?.id}-${Date.now()}`
+        
+        // Only show toast if we haven't seen this exact event before
+        if (!seenEvents.current.has(eventId)) {
+          // Display a toast notification based on the event
+          if (payload.eventType === 'INSERT') {
+            toast.info('New overtime request submitted')
+          } else if (payload.eventType === 'UPDATE') {
+            const newStatus = payload.new?.status
+            if (newStatus === 'approved') {
+              toast.success('An overtime request was approved')
+            } else if (newStatus === 'rejected') {
+              toast.error('An overtime request was rejected')
+            } else {
+              toast.info('An overtime request was updated')
+            }
+          } else if (payload.eventType === 'DELETE') {
+            toast.info('An overtime request was removed')
           }
-        } else if (payload.eventType === 'DELETE') {
-          toast.info('An overtime request was removed')
+          
+          // Add to seen events
+          seenEvents.current.add(eventId)
+          
+          // Limit the size of our set to prevent memory leaks
+          if (seenEvents.current.size > 100) {
+            // Remove oldest events when we hit limit
+            const values = Array.from(seenEvents.current)
+            for (let i = 0; i < values.length - 100; i++) {
+              seenEvents.current.delete(values[i])
+            }
+          }
         }
         
-        // Trigger the callback to refresh data
+        // Always trigger the callback to refresh data
         onDataChange()
       })
       .subscribe((status) => {
         console.log('Subscription status:', status)
         setIsConnected(status === 'SUBSCRIBED')
         
-        if (status === 'SUBSCRIBED') {
+        // Only show connection toasts once per session
+        if (status === 'SUBSCRIBED' && !connectionToastShown.current) {
           toast.success('Real-time updates active', {
             description: 'You will now receive updates automatically',
             duration: 3000,
           })
-        } else if (status === 'CHANNEL_ERROR') {
+          connectionToastShown.current = true
+        } else if (status === 'CHANNEL_ERROR' && !connectionToastShown.current) {
           toast.error('Failed to connect to real-time updates', {
             description: 'Changes may not appear automatically',
             duration: 5000,
           })
+          connectionToastShown.current = true
         }
       })
     
