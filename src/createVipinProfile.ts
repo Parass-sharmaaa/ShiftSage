@@ -42,7 +42,7 @@ export const createVipinProfile = async () => {
         name: 'Vipin',
         first_name: 'Vipin',
         last_name: '',
-        role: 'manager', // Set appropriate role
+        role: 'super_admin', // Updated role from 'manager' to 'super_admin'
         is_active: true,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
