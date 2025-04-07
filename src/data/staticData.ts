@@ -1,7 +1,7 @@
 
 // Static data for fallback and defaults
 
-// Department options
+// Department options (fallback)
 export const departments = [
   "Engineering",
   "Marketing",
@@ -15,7 +15,7 @@ export const departments = [
   "Executive"
 ];
 
-// Shift options
+// Shift options (fallback)
 export const shifts = [
   "Morning",
   "Afternoon",

@@ -1,3 +1,4 @@
+
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { 
@@ -24,6 +25,8 @@ import {
 import { UserRole } from "@/types";
 import { getStatusBadge } from "@/utils/statusUtils";
 import { Edit, MoreHorizontal, Move, Clock, ToggleRight, User } from "lucide-react";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { departments } from "@/data/staticData";
 
 interface Employee {
@@ -59,6 +62,34 @@ export function EmployeeTable({
   openChangeDepartmentDialog,
   openChangeStatusDialog
 }: EmployeeTableProps) {
+  const [dbDepartments, setDbDepartments] = useState<string[]>([]);
+
+  useEffect(() => {
+    fetchDepartments();
+  }, []);
+
+  const fetchDepartments = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('departments')
+        .select('name')
+        .order('name');
+      
+      if (error) {
+        console.error("Error fetching departments:", error);
+        return;
+      }
+      
+      if (data && data.length > 0) {
+        setDbDepartments(data.map(dept => dept.name));
+      }
+    } catch (error) {
+      console.error("Error in fetchDepartments:", error);
+    }
+  };
+
+  const departmentsToUse = dbDepartments.length > 0 ? dbDepartments : departments;
+
   return (
     <Table>
       <TableHeader>
@@ -100,7 +131,21 @@ export function EmployeeTable({
                 </SelectContent>
               </Select>
             </TableCell>
-            <TableCell>{employee.department}</TableCell>
+            <TableCell>
+              <Select
+                value={employee.department}
+                onValueChange={(value) => handleDepartmentChange(employee.id, value)}
+              >
+                <SelectTrigger className="w-40 h-8">
+                  <SelectValue placeholder="Select department" />
+                </SelectTrigger>
+                <SelectContent>
+                  {departmentsToUse.map(dept => (
+                    <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </TableCell>
             <TableCell>{employee.position}</TableCell>
             <TableCell>
               {getStatusBadge(employee.status || 'Active')}

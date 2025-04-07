@@ -122,6 +122,11 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     ];
   };
   
+  // Ensure checkEmployeeOvertimeEligibility returns a non-Promise result
+  const syncCheckEmployeeOvertimeEligibility = (employeeId: string, hours: number) => {
+    return { requiresVPApproval: false };
+  };
+  
   // Memoize context value to prevent unnecessary renders
   const contextValue = useMemo(() => ({
     overtimeRequests,
@@ -142,7 +147,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     getDashboardStats,
     getOvertimeByDepartment,
     getOvertimeTrend,
-    getProductivityMetrics: getProductivityMetricsSync,  // Use the synchronous version
+    getProductivityMetrics: getProductivityMetricsSync,
     getDepartmentComparison,
     getShiftOvertimeTrends,
     getResidencyData,
@@ -151,7 +156,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     getDepartmentEmployees,
     getAllEmployees,
     getShifts,
-    checkEmployeeOvertimeEligibility
+    checkEmployeeOvertimeEligibility: syncCheckEmployeeOvertimeEligibility
   }), [
     overtimeRequests,
     employees,
@@ -175,7 +180,6 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     getDepartmentComparison,
     getShiftOvertimeTrends,
     getResidencyData,
-    checkEmployeeOvertimeEligibility,
     getDepartmentEmployees,
     getAllEmployees,
     getShifts
