@@ -21,6 +21,42 @@ export const createVipinProfile = async () => {
     
     const userId = authUser.id;
     
+    // First, check or create the MetaSage.ai company
+    let companyId: string | null = null;
+    
+    // Check if MetaSage company exists
+    const { data: companyData, error: companyError } = await supabase
+      .from('companies')
+      .select('id')
+      .eq('name', 'MetaSage.ai')
+      .single();
+      
+    if (companyError && !companyData) {
+      // Create the MetaSage company
+      const { data: newCompany, error: createError } = await supabase
+        .from('companies')
+        .insert({
+          name: 'MetaSage.ai',
+          contact_email: 'vipin@metasage.ai',
+          contact_person: 'Vipin',
+          contact_role: 'super_admin',
+          domains: ['metasage.ai']
+        })
+        .select('id')
+        .single();
+        
+      if (createError) {
+        console.error('Error creating company:', createError);
+        return { success: false, message: 'Error creating company: ' + createError.message };
+      }
+      
+      companyId = newCompany.id;
+      console.log('Created company MetaSage.ai with ID:', companyId);
+    } else {
+      companyId = companyData?.id || null;
+      console.log('Found existing company MetaSage.ai with ID:', companyId);
+    }
+    
     // Check if profile already exists
     const { data: existingProfile, error: profileError } = await supabase
       .from('profiles')
@@ -29,8 +65,22 @@ export const createVipinProfile = async () => {
       .single();
       
     if (!profileError && existingProfile) {
-      console.log('Profile already exists for this user.');
-      return { success: true, message: 'Profile already exists for vipin@metasage.ai' };
+      // Update the existing profile to include company_id
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({
+          company_id: companyId,
+          role: 'super_admin'
+        })
+        .eq('id', userId);
+        
+      if (updateError) {
+        console.error('Error updating profile with company ID:', updateError);
+        return { success: false, message: 'Error updating profile: ' + updateError.message };
+      }
+      
+      console.log('Updated existing profile for vipin@metasage.ai with company ID');
+      return { success: true, message: 'Profile updated with company association for vipin@metasage.ai' };
     }
     
     // Create the profile
@@ -48,7 +98,8 @@ export const createVipinProfile = async () => {
         updated_at: new Date().toISOString(),
         department: 'Engineering',
         position: 'Manager',
-        worker_type: 'full_time'
+        worker_type: 'full_time',
+        company_id: companyId // Add the company ID to the profile
       });
       
     if (error) {
@@ -56,8 +107,8 @@ export const createVipinProfile = async () => {
       return { success: false, message: 'Error creating profile: ' + error.message };
     }
     
-    console.log('Profile created successfully for vipin@metasage.ai');
-    return { success: true, message: 'Profile created successfully for vipin@metasage.ai' };
+    console.log('Profile created successfully for vipin@metasage.ai with company association');
+    return { success: true, message: 'Profile created successfully for vipin@metasage.ai with company association' };
   } catch (error) {
     console.error('Exception creating profile:', error);
     return { success: false, message: 'Exception creating profile: ' + String(error) };

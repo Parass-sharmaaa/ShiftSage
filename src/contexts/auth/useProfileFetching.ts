@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { UserProfile } from "@/types";
 import { User as SupabaseUser } from "@supabase/supabase-js";
@@ -11,7 +12,7 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
       // First try to fetch the profile directly from the profiles table
       const { data: profileData, error: profileError } = await supabase
         .from('profiles')
-        .select('*')
+        .select('*, companies:company_id(name, domains)')
         .eq('id', supabaseUser.id)
         .single();
       
@@ -70,6 +71,8 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
             workerType: 'full_time',
+            companyId: null,
+            companyName: null,
           };
           
           return userProfile;
@@ -78,6 +81,9 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
       
       if (profileData) {
         console.log('User profile found:', profileData);
+        
+        // Extract company name from the join if available
+        const companyName = profileData.companies ? profileData.companies.name : null;
         
         // Create UserProfile from direct query data
         const userProfile: UserProfile = {
@@ -95,6 +101,8 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
           createdAt: profileData.created_at || new Date().toISOString(),
           updatedAt: profileData.updated_at || new Date().toISOString(),
           workerType: profileData.worker_type || 'full_time',
+          companyId: profileData.company_id || null,
+          companyName: companyName,
         };
         
         return userProfile;

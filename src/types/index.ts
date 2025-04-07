@@ -11,6 +11,8 @@ export interface User {
   isActive?: boolean;
   workerType?: string;
   shift?: string; // Add this to address ConfigureUsers error
+  companyId?: string | null; // Add company ID
+  companyName?: string | null; // Add company name
 }
 
 // Update the UserRole type to include all the roles used in the application
@@ -49,6 +51,8 @@ export interface UserProfile extends User {
   createdAt: string;
   updatedAt: string;
   workerType: string;
+  companyId: string | null;
+  companyName: string | null;
 }
 
 export interface OvertimeRequest {

@@ -328,6 +328,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar: string | null
+          company_id: string | null
           created_at: string
           department: string | null
           email: string
@@ -344,6 +345,7 @@ export type Database = {
         }
         Insert: {
           avatar?: string | null
+          company_id?: string | null
           created_at?: string
           department?: string | null
           email: string
@@ -360,6 +362,7 @@ export type Database = {
         }
         Update: {
           avatar?: string | null
+          company_id?: string | null
           created_at?: string
           department?: string | null
           email?: string
@@ -374,7 +377,15 @@ export type Database = {
           updated_at?: string
           worker_type?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "fk_profiles_company"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       shifts: {
         Row: {
