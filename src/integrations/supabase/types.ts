@@ -322,6 +322,57 @@ export type Database = {
         }
         Relationships: []
       }
+      profiles: {
+        Row: {
+          avatar: string | null
+          created_at: string
+          department: string | null
+          email: string
+          first_name: string | null
+          id: string
+          is_active: boolean
+          last_name: string | null
+          name: string
+          position: string | null
+          role: string
+          shift: string | null
+          updated_at: string
+          worker_type: string | null
+        }
+        Insert: {
+          avatar?: string | null
+          created_at?: string
+          department?: string | null
+          email: string
+          first_name?: string | null
+          id: string
+          is_active?: boolean
+          last_name?: string | null
+          name: string
+          position?: string | null
+          role?: string
+          shift?: string | null
+          updated_at?: string
+          worker_type?: string | null
+        }
+        Update: {
+          avatar?: string | null
+          created_at?: string
+          department?: string | null
+          email?: string
+          first_name?: string | null
+          id?: string
+          is_active?: boolean
+          last_name?: string | null
+          name?: string
+          position?: string | null
+          role?: string
+          shift?: string | null
+          updated_at?: string
+          worker_type?: string | null
+        }
+        Relationships: []
+      }
       shifts: {
         Row: {
           created_at: string

@@ -44,6 +44,7 @@ const Companies = () => {
           return;
         }
         
+        console.log('Fetched companies:', data);
         setCompanies(data || []);
       } catch (error) {
         console.error('Exception when fetching companies:', error);

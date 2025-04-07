@@ -1,31 +1,9 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { supabase } from '../integrations/supabase/client';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-
-export type UserRole = 'department_head' | 'plant_manager' | 'hr' | 'super_admin' | 'employee' | 'app_owner';
-
-export interface UserProfile {
-  id: string;
-  email: string;
-  name: string;
-  avatar?: string;
-  role: UserRole;
-  department?: string;
-  position?: string;
-  shift?: string;
-  firstName?: string;
-  lastName?: string;
-  isActive?: boolean;
-}
-
-export interface Notification {
-  id: string;
-  title: string;
-  message: string;
-  read: boolean;
-  created_at: string;
-}
+import { User, UserRole, UserProfile } from '@/types';
+import { AuthError, Session, User as SupabaseUser } from '@supabase/supabase-js';
 
 export interface AuthContextType {
   isAuthenticated: boolean;
@@ -66,183 +44,305 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   
+  // Set up auth state listener and get initial session
   useEffect(() => {
-    // Set up demo user and notifications for development
-    const demoUser = {
-      id: '1',
-      email: 'user@example.com',
-      name: 'Demo User',
-      role: 'department_head' as UserRole,
-      department: 'Engineering',
-      position: 'Senior Engineer',
-      shift: 'Morning',
-      firstName: 'Demo',
-      lastName: 'User',
-      isActive: true
+    // Set up auth state listener FIRST
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        console.log('Auth state changed:', event);
+        setSession(session);
+        
+        if (session?.user) {
+          // If session exists, user is authenticated
+          setIsAuthenticated(true);
+          
+          // Fetch user profile from profiles table
+          setTimeout(() => {
+            fetchUserProfile(session.user);
+          }, 0);
+        } else {
+          // If no session, user is not authenticated
+          setIsAuthenticated(false);
+          setUser(null);
+        }
+      }
+    );
+
+    // THEN check for existing session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      
+      if (session?.user) {
+        setIsAuthenticated(true);
+        fetchUserProfile(session.user);
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
     };
-    
-    setUser(demoUser);
-    setIsAuthenticated(true);
-    
-    // Demo notifications
-    setNotifications([
-      {
-        id: '1',
-        title: 'New overtime request',
-        message: 'John Doe has submitted an overtime request',
-        read: false,
-        created_at: new Date().toISOString(),
-      },
-      {
-        id: '2',
-        title: 'Request approved',
-        message: 'Your overtime request for April 5th has been approved',
-        read: true,
-        created_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-      },
-    ]);
   }, []);
+  
+  // Fetch user profile from profiles table
+  const fetchUserProfile = async (supabaseUser: SupabaseUser) => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', supabaseUser.id)
+        .single();
+        
+      if (error) {
+        console.error('Error fetching user profile:', error);
+        return;
+      }
+      
+      if (data) {
+        // Convert profile data to UserProfile
+        const userProfile: UserProfile = {
+          id: data.id,
+          email: data.email,
+          name: data.name,
+          firstName: data.first_name,
+          lastName: data.last_name,
+          role: data.role as UserRole,
+          department: data.department,
+          position: data.position,
+          shift: data.shift,
+          avatar: data.avatar,
+          isActive: data.is_active,
+          created_at: data.created_at,
+          updated_at: data.updated_at,
+          workerType: data.worker_type,
+        };
+        
+        setUser(userProfile);
+        
+        // Fetch notifications for the user
+        fetchNotifications(data.id);
+      }
+    } catch (error) {
+      console.error('Exception when fetching profile:', error);
+    }
+  };
+  
+  // Fetch notifications
+  const fetchNotifications = async (userId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('notifications')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+        
+      if (error) {
+        console.error('Error fetching notifications:', error);
+        return;
+      }
+      
+      if (data) {
+        setNotifications(data);
+      }
+    } catch (error) {
+      console.error('Error fetching notifications:', error);
+    }
+  };
   
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
-      // In a real app, this would call supabase.auth.signInWithPassword
-      console.log('Logging in with:', email, password);
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
       
-      // Simulate successful login
-      if (email && password) {
-        const demoUser = {
-          id: '1',
-          email,
-          name: 'Demo User',
-          role: 'department_head' as UserRole,
-          department: 'Engineering',
-          position: 'Senior Engineer',
-          shift: 'Morning',
-          firstName: 'Demo',
-          lastName: 'User',
-          isActive: true
-        };
-        
-        setUser(demoUser);
-        setIsAuthenticated(true);
-        toast.success('Logged in successfully');
-        return true;
-      } else {
-        throw new Error('Invalid credentials');
+      if (error) {
+        console.error('Login error:', error);
+        toast.error(error.message);
+        return false;
       }
+      
+      toast.success('Logged in successfully');
+      return true;
     } catch (error) {
-      console.error('Login error:', error);
-      toast.error('Login failed');
+      console.error('Login exception:', error);
+      toast.error('An unexpected error occurred during login');
       return false;
     }
   };
   
   const register = async (email: string, password: string, name: string): Promise<void> => {
     try {
-      // In a real app, this would call supabase.auth.signUp
-      console.log('Registering with:', email, password, name);
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            name,
+            first_name: name.split(' ')[0],
+            last_name: name.split(' ').slice(1).join(' '),
+          }
+        }
+      });
       
-      // Simulate successful registration
-      if (email && password && name) {
-        toast.success('Registration successful! Please log in.');
-      } else {
-        throw new Error('Invalid registration data');
+      if (error) {
+        console.error('Registration error:', error);
+        toast.error(error.message);
+        throw error;
       }
+      
+      toast.success('Registration successful! Please log in.');
     } catch (error) {
-      console.error('Registration error:', error);
-      toast.error('Registration failed');
+      console.error('Registration exception:', error);
+      toast.error('An unexpected error occurred during registration');
       throw error;
     }
   };
   
   const logout = async (): Promise<void> => {
     try {
-      // In a real app, this would call supabase.auth.signOut
+      const { error } = await supabase.auth.signOut();
+      
+      if (error) {
+        console.error('Logout error:', error);
+        toast.error('Failed to log out');
+        return;
+      }
+      
       setUser(null);
       setIsAuthenticated(false);
       toast.success('Logged out successfully');
     } catch (error) {
-      console.error('Logout error:', error);
-      toast.error('Logout failed');
+      console.error('Logout exception:', error);
+      toast.error('An unexpected error occurred during logout');
     }
   };
   
   const resetPassword = async (email: string): Promise<void> => {
     try {
-      // In a real app, this would call supabase.auth.resetPasswordForEmail
-      console.log('Reset password for:', email);
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
       
-      // Simulate successful password reset request
-      if (email) {
-        toast.success('Password reset email sent');
-      } else {
-        throw new Error('Invalid email');
+      if (error) {
+        console.error('Password reset error:', error);
+        toast.error(error.message);
+        throw error;
       }
+      
+      toast.success('Password reset email sent');
     } catch (error) {
-      console.error('Password reset error:', error);
-      toast.error('Failed to send password reset email');
+      console.error('Password reset exception:', error);
+      toast.error('An unexpected error occurred when sending the password reset email');
       throw error;
     }
   };
   
   const confirmPasswordReset = async (token: string, newPassword: string): Promise<void> => {
     try {
-      // In a real app, this would verify the token and change the password
-      console.log('Confirming password reset with token:', token);
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword
+      });
       
-      // Simulate successful password reset
-      if (token && newPassword) {
-        toast.success('Password has been reset successfully');
-      } else {
-        throw new Error('Invalid token or password');
+      if (error) {
+        console.error('Confirm password reset error:', error);
+        toast.error(error.message);
+        throw error;
       }
+      
+      toast.success('Password has been reset successfully');
     } catch (error) {
-      console.error('Confirm password reset error:', error);
-      toast.error('Failed to reset password');
+      console.error('Confirm password reset exception:', error);
+      toast.error('An unexpected error occurred when resetting the password');
       throw error;
     }
   };
   
-  const markNotificationAsRead = (id: string) => {
-    setNotifications((prev) =>
-      prev.map((notification) =>
-        notification.id === id ? { ...notification, read: true } : notification
-      )
-    );
-  };
-  
-  const switchRole = (role: UserRole) => {
-    if (user) {
-      setUser({
-        ...user,
-        role
-      });
-      toast.success(`Switched to ${role} role`);
+  const markNotificationAsRead = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('notifications')
+        .update({ read: true })
+        .eq('id', id);
+        
+      if (error) {
+        console.error('Error updating notification:', error);
+        return;
+      }
+      
+      setNotifications((prev) =>
+        prev.map((notification) =>
+          notification.id === id ? { ...notification, read: true } : notification
+        )
+      );
+    } catch (error) {
+      console.error('Exception when updating notification:', error);
     }
   };
   
-  const impersonateUser = (userId: string) => {
-    // In a real app, this would fetch the user data from the backend
-    console.log('Impersonating user:', userId);
-    
-    // For demo, just set a fake user with the given ID
-    const impersonatedUser: UserProfile = {
-      id: userId,
-      email: `user${userId}@example.com`,
-      name: `Impersonated User ${userId}`,
-      role: 'employee',
-      department: 'Sales',
-      position: 'Sales Representative',
-      shift: 'Afternoon',
-      firstName: 'Impersonated',
-      lastName: `User ${userId}`,
-      isActive: true
-    };
-    
-    setUser(impersonatedUser);
-    toast.success(`Now impersonating ${impersonatedUser.name}`);
+  const switchRole = async (role: UserRole) => {
+    if (user && user.role === 'app_owner') {
+      try {
+        // Update local state first for immediate UI feedback
+        setUser({
+          ...user,
+          role
+        });
+        
+        // For app_owner users who can switch roles, we don't need to update the database
+        // This is just a temporary switch for viewing the app as different roles
+        toast.success(`Switched to ${role} role`);
+      } catch (error) {
+        console.error('Error switching role:', error);
+        toast.error('Failed to switch role');
+      }
+    }
+  };
+  
+  const impersonateUser = async (userId: string) => {
+    if (user && user.role === 'app_owner') {
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', userId)
+          .single();
+          
+        if (error) {
+          console.error('Error fetching user to impersonate:', error);
+          toast.error('Failed to impersonate user');
+          return;
+        }
+        
+        if (data) {
+          // Create user profile from data
+          const impersonatedUser: UserProfile = {
+            id: data.id,
+            email: data.email,
+            name: data.name,
+            firstName: data.first_name,
+            lastName: data.last_name,
+            role: data.role as UserRole,
+            department: data.department,
+            position: data.position,
+            shift: data.shift,
+            avatar: data.avatar,
+            isActive: data.is_active,
+            created_at: data.created_at,
+            updated_at: data.updated_at,
+            workerType: data.worker_type,
+          };
+          
+          setUser(impersonatedUser);
+          toast.success(`Now impersonating ${impersonatedUser.name}`);
+        }
+      } catch (error) {
+        console.error('Exception when impersonating user:', error);
+        toast.error('Failed to impersonate user');
+      }
+    }
   };
   
   const unreadNotificationsCount = notifications.filter(

@@ -28,6 +28,8 @@ export function LoginForm() {
       if (success) {
         navigate(from, { replace: true })
       }
+    } catch (error) {
+      console.error('Login error:', error)
     } finally {
       setIsLoading(false)
     }
