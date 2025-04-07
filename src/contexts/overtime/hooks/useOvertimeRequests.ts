@@ -23,6 +23,46 @@ export const useOvertimeRequests = (
         return false
       }
       
+      // Get company settings for max overtime
+      const { data: settingsData, error: settingsError } = await supabase
+        .from('company_settings')
+        .select('max_overtime_hours')
+        .limit(1)
+      
+      if (settingsError) {
+        console.error("Error fetching company settings:", settingsError)
+      }
+      
+      const maxOvertime = settingsData && settingsData[0]?.max_overtime_hours || 104
+      
+      // Check if this request requires VP approval
+      let vpApprovalRequired = false
+      
+      // Get approved requests for this employee in the current month
+      const now = new Date()
+      const currentMonth = now.getMonth()
+      const currentYear = now.getFullYear()
+      
+      const { data: approvedRequests, error: requestsError } = await supabase
+        .from('overtime_requests')
+        .select('hours, date')
+        .eq('employee_id', employeeId)
+        .eq('status', 'approved')
+      
+      if (!requestsError && approvedRequests) {
+        // Calculate total hours for this month
+        const monthlyHours = approvedRequests.reduce((total, req) => {
+          const reqDate = new Date(req.date)
+          if (reqDate.getMonth() === currentMonth && reqDate.getFullYear() === currentYear) {
+            return total + req.hours
+          }
+          return total
+        }, 0)
+        
+        // Check if this request would exceed the max overtime
+        vpApprovalRequired = (monthlyHours + request.hours) > maxOvertime
+      }
+      
       const requestData = {
         employee_id: employeeId,
         employee_name: user.name || 'Unknown',
@@ -35,7 +75,7 @@ export const useOvertimeRequests = (
         status: 'pending',
         submitted_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-        vp_approval_required: request.hours > 20
+        vp_approval_required: vpApprovalRequired
       }
       
       const { data, error } = await supabase
@@ -79,7 +119,36 @@ export const useOvertimeRequests = (
         .select('max_overtime_hours')
         .limit(1)
       
-      const maxOvertime = settingsData && settingsData[0]?.max_overtime_hours || 40
+      const maxOvertime = settingsData && settingsData[0]?.max_overtime_hours || 104
+      
+      // Get approved requests for this employee in the current month
+      const now = new Date()
+      const currentMonth = now.getMonth()
+      const currentYear = now.getFullYear()
+      
+      const { data: approvedRequests } = await supabase
+        .from('overtime_requests')
+        .select('hours, date')
+        .eq('employee_id', employeeId)
+        .eq('status', 'approved')
+      
+      if (approvedRequests) {
+        // Calculate total hours for this month
+        const monthlyHours = approvedRequests.reduce((total, req) => {
+          const reqDate = new Date(req.date)
+          if (reqDate.getMonth() === currentMonth && reqDate.getFullYear() === currentYear) {
+            return total + req.hours
+          }
+          return total
+        }, 0)
+        
+        // Check if this request would exceed the max overtime
+        return { 
+          requiresVPApproval: (monthlyHours + hours) > maxOvertime,
+          currentMonthlyHours: monthlyHours,
+          maxAllowedHours: maxOvertime
+        }
+      }
       
       return { requiresVPApproval: hours > maxOvertime / 2 };
     } catch (error) {

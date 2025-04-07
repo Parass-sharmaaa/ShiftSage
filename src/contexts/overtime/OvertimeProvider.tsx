@@ -1,4 +1,3 @@
-
 import React, { createContext, ReactNode, useMemo, useState, useEffect } from 'react'
 import { OvertimeContextType } from './OvertimeContextTypes'
 import { useOvertimeData } from './hooks/useOvertimeData'
@@ -10,7 +9,6 @@ import { User, OvertimeRequest, Shift } from '@/types'
 import { supabase } from '@/integrations/supabase/client'
 import { toast } from 'sonner'
 
-// Create the context with default values
 export const OvertimeContext = createContext<OvertimeContextType>({
   overtimeRequests: [],
   employees: [],
@@ -52,11 +50,10 @@ export const OvertimeContext = createContext<OvertimeContextType>({
   getShifts: () => [],
   checkEmployeeOvertimeEligibility: () => ({ requiresVPApproval: false }),
   getAllRequests: () => [],
-  realTimeEnabled: false // Added this required property with default value
+  realTimeEnabled: false
 });
 
 export function OvertimeProvider({ children }: { children: ReactNode }) {
-  // State for shifts from Supabase
   const [dbShifts, setDbShifts] = useState<Shift[]>([]);
   const [realTimeEnabled, setRealTimeEnabled] = useState(false);
   
@@ -91,18 +88,15 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     }
   };
   
-  // Setup real-time subscription for the overtime_requests table
   const setupRealtimeSubscription = async () => {
     try {
-      // Create a channel for real-time updates
       const channel = supabase.channel('overtime-context-changes')
         .on('postgres_changes', {
-          event: '*', // Listen for all events (INSERT, UPDATE, DELETE)
+          event: '*',
           schema: 'public',
           table: 'overtime_requests'
         }, (payload) => {
           console.log('OvertimeContext received real-time update:', payload);
-          // Refresh the data
           refreshRequests();
         })
         .subscribe((status) => {
@@ -118,7 +112,6 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Use our custom hooks to organize the logic
   const { 
     overtimeRequests, 
     setOvertimeRequests, 
@@ -146,35 +139,28 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     getAllRequests
   } = useOvertimeData()
   
-  // Use database shifts if available, otherwise fall back to default shifts
   const shifts = dbShifts.length > 0 ? dbShifts : defaultShifts;
   
-  // Create a new getShifts function that uses our shifts state
   const getShifts = () => shifts;
   
-  // Convert UserProfile to User type
   const adaptedUser = userProfileToUser(user)
   
-  // Import submission handlers with converted user type
   const {
     submitOvertimeRequest: hookSubmitOvertimeRequest,
     submitDepartmentOvertimeRequest: hookSubmitDepartmentOvertimeRequest,
     uploadWorkerTypeMetadata: hookUploadWorkerTypeMetadata
   } = useSubmissionHandlers(adaptedUser, employees, overtimeRequests, setOvertimeRequests)
   
-  // Import approval handlers with converted user type
   const {
     approveOvertimeRequest: hookApproveOvertimeRequest,
     rejectOvertimeRequest: hookRejectOvertimeRequest,
     approveOvertimeRequestAsVP: hookApproveOvertimeRequestAsVP
   } = useApprovalHandlers(adaptedUser, setOvertimeRequests)
   
-  // Create wrapper functions that match the expected interface
   const submitOvertimeRequest = async (employeeId: string, request: any): Promise<boolean> => {
     return hookSubmitOvertimeRequest(employeeId, request)
   }
   
-  // Mock functions for missing implementations
   const getAnalyticsSummary = () => ({
     totalHours: 0,
     averageHours: 0,
@@ -183,7 +169,6 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
   
   const getEmployeeMonthlyOvertimeHours = () => 0;
 
-  // Wrap the getProductivityMetrics function to return a proper array instead of a Promise
   const getProductivityMetricsSync = () => {
     return [
       { name: 'Efficiency', value: 85 },
@@ -192,12 +177,39 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     ];
   };
   
-  // Ensure checkEmployeeOvertimeEligibility returns a non-Promise result
-  const syncCheckEmployeeOvertimeEligibility = (employeeId: string, hours: number) => {
-    return { requiresVPApproval: false };
-  };
+  const syncCheckEmployeeOvertimeEligibility = async (employeeId: string, hours: number) => {
+    try {
+      const { data, error } = await supabase
+        .from('company_settings')
+        .select('max_overtime_hours')
+        .limit(1)
+      
+      const maxOvertime = data && data[0]?.max_overtime_hours || 104
+      const currentEmployeeRequests = overtimeRequests.filter(req => req.employeeId === employeeId && req.status === 'approved')
+      
+      const now = new Date()
+      const currentMonth = now.getMonth()
+      const currentYear = now.getFullYear()
+      
+      const monthlyHours = currentEmployeeRequests.reduce((total, req) => {
+        const reqDate = new Date(req.date)
+        if (reqDate.getMonth() === currentMonth && reqDate.getFullYear() === currentYear) {
+          return total + req.hours
+        }
+        return total
+      }, 0)
+      
+      return { 
+        requiresVPApproval: (monthlyHours + hours) > maxOvertime,
+        currentMonthlyHours: monthlyHours,
+        maxAllowedHours: maxOvertime
+      }
+    } catch (error) {
+      console.error("Error checking overtime eligibility:", error)
+      return { requiresVPApproval: false }
+    }
+  }
   
-  // Memoize context value to prevent unnecessary renders
   const contextValue = useMemo(() => ({
     overtimeRequests,
     employees,

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom"
 import { useOvertime } from "@/contexts/overtime"
 import { User } from "@/types"
 import { toast } from "sonner"
+import { supabase } from "@/integrations/supabase/client"
 
 interface UseOvertimeFormHandlersProps {
   user: User | null
@@ -99,6 +100,23 @@ export function useOvertimeFormHandlers({
     navigate('/')
   }
   
+  // Get company's maximum overtime hours setting
+  const getCompanyMaxOvertimeHours = async (): Promise<number> => {
+    try {
+      const { data: settingsData, error } = await supabase
+        .from('company_settings')
+        .select('max_overtime_hours')
+        .limit(1)
+      
+      if (error) throw error
+      
+      return settingsData && settingsData[0]?.max_overtime_hours || 104
+    } catch (error) {
+      console.error("Error fetching company settings:", error)
+      return 104 // Default fallback
+    }
+  }
+  
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -112,12 +130,15 @@ export function useOvertimeFormHandlers({
       setIsLoading(true)
       
       // Check if VP approval is needed
-      const eligibilityCheck = checkEmployeeOvertimeEligibility(selectedEmployeeId, parseFloat(hours))
+      const eligibilityCheck = await checkEmployeeOvertimeEligibility(selectedEmployeeId, parseFloat(hours))
       
       if (eligibilityCheck.requiresVPApproval) {
+        // Get max hours for more informative message
+        const maxHours = await getCompanyMaxOvertimeHours()
+        
         // Show confirmation dialog for VP approval
         setVpApprovalMessage(
-          `This request will exceed 104 overtime hours for this employee in the current month. It will be sent to the VP for approval.`
+          `This request will exceed ${maxHours} overtime hours for this employee in the current month. It will be sent to the Super Admin for approval.`
         )
         setShowVpApprovalDialog(true)
         return
