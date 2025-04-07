@@ -17,6 +17,7 @@ export default function DashboardPage() {
     getDepartmentRequests,
     getOvertimeByDepartment,
     getOvertimeTrend,
+    getDashboardStats,
     getProductivityMetrics,
     getDepartmentComparison,
     getShiftOvertimeTrends,
@@ -27,6 +28,14 @@ export default function DashboardPage() {
   const { refreshing, handleRefresh, isConnected } = useDashboardRefresh();
   
   // Initialize state for the dashboard data
+  const [stats, setStats] = useState({
+    totalRequests: 0,
+    pendingRequests: 0,
+    approvedRequests: 0,
+    rejectedRequests: 0,
+    totalHours: 0,
+    approvedHours: 0
+  });
   const [departmentData, setDepartmentData] = useState([]);
   const [trendData, setTrendData] = useState([]);
   const [userRequests, setUserRequests] = useState([]);
@@ -58,6 +67,7 @@ export default function DashboardPage() {
       setRecentRequests(getDepartmentRequests());
       setDepartmentData(getOvertimeByDepartment());
       setTrendData(getOvertimeTrend());
+      setStats(getDashboardStats());
       setProductivityMetrics(getProductivityMetrics());
       setDepartmentComparison(getDepartmentComparison());
       setShiftOvertimeTrends(getShiftOvertimeTrends());
@@ -70,6 +80,7 @@ export default function DashboardPage() {
     getDepartmentRequests,
     getOvertimeByDepartment,
     getOvertimeTrend,
+    getDashboardStats,
     getProductivityMetrics,
     getDepartmentComparison,
     getShiftOvertimeTrends,
@@ -93,6 +104,7 @@ export default function DashboardPage() {
         <DashboardContent 
           user={user}
           loading={loading}
+          stats={stats}
           departmentData={departmentData}
           trendData={trendData}
           pendingRequests={pendingRequests}

@@ -47,12 +47,12 @@ const DashboardContent = ({
       <TabsContent value="overview" className="space-y-6">
         {isEmployee ? (
           <EmployeeView 
-            user={user}
             loading={loading}
             stats={stats}
             departmentData={departmentData}
             trendData={trendData}
             userRequests={userRequests}
+            recentRequests={recentRequests}
           />
         ) : (
           <DashboardOverview 
