@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react"
 import { toast } from "sonner"
 import { supabase } from "@/integrations/supabase/client"
@@ -57,7 +56,7 @@ export function useCompanySettings() {
         // Try to get company ID directly from profiles table
         const { data: profileData, error: profileError } = await supabase
           .from('profiles')
-          .select('company_id, companies:company_id(name)')
+          .select('company_id, companies:company_id(*)')
           .eq('id', user.id)
           .single();
         
@@ -80,7 +79,7 @@ export function useCompanySettings() {
         }
         
         userCompanyId = profileData.company_id;
-        // Fix this line - companies is a property containing the joined data, not an array
+        // Fix the type issue - companies is an object with company data, not an array
         const companyName = profileData.companies ? profileData.companies.name : null;
         console.log("DEBUG: Found company ID from profiles table:", userCompanyId, "with name:", companyName);
       }
