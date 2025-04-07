@@ -4,9 +4,10 @@ import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import TopNavbar from "../layout/TopNavbar";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
 
 export function AppLayout() {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, isLoadingAuth } = useAuth();
   const [isMounted, setIsMounted] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -14,16 +15,31 @@ export function AppLayout() {
   useEffect(() => {
     setIsMounted(true);
     
-    // Redirect to login if not authenticated
-    if (!isAuthenticated) {
+    // Log the auth state for debugging
+    console.log("AppLayout mounted, auth state:", { 
+      isAuthenticated, 
+      userRole: user?.role,
+      isLoading: isLoadingAuth
+    });
+    
+    // Redirect to login if not authenticated and not currently loading
+    if (!isLoadingAuth && !isAuthenticated) {
       console.log("Not authenticated, redirecting to login");
       navigate('/login', { state: { from: location } });
-    } else {
-      console.log("User authenticated:", user?.role);
     }
-    
-    console.log("AppLayout mounted, auth state:", { isAuthenticated, userRole: user?.role });
-  }, [isAuthenticated, navigate, location, user]);
+  }, [isAuthenticated, isLoadingAuth, navigate, location, user]);
+
+  // Show loading spinner while auth is being checked
+  if (isLoadingAuth) {
+    return (
+      <div className="h-screen flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading authentication...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return null; // Will be redirected by the effect

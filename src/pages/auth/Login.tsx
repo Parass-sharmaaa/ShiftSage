@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, Link, useLocation } from "react-router-dom";
@@ -5,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 const Login = () => {
@@ -13,20 +14,20 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const { login, isAuthenticated, user } = useAuth();
+  const { login, isAuthenticated, user, isLoadingAuth } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   
   // Get the intended destination from location state or default to "/"
   const from = location.state?.from?.pathname || "/";
   
-  // Redirect if already authenticated
+  // Redirect if already authenticated (after auth loading is complete)
   useEffect(() => {
-    if (isAuthenticated) {
+    if (!isLoadingAuth && isAuthenticated) {
       console.log("User is authenticated, redirecting to:", from);
       navigate(from, { replace: true });
     }
-  }, [isAuthenticated, navigate, from, user]);
+  }, [isAuthenticated, navigate, from, isLoadingAuth]);
   
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,7 +38,6 @@ const Login = () => {
       if (success) {
         console.log("Login successful, redirecting to:", from);
         toast.success("Login successful!");
-        navigate(from, { replace: true });
       }
     } catch (error) {
       console.error("Login failed:", error);
@@ -46,6 +46,17 @@ const Login = () => {
       setIsLoading(false);
     }
   };
+
+  if (isLoadingAuth) {
+    return (
+      <div className="h-screen flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading authentication...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="h-screen flex items-center justify-center bg-slate-50">
@@ -109,7 +120,12 @@ const Login = () => {
             </CardContent>
             <CardFooter className="flex flex-col gap-4">
               <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Logging in..." : "Log in"}
+                {isLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Logging in...
+                  </>
+                ) : "Log in"}
               </Button>
               <div className="text-sm text-center text-muted-foreground">
                 Don't have an account?{" "}

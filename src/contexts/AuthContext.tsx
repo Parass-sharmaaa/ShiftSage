@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -18,6 +17,7 @@ export interface AuthContextType {
   markNotificationAsRead: (id: string) => void;
   switchRole: (role: UserRole) => void;
   impersonateUser: (userId: string) => void;
+  isLoadingAuth: boolean;
 }
 
 export const AuthContext = createContext<AuthContextType>({
@@ -33,6 +33,7 @@ export const AuthContext = createContext<AuthContextType>({
   markNotificationAsRead: () => {},
   switchRole: () => {},
   impersonateUser: () => {},
+  isLoadingAuth: true,
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -51,6 +52,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   // Set up auth state listener and get initial session
   useEffect(() => {
     console.log('Setting up auth state listener');
+    
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
@@ -69,6 +71,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           // If no session, user is not authenticated
           setIsAuthenticated(false);
           setUser(null);
+          setIsLoadingAuth(false);
         }
       }
     );
@@ -115,61 +118,58 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         workerType: 'full_time',
       };
       
-      try {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', supabaseUser.id)
-          .single();
-          
-        if (error) {
-          console.error('Error fetching user profile:', error);
-          // Use fallback profile but show a toast notification
-          toast.error('Error loading user profile. Using default settings.');
-          setUser(fallbackUserProfile);
-          setIsLoadingAuth(false);
-          return;
-        }
+      // Try to fetch the profile from the database
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', supabaseUser.id)
+        .single();
         
-        if (data) {
-          console.log('User profile found:', data);
-          // Convert profile data to UserProfile
-          const userProfile: UserProfile = {
-            id: data.id,
-            email: data.email,
-            name: data.name,
-            firstName: data.first_name,
-            lastName: data.last_name,
-            role: data.role as UserRole,
-            department: data.department,
-            position: data.position,
-            shift: data.shift,
-            avatar: data.avatar,
-            isActive: data.is_active,
-            created_at: data.created_at,
-            updated_at: data.updated_at,
-            workerType: data.worker_type,
-          };
-          
-          setUser(userProfile);
-          
-          // Fetch notifications for the user
-          fetchNotifications(data.id);
-        } else {
-          // No profile found, use fallback
-          console.log('No user profile found, using fallback');
-          setUser(fallbackUserProfile);
-        }
-      } catch (err) {
-        // Handle any other exceptions
-        console.error('Exception when fetching profile:', err);
-        setUser(fallbackUserProfile);
+      if (error) {
+        console.error('Error fetching user profile:', error);
+        // Use fallback profile but show a toast notification
         toast.error('Error loading user profile. Using default settings.');
+        setUser(fallbackUserProfile);
+        setIsLoadingAuth(false);
+        return;
+      }
+      
+      if (data) {
+        console.log('User profile found:', data);
+        // Convert profile data to UserProfile
+        const userProfile: UserProfile = {
+          id: data.id,
+          email: data.email,
+          name: data.name,
+          firstName: data.first_name || '',
+          lastName: data.last_name || '',
+          role: data.role as UserRole,
+          department: data.department || '',
+          position: data.position || '',
+          shift: data.shift || '',
+          avatar: data.avatar || '',
+          isActive: data.is_active !== false,
+          created_at: data.created_at || new Date().toISOString(),
+          updated_at: data.updated_at || new Date().toISOString(),
+          workerType: data.worker_type || 'full_time',
+        };
+        
+        setUser(userProfile);
+        
+        // Fetch notifications for the user
+        fetchNotifications(data.id);
+      } else {
+        // No profile found, use fallback
+        console.log('No user profile found, using fallback');
+        setUser(fallbackUserProfile);
       }
       
       setIsLoadingAuth(false);
-    } catch (error) {
-      console.error('Exception when fetching profile:', error);
+    } catch (err) {
+      // Handle any other exceptions
+      console.error('Exception when fetching profile:', err);
+      setUser(fallbackUserProfile);
+      toast.error('Error loading user profile. Using default settings.');
       setIsLoadingAuth(false);
     }
   };
@@ -369,17 +369,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             id: data.id,
             email: data.email,
             name: data.name,
-            firstName: data.first_name,
-            lastName: data.last_name,
+            firstName: data.first_name || '',
+            lastName: data.last_name || '',
             role: data.role as UserRole,
-            department: data.department,
-            position: data.position,
-            shift: data.shift,
-            avatar: data.avatar,
-            isActive: data.is_active,
-            created_at: data.created_at,
-            updated_at: data.updated_at,
-            workerType: data.worker_type,
+            department: data.department || '',
+            position: data.position || '',
+            shift: data.shift || '',
+            avatar: data.avatar || '',
+            isActive: data.is_active !== false,
+            created_at: data.created_at || new Date().toISOString(),
+            updated_at: data.updated_at || new Date().toISOString(),
+            workerType: data.worker_type || 'full_time',
           };
           
           setUser(impersonatedUser);
@@ -411,6 +411,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         markNotificationAsRead,
         switchRole,
         impersonateUser,
+        isLoadingAuth,
       }}
     >
       {children}
