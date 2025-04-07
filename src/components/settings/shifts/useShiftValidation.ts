@@ -22,8 +22,8 @@ export function useShiftValidation(existingShifts: Shift[]) {
       // Skip the current shift if we're editing
       if (currentShiftId && shift.id === currentShiftId) continue;
       
-      const shiftStartMinutes = convertTimeToMinutes(shift.startTime);
-      const shiftEndMinutes = convertTimeToMinutes(shift.endTime);
+      const shiftStartMinutes = convertTimeToMinutes(shift.start_time);
+      const shiftEndMinutes = convertTimeToMinutes(shift.end_time);
       
       // Check for overlap
       if (

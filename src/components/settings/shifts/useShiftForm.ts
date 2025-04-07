@@ -10,8 +10,8 @@ export function useShiftForm(
   onSave: (shift: Shift, isNew: boolean) => void
 ) {
   const [shiftName, setShiftName] = useState(shift?.name || "")
-  const [startTime, setStartTime] = useState(shift?.startTime || "")
-  const [endTime, setEndTime] = useState(shift?.endTime || "")
+  const [startTime, setStartTime] = useState(shift?.start_time || "")
+  const [endTime, setEndTime] = useState(shift?.end_time || "")
   const [isSaving, setIsSaving] = useState(false)
   
   // Save the current shift (add or update)
@@ -62,7 +62,9 @@ export function useShiftForm(
         const updatedShift: Shift = {
           id: data[0].id,
           name: data[0].name,
-          startTime: data[0].start_time,
+          start_time: data[0].start_time,
+          end_time: data[0].end_time,
+          startTime: data[0].start_time, // Add camelCase aliases
           endTime: data[0].end_time
         }
         
@@ -99,7 +101,9 @@ export function useShiftForm(
         const newShift: Shift = {
           id: data[0].id,
           name: data[0].name,
-          startTime: data[0].start_time,
+          start_time: data[0].start_time,
+          end_time: data[0].end_time,
+          startTime: data[0].start_time, // Add camelCase aliases
           endTime: data[0].end_time
         }
         

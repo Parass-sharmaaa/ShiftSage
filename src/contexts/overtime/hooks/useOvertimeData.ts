@@ -35,21 +35,31 @@ export const useOvertimeData = () => {
         return
       }
       
-      const mockRequests = [
+      const mockRequests: OvertimeRequest[] = [
         {
           id: '1',
-          employeeId: '1',
-          employeeName: 'John Doe',
+          employee_id: '1',
+          employee_name: 'John Doe',
           department: 'Engineering',
           date: '2023-04-15',
           hours: 4,
+          start_time: '17:00',
+          end_time: '21:00',
+          justification: 'Project deadline',
+          status: 'pending',
+          submitted_at: '2023-04-10T10:30:00Z',
+          updated_at: '2023-04-10T10:30:00Z',
+          vp_approval_required: false,
+          employeeId: '1',
+          employeeName: 'John Doe',
           startTime: '17:00',
           endTime: '21:00',
-          justification: 'Project deadline',
-          status: 'pending' as const,
           submittedAt: '2023-04-10T10:30:00Z',
           updatedAt: '2023-04-10T10:30:00Z',
-          vpApprovalRequired: false
+          vpApprovalRequired: false,
+          approver_id: null,
+          approver_name: null,
+          approver_comment: null
         }
       ]
       
@@ -286,8 +296,8 @@ export const useOvertimeData = () => {
   
   const getResidencyData = (): ResidencyData[] => {
     return [
-      { category: 'Resident', value: 90, percentage: 66.7 },
-      { category: 'Non-Resident', value: 45, percentage: 33.3 },
+      { category: 'Resident', value: 90, percentage: 66.7, color: '#4CAF50' },
+      { category: 'Non-Resident', value: 45, percentage: 33.3, color: '#2196F3' },
     ];
   };
 
@@ -314,6 +324,7 @@ export const useOvertimeData = () => {
     shifts,
     loading,
     error,
+    refreshRequests: fetchOvertimeRequests,
     user,
     getOvertimeRequestById,
     getUserRequests,
@@ -325,13 +336,6 @@ export const useOvertimeData = () => {
     getProductivityMetrics,
     getDepartmentComparison,
     getShiftOvertimeTrends,
-    getResidencyData,
-    submitOvertimeRequest,
-    approveOvertimeRequest,
-    rejectOvertimeRequest,
-    refreshRequests,
-    approveOvertimeRequestAsVP,
-    checkEmployeeOvertimeEligibility,
     getDepartmentEmployees,
     getAllEmployees,
     getShifts

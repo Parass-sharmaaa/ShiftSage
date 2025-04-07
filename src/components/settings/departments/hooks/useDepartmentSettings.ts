@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -39,11 +38,12 @@ export function useDepartmentSettings() {
         throw departmentsError;
       }
       
-      // Map snake_case DB fields to camelCase for our Department type
+      // Map snake_case DB fields to our Department type
       const mappedDepartments = (departmentData || []).map(dept => ({
         id: dept.id,
         name: dept.name,
         description: dept.description || null,
+        company_id: dept.company_id,
         companyId: dept.company_id,
       })) as Department[];
       
@@ -73,7 +73,7 @@ export function useDepartmentSettings() {
         return false;
       }
       
-      if (!companyId && !newDepartment.companyId) {
+      if (!companyId && !newDepartment.company_id) {
         toast.error('Company ID is required to add a department');
         return false;
       }
@@ -81,7 +81,7 @@ export function useDepartmentSettings() {
       console.log('Adding department with data:', {
         name: newDepartment.name,
         description: newDepartment.description,
-        company_id: companyId || newDepartment.companyId
+        company_id: companyId || newDepartment.company_id
       });
       
       const { data, error } = await supabase
@@ -89,7 +89,7 @@ export function useDepartmentSettings() {
         .insert({
           name: newDepartment.name,
           description: newDepartment.description || null,
-          company_id: companyId || newDepartment.companyId
+          company_id: companyId || newDepartment.company_id
         })
         .select();
       
@@ -110,6 +110,7 @@ export function useDepartmentSettings() {
         id: data[0].id,
         name: data[0].name,
         description: data[0].description || null,
+        company_id: data[0].company_id,
         companyId: data[0].company_id,
       };
       
@@ -136,7 +137,7 @@ export function useDepartmentSettings() {
         .update({
           name: updatedDepartment.name,
           description: updatedDepartment.description,
-          company_id: updatedDepartment.companyId
+          company_id: updatedDepartment.company_id
         })
         .eq('id', updatedDepartment.id);
       

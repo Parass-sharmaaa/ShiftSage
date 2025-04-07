@@ -3,17 +3,25 @@ export interface User {
   id: string;
   email: string;
   role: string;
-  name?: string; // Added name property
-  firstName?: string; // Added firstName property
-  lastName?: string; // Added lastName property
-  department?: string; // Added department property
-  position?: string; // Added position property
-  avatar?: string; // Added avatar property
-  isActive?: boolean; // Added isActive property
-  workerType?: string; // Added workerType property
+  name?: string;
+  firstName?: string;
+  lastName?: string;
+  department?: string;
+  position?: string;
+  avatar?: string;
+  isActive?: boolean;
+  workerType?: string;
+  shift?: string; // Add this to address ConfigureUsers error
 }
 
-export type UserRole = "employee" | "manager" | "hr" | "super_admin" | "app_owner" | "department_head" | "plant_manager";
+export type UserRole = 
+  | "employee" 
+  | "manager" 
+  | "hr" 
+  | "super_admin" 
+  | "app_owner" 
+  | "department_head" 
+  | "plant_manager";
 
 export interface Company {
   id: string;
@@ -28,7 +36,7 @@ export interface Company {
   is_deleted?: boolean;
 }
 
-// Added UserProfile type for auth context
+// Updated UserProfile type for auth context
 export interface UserProfile extends User {
   name: string;
   firstName: string;
@@ -76,31 +84,37 @@ export interface OvertimeRequest {
 // Add OvertimeStatus type
 export type OvertimeStatus = "pending" | "approved" | "rejected" | "pending_vp_approval";
 
-// Add Shift interface
+// Updated Shift interface that uses snake_case
 export interface Shift {
   id: string;
   name: string;
   start_time: string;
   end_time: string;
+  startTime?: string; // Camel case alias
+  endTime?: string; // Camel case alias
   created_at?: string;
   updated_at?: string;
 }
 
-// Add Department interface
+// Updated Department interface
 export interface Department {
   id: string;
   name: string;
   description?: string;
   company_id: string;
+  companyId?: string; // Camel case alias
   created_at?: string;
 }
 
-// Add CompanySettings interface
+// Updated CompanySettings interface
 export interface CompanySettings {
   id: string;
   company_name: string;
+  companyName?: string; // Camel case alias
   week_start_day?: string;
+  weekStartDay?: string; // Camel case alias
   max_overtime_hours?: number;
+  maxOvertimeHours?: number; // Camel case alias
   created_at?: string;
   updated_at?: string;
 }
@@ -143,7 +157,7 @@ export interface CostAnalysisData {
   budget: number;
 }
 
-// Add AnalyticsSummary interface
+// Updated AnalyticsSummary interface with all required fields
 export interface AnalyticsSummary {
   totalHours: number;
   averageHours: number;
@@ -156,11 +170,12 @@ export interface AnalyticsSummary {
   overtimeApprovalRateTrend: number;
 }
 
-// Add DepartmentComparison interface
+// Updated DepartmentComparison interface with color property
 export interface DepartmentComparison {
   department: string;
   hours: number;
   perEmployee: number;
+  color?: string; // Add color property
 }
 
 // Add ShiftOvertimeTrend interface
@@ -171,21 +186,22 @@ export interface ShiftOvertimeTrend {
   nightShift: number;
 }
 
-// Add ResidencyData interface
+// Updated ResidencyData interface
 export interface ResidencyData {
   category: string;
   value: number;
   percentage: number;
-  color: string;
+  color: string; // Required property
 }
 
-// Add OvertimeAnalytics interface
+// Add OvertimeAnalytics interface with dayWiseDistribution
 export interface OvertimeAnalytics {
   productivityMetrics: ProductivityMetric[];
   departmentComparison: DepartmentComparison[];
   shiftOvertimeTrends: ShiftOvertimeTrend[];
   residencyData: ResidencyData[];
   analyticsSummary: AnalyticsSummary;
+  dayWiseDistribution?: any; // Add missing field
 }
 
 // Add Notification interface

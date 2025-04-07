@@ -1,47 +1,41 @@
 
-import { Shift } from '@/types'
+import { Shift } from "@/types"
 
 /**
- * Get formatted shifts for the system
- * @returns Array of shift objects
+ * Get predefined shifts for the application
+ * @returns Array of shifts
  */
-export const getDefaultShifts = (): Shift[] => {
+export function getPredefinedShifts(): Shift[] {
   return [
     {
-      id: '1',
-      name: 'Morning Shift',
-      startTime: '06:00',
-      endTime: '14:00'
+      id: "morning",
+      name: "Morning Shift",
+      start_time: "06:00",
+      end_time: "14:00"
     },
     {
-      id: '2',
-      name: 'Day Shift',
-      startTime: '14:00',
-      endTime: '22:00'
+      id: "afternoon",
+      name: "Afternoon Shift",
+      start_time: "14:00",
+      end_time: "22:00"
     },
     {
-      id: '3',
-      name: 'Night Shift',
-      startTime: '22:00',
-      endTime: '06:00'
+      id: "night",
+      name: "Night Shift",
+      start_time: "22:00",
+      end_time: "06:00"
     }
   ]
 }
 
 /**
- * Format a shift time string for display
- * @param timeString - 24-hour format time string (e.g. '14:00')
- * @returns Formatted time string (e.g. '2:00 PM')
+ * Convert time string from 24-hour format to 12-hour format
  */
-export const formatShiftTime = (timeString: string): string => {
-  try {
-    const [hours, minutes] = timeString.split(':').map(Number)
-    const period = hours >= 12 ? 'PM' : 'AM'
-    const formattedHours = hours % 12 || 12 // Convert 0 to 12 for 12 AM
-    
-    return `${formattedHours}:${minutes.toString().padStart(2, '0')} ${period}`
-  } catch (error) {
-    console.error('Error formatting shift time:', error)
-    return timeString
-  }
+export function convertTo12HourFormat(time: string): string {
+  const [hour, minute] = time.split(':').map(Number)
+  
+  const period = hour >= 12 ? 'PM' : 'AM'
+  const hour12 = hour % 12 || 12
+  
+  return `${hour12}:${minute.toString().padStart(2, '0')} ${period}`
 }

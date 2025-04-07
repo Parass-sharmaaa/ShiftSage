@@ -1,146 +1,139 @@
-
 import { useState, useEffect } from "react"
-import { 
-  Card, 
-  CardContent, 
-  CardDescription, 
-  CardHeader, 
-  CardTitle 
-} from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Plus, Loader2 } from "lucide-react"
-import { toast } from "sonner"
-import { Shift } from "@/types"
-import { supabase } from "@/integrations/supabase/client"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { ShiftDialogForm } from "./ShiftDialogForm"
 import { ShiftsList } from "./ShiftsList"
-import { ShiftFormDialog } from "./ShiftFormDialog"
+import { supabase } from "@/integrations/supabase/client"
+import { Shift } from "@/types"
+import { toast } from "sonner"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Loader2, Plus } from "lucide-react"
+import { Button } from "@/components/ui/button"
 
 export function ShiftSettings() {
   const [shifts, setShifts] = useState<Shift[]>([])
-  const [isLoading, setIsLoading] = useState(false)
-  const [dialogOpen, setDialogOpen] = useState(false)
-  const [editingShift, setEditingShift] = useState<Shift | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [selectedShift, setSelectedShift] = useState<Shift | null>(null)
+  const [isShiftDialogOpen, setIsShiftDialogOpen] = useState(false)
   
-  // Fetch shifts from Supabase
+  // Load shifts on mount
   useEffect(() => {
     fetchShifts()
   }, [])
   
-  async function fetchShifts() {
+  const fetchShifts = async () => {
     try {
       setIsLoading(true)
+      
       const { data, error } = await supabase
         .from('shifts')
         .select('*')
         .order('name', { ascending: true })
       
-      if (error) {
-        console.error("Error fetching shifts:", error)
-        toast.error("Failed to load shifts")
-        return
-      }
+      if (error) throw error
       
-      // Map the Supabase data to our Shift type
+      // Map to our type format
       const mappedShifts: Shift[] = data.map(shift => ({
         id: shift.id,
         name: shift.name,
-        startTime: shift.start_time,
-        endTime: shift.end_time
+        start_time: shift.start_time,
+        end_time: shift.end_time,
+        startTime: shift.start_time, // Add camelCase aliases
+        endTime: shift.end_time,
+        created_at: shift.created_at,
+        updated_at: shift.updated_at
       }))
       
       setShifts(mappedShifts)
     } catch (error) {
-      console.error("Error in fetchShifts:", error)
-      toast.error("An error occurred while loading shifts")
+      console.error("Error fetching shifts:", error)
+      toast.error("Failed to load shifts")
     } finally {
       setIsLoading(false)
     }
   }
   
-  // Open dialog for editing a shift
-  const openEditDialog = (shift: Shift) => {
-    setEditingShift(shift)
-    setDialogOpen(true)
-  }
-  
-  // Open dialog for adding a new shift
-  const openAddDialog = () => {
-    setEditingShift(null)
-    setDialogOpen(true)
-  }
-  
-  // Delete a shift
-  const deleteShift = async (id: string) => {
-    if (confirm("Are you sure you want to delete this shift?")) {
-      try {
-        // Delete from Supabase
-        const { error } = await supabase
-          .from('shifts')
-          .delete()
-          .eq('id', id)
-        
-        if (error) {
-          console.error("Error deleting shift:", error)
-          toast.error("Failed to delete shift")
-          return
-        }
-        
-        // Update local state
-        setShifts(shifts.filter(s => s.id !== id))
-        toast.success("Shift deleted successfully")
-      } catch (error) {
-        console.error("Error in deleteShift:", error)
-        toast.error("An error occurred while deleting the shift")
-      }
-    }
-  }
-  
-  // Handle successful save from ShiftFormDialog
-  const handleShiftSaved = (savedShift: Shift, isNew: boolean) => {
+  // Event handler for saving a shift (new or existing)
+  const handleSaveShift = (shift: Shift, isNew: boolean) => {
     if (isNew) {
-      setShifts([...shifts, savedShift])
+      // Add new shift to local state
+      setShifts([...shifts, shift])
     } else {
-      setShifts(shifts.map(s => s.id === savedShift.id ? savedShift : s))
+      // Update existing shift in local state
+      setShifts(shifts.map(s => s.id === shift.id ? shift : s))
     }
-    setDialogOpen(false)
+    
+    setIsShiftDialogOpen(false)
+  }
+  
+  // Event handler for deleting a shift
+  const handleDeleteShift = async (shiftId: string) => {
+    try {
+      // Delete shift from Supabase
+      const { error } = await supabase
+        .from('shifts')
+        .delete()
+        .eq('id', shiftId)
+      
+      if (error) throw error
+      
+      // Remove shift from local state
+      setShifts(shifts.filter(s => s.id !== shiftId))
+      toast.success("Shift deleted successfully")
+    } catch (error) {
+      console.error("Error deleting shift:", error)
+      toast.error("Failed to delete shift")
+    }
   }
   
   return (
-    <>
-      <Card>
-        <CardHeader>
-          <div className="flex justify-between items-center">
-            <div>
-              <CardTitle>Shift Configuration</CardTitle>
-              <CardDescription>Configure the shifts for your organization</CardDescription>
-            </div>
-            <Button onClick={openAddDialog} disabled={isLoading}>
-              <Plus className="mr-2 h-4 w-4" /> Add Shift
-            </Button>
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <div>
+          <CardTitle>Shift Management</CardTitle>
+          <CardDescription>
+            Configure and manage work shifts
+          </CardDescription>
+        </div>
+        <Button 
+          onClick={() => {
+            setSelectedShift(null)
+            setIsShiftDialogOpen(true)
+          }}
+        >
+          <Plus className="mr-2 h-4 w-4" />
+          Add Shift
+        </Button>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <div className="flex justify-center py-8">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="flex justify-center items-center h-40">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-            </div>
-          ) : (
-            <ShiftsList 
-              shifts={shifts} 
-              onEdit={openEditDialog} 
-              onDelete={deleteShift} 
-            />
-          )}
-        </CardContent>
-      </Card>
+        ) : (
+          <ShiftsList 
+            shifts={shifts} 
+            onEditShift={(shift) => {
+              setSelectedShift(shift)
+              setIsShiftDialogOpen(true)
+            }}
+            onDeleteShift={handleDeleteShift}
+          />
+        )}
+      </CardContent>
       
-      <ShiftFormDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        shift={editingShift}
-        onSave={handleShiftSaved}
-        existingShifts={shifts}
-      />
-    </>
+      <Dialog open={isShiftDialogOpen} onOpenChange={setIsShiftDialogOpen}>
+        <DialogContent>
+          <DialogTitle>
+            {selectedShift ? 'Edit Shift' : 'Add New Shift'}
+          </DialogTitle>
+          <ShiftDialogForm 
+            shift={selectedShift}
+            onSave={handleSaveShift}
+            onCancel={() => setIsShiftDialogOpen(false)}
+            existingShifts={shifts}
+          />
+        </DialogContent>
+      </Dialog>
+    </Card>
   )
 }

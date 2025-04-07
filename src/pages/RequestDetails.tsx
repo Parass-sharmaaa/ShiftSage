@@ -1,52 +1,42 @@
 
-import { useParams, useNavigate } from "react-router-dom"
-import { useOvertime } from "@/contexts/overtime"
-import { RequestDetail } from "@/components/overtime/RequestDetail"
-import { Button } from "@/components/ui/button"
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { useOvertime } from "@/contexts/overtime";
+import RequestDetail from "@/components/overtime/RequestDetail";
+import { Spinner } from "@/components/ui/spinner";
 
-const RequestDetails = () => {
-  const { requestId } = useParams<{ requestId: string }>()
-  const { getOvertimeRequestById } = useOvertime()
-  const navigate = useNavigate()
-  
-  if (!requestId) {
+export function RequestDetails() {
+  const { id } = useParams<{ id: string }>();
+  const { getOvertimeRequestById, loading } = useOvertime();
+  const [request, setRequest] = useState(null);
+
+  useEffect(() => {
+    if (id) {
+      const overtimeRequest = getOvertimeRequestById(id);
+      setRequest(overtimeRequest);
+    }
+  }, [id, getOvertimeRequestById]);
+
+  if (loading) {
     return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Request Details</h1>
-          <p className="text-muted-foreground">Invalid request ID</p>
-        </div>
-        <Button onClick={() => navigate(-1)}>Go Back</Button>
+      <div className="flex h-[50vh] items-center justify-center">
+        <Spinner className="h-8 w-8" />
       </div>
-    )
+    );
   }
-  
-  const request = getOvertimeRequestById(requestId)
-  
+
   if (!request) {
     return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Request Details</h1>
-          <p className="text-muted-foreground">Request not found</p>
-        </div>
-        <Button onClick={() => navigate(-1)}>Go Back</Button>
-      </div>
-    )
-  }
-  
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Request Details</h1>
-        <p className="text-muted-foreground">
-          Viewing overtime request information
+      <div className="rounded-lg border bg-card p-6 text-center">
+        <h2 className="text-lg font-semibold">Request Not Found</h2>
+        <p className="text-muted-foreground mt-2">
+          The overtime request you're looking for doesn't exist or has been removed.
         </p>
       </div>
-      
-      <RequestDetail request={request} />
-    </div>
-  )
+    );
+  }
+
+  return <RequestDetail request={request} />;
 }
 
-export default RequestDetails
+export default RequestDetails;

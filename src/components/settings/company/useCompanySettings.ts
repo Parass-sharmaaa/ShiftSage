@@ -42,11 +42,14 @@ export function useCompanySettings() {
         // Convert from DB snake_case to our camelCase
         const mappedSettings: CompanySettings = {
           id: data.id,
+          company_name: data.company_name,
           companyName: data.company_name,
+          max_overtime_hours: data.max_overtime_hours,
           maxOvertimeHours: data.max_overtime_hours,
+          week_start_day: data.week_start_day,
           weekStartDay: data.week_start_day,
-          createdAt: data.created_at,
-          updatedAt: data.updated_at
+          created_at: data.created_at,
+          updated_at: data.updated_at
         }
         setSettings(mappedSettings)
       }
@@ -126,9 +129,9 @@ export function useCompanySettings() {
       if (!settings) return defaultValues
       
       return {
-        companyName: settings.companyName,
-        maxOvertimeHours: settings.maxOvertimeHours?.toString() || "",
-        weekStartDay: settings.weekStartDay || "monday"
+        companyName: settings.company_name,
+        maxOvertimeHours: settings.max_overtime_hours?.toString() || "",
+        weekStartDay: settings.week_start_day || "monday"
       }
     } catch (error) {
       console.error("Error preparing form values:", error)

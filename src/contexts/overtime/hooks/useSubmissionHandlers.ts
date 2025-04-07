@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { User, OvertimeRequest } from '@/types'
@@ -34,47 +33,53 @@ export function useSubmissionHandlers(
         return false
       }
       
-      const newRequest = {
+      const newRequest: OvertimeRequest = {
         id: uuidv4(),
         employee_id: employeeId,
-        employee_name: employee.name,
+        employee_name: employee.name || 'Unknown',
+        employeeId: employeeId,
+        employeeName: employee.name || 'Unknown',
         department: employee.department || 'Uncategorized',
         date: requestData.date,
         hours: parseFloat(requestData.hours),
         start_time: requestData.startTime,
+        startTime: requestData.startTime,
         end_time: requestData.endTime,
+        endTime: requestData.endTime,
         justification: requestData.justification,
         status: 'pending',
         submitted_at: new Date().toISOString(),
+        submittedAt: new Date().toISOString(),
         updated_at: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
         vp_approval_required: requestData.vpApprovalRequired || false,
+        vpApprovalRequired: requestData.vpApprovalRequired || false,
+        approver_id: null,
+        approver_name: null,
+        approver_comment: null
       }
       
-      // Insert the request into Supabase
       const { error } = await supabase
         .from('overtime_requests')
-        .insert(newRequest)
-      
-      if (error) throw error
-      
-      // Update the requests in state
-      setOvertimeRequests((prev: OvertimeRequest[]) => {
-        return [...prev, {
+        .insert({
           id: newRequest.id,
-          employeeId: newRequest.employee_id,
-          employeeName: newRequest.employee_name,
+          employee_id: newRequest.employee_id,
+          employee_name: newRequest.employee_name,
           department: newRequest.department,
           date: newRequest.date,
           hours: newRequest.hours,
-          startTime: newRequest.start_time,
-          endTime: newRequest.end_time,
+          start_time: newRequest.start_time,
+          end_time: newRequest.end_time,
           justification: newRequest.justification,
-          status: 'pending',
-          submittedAt: newRequest.submitted_at,
-          updatedAt: newRequest.updated_at,
-          vpApprovalRequired: newRequest.vp_approval_required
-        }]
-      })
+          status: newRequest.status,
+          submitted_at: newRequest.submitted_at,
+          updated_at: newRequest.updated_at,
+          vp_approval_required: newRequest.vp_approval_required
+        })
+      
+      if (error) throw error
+      
+      setOvertimeRequests(prev => [...prev, newRequest])
       
       toast.success('Overtime request submitted')
       return true
@@ -96,8 +101,6 @@ export function useSubmissionHandlers(
       return false
     }
     
-    // Otherwise, use the same logic as the regular submitOvertimeRequest
-    // but add the submittedById field
     try {
       setIsSubmitting(true)
       
@@ -107,49 +110,55 @@ export function useSubmissionHandlers(
         return false
       }
       
-      const newRequest = {
+      const newRequest: OvertimeRequest = {
         id: uuidv4(),
         employee_id: employeeId,
-        employee_name: employee.name,
+        employee_name: employee.name || 'Unknown',
+        employeeId: employeeId,
+        employeeName: employee.name || 'Unknown',
         department: employee.department || 'Uncategorized',
         date: requestData.date,
         hours: parseFloat(requestData.hours),
         start_time: requestData.startTime,
+        startTime: requestData.startTime,
         end_time: requestData.endTime,
+        endTime: requestData.endTime,
         justification: requestData.justification,
         status: 'pending',
         submitted_at: new Date().toISOString(),
+        submittedAt: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-        submitted_by_id: user.id,
+        updatedAt: new Date().toISOString(),
         vp_approval_required: requestData.vpApprovalRequired || false,
+        vpApprovalRequired: requestData.vpApprovalRequired || false,
+        submittedById: user.id,
+        approver_id: null,
+        approver_name: null,
+        approver_comment: null
       }
       
-      // Insert the request into Supabase
       const { error } = await supabase
         .from('overtime_requests')
-        .insert(newRequest)
-      
-      if (error) throw error
-      
-      // Update the requests in state
-      setOvertimeRequests((prev: OvertimeRequest[]) => {
-        return [...prev, {
+        .insert({
           id: newRequest.id,
-          employeeId: newRequest.employee_id,
-          employeeName: newRequest.employee_name,
+          employee_id: newRequest.employee_id,
+          employee_name: newRequest.employee_name,
           department: newRequest.department,
           date: newRequest.date,
           hours: newRequest.hours,
-          startTime: newRequest.start_time,
-          endTime: newRequest.end_time,
+          start_time: newRequest.start_time,
+          end_time: newRequest.end_time,
           justification: newRequest.justification,
-          status: 'pending',
-          submittedAt: newRequest.submitted_at,
-          updatedAt: newRequest.updated_at,
-          submittedById: newRequest.submitted_by_id,
-          vpApprovalRequired: newRequest.vp_approval_required
-        }]
-      })
+          status: newRequest.status,
+          submitted_at: newRequest.submitted_at,
+          updated_at: newRequest.updated_at,
+          vp_approval_required: newRequest.vp_approval_required,
+          submitted_by_id: user.id
+        })
+      
+      if (error) throw error
+      
+      setOvertimeRequests(prev => [...prev, newRequest])
       
       toast.success('Department overtime request submitted')
       return true
@@ -166,8 +175,6 @@ export function useSubmissionHandlers(
     try {
       setIsUploading(true)
       
-      // Here we would implement the logic to upload worker type metadata
-      // For now we'll just return true after a delay to simulate an upload
       await new Promise(resolve => setTimeout(resolve, 1000))
       
       toast.success('Worker type metadata uploaded')

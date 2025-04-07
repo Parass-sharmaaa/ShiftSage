@@ -41,7 +41,7 @@ export const ShiftSelection = memo(function ShiftSelection({
             <SelectItem key={shift.id} value={shift.id}>
               <div className="flex items-center gap-2">
                 <Clock className="h-4 w-4 text-muted-foreground" />
-                <span>{shift.name} ({shift.startTime} - {shift.endTime})</span>
+                <span>{shift.name} ({shift.start_time} - {shift.end_time})</span>
               </div>
             </SelectItem>
           ))}

@@ -19,7 +19,7 @@ export function RoleSwitch() {
   
   const handleRoleChange = (role: UserRole) => {
     if (role !== user.role) {
-      switchRole(role);
+      switchRole(role as UserRole);
     }
     setIsOpen(false);
   };
@@ -29,32 +29,32 @@ export function RoleSwitch() {
       <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm" className="h-8">
-            <RoleIcon role={user.role} className="mr-2 h-4 w-4" />
+            <RoleIcon role={user.role as UserRole} className="mr-2 h-4 w-4" />
             <span className="hidden md:inline">Switch Role</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => handleRoleChange('department_head')}>
+          <DropdownMenuItem onClick={() => handleRoleChange("department_head" as UserRole)}>
             <Building className="mr-2 h-4 w-4" />
             <span>Department Head</span>
             {user.role === 'department_head' && <span className="ml-2 text-xs text-muted-foreground">(current)</span>}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => handleRoleChange('plant_manager')}>
+          <DropdownMenuItem onClick={() => handleRoleChange("plant_manager" as UserRole)}>
             <Users className="mr-2 h-4 w-4" />
             <span>Plant Manager</span>
             {user.role === 'plant_manager' && <span className="ml-2 text-xs text-muted-foreground">(current)</span>}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => handleRoleChange('hr')}>
+          <DropdownMenuItem onClick={() => handleRoleChange("hr" as UserRole)}>
             <ListChecks className="mr-2 h-4 w-4" />
             <span>HR</span>
             {user.role === 'hr' && <span className="ml-2 text-xs text-muted-foreground">(current)</span>}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => handleRoleChange('super_admin')}>
+          <DropdownMenuItem onClick={() => handleRoleChange("super_admin" as UserRole)}>
             <ShieldCheck className="mr-2 h-4 w-4" />
             <span>Super Admin</span>
             {user.role === 'super_admin' && <span className="ml-2 text-xs text-muted-foreground">(current)</span>}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => handleRoleChange('app_owner')}>
+          <DropdownMenuItem onClick={() => handleRoleChange("app_owner" as UserRole)}>
             <Crown className="mr-2 h-4 w-4" />
             <span>App Owner</span>
             {user.role === 'app_owner' && <span className="ml-2 text-xs text-muted-foreground">(current)</span>}

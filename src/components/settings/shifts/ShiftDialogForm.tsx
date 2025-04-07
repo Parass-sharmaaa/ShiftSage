@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -39,8 +38,8 @@ export function ShiftDialogForm({
   useEffect(() => {
     if (shift) {
       setShiftName(shift.name)
-      setStartTime(shift.startTime)
-      setEndTime(shift.endTime)
+      setStartTime(shift.start_time)
+      setEndTime(shift.end_time)
     } else {
       setShiftName("")
       setStartTime("")

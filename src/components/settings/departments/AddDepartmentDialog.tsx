@@ -1,97 +1,70 @@
-
-import { useState, useEffect } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { supabase } from "@/integrations/supabase/client";
-import { Loader2 } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { Department } from "@/types";
-import { toast } from "sonner";
-
-interface Company {
-  id: string;
-  name: string;
-}
-
-interface AddDepartmentDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onAdd: (department: Omit<Department, 'id'>) => Promise<boolean>;
-  companyId: string | null;
-  isAppOwner: boolean;
-  isSubmitting: boolean;
-}
+import { Loader2 } from "lucide-react";
 
 export function AddDepartmentDialog({
   open,
   onOpenChange,
-  onAdd,
+  onAddDepartment,
   companyId,
-  isAppOwner,
-  isSubmitting
-}: AddDepartmentDialogProps) {
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(companyId);
-  const [companies, setCompanies] = useState<Company[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  
-  // Reset form when dialog opens
-  useEffect(() => {
-    if (open) {
-      setName('');
-      setDescription('');
-      setSelectedCompanyId(companyId);
-      
-      // If user is app owner, fetch companies
-      if (isAppOwner) {
-        fetchCompanies();
-      }
-    }
-  }, [open, companyId, isAppOwner]);
-  
-  const fetchCompanies = async () => {
-    setIsLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from('companies')
-        .select('id, name')
-        .order('name');
-        
-      if (error) throw error;
-      
-      setCompanies(data || []);
-      
-      if (data && data.length > 0 && !companyId) {
-        setSelectedCompanyId(data[0].id);
-      }
-    } catch (error) {
-      console.error('Error fetching companies:', error);
-      toast.error('Failed to fetch companies');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-  
-  const handleSubmit = async () => {
-    if (!name.trim()) return;
-    
-    if (isAppOwner && !selectedCompanyId) {
-      toast.error('Please select a company');
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onAddDepartment: (department: Omit<Department, "id">) => Promise<boolean>;
+  companyId: string | null;
+}) {
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!name.trim()) {
+      setError("Department name is required");
       return;
     }
-    
-    const success = await onAdd({
-      name: name.trim(),
-      description: description.trim() || null,
-      companyId: selectedCompanyId || companyId || '',
-    });
-    
-    if (success) {
-      onOpenChange(false);
+
+    if (!companyId) {
+      setError("Company ID is required");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      
+      const newDepartment = {
+        name,
+        description: description || null,
+        company_id: companyId,
+      };
+
+      const success = await onAddDepartment(newDepartment);
+      
+      if (success) {
+        // Reset form on success
+        setName("");
+        setDescription("");
+        onOpenChange(false);
+      }
+    } catch (err: any) {
+      console.error("Error adding department:", err);
+      setError(err.message || "Failed to add department");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -99,75 +72,45 @@ export function AddDepartmentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add Department</DialogTitle>
+          <DialogTitle>Add New Department</DialogTitle>
           <DialogDescription>
-            Create a new department for your company
+            Create a new department to organize employees.
           </DialogDescription>
         </DialogHeader>
-        
-        <div className="space-y-4 py-4">
-          {isAppOwner && (
-            <div className="space-y-2">
-              <Label htmlFor="company">Company</Label>
-              <Select 
-                value={selectedCompanyId || undefined} 
-                onValueChange={(value) => setSelectedCompanyId(value)}
-                disabled={isLoading || isSubmitting}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select company" />
-                </SelectTrigger>
-                <SelectContent>
-                  {companies.map((company) => (
-                    <SelectItem key={company.id} value={company.id}>
-                      {company.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {isLoading && <p className="text-sm text-muted-foreground">Loading companies...</p>}
-            </div>
-          )}
-          
-          <div className="space-y-2">
+        <form onSubmit={handleSubmit} className="grid gap-4 py-4">
+          <div className="grid gap-2">
             <Label htmlFor="name">Department Name</Label>
             <Input
               id="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Enter department name"
-              disabled={isSubmitting}
+              placeholder="e.g. Engineering"
+              required
             />
           </div>
-          
-          <div className="space-y-2">
-            <Label htmlFor="description">Description (Optional)</Label>
-            <Textarea
+          <div className="grid gap-2">
+            <Label htmlFor="description">Description</Label>
+            <Input
               id="description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Enter department description"
-              rows={3}
-              disabled={isSubmitting}
+              placeholder="Brief description of the department"
             />
           </div>
-        </div>
-        
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-            Cancel
-          </Button>
-          <Button onClick={handleSubmit} disabled={!name.trim() || isSubmitting}>
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Adding...
-              </>
-            ) : (
-              'Add Department'
-            )}
-          </Button>
-        </DialogFooter>
+          {error && <p className="text-sm text-red-500">{error}</p>}
+          <DialogFooter>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Adding...
+                </>
+              ) : (
+                "Add Department"
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );
