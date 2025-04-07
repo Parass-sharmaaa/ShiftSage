@@ -96,59 +96,7 @@ const Companies = () => {
     try {
       setIsDeleting(true);
       
-      // First, check if there are any departments linked to this company
-      const { data: departments, error: deptCheckError } = await supabase
-        .from('departments')
-        .select('id')
-        .eq('company_id', companyToDelete);
-      
-      if (deptCheckError) {
-        console.error('Error checking departments:', deptCheckError);
-        toast.error('Failed to check departments');
-        return;
-      }
-      
-      // If departments exist, we need to handle them first
-      if (departments && departments.length > 0) {
-        // Find another company to reassign departments to
-        const { data: otherCompanies, error: companyError } = await supabase
-          .from('companies')
-          .select('id')
-          .neq('id', companyToDelete)
-          .eq('is_deleted', false)
-          .limit(1);
-        
-        if (companyError) {
-          console.error('Error finding alternative company:', companyError);
-          toast.error('Failed to find alternative company for departments');
-          return;
-        }
-        
-        if (!otherCompanies || otherCompanies.length === 0) {
-          toast.error("Cannot delete this company as it has departments and there's no other company to reassign them to");
-          setIsDeleting(false);
-          setIsDeleteDialogOpen(false);
-          return;
-        }
-        
-        const newCompanyId = otherCompanies[0].id;
-        
-        // Reassign departments to the other company
-        const { error: deptUpdateError } = await supabase
-          .from('departments')
-          .update({ company_id: newCompanyId })
-          .eq('company_id', companyToDelete);
-        
-        if (deptUpdateError) {
-          console.error('Error reassigning departments:', deptUpdateError);
-          toast.error('Failed to reassign departments');
-          return;
-        }
-        
-        toast.success(`Departments reassigned to another company`);
-      }
-      
-      // Now soft delete the company
+      // Simply mark the company as deleted with is_deleted flag
       const { error } = await supabase
         .from('companies')
         .update({ is_deleted: true })
@@ -212,7 +160,7 @@ const Companies = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will remove the company from view. Any departments belonging to this company will be reassigned to another company if possible.
+              This will remove the company from view. The company will be marked as deleted but its data will be preserved.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
