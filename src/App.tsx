@@ -45,7 +45,7 @@ function App() {
       <Routes>
         <Route element={<AppLayout />}>
           <Route path="/" element={<Index />} />
-          <Route element={<AuthGuard />}>
+          <Route element={<AuthGuard>{/* Auth protected routes */}</AuthGuard>}>
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="analytics" element={<Analytics />} />
             <Route path="department-analytics" element={<DepartmentAnalytics />} />

@@ -67,7 +67,7 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
               }
               
               // If d.name or d.date is already the month string
-              return (d.name === monthStr) || (d.date === monthStr)
+              return (d.date === monthStr)
             } catch (parseError) {
               console.error(`Error parsing date ${d.date}:`, parseError)
               return false
@@ -76,7 +76,7 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
           
           return {
             date: monthStr,
-            hours: existingData ? existingData.hours || existingData.value : 0
+            hours: existingData ? existingData.hours : 0
           }
         } catch (monthError) {
           console.error("Error processing month data:", monthError)
