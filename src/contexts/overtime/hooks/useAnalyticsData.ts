@@ -68,7 +68,8 @@ export const useAnalyticsData = (
                 // It's already a month abbreviation or something else
                 month = request.date;
               }
-            } else if (request.date instanceof Date) {
+            } else if (request.date && typeof request.date === 'object' && 'getMonth' in request.date) {
+              // Safely check if it's a Date object by looking for Date methods
               month = request.date.toLocaleString('default', { month: 'short' });
             } else {
               // Fallback for unknown type
@@ -192,7 +193,8 @@ export const useAnalyticsData = (
               // It's already a month abbreviation
               month = req.date;
             }
-          } else if (req.date instanceof Date) {
+          } else if (req.date && typeof req.date === 'object' && 'getMonth' in req.date) {
+            // Safely check if it's a Date object by looking for Date methods
             month = req.date.toLocaleString('default', { month: 'short' });
           } else {
             month = 'Unknown';
