@@ -1,3 +1,4 @@
+
 import { memo } from "react"
 import { 
   Table, 
@@ -18,6 +19,7 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu"
 import { OvertimeRequest } from "@/types"
+import { Link } from "react-router-dom"
 
 export interface OvertimeRequestsTableProps {
   filteredRequests: OvertimeRequest[]
@@ -70,19 +72,25 @@ const RequestRow = memo(({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="bg-card">
-          <DropdownMenuItem className="cursor-pointer">
-            <Eye className="mr-2 h-4 w-4" />
-            View Details
+          <DropdownMenuItem asChild className="cursor-pointer">
+            <Link to={`/request/${request.id}`}>
+              <Eye className="mr-2 h-4 w-4" />
+              View Details
+            </Link>
           </DropdownMenuItem>
           {request.status === "pending" && (
             <>
-              <DropdownMenuItem className="cursor-pointer text-green-600">
-                <Check className="mr-2 h-4 w-4" />
-                Approve
+              <DropdownMenuItem asChild className="cursor-pointer text-green-600">
+                <Link to={`/approve/${request.id}`}>
+                  <Check className="mr-2 h-4 w-4" />
+                  Approve
+                </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem className="cursor-pointer text-red-600">
-                <X className="mr-2 h-4 w-4" />
-                Reject
+              <DropdownMenuItem asChild className="cursor-pointer text-red-600">
+                <Link to={`/reject/${request.id}`}>
+                  <X className="mr-2 h-4 w-4" />
+                  Reject
+                </Link>
               </DropdownMenuItem>
             </>
           )}

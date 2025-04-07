@@ -7,16 +7,16 @@ import { Spinner } from "@/components/ui/spinner";
 import { OvertimeRequest } from "@/types";
 
 export function RequestDetails() {
-  const { id } = useParams<{ id: string }>();
+  const { requestId } = useParams<{ requestId: string }>();
   const { getOvertimeRequestById, loading } = useOvertime();
   const [request, setRequest] = useState<OvertimeRequest | null>(null);
 
   useEffect(() => {
-    if (id) {
-      const overtimeRequest = getOvertimeRequestById(id);
+    if (requestId) {
+      const overtimeRequest = getOvertimeRequestById(requestId);
       setRequest(overtimeRequest);
     }
-  }, [id, getOvertimeRequestById]);
+  }, [requestId, getOvertimeRequestById]);
 
   if (loading) {
     return (

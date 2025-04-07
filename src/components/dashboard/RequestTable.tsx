@@ -19,18 +19,18 @@ import { useAuth } from "@/contexts/auth"
 
 interface RequestTableProps {
   requests: OvertimeRequest[]
-  title?: string // Make title optional
+  title?: string
   showActions?: boolean
   isLoading?: boolean
-  hideTitle?: boolean // Add hideTitle prop to match usage in MyRequests.tsx
+  hideTitle?: boolean
 }
 
 export function RequestTable({ 
   requests, 
-  title = "Overtime Requests", // Add default value for title
+  title = "Overtime Requests",
   showActions = false, 
   isLoading = false,
-  hideTitle = false // Default value for hideTitle
+  hideTitle = false
 }: RequestTableProps) {
   const { user } = useAuth();
   const isSuperAdmin = user?.role === 'super_admin';
