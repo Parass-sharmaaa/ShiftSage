@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -108,8 +109,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         shift: '',
         avatar: '',
         isActive: true,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
         workerType: 'full_time',
       };
       
@@ -141,8 +142,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           shift: data.shift || '',
           avatar: data.avatar || '',
           isActive: data.is_active !== false,
-          created_at: data.created_at || new Date().toISOString(),
-          updated_at: data.updated_at || new Date().toISOString(),
+          createdAt: data.created_at || new Date().toISOString(),
+          updatedAt: data.updated_at || new Date().toISOString(),
           workerType: data.worker_type || 'full_time',
         };
         
@@ -170,8 +171,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         shift: '',
         avatar: '',
         isActive: true,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
         workerType: 'full_time',
       };
       
@@ -379,8 +380,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             shift: data.shift || '',
             avatar: data.avatar || '',
             isActive: data.is_active !== false,
-            created_at: data.created_at || new Date().toISOString(),
-            updated_at: data.updated_at || new Date().toISOString(),
+            createdAt: data.created_at || new Date().toISOString(),
+            updatedAt: data.updated_at || new Date().toISOString(),
             workerType: data.worker_type || 'full_time',
           };
           
@@ -420,3 +421,4 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     </AuthContext.Provider>
   );
 };
+
