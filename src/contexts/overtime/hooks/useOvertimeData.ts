@@ -1,13 +1,22 @@
-
 import { useState, useEffect } from "react"
 import { useAuth } from "@/contexts/auth"
-import { OvertimeRequest, OvertimeStats, OvertimeByDepartment, Metrics, DepartmentComparison, ShiftTrend, ResidencyData } from "@/types"
+import { OvertimeRequest, OvertimeByDepartment, DepartmentComparison, ResidencyData, User } from "@/types"
 import { toast } from "sonner"
+
+interface ShiftTrend {
+  shift: string;
+  overtimeHours: number;
+}
+
+interface Metrics {
+  name: string;
+  value: number;
+}
 
 export const useOvertimeData = () => {
   const [overtimeRequests, setOvertimeRequests] = useState<OvertimeRequest[]>([])
-  const [employees, setEmployees] = useState([])
-  const [shifts, setShifts] = useState([])
+  const [employees, setEmployees] = useState<User[]>([])
+  const [shifts, setShifts] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { user } = useAuth()
@@ -26,7 +35,6 @@ export const useOvertimeData = () => {
         return
       }
       
-      // Mock data for now - in a real app this would come from Supabase or another API
       const mockRequests = [
         {
           id: '1',
@@ -58,7 +66,7 @@ export const useOvertimeData = () => {
     await fetchOvertimeRequests()
   }
   
-  const submitOvertimeRequest = async (request: Omit<OvertimeRequest, 'id' | 'status' | 'submittedAt'>): Promise<boolean> => {
+  const submitOvertimeRequest = async (employeeId: string, request: any): Promise<boolean> => {
     setLoading(true)
     setError(null)
     
@@ -68,9 +76,9 @@ export const useOvertimeData = () => {
         return false
       }
       
-      // Mock successful submission
       const newRequest = {
         ...request,
+        employeeId,
         id: Math.random().toString(36).substring(2, 11),
         employeeName: user.name || 'Unknown',
         department: user.department || 'Unknown',
@@ -97,7 +105,6 @@ export const useOvertimeData = () => {
     setError(null)
     
     try {
-      // Mock successful approval
       setOvertimeRequests(prevRequests =>
         prevRequests.map(req =>
           req.id === requestId ? { 
@@ -125,7 +132,6 @@ export const useOvertimeData = () => {
     setError(null)
     
     try {
-      // Mock successful VP approval
       setOvertimeRequests(prevRequests =>
         prevRequests.map(req =>
           req.id === requestId ? { 
@@ -153,7 +159,6 @@ export const useOvertimeData = () => {
     setError(null)
     
     try {
-      // Mock successful rejection
       setOvertimeRequests(prevRequests =>
         prevRequests.map(req =>
           req.id === requestId ? { 
@@ -217,7 +222,7 @@ export const useOvertimeData = () => {
     }
   }
   
-  const getOvertimeByDepartment = () => {
+  const getOvertimeByDepartment = (): OvertimeByDepartment[] => {
     const departmentData: { [key: string]: number } = {}
     let totalHours = 0;
     
@@ -256,7 +261,6 @@ export const useOvertimeData = () => {
   }
 
   const getProductivityMetrics = (): Metrics[] => {
-    // Mock data for productivity metrics
     return [
       { name: 'Efficiency', value: 85 },
       { name: 'Accuracy', value: 92 },
@@ -265,16 +269,14 @@ export const useOvertimeData = () => {
   };
   
   const getDepartmentComparison = (): DepartmentComparison[] => {
-    // Mock data for department comparison
     return [
-      { department: 'Production', hours: 120, perEmployee: 8, overtimeHours: 120 },
-      { department: 'Engineering', hours: 85, perEmployee: 6, overtimeHours: 85 },
-      { department: 'Quality Control', hours: 60, perEmployee: 4, overtimeHours: 60 },
+      { department: 'Production', hours: 120, perEmployee: 8 },
+      { department: 'Engineering', hours: 85, perEmployee: 6 },
+      { department: 'Quality Control', hours: 60, perEmployee: 4 },
     ];
   };
   
   const getShiftOvertimeTrends = (): ShiftTrend[] => {
-    // Mock data for shift overtime trends
     return [
       { shift: 'Morning', overtimeHours: 45 },
       { shift: 'Afternoon', overtimeHours: 60 },
@@ -283,29 +285,24 @@ export const useOvertimeData = () => {
   };
   
   const getResidencyData = (): ResidencyData[] => {
-    // Mock data for residency data
     return [
-      { category: 'Resident', value: 90, percentage: 66.7, residency: 'Resident', overtimeHours: 90 },
-      { category: 'Non-Resident', value: 45, percentage: 33.3, residency: 'Non-Resident', overtimeHours: 45 },
+      { category: 'Resident', value: 90, percentage: 66.7 },
+      { category: 'Non-Resident', value: 45, percentage: 33.3 },
     ];
   };
 
-  // Function to check employee eligibility for overtime
   const checkEmployeeOvertimeEligibility = (employeeId: string, hours: number) => {
     return { requiresVPApproval: hours > 20 };
   };
 
-  // Function to get department employees
   const getDepartmentEmployees = (departmentId: string) => {
     return employees.filter((employee: any) => employee.department === departmentId);
   };
 
-  // Function to get all employees
   const getAllEmployees = () => {
     return employees;
   };
 
-  // Function to get shifts
   const getShifts = () => {
     return shifts;
   };

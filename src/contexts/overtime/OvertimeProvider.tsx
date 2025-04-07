@@ -76,27 +76,41 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     getDepartmentComparison,
     getShiftOvertimeTrends,
     getResidencyData,
-    submitOvertimeRequest: hookSubmitOvertimeRequest,
-    approveOvertimeRequest: hookApproveOvertimeRequest,
-    rejectOvertimeRequest: hookRejectOvertimeRequest,
-    approveOvertimeRequestAsVP: hookApproveOvertimeRequestAsVP,
     checkEmployeeOvertimeEligibility,
     getDepartmentEmployees,
     getAllEmployees,
     getShifts
   } = useOvertimeData()
   
+  // Import submission handlers
+  const {
+    submitOvertimeRequest: hookSubmitOvertimeRequest,
+    submitDepartmentOvertimeRequest: hookSubmitDepartmentOvertimeRequest,
+    uploadWorkerTypeMetadata: hookUploadWorkerTypeMetadata
+  } = useSubmissionHandlers(user, employees, overtimeRequests, setOvertimeRequests)
+  
+  // Import approval handlers
+  const {
+    approveOvertimeRequest: hookApproveOvertimeRequest,
+    rejectOvertimeRequest: hookRejectOvertimeRequest,
+    approveOvertimeRequestAsVP: hookApproveOvertimeRequestAsVP
+  } = useApprovalHandlers(user, setOvertimeRequests)
+  
   // Convert UserProfile to User type
   const adaptedUser = userProfileToUser(user)
   
+  // Create wrapper functions that match the expected interface
+  const submitOvertimeRequest = async (employeeId: string, request: any): Promise<boolean> => {
+    return hookSubmitOvertimeRequest(employeeId, request)
+  }
+  
   // Mock functions for missing implementations
-  const submitDepartmentOvertimeRequest = async () => false;
-  const uploadWorkerTypeMetadata = async () => false;
   const getAnalyticsSummary = () => ({
     totalHours: 0,
     averageHours: 0,
     changePercent: 0
   });
+  
   const getEmployeeMonthlyOvertimeHours = () => 0;
   
   // Memoize context value to prevent unnecessary renders
@@ -105,13 +119,13 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     employees,
     loading,
     error,
-    submitOvertimeRequest: hookSubmitOvertimeRequest,
+    submitOvertimeRequest,
     approveOvertimeRequest: hookApproveOvertimeRequest,
     rejectOvertimeRequest: hookRejectOvertimeRequest,
     refreshRequests,
-    submitDepartmentOvertimeRequest,
+    submitDepartmentOvertimeRequest: hookSubmitDepartmentOvertimeRequest,
     approveOvertimeRequestAsVP: hookApproveOvertimeRequestAsVP,
-    uploadWorkerTypeMetadata,
+    uploadWorkerTypeMetadata: hookUploadWorkerTypeMetadata,
     getOvertimeRequestById,
     getUserRequests,
     getPendingRequests,
@@ -138,7 +152,9 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     hookApproveOvertimeRequest,
     hookRejectOvertimeRequest,
     refreshRequests,
+    hookSubmitDepartmentOvertimeRequest,
     hookApproveOvertimeRequestAsVP,
+    hookUploadWorkerTypeMetadata,
     getOvertimeRequestById,
     getUserRequests,
     getPendingRequests,
