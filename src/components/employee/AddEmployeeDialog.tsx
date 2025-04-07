@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { 
   Dialog, 
@@ -20,12 +19,12 @@ import {
   SelectValue 
 } from "@/components/ui/select";
 import { UserRole } from "@/types";
-import { departments, shifts } from "@/data/mockData";
+import { shifts } from "@/data/mockData";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, Loader2 } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 
 interface Employee {
   id: string;
@@ -38,6 +37,12 @@ interface Employee {
   status: string;
   residency: string;
   password?: string;
+}
+
+interface Department {
+  id: string;
+  name: string;
+  company_id: string;
 }
 
 interface AddEmployeeDialogProps {
@@ -56,7 +61,7 @@ export const AddEmployeeDialog = ({
     name: '',
     email: '',
     role: 'employee' as UserRole,
-    department: user?.department || 'Production',
+    department: '',
     shift: 'Morning',
     position: '',
     password: '',
@@ -67,19 +72,91 @@ export const AddEmployeeDialog = ({
   const [acceptedDomains, setAcceptedDomains] = useState<string[]>([]);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [isLoadingDepartments, setIsLoadingDepartments] = useState(false);
+  const [companyId, setCompanyId] = useState<string | null>(null);
+  
+  // Fetch company ID for the current user
+  useEffect(() => {
+    if (!open) return;
+    
+    const fetchCompanyId = async () => {
+      try {
+        // If user has companyId field, use that
+        if (user?.companyId) {
+          setCompanyId(user.companyId);
+          return;
+        }
+        
+        // Otherwise try to get first company from database
+        const { data, error } = await supabase
+          .from('companies')
+          .select('id')
+          .limit(1);
+          
+        if (error) {
+          console.error('Error fetching company ID:', error);
+          return;
+        }
+        
+        if (data && data.length > 0) {
+          setCompanyId(data[0].id);
+        }
+      } catch (error) {
+        console.error('Error in fetchCompanyId:', error);
+      }
+    };
+    
+    fetchCompanyId();
+  }, [user, open]);
+  
+  // Fetch departments based on company ID
+  useEffect(() => {
+    if (!companyId || !open) return;
+    
+    const fetchDepartments = async () => {
+      setIsLoadingDepartments(true);
+      try {
+        console.log('Fetching departments for company ID:', companyId);
+        const { data, error } = await supabase
+          .from('departments')
+          .select('id, name, company_id')
+          .eq('company_id', companyId);
+          
+        if (error) {
+          throw error;
+        }
+        
+        setDepartments(data || []);
+        console.log('Fetched departments:', data?.length || 0);
+        
+        // Set default department if available
+        if (data && data.length > 0) {
+          setNewEmployee(prev => ({
+            ...prev, 
+            department: data[0].name
+          }));
+        }
+      } catch (error) {
+        console.error('Error fetching departments:', error);
+        toast.error('Failed to load departments');
+      } finally {
+        setIsLoadingDepartments(false);
+      }
+    };
+    
+    fetchDepartments();
+  }, [companyId, open]);
   
   // Reset form when dialog opens/closes
   useEffect(() => {
     if (!open) return;
     
-    // Set default department - no longer restricting by user's department
-    const defaultDept = 'Production';
-    
     setNewEmployee({
       name: '',
       email: '',
       role: 'employee',
-      department: defaultDept,
+      department: departments.length > 0 ? departments[0].name : '',
       shift: 'Morning',
       position: '',
       password: '',
@@ -103,7 +180,7 @@ export const AddEmployeeDialog = ({
     }
     
     fetchCompanyDomains();
-  }, [open, user]);
+  }, [open, departments]);
   
   const validateEmail = (email: string): boolean => {
     if (!email) return false;
@@ -153,9 +230,6 @@ export const AddEmployeeDialog = ({
       setIsSubmitting(false);
     }
   };
-
-  // Department selection is never disabled
-  const isDepartmentSelectionDisabled = false;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -247,17 +321,26 @@ export const AddEmployeeDialog = ({
             <Select 
               value={newEmployee.department}
               onValueChange={(value: string) => setNewEmployee({...newEmployee, department: value})}
-              disabled={isDepartmentSelectionDisabled}
+              disabled={isLoadingDepartments}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Select department" />
+                <SelectValue placeholder={isLoadingDepartments ? "Loading departments..." : "Select department"} />
               </SelectTrigger>
               <SelectContent>
-                {departments.map(dept => (
-                  <SelectItem key={dept} value={dept}>{dept}</SelectItem>
-                ))}
+                {departments.length > 0 ? (
+                  departments.map(dept => (
+                    <SelectItem key={dept.id} value={dept.name}>{dept.name}</SelectItem>
+                  ))
+                ) : (
+                  <SelectItem value="" disabled>No departments found</SelectItem>
+                )}
               </SelectContent>
             </Select>
+            {departments.length === 0 && !isLoadingDepartments && (
+              <p className="text-xs text-amber-600 mt-1">
+                No departments found. Please create departments in settings first.
+              </p>
+            )}
           </div>
           
           <div className="grid gap-2">
