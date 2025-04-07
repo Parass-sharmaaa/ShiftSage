@@ -55,7 +55,7 @@ export const useAuthState = (): [
     console.log('Setting up auth state listener');
     
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, sessionData) => {
+      (event, sessionData) => {
         console.log('Auth state changed:', event, sessionData?.user?.id);
         
         // Update session state immediately

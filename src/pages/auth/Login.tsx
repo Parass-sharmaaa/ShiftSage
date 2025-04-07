@@ -36,10 +36,9 @@ const Login = () => {
       console.log("Attempting login with:", email);
       const success = await login(email, password);
       
-      if (success) {
-        console.log("Login successful, redirecting to:", from);
-        // Toast is handled in auth state change
-        navigate(from, { replace: true });
+      if (!success) {
+        // Only show error here if login failed, successful login toast will be shown by auth state change
+        toast.error("Login failed. Please check your credentials.");
       }
     } catch (error) {
       console.error("Login failed:", error);

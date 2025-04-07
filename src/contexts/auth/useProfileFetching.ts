@@ -9,7 +9,8 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
     try {
       console.log('Fetching user profile for:', supabaseUser.id);
       
-      // Use a database function to avoid RLS recursion issues
+      // Use a direct query with RPC instead of trying to query the profiles table directly
+      // This avoids the infinite recursion in RLS policies
       const { data, error } = await supabase.rpc('get_profile_by_id', {
         user_id: supabaseUser.id
       });
@@ -25,32 +26,23 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         console.log('User profile found:', data[0]);
         const profileData = data[0];
         
-        // Fetch the complete profile to get all fields
-        const { data: fullProfile, error: profileError } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', supabaseUser.id)
-          .maybeSingle();
-          
-        if (profileError) {
-          console.error('Error fetching full profile:', profileError);
-        }
-        
+        // Create the user profile with the minimal data we have
+        // Without trying to fetch additional profile data that might trigger RLS recursion
         const userProfile: UserProfile = {
           id: profileData.id,
           email: profileData.email,
-          name: fullProfile?.name || profileData.email,
-          firstName: fullProfile?.first_name || '',
-          lastName: fullProfile?.last_name || '',
+          name: profileData.email.split('@')[0], // Use email as name if no name is available
+          firstName: '',
+          lastName: '',
           role: profileData.role,
-          department: fullProfile?.department || '',
-          position: fullProfile?.position || '',
-          shift: fullProfile?.shift || '',
-          avatar: fullProfile?.avatar || '',
-          isActive: fullProfile?.is_active !== false,
-          createdAt: fullProfile?.created_at || new Date().toISOString(),
-          updatedAt: fullProfile?.updated_at || new Date().toISOString(),
-          workerType: fullProfile?.worker_type || 'full_time',
+          department: '',
+          position: '',
+          shift: '',
+          avatar: '',
+          isActive: true,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          workerType: 'full_time',
         };
         
         return userProfile;
