@@ -13,14 +13,12 @@ export function useCompanySettings() {
   const [companyId, setCompanyId] = useState<string | null>(null)
   const { user } = useAuth()
   
-  // Default values for the form
   const defaultValues: Partial<CompanyFormValues> = {
     companyName: "",
     maxOvertimeHours: "",
     weekStartDay: "monday"
   }
 
-  // Fetch existing settings on hook mount
   useEffect(() => {
     fetchCompanySettings()
   }, [user?.companyId])
@@ -38,10 +36,8 @@ export function useCompanySettings() {
         companyName: user.companyName
       } : "no user");
       
-      // Use companyId directly from user object if available
       let userCompanyId = user?.companyId;
       
-      // If user.companyId is null, try to get it from the profiles table directly
       if (!userCompanyId) {
         console.log("DEBUG: No company ID in user object, checking profiles table directly");
         
@@ -53,7 +49,6 @@ export function useCompanySettings() {
           return;
         }
         
-        // Try to get company ID directly from profiles table
         const { data: profileData, error: profileError } = await supabase
           .from('profiles')
           .select('company_id, companies:company_id(*)')
@@ -79,8 +74,8 @@ export function useCompanySettings() {
         }
         
         userCompanyId = profileData.company_id;
-        // Fix the type issue - companies is an object with company data, not an array
-        const companyName = profileData.companies ? profileData.companies.name : null;
+        
+        const companyName = profileData.companies && typeof profileData.companies === 'object' ? profileData.companies.name : null;
         console.log("DEBUG: Found company ID from profiles table:", userCompanyId, "with name:", companyName);
       }
       
@@ -95,7 +90,6 @@ export function useCompanySettings() {
       setCompanyId(userCompanyId);
       console.log("DEBUG: Using company ID for settings:", userCompanyId);
       
-      // First, fetch the company data from companies table
       const { data: companyData, error: companyError } = await supabase
         .from('companies')
         .select('name, id')
@@ -127,11 +121,10 @@ export function useCompanySettings() {
       console.log("DEBUG: Found company name:", companyName);
       safeLog(`Found company name: ${companyName}`);
       
-      // Then get company settings
       const { data, error } = await supabase
         .from('company_settings')
         .select('*')
-        .eq('company_name', companyName) // Filter by company name
+        .eq('company_name', companyName)
         .limit(1)
         .maybeSingle();
       
@@ -149,7 +142,6 @@ export function useCompanySettings() {
       if (data) {
         console.log("DEBUG: Loaded company settings:", data);
         safeLog("Company settings loaded:", data);
-        // Convert from DB snake_case to our camelCase
         const mappedSettings: CompanySettings = {
           id: data.id,
           company_name: companyName,
@@ -165,7 +157,6 @@ export function useCompanySettings() {
         safeLog("Mapped settings:", mappedSettings);
         setSettings(mappedSettings);
       } else {
-        // No settings found - unlike before, we'll just show an error instead of creating defaults
         console.error("DEBUG: No company settings found in database");
         safeLog("No company settings found in database");
         setError("Company settings have not been configured");
@@ -195,7 +186,6 @@ export function useCompanySettings() {
         return
       }
       
-      // First update the company name in the companies table
       console.log(`DEBUG: Updating company name to ${data.companyName} in companies table for ID ${companyId}`)
       safeLog(`Updating company name to ${data.companyName} in companies table`)
       const { error: companyError } = await supabase
@@ -214,12 +204,10 @@ export function useCompanySettings() {
         return
       }
       
-      // Also update the user's profile if they have one
       if (user && user.id) {
         console.log(`DEBUG: Updating profile for user ${user.id} with company name ${data.companyName}`)
         safeLog(`Updating company name in user profile for user ${user.id}`)
         
-        // First check if the user's profile has a company_id
         const { data: profileData, error: profileQueryError } = await supabase
           .from('profiles')
           .select('company_id')
@@ -229,7 +217,6 @@ export function useCompanySettings() {
         console.log("DEBUG: Profile check result:", { profileData, profileQueryError })
         
         if (!profileQueryError && profileData) {
-          // If profile exists but has no company_id, update it
           if (!profileData.company_id) {
             console.log(`DEBUG: Profile exists but no company_id, updating with ${companyId}`)
             
@@ -245,12 +232,10 @@ export function useCompanySettings() {
             if (profileUpdateError) {
               console.error("DEBUG: Error updating profile:", profileUpdateError)
               safeLog(`Warning: Could not update profile: ${profileUpdateError.message}`)
-              // Non-blocking - we continue even if this fails
             } else {
               console.log("DEBUG: Successfully updated profile with company_id")
             }
           } else {
-            // Just update the name
             const { error: profileError } = await supabase
               .from('profiles')
               .update({ 
@@ -262,13 +247,11 @@ export function useCompanySettings() {
             if (profileError) {
               console.error("DEBUG: Error updating profile:", profileError)
               safeLog(`Warning: Could not update profile: ${profileError.message}`)
-              // Non-blocking - we continue even if this fails
             }
           }
         }
       }
       
-      // Check if we have existing settings to update
       const { data: existingSettings, error: checkError } = await supabase
         .from('company_settings')
         .select('id')
@@ -290,7 +273,6 @@ export function useCompanySettings() {
       if (existingSettings && existingSettings.id) {
         console.log("DEBUG: Updating existing company settings with ID:", existingSettings.id)
         safeLog("Updating existing company settings")
-        // Update existing settings
         const { error } = await supabase
           .from('company_settings')
           .update({
@@ -306,7 +288,6 @@ export function useCompanySettings() {
       } else {
         console.log("DEBUG: Creating new company settings")
         safeLog("Creating new company settings")
-        // Insert new settings
         const { error } = await supabase
           .from('company_settings')
           .insert({
@@ -327,7 +308,6 @@ export function useCompanySettings() {
       } else {
         console.log("DEBUG: Successfully saved company settings")
         toast.success("Company settings saved successfully")
-        // Refresh data after save
         await fetchCompanySettings()
       }
     } catch (error: any) {
@@ -339,7 +319,6 @@ export function useCompanySettings() {
     }
   }
 
-  // Prepare form values from settings
   const getFormValues = (): Partial<CompanyFormValues> => {
     try {
       if (!settings) {
