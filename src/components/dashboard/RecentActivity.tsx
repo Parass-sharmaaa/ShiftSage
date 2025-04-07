@@ -12,8 +12,8 @@ interface RecentActivityProps {
 const RecentActivity = ({ requests }: RecentActivityProps) => {
   // Sort requests by submission/update date
   const sortedRequests = [...requests].sort((a, b) => {
-    const dateA = a.updatedAt ? new Date(a.updatedAt).getTime() : new Date(a.submittedAt).getTime()
-    const dateB = b.updatedAt ? new Date(b.updatedAt).getTime() : new Date(b.submittedAt).getTime()
+    const dateA = a.updated_at ? new Date(a.updated_at).getTime() : new Date(a.submitted_at).getTime()
+    const dateB = b.updated_at ? new Date(b.updated_at).getTime() : new Date(b.submitted_at).getTime()
     return dateB - dateA
   }).slice(0, 5)
   
@@ -32,7 +32,7 @@ const RecentActivity = ({ requests }: RecentActivityProps) => {
             <div className="flex-1 space-y-1">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="font-medium">{request.employeeName}</span>
+                  <span className="font-medium">{request.employee_name}</span>
                   {request.status === 'pending' && (
                     <span className="text-muted-foreground"> requested </span>
                   )}
@@ -51,9 +51,9 @@ const RecentActivity = ({ requests }: RecentActivityProps) => {
                 <StatusBadge status={request.status} />
               </div>
               <p className="text-sm text-muted-foreground">
-                {request.updatedAt
-                  ? formatDistanceToNow(new Date(request.updatedAt), { addSuffix: true })
-                  : formatDistanceToNow(new Date(request.submittedAt), { addSuffix: true })}
+                {request.updated_at
+                  ? formatDistanceToNow(new Date(request.updated_at), { addSuffix: true })
+                  : formatDistanceToNow(new Date(request.submitted_at), { addSuffix: true })}
               </p>
             </div>
           </div>

@@ -1,10 +1,19 @@
+
 export interface User {
   id: string;
   email: string;
   role: string;
+  name?: string; // Added name property
+  firstName?: string; // Added firstName property
+  lastName?: string; // Added lastName property
+  department?: string; // Added department property
+  position?: string; // Added position property
+  avatar?: string; // Added avatar property
+  isActive?: boolean; // Added isActive property
+  workerType?: string; // Added workerType property
 }
 
-export type UserRole = "employee" | "manager" | "hr" | "super_admin" | "app_owner";
+export type UserRole = "employee" | "manager" | "hr" | "super_admin" | "app_owner" | "department_head" | "plant_manager";
 
 export interface Company {
   id: string;
@@ -19,21 +28,172 @@ export interface Company {
   is_deleted?: boolean;
 }
 
+// Added UserProfile type for auth context
+export interface UserProfile extends User {
+  name: string;
+  firstName: string;
+  lastName: string;
+  department: string;
+  position: string;
+  shift: string;
+  avatar: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  workerType: string;
+}
+
 export interface OvertimeRequest {
   id: string;
   employee_id: string;
   employee_name: string;
+  employeeId?: string; // Camel case alias
+  employeeName?: string; // Camel case alias
   department: string;
   date: string;
   hours: number;
   start_time: string | null;
+  startTime?: string | null; // Camel case alias
   end_time: string | null;
+  endTime?: string | null; // Camel case alias
   justification: string;
   status: string;
   submitted_at: string;
+  submittedAt?: string; // Camel case alias
   updated_at: string | null;
+  updatedAt?: string | null; // Camel case alias
   approver_id: string | null;
+  approverId?: string | null; // Camel case alias
   approver_name: string | null;
+  approverName?: string | null; // Camel case alias
   approver_comment: string | null;
+  approverComment?: string | null; // Camel case alias
   vp_approval_required: boolean | null;
+  vpApprovalRequired?: boolean | null; // Camel case alias
+  submittedById?: string; // Additional field used in code
+}
+
+// Add OvertimeStatus type
+export type OvertimeStatus = "pending" | "approved" | "rejected" | "pending_vp_approval";
+
+// Add Shift interface
+export interface Shift {
+  id: string;
+  name: string;
+  start_time: string;
+  end_time: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+// Add Department interface
+export interface Department {
+  id: string;
+  name: string;
+  description?: string;
+  company_id: string;
+  created_at?: string;
+}
+
+// Add CompanySettings interface
+export interface CompanySettings {
+  id: string;
+  company_name: string;
+  week_start_day?: string;
+  max_overtime_hours?: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+// Add DashboardStats interface
+export interface DashboardStats {
+  totalRequests: number;
+  pendingRequests: number;
+  approvedRequests: number;
+  rejectedRequests: number;
+  totalHours: number;
+  approvedHours: number;
+  totalHoursTrend?: number;
+}
+
+// Add OvertimeByDepartment interface
+export interface OvertimeByDepartment {
+  department: string;
+  hours: number;
+  percentage: number;
+}
+
+// Add OvertimeTrend interface
+export interface OvertimeTrend {
+  date: string;
+  hours: number;
+}
+
+// Add ProductivityMetric interface
+export interface ProductivityMetric {
+  month: string;
+  productivityIndex: number;
+  unitsProduced: number;
+}
+
+// Add CostAnalysisData interface
+export interface CostAnalysisData {
+  month: string;
+  actualCost: number;
+  budget: number;
+}
+
+// Add AnalyticsSummary interface
+export interface AnalyticsSummary {
+  totalHours: number;
+  averageHours: number;
+  changePercent: number;
+  avgOvertimeHoursPerEmployee: number;
+  avgOvertimeHoursTrend: number;
+  productivityIndex: number;
+  productivityIndexTrend: number;
+  overtimeApprovalRate: number;
+  overtimeApprovalRateTrend: number;
+}
+
+// Add DepartmentComparison interface
+export interface DepartmentComparison {
+  department: string;
+  hours: number;
+  perEmployee: number;
+}
+
+// Add ShiftOvertimeTrend interface
+export interface ShiftOvertimeTrend {
+  month: string;
+  morningShift: number;
+  afternoonShift: number;
+  nightShift: number;
+}
+
+// Add ResidencyData interface
+export interface ResidencyData {
+  category: string;
+  value: number;
+  percentage: number;
+  color: string;
+}
+
+// Add OvertimeAnalytics interface
+export interface OvertimeAnalytics {
+  productivityMetrics: ProductivityMetric[];
+  departmentComparison: DepartmentComparison[];
+  shiftOvertimeTrends: ShiftOvertimeTrend[];
+  residencyData: ResidencyData[];
+  analyticsSummary: AnalyticsSummary;
+}
+
+// Add Notification interface
+export interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  read: boolean;
+  user_id: string;
+  created_at: string;
 }

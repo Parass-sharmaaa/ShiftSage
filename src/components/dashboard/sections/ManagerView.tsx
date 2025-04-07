@@ -19,7 +19,7 @@ const ManagerView = ({ loading, pendingRequests, trendData }: ManagerViewProps) 
   const { user } = useAuth();
 
   const vpRequests = pendingRequests.filter(
-    req => req.vpApprovalRequired || req.status === 'pending_vp_approval'
+    req => req.vp_approval_required || req.status === 'pending_vp_approval'
   );
   
   const showVpAlert = user?.role === 'super_admin' && vpRequests.length > 0;

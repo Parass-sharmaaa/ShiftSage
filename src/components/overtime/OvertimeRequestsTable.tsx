@@ -1,4 +1,3 @@
-
 import { memo } from "react"
 import { 
   Table, 
@@ -45,7 +44,7 @@ const RequestRow = memo(({
         aria-label={`Select request ${request.id}`}
       />
     </TableCell>
-    <TableCell>{request.employeeName}</TableCell>
+    <TableCell>{request.employee_name}</TableCell>
     <TableCell>{request.department}</TableCell>
     <TableCell>{request.date}</TableCell>
     <TableCell>{request.hours}</TableCell>
@@ -147,3 +146,5 @@ export const OvertimeRequestsTable = memo(function OvertimeRequestsTable({
     </div>
   )
 });
+
+export default OvertimeRequestsTable;

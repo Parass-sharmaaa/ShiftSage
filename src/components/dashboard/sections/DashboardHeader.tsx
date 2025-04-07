@@ -18,7 +18,7 @@ const DashboardHeader = ({ user, error, refreshing, onRefresh }: DashboardHeader
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
           <p className="text-muted-foreground">
-            Welcome back, {user.name}
+            Welcome back, {user.name || user.email}
           </p>
         </div>
         
