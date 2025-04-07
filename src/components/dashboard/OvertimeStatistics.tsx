@@ -5,7 +5,7 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "rec
 import { OvertimeTrend } from "@/types"
 import { Skeleton } from "@/components/ui/skeleton"
 import { format, parseISO, startOfMonth, endOfMonth, eachMonthOfInterval, addMonths } from "date-fns"
-import { toast } from "sonner"
+import { BarChart2 } from "lucide-react"
 import { useSupabaseAnalytics } from "@/hooks/analytics/useSupabaseAnalytics"
 
 interface OvertimeStatisticsProps {
@@ -28,6 +28,15 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   }
   return null;
 };
+
+// Zero state component when no data is available
+const ZeroState = () => (
+  <div className="flex flex-col items-center justify-center h-60 w-full">
+    <BarChart2 className="h-16 w-16 text-muted-foreground mb-2" />
+    <h3 className="text-lg font-medium">No overtime data available</h3>
+    <p className="text-sm text-muted-foreground">Overtime statistics will appear here once data is available</p>
+  </div>
+);
 
 const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = false }: OvertimeStatisticsProps) {
   // Fetch data from Supabase
@@ -66,7 +75,7 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
                 return format(date, "MMM") === monthStr
               }
               
-              // If d.name or d.date is already the month string
+              // If d.date is already the month string
               return (d.date === monthStr)
             } catch (parseError) {
               console.error(`Error parsing date ${d.date}:`, parseError)
@@ -76,19 +85,22 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
           
           return {
             date: monthStr,
-            hours: existingData ? existingData.hours : 0
+            hours: existingData ? existingData.hours : 0,
+            value: existingData ? existingData.hours : 0  // Add value for tooltip
           }
         } catch (monthError) {
           console.error("Error processing month data:", monthError)
-          return { date: "Error", hours: 0 }
+          return { date: "Error", hours: 0, value: 0 }
         }
       })
     } catch (error) {
       console.error("Error generating chart data:", error)
-      toast.error("Failed to generate overtime statistics")
       return []
     }
   }, [effectiveData]);
+  
+  // Check if there is actually data to display (all hours values are 0)
+  const hasData = chartData.some(item => item.hours > 0);
   
   return (
     <Card>
@@ -100,6 +112,8 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
         <div className="h-60 w-full">
           {effectiveLoading ? (
             <Skeleton className="h-full w-full" />
+          ) : !hasData ? (
+            <ZeroState />
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
