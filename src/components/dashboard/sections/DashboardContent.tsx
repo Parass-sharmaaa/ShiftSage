@@ -53,7 +53,7 @@ const DashboardContent = ({
   }
   
   return (
-    <Tabs defaultValue="overview" onValueChange={setActiveTab}>
+    <Tabs value={activeTab} onValueChange={setActiveTab}>
       <DashboardTabs 
         tabs={dashboardTabs} 
         activeTab={activeTab} 
