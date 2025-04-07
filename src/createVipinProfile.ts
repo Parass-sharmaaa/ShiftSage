@@ -30,7 +30,7 @@ export const createVipinProfile = async () => {
       
     if (!profileError && existingProfile) {
       console.log('Profile already exists for this user.');
-      return { success: false, message: 'Profile already exists for this user.' };
+      return { success: true, message: 'Profile already exists for vipin@metasage.ai' };
     }
     
     // Create the profile
@@ -63,8 +63,3 @@ export const createVipinProfile = async () => {
     return { success: false, message: 'Exception creating profile: ' + String(error) };
   }
 };
-
-// Execute the function directly for creating the profile
-createVipinProfile().then(result => {
-  console.log(result);
-});
