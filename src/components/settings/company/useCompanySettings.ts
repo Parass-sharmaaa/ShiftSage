@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react"
 import { toast } from "sonner"
 import { supabase } from "@/integrations/supabase/client"
@@ -79,7 +80,8 @@ export function useCompanySettings() {
         }
         
         userCompanyId = profileData.company_id;
-        const companyName = profileData.companies?.name;
+        // Fix this line - companies is a property containing the joined data, not an array
+        const companyName = profileData.companies ? profileData.companies.name : null;
         console.log("DEBUG: Found company ID from profiles table:", userCompanyId, "with name:", companyName);
       }
       
