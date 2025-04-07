@@ -7,6 +7,8 @@ import { OvertimeRequest, OvertimeTrend } from "@/types"
 import { useAuth } from "@/contexts/auth"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { ShieldAlert } from "lucide-react"
+import { useEffect, useState } from "react"
+import { supabase } from "@/integrations/supabase/client"
 
 interface ManagerViewProps {
   loading: boolean
@@ -17,6 +19,32 @@ interface ManagerViewProps {
 const ManagerView = ({ loading, pendingRequests, trendData }: ManagerViewProps) => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const [maxOvertimeHours, setMaxOvertimeHours] = useState<number>(104);
+  
+  useEffect(() => {
+    // Fetch company settings for max overtime hours
+    const fetchCompanySettings = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('company_settings')
+          .select('max_overtime_hours')
+          .limit(1);
+        
+        if (error) {
+          console.error('Error fetching company settings:', error);
+          return;
+        }
+        
+        if (data && data.length > 0 && data[0].max_overtime_hours) {
+          setMaxOvertimeHours(data[0].max_overtime_hours);
+        }
+      } catch (error) {
+        console.error('Error in fetchCompanySettings:', error);
+      }
+    };
+    
+    fetchCompanySettings();
+  }, []);
 
   const vpRequests = pendingRequests.filter(
     req => req.vp_approval_required || req.status === 'pending_vp_approval'
@@ -32,7 +60,7 @@ const ManagerView = ({ loading, pendingRequests, trendData }: ManagerViewProps) 
           <AlertTitle className="text-amber-800">Attention Required</AlertTitle>
           <AlertDescription className="text-amber-700">
             {vpRequests.length} overtime {vpRequests.length === 1 ? 'request' : 'requests'} require your approval 
-            as they exceed the 104-hour monthly limit.
+            as they exceed the {maxOvertimeHours}-hour monthly limit.
             <Button 
               variant="outline" 
               size="sm" 
@@ -63,7 +91,7 @@ const ManagerView = ({ loading, pendingRequests, trendData }: ManagerViewProps) 
           </div>
           <p className="text-sm text-muted-foreground">
             {user?.role === 'super_admin' 
-              ? "Overtime requests exceeding 104 hours requiring your approval" 
+              ? `Overtime requests exceeding ${maxOvertimeHours} hours requiring your approval` 
               : "Overtime requests awaiting your approval"}
           </p>
           <PendingApprovalsList requests={pendingRequests} loading={loading} />

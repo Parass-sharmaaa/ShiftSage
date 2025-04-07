@@ -16,7 +16,8 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { UserRole } from "@/types";
-import { departments } from "@/data/mockData";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 interface User {
   id: string;
@@ -45,6 +46,31 @@ export const UserTable = ({
   handleEditUser,
   deleteUser
 }: UserTableProps) => {
+  const [departments, setDepartments] = useState<string[]>([]);
+  
+  // Fetch departments from database
+  useEffect(() => {
+    const fetchDepartments = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('departments')
+          .select('name')
+          .order('name');
+          
+        if (error) throw error;
+        
+        if (data) {
+          const deptNames = data.map(dept => dept.name);
+          setDepartments(deptNames);
+        }
+      } catch (error) {
+        console.error('Error fetching departments:', error);
+      }
+    };
+    
+    fetchDepartments();
+  }, []);
+
   return (
     <Table>
       <TableHeader>
@@ -58,7 +84,7 @@ export const UserTable = ({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {users.map(user => (
+        {users.map((user) => (
           <TableRow key={user.id}>
             <TableCell className="font-medium">{user.name}</TableCell>
             <TableCell>{user.email}</TableCell>
@@ -67,7 +93,7 @@ export const UserTable = ({
                 value={user.role} 
                 onValueChange={(value: UserRole) => handleRoleChange(user.id, value)}
               >
-                <SelectTrigger className="w-32 h-8">
+                <SelectTrigger className="w-[180px]">
                   <SelectValue placeholder="Select role" />
                 </SelectTrigger>
                 <SelectContent>
@@ -75,6 +101,7 @@ export const UserTable = ({
                   <SelectItem value="plant_manager">Plant Manager</SelectItem>
                   <SelectItem value="hr">HR</SelectItem>
                   <SelectItem value="super_admin">Super Admin</SelectItem>
+                  <SelectItem value="employee">Employee</SelectItem>
                 </SelectContent>
               </Select>
             </TableCell>
@@ -83,11 +110,11 @@ export const UserTable = ({
                 value={user.department} 
                 onValueChange={(value) => handleDepartmentChange(user.id, value)}
               >
-                <SelectTrigger className="w-32 h-8">
+                <SelectTrigger className="w-[180px]">
                   <SelectValue placeholder="Select department" />
                 </SelectTrigger>
                 <SelectContent>
-                  {departments.map(dept => (
+                  {departments.map((dept) => (
                     <SelectItem key={dept} value={dept}>{dept}</SelectItem>
                   ))}
                 </SelectContent>
@@ -95,17 +122,18 @@ export const UserTable = ({
             </TableCell>
             <TableCell>{user.position}</TableCell>
             <TableCell>
-              <div className="flex space-x-2">
+              <div className="flex gap-2">
                 <Button 
-                  variant="outline" 
-                  size="sm"
+                  variant="ghost" 
+                  size="sm" 
                   onClick={() => handleEditUser(user)}
                 >
                   Edit
                 </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="text-red-500" 
                   onClick={() => deleteUser(user.id)}
                 >
                   Delete

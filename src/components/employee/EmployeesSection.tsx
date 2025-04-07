@@ -1,3 +1,4 @@
+
 import { 
   Card, 
   CardContent, 
@@ -50,53 +51,47 @@ export function EmployeesSection({
   const canCreateEmployees = user && ['app_owner', 'super_admin', 'hr'].includes(user.role);
 
   useEffect(() => {
-    console.log('EmployeesSection mounted');
-    
-    async function fetchEmployees() {
-      try {
-        setIsLoading(true);
-        console.log('Fetching employee data from Supabase');
-        
-        let query = supabase.from('employees').select('*');
-        
-        if (user && user.role !== 'app_owner' && user.role !== 'super_admin') {
-          if (user.role === 'hr' && user.department) {
-            query = query.eq('department', user.department);
-          }
-        }
-        
-        const { data, error } = await query;
-          
-        if (error) throw error;
-        
-        const employees = data?.map(emp => ({
-          id: emp.id,
-          name: `${emp.first_name} ${emp.last_name}`,
-          email: emp.email,
-          role: emp.role as UserRole,
-          department: emp.department || '',
-          position: emp.position || '',
-          status: emp.status || 'Active',
-          shift: emp.shift || '',
-          residency: emp.residency || 'Resident'
-        })) || [];
-        
-        setUsers(employees);
-        console.log(`Loaded ${employees.length} employees from Supabase`);
-      } catch (error) {
-        console.error('Error loading employee data:', error);
-        toast.error('Failed to load employees');
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    
     fetchEmployees();
-    
-    return () => {
-      console.log('EmployeesSection unmounted');
-    };
   }, [user]);
+  
+  async function fetchEmployees() {
+    try {
+      setIsLoading(true);
+      console.log('Fetching employee data from Supabase');
+      
+      let query = supabase.from('employees').select('*');
+      
+      if (user && user.role !== 'app_owner' && user.role !== 'super_admin') {
+        if (user.role === 'hr' && user.department) {
+          query = query.eq('department', user.department);
+        }
+      }
+      
+      const { data, error } = await query;
+        
+      if (error) throw error;
+      
+      const employees = data?.map(emp => ({
+        id: emp.id,
+        name: `${emp.first_name} ${emp.last_name}`,
+        email: emp.email,
+        role: emp.role as UserRole,
+        department: emp.department || '',
+        position: emp.position || '',
+        status: emp.status || 'Active',
+        shift: emp.shift || '',
+        residency: emp.residency || 'Resident'
+      })) || [];
+      
+      setUsers(employees);
+      console.log(`Loaded ${employees.length} employees from Supabase`);
+    } catch (error) {
+      console.error('Error loading employee data:', error);
+      toast.error('Failed to load employees');
+    } finally {
+      setIsLoading(false);
+    }
+  }
 
   const handleRoleChange = async (userId: string, newRole: UserRole) => {
     try {

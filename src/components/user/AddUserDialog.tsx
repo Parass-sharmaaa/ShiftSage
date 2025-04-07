@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { 
   Dialog, 
@@ -19,7 +20,6 @@ import {
   SelectValue 
 } from "@/components/ui/select";
 import { UserRole } from "@/types";
-import { shifts } from "@/data/mockData";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -75,6 +75,8 @@ export const AddUserDialog = ({
   const [departments, setDepartments] = useState<Department[]>([]);
   const [isLoadingDepartments, setIsLoadingDepartments] = useState(false);
   const [companyId, setCompanyId] = useState<string | null>(null);
+  const [shifts, setShifts] = useState<string[]>([]);
+  const [isLoadingShifts, setIsLoadingShifts] = useState(false);
   
   useEffect(() => {
     if (!open) return;
@@ -142,6 +144,42 @@ export const AddUserDialog = ({
     
     fetchDepartments();
   }, [companyId, open]);
+
+  // Fetch shifts
+  useEffect(() => {
+    if (!open) return;
+    
+    const fetchShifts = async () => {
+      setIsLoadingShifts(true);
+      try {
+        const { data, error } = await supabase
+          .from('shifts')
+          .select('name')
+          .order('name');
+          
+        if (error) {
+          throw error;
+        }
+        
+        if (data && data.length > 0) {
+          const shiftNames = data.map(shift => shift.name);
+          setShifts(shiftNames);
+          // Set default shift if available
+          setNewUser(prev => ({
+            ...prev,
+            shift: shiftNames[0]
+          }));
+        }
+      } catch (error) {
+        console.error('Error fetching shifts:', error);
+        toast.error('Failed to load shifts');
+      } finally {
+        setIsLoadingShifts(false);
+      }
+    };
+    
+    fetchShifts();
+  }, [open]);
   
   useEffect(() => {
     if (!open) return;
@@ -151,7 +189,7 @@ export const AddUserDialog = ({
       email: '',
       role: 'department_head',
       department: departments.length > 0 ? departments[0].name : '',
-      shift: 'Morning',
+      shift: shifts.length > 0 ? shifts[0] : 'Morning',
       position: '',
       password: '',
       status: 'Active',
@@ -173,7 +211,7 @@ export const AddUserDialog = ({
     }
     
     fetchCompanyDomains();
-  }, [open, departments]);
+  }, [open, departments, shifts]);
   
   const validateEmail = (email: string): boolean => {
     if (!email) return false;
@@ -218,7 +256,7 @@ export const AddUserDialog = ({
         email: '',
         role: 'department_head',
         department: departments.length > 0 ? departments[0].name : '',
-        shift: 'Morning',
+        shift: shifts.length > 0 ? shifts[0] : 'Morning',
         position: '',
         password: '',
         status: 'Active',
@@ -361,9 +399,10 @@ export const AddUserDialog = ({
             <Select 
               value={newUser.shift}
               onValueChange={(value: string) => setNewUser({...newUser, shift: value})}
+              disabled={isLoadingShifts}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Select shift" />
+                <SelectValue placeholder={isLoadingShifts ? "Loading shifts..." : "Select shift"} />
               </SelectTrigger>
               <SelectContent>
                 {shifts.map(shift => (

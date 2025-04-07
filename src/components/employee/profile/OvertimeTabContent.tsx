@@ -5,14 +5,24 @@ import { OvertimeTable } from "./OvertimeTable";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileQuestion } from "lucide-react";
-import { EmployeeOvertimeHour } from "@/types/supabase";
+
+interface OvertimeRecord {
+  id: string;
+  date: string;
+  hours: number;
+  status: string;
+  justification?: string;
+  reason?: string;
+  approver_name?: string;
+  approver_comment?: string;
+}
 
 export function OvertimeTabContent({ employeeId }: { employeeId?: string }) {
-  const [overtimeHistory, setOvertimeHistory] = useState<any[]>([]);
+  const [overtimeHistory, setOvertimeHistory] = useState<OvertimeRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
   useEffect(() => {
-    async function fetchOvertimeHistory() {
+    async function fetchOvertimeData() {
       if (!employeeId) {
         setIsLoading(false);
         return;
@@ -21,35 +31,51 @@ export function OvertimeTabContent({ employeeId }: { employeeId?: string }) {
       try {
         setIsLoading(true);
         
-        // Fetch from the employee_overtime_hours table
-        const { data, error } = await supabase
-          .from('employee_overtime_hours')
-          .select(`
-            id,
-            date,
-            hours,
-            reason,
-            created_at,
-            updated_at
-          `)
-          .eq('employee_id', employeeId)
-          .order('date', { ascending: false }) as { data: EmployeeOvertimeHour[] | null, error: any };
+        // Fetch both recorded overtime hours and overtime requests
+        const [hoursResult, requestsResult] = await Promise.all([
+          // Fetch recorded overtime hours
+          supabase
+            .from('employee_overtime_hours')
+            .select('id, date, hours, reason, created_at, updated_at')
+            .eq('employee_id', employeeId),
+            
+          // Fetch overtime requests
+          supabase
+            .from('overtime_requests')
+            .select('id, date, hours, justification, status, approver_name, approver_comment')
+            .eq('employee_id', employeeId)
+        ]);
         
-        if (error) throw error;
+        if (hoursResult.error) throw hoursResult.error;
+        if (requestsResult.error) throw requestsResult.error;
         
-        // Map to the expected format for the table
-        const formattedData = data?.map(record => ({
+        // Format recorded overtime hours
+        const hoursData = hoursResult.data?.map(record => ({
           id: record.id,
           date: record.date,
           hours: record.hours,
-          status: 'approved', // Since these are recorded overtime hours, they're considered approved
-          reason: record.reason,
-          created_at: record.created_at,
-          updated_at: record.updated_at
+          status: 'approved', // Recorded hours are considered approved
+          reason: record.reason
         })) || [];
         
-        setOvertimeHistory(formattedData);
-        console.log(`Loaded ${formattedData.length} overtime records for employee ${employeeId}`);
+        // Format overtime requests
+        const requestsData = requestsResult.data?.map(record => ({
+          id: record.id,
+          date: record.date,
+          hours: record.hours,
+          status: record.status,
+          justification: record.justification,
+          approver_name: record.approver_name,
+          approver_comment: record.approver_comment
+        })) || [];
+        
+        // Combine both datasets and sort by date (newest first)
+        const combinedData = [...hoursData, ...requestsData].sort((a, b) => 
+          new Date(b.date).getTime() - new Date(a.date).getTime()
+        );
+        
+        setOvertimeHistory(combinedData);
+        console.log(`Loaded ${combinedData.length} overtime records for employee ${employeeId}`);
       } catch (error) {
         console.error('Error loading overtime history:', error);
       } finally {
@@ -57,7 +83,7 @@ export function OvertimeTabContent({ employeeId }: { employeeId?: string }) {
       }
     }
     
-    fetchOvertimeHistory();
+    fetchOvertimeData();
   }, [employeeId]);
 
   if (isLoading) {
