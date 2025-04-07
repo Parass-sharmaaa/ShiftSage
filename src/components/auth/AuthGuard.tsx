@@ -53,13 +53,13 @@ export function AuthGuard({
   }
 
   // Redirect to dashboard if authenticated and trying to access auth pages
-  if (isAuthenticated && !requireAuth) {
+  if (!requireAuth && isAuthenticated) {
     console.log("AuthGuard: Already authenticated, redirecting to dashboard");
     return <Navigate to="/" replace />
   }
 
   // For routes that require role-based access
-  if (isAuthenticated && allowedRoles && user && !allowedRoles.includes(user.role)) {
+  if (requireAuth && isAuthenticated && allowedRoles && user && !allowedRoles.includes(user.role)) {
     console.log(`AuthGuard: User role ${user.role} not in allowed roles:`, allowedRoles);
     toast.error("You don't have permission to access this page");
     return <Navigate to="/" replace />

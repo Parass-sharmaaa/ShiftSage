@@ -1,5 +1,5 @@
 
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import DashboardHeader from "@/components/dashboard/sections/DashboardHeader";
 import DashboardOverview from "@/components/dashboard/sections/DashboardOverview";
@@ -25,11 +25,15 @@ const Dashboard = () => {
     handleRefresh
   } = useDashboardData();
 
-  const adaptedUser = userProfileToUser(user);
+  console.log("Dashboard rendering with user:", user);
 
+  // Handle user not being loaded yet
   if (!user) {
-    return <Navigate to="/login" />;
+    console.log("Dashboard data: No user found");
+    return null; // Return null instead of redirecting to avoid loops
   }
+
+  const adaptedUser = userProfileToUser(user);
 
   return (
     <div className="space-y-6">

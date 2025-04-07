@@ -73,22 +73,27 @@ export const useAuthState = (): [
             
             // Use the recommended setTimeout approach to avoid RLS recursion
             setTimeout(async () => {
-              const userProfile = await fetchUserProfile(sessionData.user);
-              
-              if (userProfile) {
-                setUser(userProfile);
+              try {
+                const userProfile = await fetchUserProfile(sessionData.user);
+                console.log('User profile found:', userProfile);
                 
-                // Only fetch notifications if we have a valid profile
-                const notifications = await fetchNotifications(userId);
-                setNotifications(notifications);
-              }
-              
-              setFetchingProfileForId(null);
-              setIsLoadingAuth(false);
-              
-              // Show success toast for login events (not initial load)
-              if (!isInitialAuthCheck && event === 'SIGNED_IN') {
-                toast.success('Logged in successfully');
+                if (userProfile) {
+                  setUser(userProfile);
+                  
+                  // Only fetch notifications if we have a valid profile
+                  const notifications = await fetchNotifications(userId);
+                  setNotifications(notifications);
+                }
+              } catch (error) {
+                console.error('Error processing user profile:', error);
+              } finally {
+                setFetchingProfileForId(null);
+                setIsLoadingAuth(false);
+                
+                // Show success toast for login events (not initial load)
+                if (!isInitialAuthCheck && event === 'SIGNED_IN') {
+                  toast.success('Logged in successfully');
+                }
               }
             }, 0);
           }
@@ -122,18 +127,23 @@ export const useAuthState = (): [
         
         // Using setTimeout to avoid infinite recursion with Supabase RLS policies
         setTimeout(async () => {
-          const userProfile = await fetchUserProfile(initialSession.user);
-          
-          if (userProfile) {
-            setUser(userProfile);
+          try {
+            const userProfile = await fetchUserProfile(initialSession.user);
+            console.log('Initial user profile:', userProfile);
             
-            // Only fetch notifications if we have a valid profile
-            const notifications = await fetchNotifications(userId);
-            setNotifications(notifications);
+            if (userProfile) {
+              setUser(userProfile);
+              
+              // Only fetch notifications if we have a valid profile
+              const notifications = await fetchNotifications(userId);
+              setNotifications(notifications);
+            }
+          } catch (error) {
+            console.error('Error processing initial user profile:', error);
+          } finally {
+            setFetchingProfileForId(null);
+            setIsLoadingAuth(false);
           }
-          
-          setFetchingProfileForId(null);
-          setIsLoadingAuth(false);
         }, 0);
       } else {
         setIsLoadingAuth(false);
