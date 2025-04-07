@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/auth";
 import { useNavigate, Link, useLocation } from "react-router-dom";
@@ -36,7 +37,7 @@ const Login = () => {
       
       if (success) {
         console.log("Login successful, redirecting to:", from);
-        toast.success("Login successful!");
+        // Toast is now handled in auth state change
         navigate(from, { replace: true });
       }
     } catch (error) {

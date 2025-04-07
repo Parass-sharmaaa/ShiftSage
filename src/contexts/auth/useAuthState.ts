@@ -5,6 +5,7 @@ import { UserProfile } from "@/types";
 import { Session } from "@supabase/supabase-js";
 import { AuthState } from "./types";
 import { useAuthActions } from "./useAuthActions";
+import { toast } from "sonner";
 
 export const useAuthState = (): [
   AuthState,
@@ -43,6 +44,9 @@ export const useAuthState = (): [
 
   const { fetchUserProfile, fetchNotifications, logout } = authActions;
 
+  // Track if this is the first auth state change
+  const [isInitialAuthCheck, setIsInitialAuthCheck] = useState(true);
+
   // Effect to set up auth state listener and check for existing session
   useEffect(() => {
     console.log('Setting up auth state listener');
@@ -60,11 +64,25 @@ export const useAuthState = (): [
           setTimeout(() => {
             handleUserProfile(sessionData.user.id);
           }, 0);
+          
+          // Only show success toast if it's not the initial auth check
+          // and it's a login event
+          if (!isInitialAuthCheck && event === 'SIGNED_IN') {
+            toast.success('Logged in successfully');
+          }
         } else {
           setIsAuthenticated(false);
           setUser(null);
           setIsLoadingAuth(false);
+          
+          // Don't show toast on initial load when no session exists
+          if (!isInitialAuthCheck && event === 'SIGNED_OUT') {
+            // Toast for sign out is already in the logout function
+          }
         }
+        
+        // After first auth state change, update flag
+        setIsInitialAuthCheck(false);
       }
     );
 
@@ -83,9 +101,13 @@ export const useAuthState = (): [
       } else {
         setIsLoadingAuth(false);
       }
+      
+      // Initial auth check is complete
+      setIsInitialAuthCheck(false);
     }).catch(error => {
       console.error('Failed to get initial session:', error);
       setIsLoadingAuth(false);
+      setIsInitialAuthCheck(false);
     });
 
     return () => {

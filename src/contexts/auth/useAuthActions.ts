@@ -44,7 +44,7 @@ export const useAuthActions = (
         return false;
       }
       
-      toast.success('Logged in successfully');
+      // We'll let the auth state change handle success messages
       console.log('Login successful');
       return true;
     } catch (error) {
