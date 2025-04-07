@@ -54,12 +54,12 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
           name="maxOvertimeHours"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Maximum Overtime Hours (per week)</FormLabel>
+              <FormLabel>Maximum Overtime Hours (per month)</FormLabel>
               <FormControl>
                 <Input type="number" {...field} placeholder="Enter maximum overtime hours" />
               </FormControl>
               <FormDescription>
-                Employees cannot exceed this limit of overtime hours per week
+                Employees cannot exceed this limit of overtime hours per month
               </FormDescription>
               <FormMessage />
             </FormItem>

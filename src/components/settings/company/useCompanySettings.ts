@@ -5,11 +5,13 @@ import { supabase } from "@/integrations/supabase/client"
 import { CompanySettings } from "@/types"
 import { CompanyFormValues } from "./companySettingsSchema"
 import { safeLog, safeErrorLog } from "@/utils/logging"
+import { useAuth } from "@/contexts/auth"
 
 export function useCompanySettings() {
   const [isLoading, setIsLoading] = useState(false)
   const [settings, setSettings] = useState<CompanySettings | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const { user } = useAuth()
   
   // Default values for the form
   const defaultValues: Partial<CompanyFormValues> = {
@@ -29,6 +31,28 @@ export function useCompanySettings() {
       setIsLoading(true)
       setError(null)
       
+      // First, get the user's company information from their profile
+      let companyName = "My Company"; // Default fallback
+      
+      if (user && user.companyId) {
+        const { data: companyData, error: companyError } = await supabase
+          .from('companies')
+          .select('name')
+          .eq('id', user.companyId)
+          .single();
+          
+        if (companyError) {
+          console.error("Error fetching company info:", companyError);
+          safeLog(`Error fetching company: ${companyError.message}`);
+        } else if (companyData) {
+          companyName = companyData.name;
+          safeLog(`Found company name: ${companyName}`);
+        }
+      } else {
+        safeLog("No company ID in user profile, using default company name");
+      }
+      
+      // Then get or create company settings
       const { data, error } = await supabase
         .from('company_settings')
         .select('*')
@@ -48,8 +72,8 @@ export function useCompanySettings() {
         // Convert from DB snake_case to our camelCase
         const mappedSettings: CompanySettings = {
           id: data.id,
-          company_name: data.company_name,
-          companyName: data.company_name,
+          company_name: companyName, // Use the company name from the profile
+          companyName: companyName,
           max_overtime_hours: data.max_overtime_hours,
           maxOvertimeHours: data.max_overtime_hours,
           week_start_day: data.week_start_day,
@@ -61,7 +85,7 @@ export function useCompanySettings() {
       } else {
         // No settings found, this could be first use - let's create default settings
         safeLog("No company settings found, will use defaults")
-        await createDefaultSettings()
+        await createDefaultSettings(companyName)
       }
     } catch (error: any) {
       safeErrorLog("CompanySettings", error, "Error in fetchCompanySettings")
@@ -73,14 +97,14 @@ export function useCompanySettings() {
   }
 
   // Create default settings if none exist
-  const createDefaultSettings = async () => {
+  const createDefaultSettings = async (companyName: string) => {
     try {
-      safeLog("Creating default company settings")
+      safeLog("Creating default company settings with company name: " + companyName)
       
       const { data, error } = await supabase
         .from('company_settings')
         .insert({
-          company_name: "My Company",
+          company_name: companyName,
           max_overtime_hours: 40,
           week_start_day: "monday"
         })
