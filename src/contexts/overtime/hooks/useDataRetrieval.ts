@@ -21,14 +21,38 @@ export const useDataRetrieval = (
   }
   
   const getPendingRequests = () => {
+    if (!user) return []
+    
+    // Super admins should see all pending requests plus those requiring VP approval
     if (user?.role === 'super_admin') {
-      return overtimeRequests.filter(request => request.status === 'pending_vp_approval' || request.vpApprovalRequired)
+      return overtimeRequests.filter(request => 
+        request.status === 'pending' || 
+        request.status === 'pending_vp_approval' || 
+        request.vpApprovalRequired
+      )
     }
-    return overtimeRequests.filter(request => request.status === 'pending')
+    
+    // For other roles with approval permissions, show pending requests in their department
+    if (user?.department && (user?.role === 'plant_manager' || user?.role === 'hr')) {
+      return overtimeRequests.filter(request => 
+        request.status === 'pending' && 
+        request.department === user.department &&
+        !request.vpApprovalRequired
+      )
+    }
+    
+    return []
   }
   
   const getDepartmentRequests = () => {
     if (!user) return []
+    
+    // For super_admin, show all requests across departments
+    if (user.role === 'super_admin') {
+      return overtimeRequests
+    }
+    
+    // For others, filter by their department
     return overtimeRequests.filter(request => request.department === user.department)
   }
   
@@ -64,6 +88,20 @@ export const useDataRetrieval = (
     return shifts;
   }
   
+  // New method to get all overtime requests (primarily for super_admin)
+  const getAllRequests = () => {
+    if (user?.role === 'super_admin') {
+      return overtimeRequests;
+    }
+    
+    // For non-admin users, return an empty array or filtered results based on department
+    if (user?.department) {
+      return overtimeRequests.filter(request => request.department === user.department);
+    }
+    
+    return [];
+  }
+  
   return {
     getOvertimeRequestById,
     getUserRequests,
@@ -72,6 +110,7 @@ export const useDataRetrieval = (
     getDashboardStats,
     getDepartmentEmployees,
     getAllEmployees,
-    getShifts
+    getShifts,
+    getAllRequests  // Export the new method
   }
 }

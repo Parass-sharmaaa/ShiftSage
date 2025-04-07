@@ -42,7 +42,8 @@ export const useOvertimeData = () => {
     getDashboardStats,
     getDepartmentEmployees,
     getAllEmployees,
-    getShifts
+    getShifts,
+    getAllRequests // Include the new method
   } = useDataRetrieval(user, overtimeRequests, employees, shifts)
   
   // Use the analytics hook for analytics functionality
@@ -82,6 +83,7 @@ export const useOvertimeData = () => {
     submitOvertimeRequest,
     approveOvertimeRequest,
     approveOvertimeRequestAsVP,
-    rejectOvertimeRequest
+    rejectOvertimeRequest,
+    getAllRequests // Export the new method
   }
 }

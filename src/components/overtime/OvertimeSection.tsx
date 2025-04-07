@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useMemo, useCallback } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { OvertimeRequest, OvertimeStatus } from "@/types"
@@ -11,7 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { ArrowDownIcon, ArrowUpIcon, CheckCircleIcon, XCircleIcon, ClockIcon, UserPlusIcon, PlusCircleIcon } from "lucide-react"
 import { OvertimeRequestsTable } from "./OvertimeRequestsTable"
 import { useOvertime } from "@/contexts/overtime"
-import { useAuth } from "@/contexts/AuthContext"
+import { useAuth } from "@/contexts/auth"
 import { Link } from "react-router-dom"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
@@ -28,15 +27,24 @@ export function OvertimeSection({}: OvertimeSectionProps) {
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc")
   
   const { user } = useAuth()
-  const { overtimeRequests, loading, employees } = useOvertime()
+  const { overtimeRequests, loading, employees, getAllRequests } = useOvertime()
   const isSuperAdmin = user?.role === 'super_admin'
+  
+  // Get all requests or department requests based on user role
+  const requestsToDisplay = useMemo(() => {
+    if (isSuperAdmin && typeof getAllRequests === 'function') {
+      return getAllRequests();
+    }
+    return overtimeRequests;
+  }, [overtimeRequests, isSuperAdmin, getAllRequests]);
   
   // Memoize filtered and sorted results
   const filteredRequests = useMemo(() => {
-    return overtimeRequests.filter(request => {
-      const matchesSearch = request.employeeName.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                            request.department.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                            request.justification.toLowerCase().includes(searchQuery.toLowerCase())
+    return requestsToDisplay.filter(request => {
+      const matchesSearch = 
+        (request.employeeName?.toLowerCase() || '').includes(searchQuery.toLowerCase()) || 
+        (request.department?.toLowerCase() || '').includes(searchQuery.toLowerCase()) ||
+        (request.justification?.toLowerCase() || '').includes(searchQuery.toLowerCase());
       
       const matchesStatus = statusFilter === "all" || request.status === statusFilter
       const matchesDepartment = departmentFilter === "all" || request.department === departmentFilter
@@ -45,25 +53,33 @@ export function OvertimeSection({}: OvertimeSectionProps) {
     }).sort((a, b) => {
       if (sortField === "employee") {
         return sortDirection === "asc" 
-          ? a.employeeName.localeCompare(b.employeeName)
-          : b.employeeName.localeCompare(a.employeeName)
+          ? (a.employeeName || '').localeCompare(b.employeeName || '')
+          : (b.employeeName || '').localeCompare(a.employeeName || '')
       }
       if (sortField === "department") {
         return sortDirection === "asc" 
-          ? a.department.localeCompare(b.department)
-          : b.department.localeCompare(a.department)
+          ? (a.department || '').localeCompare(b.department || '')
+          : (b.department || '').localeCompare(a.department || '')
       }
       // Default sort by date
+      const dateA = a.date ? new Date(a.date) : new Date(0);
+      const dateB = b.date ? new Date(b.date) : new Date(0);
       return sortDirection === "asc" 
-        ? new Date(a.date).getTime() - new Date(b.date).getTime()
-        : new Date(b.date).getTime() - new Date(a.date).getTime()
+        ? dateA.getTime() - dateB.getTime()
+        : dateB.getTime() - dateA.getTime()
     });
-  }, [overtimeRequests, searchQuery, statusFilter, departmentFilter, sortField, sortDirection]);
+  }, [requestsToDisplay, searchQuery, statusFilter, departmentFilter, sortField, sortDirection]);
   
   // Memoize unique departments
   const departments = useMemo(() => {
-    return Array.from(new Set(overtimeRequests.map(req => req.department)));
-  }, [overtimeRequests]);
+    const deptSet = new Set<string>();
+    requestsToDisplay.forEach(req => {
+      if (req.department) {
+        deptSet.add(req.department);
+      }
+    });
+    return Array.from(deptSet);
+  }, [requestsToDisplay]);
   
   // Event handlers using useCallback
   const toggleSelectRequest = useCallback((requestId: string) => {
@@ -95,7 +111,7 @@ export function OvertimeSection({}: OvertimeSectionProps) {
   }, []);
 
   // Zero state - no records but with helpful guidance
-  if (overtimeRequests.length === 0 && !loading) {
+  if (requestsToDisplay.length === 0 && !loading) {
     return (
       <Card className="w-full">
         <CardHeader>
@@ -185,7 +201,9 @@ export function OvertimeSection({}: OvertimeSectionProps) {
       <CardHeader>
         <CardTitle>Overtime Requests</CardTitle>
         <CardDescription>
-          View and manage overtime requests across all departments
+          {isSuperAdmin 
+            ? "View and manage overtime requests across all departments"
+            : "View and manage overtime requests for your department"}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -216,6 +234,7 @@ export function OvertimeSection({}: OvertimeSectionProps) {
                   <SelectItem value="pending">Pending</SelectItem>
                   <SelectItem value="approved">Approved</SelectItem>
                   <SelectItem value="rejected">Rejected</SelectItem>
+                  {isSuperAdmin && <SelectItem value="pending_vp_approval">Pending VP Approval</SelectItem>}
                 </SelectContent>
               </Select>
             </div>
@@ -243,7 +262,7 @@ export function OvertimeSection({}: OvertimeSectionProps) {
           <div className="flex justify-between items-center">
             <div>
               <p className="text-sm text-muted-foreground">
-                Showing {filteredRequests.length} of {overtimeRequests.length} requests
+                Showing {filteredRequests.length} of {requestsToDisplay.length} requests
               </p>
             </div>
             <div className="flex gap-2">
