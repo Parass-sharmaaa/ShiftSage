@@ -76,6 +76,11 @@ function App() {
               <DepartmentAnalytics />
             </AuthGuard>
           } />
+          <Route path="department" element={
+            <AuthGuard>
+              <DepartmentAnalytics />
+            </AuthGuard>
+          } />
           <Route path="overtime" element={
             <AuthGuard>
               <Overtime />
