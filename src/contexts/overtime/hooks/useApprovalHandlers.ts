@@ -1,19 +1,21 @@
 
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { User, OvertimeRequest } from '@/types'
+import { User, OvertimeRequest, OvertimeStatus } from '@/types'
 import { supabase } from '@/integrations/supabase/client'
 
+type SetOvertimeRequestsAction = React.Dispatch<React.SetStateAction<OvertimeRequest[]>>
+
 export function useApprovalHandlers(
-  user: User | null,
-  setOvertimeRequests: React.Dispatch<React.SetStateAction<OvertimeRequest[]>>
+  user: User | null, 
+  setOvertimeRequests: SetOvertimeRequestsAction
 ) {
   const [isApproving, setIsApproving] = useState(false)
   const [isRejecting, setIsRejecting] = useState(false)
-
+  
   const approveOvertimeRequest = async (requestId: string, comment: string): Promise<boolean> => {
     if (!user) {
-      toast.error('You must be logged in to approve requests')
+      toast.error("You must be logged in to approve requests")
       return false
     }
     
@@ -25,45 +27,45 @@ export function useApprovalHandlers(
         .from('overtime_requests')
         .update({
           status: 'approved',
+          updated_at: new Date().toISOString(),
           approver_id: user.id,
           approver_name: user.name,
-          approver_comment: comment,
-          updated_at: new Date().toISOString()
+          approver_comment: comment
         })
         .eq('id', requestId)
       
       if (error) throw error
       
-      // Update the requests in state
-      setOvertimeRequests((prev) => {
-        return prev.map(request =>
-          request.id === requestId
+      // Update the local state
+      setOvertimeRequests((prev: OvertimeRequest[]) => 
+        prev.map((req) => 
+          req.id === requestId
             ? {
-                ...request,
-                status: 'approved',
+                ...req,
+                status: 'approved' as OvertimeStatus,
+                updatedAt: new Date().toISOString(),
                 approverId: user.id,
                 approverName: user.name,
-                approverComment: comment,
-                updatedAt: new Date().toISOString()
+                approverComment: comment
               }
-            : request
+            : req
         )
-      })
+      )
       
-      toast.success('Overtime request approved')
+      toast.success("Request approved successfully")
       return true
     } catch (error: any) {
       console.error('Error approving overtime request:', error.message)
-      toast.error('Failed to approve overtime request')
+      toast.error("Failed to approve request")
       return false
     } finally {
       setIsApproving(false)
     }
   }
-
+  
   const rejectOvertimeRequest = async (requestId: string, comment: string): Promise<boolean> => {
     if (!user) {
-      toast.error('You must be logged in to reject requests')
+      toast.error("You must be logged in to reject requests")
       return false
     }
     
@@ -75,45 +77,45 @@ export function useApprovalHandlers(
         .from('overtime_requests')
         .update({
           status: 'rejected',
+          updated_at: new Date().toISOString(),
           approver_id: user.id,
           approver_name: user.name,
-          approver_comment: comment,
-          updated_at: new Date().toISOString()
+          approver_comment: comment
         })
         .eq('id', requestId)
       
       if (error) throw error
       
-      // Update the requests in state
-      setOvertimeRequests((prev) => {
-        return prev.map(request =>
-          request.id === requestId
+      // Update the local state
+      setOvertimeRequests((prev: OvertimeRequest[]) => 
+        prev.map((req) => 
+          req.id === requestId
             ? {
-                ...request,
-                status: 'rejected',
+                ...req,
+                status: 'rejected' as OvertimeStatus,
+                updatedAt: new Date().toISOString(),
                 approverId: user.id,
                 approverName: user.name,
-                approverComment: comment,
-                updatedAt: new Date().toISOString()
+                approverComment: comment
               }
-            : request
+            : req
         )
-      })
+      )
       
-      toast.success('Overtime request rejected')
+      toast.success("Request rejected successfully")
       return true
     } catch (error: any) {
       console.error('Error rejecting overtime request:', error.message)
-      toast.error('Failed to reject overtime request')
+      toast.error("Failed to reject request")
       return false
     } finally {
       setIsRejecting(false)
     }
   }
-
+  
   const approveOvertimeRequestAsVP = async (requestId: string, comment: string): Promise<boolean> => {
-    if (!user || user.role !== 'plant_manager') {
-      toast.error('Only plant managers can approve VP-level requests')
+    if (!user || user.role !== 'super_admin') {
+      toast.error("Only Super Admins can approve these requests")
       return false
     }
     
@@ -125,43 +127,42 @@ export function useApprovalHandlers(
         .from('overtime_requests')
         .update({
           status: 'approved',
-          approver_id: user.id,
-          approver_name: user.name,
-          approver_comment: comment,
           updated_at: new Date().toISOString(),
+          vp_approver_id: user.id,
+          vp_approver_name: user.name,
+          vp_approver_comment: comment
         })
         .eq('id', requestId)
-        .eq('status', 'pending_vp_approval')
       
       if (error) throw error
       
-      // Update the requests in state
-      setOvertimeRequests((prev) => {
-        return prev.map(request =>
-          request.id === requestId
+      // Update the local state
+      setOvertimeRequests((prev: OvertimeRequest[]) => 
+        prev.map((req) => 
+          req.id === requestId
             ? {
-                ...request,
-                status: 'approved',
-                approverId: user.id,
-                approverName: user.name,
-                approverComment: comment,
-                updatedAt: new Date().toISOString()
+                ...req,
+                status: 'approved' as OvertimeStatus,
+                updatedAt: new Date().toISOString(),
+                vpApproverId: user.id, 
+                vpApproverName: user.name,
+                vpApproverComment: comment
               }
-            : request
+            : req
         )
-      })
+      )
       
-      toast.success('VP-level overtime request approved')
+      toast.success("VP approval granted successfully")
       return true
     } catch (error: any) {
-      console.error('Error approving VP-level overtime request:', error.message)
-      toast.error('Failed to approve VP-level overtime request')
+      console.error('Error approving request as VP:', error.message)
+      toast.error("Failed to approve request")
       return false
     } finally {
       setIsApproving(false)
     }
   }
-
+  
   return {
     approveOvertimeRequest,
     rejectOvertimeRequest,

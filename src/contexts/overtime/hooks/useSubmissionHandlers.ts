@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { User, OvertimeRequest } from '@/types'
@@ -57,7 +58,7 @@ export function useSubmissionHandlers(
       if (error) throw error
       
       // Update the requests in state
-      setOvertimeRequests((prev) => {
+      setOvertimeRequests((prev: OvertimeRequest[]) => {
         return [...prev, {
           id: newRequest.id,
           employeeId: newRequest.employee_id,
@@ -131,7 +132,7 @@ export function useSubmissionHandlers(
       if (error) throw error
       
       // Update the requests in state
-      setOvertimeRequests((prev) => {
+      setOvertimeRequests((prev: OvertimeRequest[]) => {
         return [...prev, {
           id: newRequest.id,
           employeeId: newRequest.employee_id,

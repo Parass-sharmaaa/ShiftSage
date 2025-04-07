@@ -30,6 +30,7 @@ export interface UserProfile {
   firstName?: string;           // Added for compatibility
   lastName?: string;            // Added for compatibility
   shift?: string;               // Added for shift assignments
+  isActive?: boolean;           // Added for user status
 }
 
 // Overtime request status
@@ -100,6 +101,13 @@ export interface ProductivityMetric {
   month: string;
   productivityIndex: number;
   unitsProduced: number;
+}
+
+export interface CostAnalysisData {
+  month: string;
+  actualCost: number;
+  budget: number;
+  variance?: number; // Added missing property
 }
 
 export interface AnalyticsSummary {
