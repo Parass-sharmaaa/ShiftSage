@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -38,12 +38,13 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
       setIsSubmitting(true);
       
       let userCreated = false;
+      let userId: string | null = null;
       
       // First, create the user in Supabase Auth if password is provided
       if (formData.contact_email && formData.contact_password) {
         try {
           // Use admin signup to avoid automatic login
-          const { error: authError } = await supabase.auth.signUp({
+          const { data, error: authError } = await supabase.auth.signUp({
             email: formData.contact_email,
             password: formData.contact_password,
             options: {
@@ -71,6 +72,31 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
             }
           } else {
             userCreated = true;
+            userId = data?.user?.id || null;
+            
+            // Explicitly create a profile entry for the new user
+            if (userId) {
+              try {
+                const { error: profileError } = await supabase
+                  .from('profiles')
+                  .upsert({
+                    id: userId,
+                    email: formData.contact_email,
+                    name: formData.contact_person || formData.contact_email,
+                    first_name: formData.contact_person ? formData.contact_person.split(' ')[0] : '',
+                    last_name: formData.contact_person ? formData.contact_person.split(' ').slice(1).join(' ') : '',
+                    role: formData.contact_role,
+                    is_active: true
+                  });
+                
+                if (profileError) {
+                  console.error('Error creating user profile:', profileError);
+                  // Continue anyway since this isn't critical
+                }
+              } catch (profileException) {
+                console.error('Exception creating user profile:', profileException);
+              }
+            }
           }
         } catch (authException) {
           console.error('Exception during user creation:', authException);

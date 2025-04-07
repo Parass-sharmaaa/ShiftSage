@@ -26,6 +26,7 @@ const Companies = () => {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [companyToDelete, setCompanyToDelete] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   
   // Fetch companies from Supabase
   useEffect(() => {
@@ -92,6 +93,21 @@ const Companies = () => {
     if (!companyToDelete) return;
     
     try {
+      setIsDeleting(true);
+
+      // First, disconnect any departments from this company
+      const { error: deptUpdateError } = await supabase
+        .from('departments')
+        .update({ company_id: null })
+        .eq('company_id', companyToDelete);
+      
+      if (deptUpdateError) {
+        console.error('Error updating departments:', deptUpdateError);
+        toast.error('Failed to update departments');
+        return;
+      }
+      
+      // Then delete the company
       const { error } = await supabase
         .from('companies')
         .delete()
@@ -99,7 +115,7 @@ const Companies = () => {
       
       if (error) {
         console.error('Error deleting company:', error);
-        toast.error('Failed to delete company');
+        toast.error(`Failed to delete company: ${error.message}`);
         return;
       }
       
@@ -109,6 +125,8 @@ const Companies = () => {
     } catch (error) {
       console.error('Exception when deleting company:', error);
       toast.error('An error occurred while deleting company');
+    } finally {
+      setIsDeleting(false);
     }
   };
   
@@ -160,8 +178,9 @@ const Companies = () => {
             <AlertDialogAction 
               onClick={handleDeleteCompany}
               className={cn(buttonVariants({ variant: "destructive" }))}
+              disabled={isDeleting}
             >
-              Delete
+              {isDeleting ? "Deleting..." : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
