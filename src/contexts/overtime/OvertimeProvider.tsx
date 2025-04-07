@@ -116,7 +116,8 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     checkEmployeeOvertimeEligibility,
     getDepartmentEmployees,
     getAllEmployees,
-    getShifts: originalGetShifts
+    getShifts: originalGetShifts,
+    getAllRequests
   } = useOvertimeData()
   
   // Use database shifts if available, otherwise fall back to default shifts
@@ -199,7 +200,8 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     getDepartmentEmployees,
     getAllEmployees,
     getShifts,
-    checkEmployeeOvertimeEligibility: syncCheckEmployeeOvertimeEligibility
+    checkEmployeeOvertimeEligibility: syncCheckEmployeeOvertimeEligibility,
+    getAllRequests // Add the getAllRequests method to the context value
   }), [
     overtimeRequests,
     employees,
@@ -225,7 +227,8 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     getResidencyData,
     getDepartmentEmployees,
     getAllEmployees,
-    shifts
+    shifts,
+    getAllRequests // Add getAllRequests to the dependency array
   ])
 
   return (
