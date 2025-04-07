@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -113,44 +114,49 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         workerType: 'full_time',
       };
       
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', supabaseUser.id)
-        .maybeSingle();
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', supabaseUser.id)
+          .maybeSingle();
+          
+        if (error) {
+          console.error('Error fetching user profile:', error);
+          toast.error('Error loading user profile. Using default settings.');
+          setUser(fallbackUserProfile);
+          setIsLoadingAuth(false);
+          return;
+        }
         
-      if (error) {
-        console.error('Error fetching user profile:', error);
-        toast.error('Error loading user profile. Using default settings.');
-        setUser(fallbackUserProfile);
-        setIsLoadingAuth(false);
-        return;
-      }
-      
-      if (data) {
-        console.log('User profile found:', data);
-        const userProfile: UserProfile = {
-          id: data.id,
-          email: data.email,
-          name: data.name,
-          firstName: data.first_name || '',
-          lastName: data.last_name || '',
-          role: data.role as UserRole,
-          department: data.department || '',
-          position: data.position || '',
-          shift: data.shift || '',
-          avatar: data.avatar || '',
-          isActive: data.is_active !== false,
-          createdAt: data.created_at || new Date().toISOString(),
-          updatedAt: data.updated_at || new Date().toISOString(),
-          workerType: data.worker_type || 'full_time',
-        };
-        
-        setUser(userProfile);
-        
-        fetchNotifications(data.id);
-      } else {
-        console.log('No user profile found, using fallback');
+        if (data) {
+          console.log('User profile found:', data);
+          const userProfile: UserProfile = {
+            id: data.id,
+            email: data.email,
+            name: data.name,
+            firstName: data.first_name || '',
+            lastName: data.last_name || '',
+            role: data.role as UserRole,
+            department: data.department || '',
+            position: data.position || '',
+            shift: data.shift || '',
+            avatar: data.avatar || '',
+            isActive: data.is_active !== false,
+            createdAt: data.created_at || new Date().toISOString(),
+            updatedAt: data.updated_at || new Date().toISOString(),
+            workerType: data.worker_type || 'full_time',
+          };
+          
+          setUser(userProfile);
+          
+          fetchNotifications(data.id);
+        } else {
+          console.log('No user profile found, using fallback');
+          setUser(fallbackUserProfile);
+        }
+      } catch (profileError) {
+        console.error('Exception when fetching profile from database:', profileError);
         setUser(fallbackUserProfile);
       }
       
