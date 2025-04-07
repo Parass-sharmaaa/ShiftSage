@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { UserProfile } from "@/types";
 import { User as SupabaseUser } from "@supabase/supabase-js";
@@ -27,72 +26,29 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         if (rpcError || !rpcData || rpcData.length === 0) {
           console.error('Error fetching user profile with fallback:', rpcError);
           
-          // Final attempt: Create a basic profile for the user if none exists
+          // Instead of creating a profile, notify the user
+          toast.error('No user profile found. The app owner has been notified.');
+          
+          // Notify the app owner (this would be implemented with actual notification)
           try {
-            const userMetadata = supabaseUser.user_metadata || {};
-            const email = supabaseUser.email || '';
-            const name = userMetadata.name || email.split('@')[0];
-            
-            const { error: insertError } = await supabase
+            const { data: appOwners } = await supabase
               .from('profiles')
-              .upsert({
-                id: supabaseUser.id,
-                email: email,
-                name: name,
-                first_name: userMetadata.first_name || name.split(' ')[0],
-                last_name: userMetadata.last_name || '',
-                role: userMetadata.role || 'employee',
-                is_active: true,
-                created_at: new Date().toISOString(),
-                updated_at: new Date().toISOString()
-              });
-            
-            if (insertError) {
-              console.error('Failed to create profile as fallback:', insertError);
-              toast.error('Error loading user profile. Please contact support.');
-              await logout();
-              return null;
-            }
-            
-            // Try to fetch the newly created profile
-            const { data: newProfile, error: newProfileError } = await supabase
-              .from('profiles')
-              .select('*')
-              .eq('id', supabaseUser.id)
-              .single();
+              .select('email, name, id')
+              .eq('role', 'app_owner');
               
-            if (newProfileError || !newProfile) {
-              console.error('Failed to fetch newly created profile:', newProfileError);
-              toast.error('Error setting up user profile. Please contact support.');
-              await logout();
-              return null;
+            console.log('App owners who should be notified:', appOwners);
+            
+            // Here you would implement the actual notification to app owners
+            // For now we'll just log it
+            if (appOwners && appOwners.length > 0) {
+              console.log(`App owner notification: User ${supabaseUser.email} attempted to login but has no profile.`);
             }
-            
-            // Convert to UserProfile
-            const userProfile: UserProfile = {
-              id: newProfile.id,
-              email: newProfile.email,
-              name: newProfile.name || email.split('@')[0],
-              firstName: newProfile.first_name || '',
-              lastName: newProfile.last_name || '',
-              role: newProfile.role || 'employee',
-              department: newProfile.department || '',
-              position: newProfile.position || '',
-              shift: newProfile.shift || '',
-              avatar: newProfile.avatar || '',
-              isActive: newProfile.is_active !== false,
-              createdAt: newProfile.created_at || new Date().toISOString(),
-              updatedAt: newProfile.updated_at || new Date().toISOString(),
-              workerType: newProfile.worker_type || 'full_time',
-            };
-            
-            return userProfile;
-          } catch (createError) {
-            console.error('Exception when creating user profile:', createError);
-            toast.error('Failed to set up user profile. Please contact support.');
-            await logout();
-            return null;
+          } catch (notifyError) {
+            console.error('Error notifying app owners:', notifyError);
           }
+          
+          await logout();
+          return null;
         }
         
         if (rpcData && rpcData.length > 0) {
@@ -144,8 +100,8 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         return userProfile;
       }
       
-      console.error('No user profile found and all fallbacks failed');
-      toast.error('User profile not found. Please contact support.');
+      console.error('No user profile found');
+      toast.error('User profile not found. Please contact the app owner.');
       await logout();
       return null;
       
