@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -61,6 +62,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         if (sessionData?.user) {
           setIsAuthenticated(true);
           
+          // Using setTimeout to avoid infinite recursion with Supabase RLS policies
           setTimeout(() => {
             fetchUserProfile(sessionData.user);
           }, 0);
@@ -72,13 +74,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
     );
 
+    // Check for existing session
     supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
       console.log('Checking existing session:', initialSession ? 'exists' : 'none');
       
       if (initialSession?.user) {
         setSession(initialSession);
         setIsAuthenticated(true);
-        fetchUserProfile(initialSession.user);
+        
+        // Using setTimeout to avoid infinite recursion with Supabase RLS policies
+        setTimeout(() => {
+          fetchUserProfile(initialSession.user);
+        }, 0);
       } else {
         setIsLoadingAuth(false);
       }
