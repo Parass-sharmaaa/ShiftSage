@@ -70,7 +70,8 @@ export const useAnalyticsData = (
               }
             } else if (request.date && typeof request.date === 'object' && 'getMonth' in request.date) {
               // Safely check if it's a Date object by looking for Date methods
-              month = request.date.toLocaleString('default', { month: 'short' });
+              const dateObj = request.date as Date; // Explicit type cast for TypeScript
+              month = dateObj.toLocaleString('default', { month: 'short' });
             } else {
               // Fallback for unknown type
               month = 'Unknown';
@@ -195,7 +196,8 @@ export const useAnalyticsData = (
             }
           } else if (req.date && typeof req.date === 'object' && 'getMonth' in req.date) {
             // Safely check if it's a Date object by looking for Date methods
-            month = req.date.toLocaleString('default', { month: 'short' });
+            const dateObj = req.date as Date; // Explicit type cast for TypeScript
+            month = dateObj.toLocaleString('default', { month: 'short' });
           } else {
             month = 'Unknown';
           }
