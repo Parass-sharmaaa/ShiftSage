@@ -1,4 +1,3 @@
-
 import React, { createContext, ReactNode, useMemo, useState, useEffect } from 'react'
 import { OvertimeContextType } from './OvertimeContextTypes'
 import { useOvertimeData } from './hooks/useOvertimeData'
@@ -178,7 +177,6 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     ];
   };
   
-  // Wrapper function to make this return a Promise to match the context type definition
   const syncCheckEmployeeOvertimeEligibility = async (employeeId: string, hours: number) => {
     try {
       const { data, error } = await supabase
