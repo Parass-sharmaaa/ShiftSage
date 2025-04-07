@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react"
 import { toast } from "sonner"
 import { supabase } from "@/integrations/supabase/client"
@@ -76,10 +75,13 @@ export function useCompanySettings() {
         
         userCompanyId = profileData.company_id;
         
-        // Fix: Check if companies exists and is an object before accessing its properties
-        const companyName = profileData.companies && typeof profileData.companies === 'object' && !Array.isArray(profileData.companies) 
-          ? profileData.companies.name 
-          : null;
+        let companyName: string | null = null;
+        if (profileData.companies && 
+            typeof profileData.companies === 'object' && 
+            !Array.isArray(profileData.companies) && 
+            profileData.companies !== null) {
+          companyName = (profileData.companies as { name?: string }).name || null;
+        }
         
         console.log("DEBUG: Found company ID from profiles table:", userCompanyId, "with name:", companyName);
       }
