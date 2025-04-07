@@ -29,7 +29,10 @@ export function useOvertimeSubscription({ user, onDataChange }: UseOvertimeSubsc
         console.log('Received real-time update:', payload)
         
         // Create a unique ID for this event to avoid duplicate toasts
-        const eventId = `${payload.eventType}-${payload.new?.id || payload.old?.id}-${Date.now()}`
+        const newId = payload.new && 'id' in payload.new ? payload.new.id : undefined
+        const oldId = payload.old && 'id' in payload.old ? payload.old.id : undefined
+        const recordId = newId || oldId || 'unknown'
+        const eventId = `${payload.eventType}-${recordId}-${Date.now()}`
         
         // Only show toast if we haven't seen this exact event before
         if (!seenEvents.current.has(eventId)) {
@@ -37,7 +40,7 @@ export function useOvertimeSubscription({ user, onDataChange }: UseOvertimeSubsc
           if (payload.eventType === 'INSERT') {
             toast.info('New overtime request submitted')
           } else if (payload.eventType === 'UPDATE') {
-            const newStatus = payload.new?.status
+            const newStatus = payload.new && 'status' in payload.new ? payload.new.status : undefined
             if (newStatus === 'approved') {
               toast.success('An overtime request was approved')
             } else if (newStatus === 'rejected') {
