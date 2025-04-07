@@ -1,8 +1,9 @@
 
 import { useContext } from 'react'
 import { OvertimeContext } from './OvertimeProvider'
+import { OvertimeContextType } from './OvertimeContextTypes'
 
-export function useOvertime() {
+export function useOvertime(): OvertimeContextType {
   const context = useContext(OvertimeContext)
   
   if (context === undefined) {

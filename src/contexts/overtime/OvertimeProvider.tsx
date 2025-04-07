@@ -7,8 +7,44 @@ import { useSubmissionHandlers } from './hooks/useSubmissionHandlers'
 import { useOvertimeDataRetrieval } from './hooks/useOvertimeDataRetrieval'
 import { userProfileToUser } from '@/utils/typeAdapters'
 
-// Create the context
-export const OvertimeContext = createContext<OvertimeContextType | undefined>(undefined)
+// Create the context with default values
+export const OvertimeContext = createContext<OvertimeContextType>({
+  overtimeRequests: [],
+  employees: [],
+  loading: false,
+  error: null,
+  submitOvertimeRequest: async () => false,
+  approveOvertimeRequest: async () => false,
+  rejectOvertimeRequest: async () => false,
+  refreshRequests: async () => {},
+  submitDepartmentOvertimeRequest: async () => false,
+  approveOvertimeRequestAsVP: async () => false,
+  uploadWorkerTypeMetadata: async () => false,
+  getUserRequests: () => [],
+  getPendingRequests: () => [],
+  getDepartmentRequests: () => [],
+  getOvertimeRequestById: () => null,
+  getDashboardStats: () => ({
+    totalRequests: 0,
+    pendingRequests: 0,
+    approvedRequests: 0,
+    rejectedRequests: 0,
+    totalHours: 0,
+    approvedHours: 0
+  }),
+  getOvertimeByDepartment: () => [],
+  getOvertimeTrend: () => [],
+  getProductivityMetrics: () => [],
+  getDepartmentComparison: () => [],
+  getShiftOvertimeTrends: () => [],
+  getResidencyData: () => [],
+  getAnalyticsSummary: () => ({
+    totalHours: 0,
+    averageHours: 0,
+    changePercent: 0
+  }),
+  getEmployeeMonthlyOvertimeHours: () => 0
+});
 
 export function OvertimeProvider({ children }: { children: ReactNode }) {
   // Use our custom hooks to organize the logic
