@@ -50,8 +50,13 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
               if (typeof d.date === 'string') {
                 date = parseISO(d.date);
               } else if (d.date && typeof d.date === 'object') {
-                // Check if it's a date-like object with valueOf method
-                date = new Date(d.date.valueOf());
+                // Check if it has a Date-like interface by safely checking for the valueOf method
+                if (typeof (d.date as any).valueOf === 'function') {
+                  date = new Date((d.date as any).valueOf());
+                } else {
+                  // If it doesn't have valueOf but is still an object, try to create a date
+                  date = new Date(d.date as any);
+                }
               } else {
                 return format(month, "MMM") === d.date;
               }
