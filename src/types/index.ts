@@ -10,9 +10,11 @@ export interface User {
   avatar?: string;
   isActive?: boolean;
   workerType?: string;
-  shift?: string; // Add this to address ConfigureUsers error
-  companyId?: string | null; // Add company ID
-  companyName?: string | null; // Add company name
+  shift?: string; 
+  companyId?: string | null; 
+  companyName?: string | null;
+  residency?: string; // Add residency property to User type
+  status?: string;    // Add status property as well for completeness
 }
 
 // Update the UserRole type to include all the roles used in the application

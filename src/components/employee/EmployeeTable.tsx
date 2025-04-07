@@ -1,4 +1,3 @@
-
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { 
@@ -25,7 +24,7 @@ import {
 import { UserRole } from "@/types";
 import { getStatusBadge } from "@/utils/statusUtils";
 import { Edit, MoreHorizontal, Move, Clock, ToggleRight, User } from "lucide-react";
-import { departments } from "@/data/mockData";
+import { departments } from "@/data/staticData";
 
 interface Employee {
   id: string;

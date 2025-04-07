@@ -1,4 +1,3 @@
-
 import { 
   Dialog, 
   DialogContent, 
@@ -18,7 +17,7 @@ import {
   SelectValue 
 } from "@/components/ui/select";
 import { UserRole } from "@/types";
-import { departments, shifts } from "@/data/mockData";
+import { departments, shifts } from "@/data/staticData";
 
 interface User {
   id: string;

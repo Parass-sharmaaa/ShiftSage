@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react"
 import { useAuth } from "@/contexts/auth"
 import { OvertimeRequest, OvertimeByDepartment, DepartmentComparison, ResidencyData, User } from "@/types"
@@ -46,7 +45,6 @@ export const useOvertimeData = () => {
       
       if (error) throw error
       
-      // Transform data to match the expected format
       const formattedRequests = data.map(req => ({
         ...req,
         employeeId: req.employee_id,
@@ -81,7 +79,6 @@ export const useOvertimeData = () => {
       
       if (error) throw error
       
-      // Transform data to match expected format
       const formattedEmployees = data.map(emp => ({
         id: emp.id,
         name: `${emp.first_name} ${emp.last_name}`,
@@ -136,7 +133,6 @@ export const useOvertimeData = () => {
         return false
       }
       
-      // Prepare request data
       const requestData = {
         employee_id: employeeId,
         employee_name: user.name || 'Unknown',
@@ -159,7 +155,6 @@ export const useOvertimeData = () => {
       
       if (error) throw error
       
-      // Update local state with new request
       if (data && data.length > 0) {
         const newRequest = {
           ...data[0],
@@ -207,7 +202,6 @@ export const useOvertimeData = () => {
       
       if (error) throw error
       
-      // Update local state
       setOvertimeRequests(prevRequests =>
         prevRequests.map(req =>
           req.id === requestId ? { 
@@ -233,7 +227,6 @@ export const useOvertimeData = () => {
   }
 
   const approveOvertimeRequestAsVP = async (requestId: string, reason: string): Promise<boolean> => {
-    // This is similar to approveOvertimeRequest, but could have additional logic
     return approveOvertimeRequest(requestId, reason);
   }
   
@@ -257,7 +250,6 @@ export const useOvertimeData = () => {
       
       if (error) throw error
       
-      // Update local state
       setOvertimeRequests(prevRequests =>
         prevRequests.map(req =>
           req.id === requestId ? { 
@@ -362,7 +354,6 @@ export const useOvertimeData = () => {
   }
 
   const getProductivityMetrics = async (): Promise<Metrics[]> => {
-    // This could be fetched from a database in the future
     return [
       { name: 'Efficiency', value: 85 },
       { name: 'Accuracy', value: 92 },
@@ -371,10 +362,8 @@ export const useOvertimeData = () => {
   };
   
   const getDepartmentComparison = (): DepartmentComparison[] => {
-    // Calculate from real data
     const deptData: { [key: string]: { hours: number, employees: number } } = {}
     
-    // Count employees per department
     employees.forEach(emp => {
       if (!emp.department) return
       
@@ -385,7 +374,6 @@ export const useOvertimeData = () => {
       deptData[emp.department].employees += 1
     })
     
-    // Sum overtime hours per department
     overtimeRequests.forEach(req => {
       if (!req.department) return
       
@@ -404,7 +392,6 @@ export const useOvertimeData = () => {
   };
   
   const getShiftOvertimeTrends = (): ShiftTrend[] => {
-    // Calculate overtime by shift from real employee and request data
     const shiftData: { [key: string]: number } = {}
     
     overtimeRequests.forEach(req => {
@@ -429,7 +416,6 @@ export const useOvertimeData = () => {
     let nonResidentHours = 0
     let totalHours = 0
     
-    // Calculate overtime hours by residency status
     overtimeRequests.forEach(req => {
       const employee = employees.find(emp => emp.id === req.employeeId)
       if (!employee) return
@@ -461,7 +447,6 @@ export const useOvertimeData = () => {
 
   const checkEmployeeOvertimeEligibility = async (employeeId: string, hours: number) => {
     try {
-      // Get company settings for max overtime
       const { data: settingsData } = await supabase
         .from('company_settings')
         .select('max_overtime_hours')
@@ -472,7 +457,7 @@ export const useOvertimeData = () => {
       return { requiresVPApproval: hours > maxOvertime / 2 };
     } catch (error) {
       console.error("Error checking overtime eligibility:", error)
-      return { requiresVPApproval: hours > 20 }; // Default fallback
+      return { requiresVPApproval: hours > 20 };
     }
   };
 
