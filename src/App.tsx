@@ -1,114 +1,79 @@
 
-import { Routes, Route } from "react-router-dom";
-import { Toaster } from "sonner";
-
-// Layout components
-import AppLayout from "./components/layouts/AppLayout";
-
-// Page components
-import Dashboard from "./pages/Dashboard";
-import EmployeeManagement from "./pages/EmployeeManagement";
-import OvertimeRequests from "./pages/OvertimeRequests";
-import MyRequests from "./pages/MyRequests"; 
-import Analytics from "./pages/Analytics";
-import Settings from "./pages/Settings";
-import Companies from "./pages/Companies";
-import ImpersonateUsers from "./pages/ImpersonateUsers";
-import ConfigureUsers from "./pages/ConfigureUsers";
-import RequestDetails from "./pages/RequestDetails"; 
-import Overtime from "./pages/Overtime";
-import PendingRequests from "./pages/PendingRequests"; 
-import ApproveRequest from "./pages/ApproveRequest";
-import RejectRequest from "./pages/RejectRequest";
-import MySchedule from "./pages/MySchedule"; // Import MySchedule component
-
-// Auth components
-import Login from "./pages/auth/Login";
-import Register from "./pages/auth/Register";
-import ForgotPassword from "./pages/auth/ForgotPassword";
-import ResetPassword from "./pages/auth/ResetPassword";
-import { AuthProvider } from "./contexts/auth"; // Updated import path
-import { AuthGuard } from "./components/auth/AuthGuard";
-
-// Overtime context
-import { OvertimeProvider } from "./contexts/overtime";
+import { useEffect } from 'react';
+import { Toaster } from "@/components/ui/sonner";
+import { Routes, Route } from 'react-router-dom';
+import AppLayout from "@/components/layouts/AppLayout";
+import AuthGuard from "@/components/auth/AuthGuard";
+import Index from "@/pages/Index";
+import Login from "@/pages/auth/Login";
+import Register from "@/pages/auth/Register";
+import Dashboard from "@/pages/Dashboard";
+import Overtime from "@/pages/Overtime";
+import MyRequests from "@/pages/MyRequests";
+import PendingRequests from "@/pages/PendingRequests";
+import OvertimeRequests from "@/pages/OvertimeRequests";
+import SubmitRequest from "@/pages/SubmitRequest";
+import RequestDetails from "@/pages/RequestDetails";
+import ApproveRequest from "@/pages/ApproveRequest";
+import RejectRequest from "@/pages/RejectRequest";
+import Settings from "@/pages/Settings";
+import MySchedule from "@/pages/MySchedule";
+import NotFound from "@/pages/NotFound";
+import Analytics from "@/pages/Analytics";
+import Companies from "@/pages/Companies";
+import ConfigureUsers from "@/pages/ConfigureUsers";
+import ForgotPassword from "@/pages/auth/ForgotPassword";
+import ResetPassword from "@/pages/auth/ResetPassword";
+import UserManagement from "@/pages/UserManagement";
+import DepartmentAnalytics from "@/pages/DepartmentAnalytics";
+import EmployeeManagement from "@/pages/EmployeeManagement";
+import OvertimeManagement from "@/pages/OvertimeManagement";
+import ImpersonateUsers from "@/pages/ImpersonateUsers";
+import { ensureMetaSageCompany } from "./services/companySetup";
+import { enableRealTimeUpdates } from "./services/databaseSetup";
 
 function App() {
+  // Initialize company data and enable real-time updates on app start
+  useEffect(() => {
+    ensureMetaSageCompany();
+    enableRealTimeUpdates();
+  }, []);
+
   return (
-    <AuthProvider>
-      <OvertimeProvider>
-        <Toaster position="top-right" richColors />
-        <Routes>
-          {/* Auth routes - no auth required */}
-          <Route path="/login" element={
-            <AuthGuard requireAuth={false}>
-              <Login />
-            </AuthGuard>
-          } />
-          <Route path="/register" element={
-            <AuthGuard requireAuth={false}>
-              <Register />
-            </AuthGuard>
-          } />
-          <Route path="/forgot-password" element={
-            <AuthGuard requireAuth={false}>
-              <ForgotPassword />
-            </AuthGuard>
-          } />
-          <Route path="/reset-password" element={
-            <AuthGuard requireAuth={false}>
-              <ResetPassword />
-            </AuthGuard>
-          } />
-          
-          {/* Protected routes - require authentication */}
-          <Route 
-            path="/" 
-            element={
-              <AuthGuard>
-                <AppLayout />
-              </AuthGuard>
-            }
-          >
-            <Route index element={<Dashboard />} />
-            <Route path="request/:requestId" element={<RequestDetails />} />
-            <Route path="approve/:requestId" element={<ApproveRequest />} />
-            <Route path="reject/:requestId" element={<RejectRequest />} />
+    <>
+      <Toaster />
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<Index />} />
+          <Route element={<AuthGuard />}>
+            <Route path="dashboard" element={<Dashboard />} />
+            <Route path="analytics" element={<Analytics />} />
+            <Route path="department-analytics" element={<DepartmentAnalytics />} />
             <Route path="overtime" element={<Overtime />} />
             <Route path="my-requests" element={<MyRequests />} />
             <Route path="pending-requests" element={<PendingRequests />} />
-            <Route path="schedule" element={<MySchedule />} />
-            
-            {/* Routes requiring specific roles */}
-            <Route path="employees" element={
-              <AuthGuard allowedRoles={['hr', 'super_admin', 'app_owner']}>
-                <EmployeeManagement />
-              </AuthGuard>
-            } />
             <Route path="overtime-requests" element={<OvertimeRequests />} />
-            <Route path="analytics" element={<Analytics />} />
+            <Route path="submit-request" element={<SubmitRequest />} />
+            <Route path="request-details/:id" element={<RequestDetails />} />
+            <Route path="approve-request/:id" element={<ApproveRequest />} />
+            <Route path="reject-request/:id" element={<RejectRequest />} />
             <Route path="settings" element={<Settings />} />
-            
-            {/* App owner specific routes */}
-            <Route path="companies" element={
-              <AuthGuard allowedRoles={['app_owner']}>
-                <Companies />
-              </AuthGuard>
-            } />
-            <Route path="configure" element={
-              <AuthGuard allowedRoles={['app_owner']}>
-                <ConfigureUsers />
-              </AuthGuard>
-            } />
-            <Route path="impersonate" element={
-              <AuthGuard allowedRoles={['app_owner']}>
-                <ImpersonateUsers />
-              </AuthGuard>
-            } />
+            <Route path="schedule" element={<MySchedule />} />
+            <Route path="companies" element={<Companies />} />
+            <Route path="configure-users" element={<ConfigureUsers />} />
+            <Route path="user-management" element={<UserManagement />} />
+            <Route path="employee-management" element={<EmployeeManagement />} />
+            <Route path="overtime-management" element={<OvertimeManagement />} />
+            <Route path="impersonate-users" element={<ImpersonateUsers />} />
           </Route>
-        </Routes>
-      </OvertimeProvider>
-    </AuthProvider>
+        </Route>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </>
   );
 }
 

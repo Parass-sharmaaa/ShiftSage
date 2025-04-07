@@ -6,6 +6,7 @@ import { OvertimeTrend } from "@/types"
 import { Skeleton } from "@/components/ui/skeleton"
 import { format, parseISO, startOfMonth, endOfMonth, eachMonthOfInterval, addMonths } from "date-fns"
 import { toast } from "sonner"
+import { useSupabaseAnalytics } from "@/hooks/analytics/useSupabaseAnalytics"
 
 interface OvertimeStatisticsProps {
   data: OvertimeTrend[]
@@ -29,6 +30,18 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = false }: OvertimeStatisticsProps) {
+  // Fetch data from Supabase
+  const { loading: supabaseLoading, overtimeTrends: supabaseData } = useSupabaseAnalytics();
+  
+  // Use Supabase data if available, otherwise fall back to props
+  const effectiveData = useMemo(() => 
+    supabaseData.length > 0 ? supabaseData : data,
+    [supabaseData, data]
+  );
+  
+  // Show loading state if either prop loading or Supabase loading
+  const effectiveLoading = isLoading || supabaseLoading;
+  
   // Memoize the sorted data to prevent unnecessary re-calculations
   const chartData = useMemo(() => {
     try {
@@ -43,10 +56,18 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
       return months.map(month => {
         try {
           const monthStr = format(month, "MMM")
-          const existingData = data.find(d => {
+          
+          // Find data for this month in our dataset
+          const existingData = effectiveData.find(d => {
             try {
-              const date = parseISO(d.date)
-              return format(date, "MMM") === monthStr
+              // If d.date is a string representing a date
+              if (d.date && typeof d.date === 'string' && d.date.includes('-')) {
+                const date = parseISO(d.date)
+                return format(date, "MMM") === monthStr
+              }
+              
+              // If d.name or d.date is already the month string
+              return (d.name === monthStr) || (d.date === monthStr)
             } catch (parseError) {
               console.error(`Error parsing date ${d.date}:`, parseError)
               return false
@@ -55,7 +76,7 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
           
           return {
             date: monthStr,
-            hours: existingData ? existingData.hours : 0
+            hours: existingData ? existingData.hours || existingData.value : 0
           }
         } catch (monthError) {
           console.error("Error processing month data:", monthError)
@@ -67,7 +88,7 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
       toast.error("Failed to generate overtime statistics")
       return []
     }
-  }, [data]);
+  }, [effectiveData]);
   
   return (
     <Card>
@@ -77,7 +98,7 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
       </CardHeader>
       <CardContent>
         <div className="h-60 w-full">
-          {isLoading ? (
+          {effectiveLoading ? (
             <Skeleton className="h-full w-full" />
           ) : (
             <ResponsiveContainer width="100%" height="100%">

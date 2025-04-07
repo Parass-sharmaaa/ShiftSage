@@ -6,6 +6,8 @@ import DashboardHeader from "@/components/dashboard/sections/DashboardHeader";
 import DashboardContent from "@/components/dashboard/sections/DashboardContent";
 import { useDashboardRefresh } from "@/hooks/dashboard/useDashboardRefresh";
 import { DashboardStats } from "@/types";
+import { useOvertimeDataSync } from "@/hooks/useOvertimeDataSync";
+import { useSupabaseAnalytics } from "@/hooks/analytics/useSupabaseAnalytics";
 
 export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +28,19 @@ export default function DashboardPage() {
     realTimeEnabled
   } = useOvertime();
   
-  const { refreshing, handleRefresh, isConnected } = useDashboardRefresh();
+  // Set up real-time data synchronization
+  const { isConnected } = useOvertimeDataSync();
+  
+  // Get analytics data directly from Supabase
+  const {
+    overtimeTrends: supabaseOvertimeTrends,
+    departmentComparison: supabaseDepartmentComparison,
+    shiftOvertimeTrends: supabaseShiftOvertimeTrends,
+    residencyData: supabaseResidencyData,
+    productivityMetrics: supabaseProductivityMetrics
+  } = useSupabaseAnalytics();
+  
+  const { refreshing, handleRefresh } = useDashboardRefresh();
   
   // Initialize state for the dashboard data
   const [departmentData, setDepartmentData] = useState([]);
@@ -66,12 +80,44 @@ export default function DashboardPage() {
       setUserRequests(getUserRequests());
       setPendingRequests(getPendingRequests());
       setRecentRequests(getDepartmentRequests());
-      setDepartmentData(getOvertimeByDepartment());
-      setTrendData(getOvertimeTrend());
-      setProductivityMetrics(getProductivityMetrics());
-      setDepartmentComparison(getDepartmentComparison());
-      setShiftOvertimeTrends(getShiftOvertimeTrends());
-      setResidencyData(getResidencyData());
+      
+      // Use Supabase analytics data if available, otherwise fall back to context methods
+      setDepartmentData(
+        supabaseDepartmentComparison.length > 0 
+          ? supabaseDepartmentComparison 
+          : getOvertimeByDepartment()
+      );
+      
+      setTrendData(
+        supabaseOvertimeTrends.length > 0 
+          ? supabaseOvertimeTrends 
+          : getOvertimeTrend()
+      );
+      
+      setProductivityMetrics(
+        supabaseProductivityMetrics.length > 0 
+          ? supabaseProductivityMetrics 
+          : getProductivityMetrics()
+      );
+      
+      setDepartmentComparison(
+        supabaseDepartmentComparison.length > 0 
+          ? supabaseDepartmentComparison 
+          : getDepartmentComparison()
+      );
+      
+      setShiftOvertimeTrends(
+        supabaseShiftOvertimeTrends.length > 0 
+          ? supabaseShiftOvertimeTrends 
+          : getShiftOvertimeTrends()
+      );
+      
+      setResidencyData(
+        supabaseResidencyData.length > 0 
+          ? supabaseResidencyData 
+          : getResidencyData()
+      );
+      
       setStats(getDashboardStats());
     }
   }, [
@@ -85,7 +131,12 @@ export default function DashboardPage() {
     getDepartmentComparison,
     getShiftOvertimeTrends,
     getResidencyData,
-    getDashboardStats
+    getDashboardStats,
+    supabaseOvertimeTrends,
+    supabaseDepartmentComparison,
+    supabaseShiftOvertimeTrends,
+    supabaseResidencyData,
+    supabaseProductivityMetrics
   ]);
 
   if (!user) {
