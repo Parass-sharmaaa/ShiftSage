@@ -49,8 +49,9 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
               let date;
               if (typeof d.date === 'string') {
                 date = parseISO(d.date);
-              } else if (d.date instanceof Date) {
-                date = d.date;
+              } else if (d.date && typeof d.date === 'object') {
+                // Check if it's a date-like object with valueOf method
+                date = new Date(d.date.valueOf());
               } else {
                 return format(month, "MMM") === d.date;
               }

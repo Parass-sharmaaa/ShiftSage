@@ -15,12 +15,14 @@ export const useAnalyticsData = (
       let totalHours = 0;
       
       overtimeRequests.forEach(request => {
-        if (departmentData[request.department]) {
-          departmentData[request.department] += request.hours
-        } else {
-          departmentData[request.department] = request.hours
+        if (request.department) {
+          if (departmentData[request.department]) {
+            departmentData[request.department] += request.hours
+          } else {
+            departmentData[request.department] = request.hours
+          }
+          totalHours += request.hours;
         }
-        totalHours += request.hours;
       })
       
       return Object.entries(departmentData).map(([department, hours]) => ({
@@ -39,11 +41,13 @@ export const useAnalyticsData = (
       const monthlyData: { [key: string]: number } = {}
       
       overtimeRequests.forEach(request => {
-        const month = new Date(request.date).toLocaleString('default', { month: 'long' })
-        if (monthlyData[month]) {
-          monthlyData[month] += request.hours
-        } else {
-          monthlyData[month] = request.hours
+        if (request.date) {
+          const month = new Date(request.date).toLocaleString('default', { month: 'short' })
+          if (monthlyData[month]) {
+            monthlyData[month] += request.hours
+          } else {
+            monthlyData[month] = request.hours
+          }
         }
       })
       
@@ -124,13 +128,12 @@ export const useAnalyticsData = (
       
       // Process request data
       overtimeRequests.forEach(req => {
+        if (!req.date) return;
+        
         const employee = employees.find(emp => emp.id === req.employeeId);
         if (!employee || !employee.shift) return;
         
         const month = new Date(req.date).toLocaleString('default', { month: 'short' });
-        if (!shiftMonthData[month]) {
-          shiftMonthData[month] = { morningShift: 0, afternoonShift: 0, nightShift: 0 };
-        }
         
         // Map shift times to shift categories
         if (employee.shift.includes('Morning') || employee.shift.includes('AM')) {

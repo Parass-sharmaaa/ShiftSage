@@ -63,7 +63,7 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
   
   const handleDownload = () => {
     try {
-      console.log("Downloading shift overtime chart data");
+      console.log("Downloading shift overtime chart data", chartData);
       toast.success("Chart data downloaded successfully");
     } catch (error) {
       console.error("Failed to download chart data:", error);

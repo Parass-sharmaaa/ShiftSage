@@ -18,21 +18,25 @@ export const useOvertimeChartData = () => {
   // Memoize expensive calculations
   const departmentData = useMemo(() => {
     try {
-      return getOvertimeByDepartment()
+      const data = getOvertimeByDepartment();
+      console.log("Department data:", data);
+      return data;
     } catch (error) {
-      console.error("Error getting overtime by department")
-      toast.error("Failed to load department data")
-      return []
+      console.error("Error getting overtime by department:", error);
+      toast.error("Failed to load department data");
+      return [];
     }
   }, [getOvertimeByDepartment]);
   
   const trendData = useMemo(() => {
     try {
-      return getOvertimeTrend()
+      const data = getOvertimeTrend();
+      console.log("Trend data:", data);
+      return data;
     } catch (error) {
-      console.error("Error getting overtime trends")
-      toast.error("Failed to load overtime trend data")
-      return []
+      console.error("Error getting overtime trends:", error);
+      toast.error("Failed to load overtime trend data");
+      return [];
     }
   }, [getOvertimeTrend]);
   
