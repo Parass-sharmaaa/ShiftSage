@@ -23,6 +23,11 @@ export const useOvertimeRequests = (
         return false
       }
       
+      console.log("DEBUG: Fetching company settings for overtime limits, user:", {
+        userId: user.id,
+        companyId: user.companyId
+      })
+      
       // Get company settings for max overtime
       const { data: settingsData, error: settingsError } = await supabase
         .from('company_settings')
@@ -30,21 +35,23 @@ export const useOvertimeRequests = (
         .limit(1)
         .maybeSingle()
       
+      console.log("DEBUG: Company settings query result:", { settingsData, settingsError })
+      
       if (settingsError) {
-        console.error("Error fetching company settings:", settingsError)
+        console.error("DEBUG: Error fetching company settings:", settingsError)
         setError("Could not fetch overtime limits")
         return false
       }
       
       if (!settingsData) {
-        console.error("No company settings found")
+        console.error("DEBUG: No company settings found")
         setError("Company overtime settings not configured")
         toast.error("Company overtime settings not found")
         return false
       }
       
       const maxOvertime = settingsData.max_overtime_hours
-      console.log("Max overtime hours from settings:", maxOvertime)
+      console.log("DEBUG: Max overtime hours from settings:", maxOvertime)
       
       // Check if this request requires VP approval
       let vpApprovalRequired = false
@@ -60,14 +67,20 @@ export const useOvertimeRequests = (
         .eq('employee_id', employeeId)
         .eq('status', 'approved')
       
+      console.log("DEBUG: Approved overtime requests query result:", { 
+        approvedRequests, 
+        requestsError,
+        employeeId
+      })
+      
       if (requestsError) {
-        console.error("Error fetching approved requests:", requestsError)
+        console.error("DEBUG: Error fetching approved requests:", requestsError)
         setError("Could not check existing overtime hours")
         return false
       }
       
       if (!approvedRequests) {
-        console.error("No approved requests data returned")
+        console.error("DEBUG: No approved requests data returned")
         setError("Could not retrieve overtime history")
         return false
       }
@@ -81,7 +94,7 @@ export const useOvertimeRequests = (
         return total
       }, 0)
       
-      console.log(`Current monthly hours: ${monthlyHours}, requested hours: ${request.hours}, max allowed: ${maxOvertime}`)
+      console.log(`DEBUG: Current monthly hours: ${monthlyHours}, requested hours: ${request.hours}, max allowed: ${maxOvertime}`)
       
       // Check if this request would exceed the max overtime
       vpApprovalRequired = (monthlyHours + request.hours) > maxOvertime
@@ -101,18 +114,23 @@ export const useOvertimeRequests = (
         vp_approval_required: vpApprovalRequired
       }
       
+      console.log("DEBUG: Submitting overtime request:", requestData)
+      
       const { data, error } = await supabase
         .from('overtime_requests')
         .insert(requestData)
         .select()
       
+      console.log("DEBUG: Insert result:", { data, error })
+      
       if (error) {
-        console.error("Error submitting request:", error)
+        console.error("DEBUG: Error submitting request:", error)
         setError(`Failed to submit request: ${error.message}`)
         return false
       }
       
       if (!data || data.length === 0) {
+        console.error("DEBUG: No data returned after submission")
         setError("No data returned after submission")
         return false
       }
@@ -133,7 +151,7 @@ export const useOvertimeRequests = (
       return true
       
     } catch (err: any) {
-      console.error("Error submitting overtime request:", err)
+      console.error("DEBUG: Error submitting overtime request:", err)
       setError(`Failed to submit overtime request: ${err.message}`)
       return false
     } finally {
@@ -143,24 +161,28 @@ export const useOvertimeRequests = (
   
   const checkEmployeeOvertimeEligibility = async (employeeId: string, hours: number) => {
     try {
+      console.log("DEBUG: Checking employee overtime eligibility for employeeId:", employeeId)
+      
       const { data: settingsData, error: settingsError } = await supabase
         .from('company_settings')
         .select('max_overtime_hours')
         .limit(1)
         .maybeSingle()
       
+      console.log("DEBUG: Company settings for eligibility check:", { settingsData, settingsError })
+      
       if (settingsError) {
-        console.error("Error fetching company settings:", settingsError)
+        console.error("DEBUG: Error fetching company settings:", settingsError)
         throw new Error("Could not fetch overtime limits")
       }
       
       if (!settingsData) {
-        console.error("No company settings found")
+        console.error("DEBUG: No company settings found")
         throw new Error("Company overtime settings not configured")
       }
       
       const maxOvertime = settingsData.max_overtime_hours
-      console.log("Max overtime hours for eligibility check:", maxOvertime)
+      console.log("DEBUG: Max overtime hours for eligibility check:", maxOvertime)
       
       // Get approved requests for this employee in the current month
       const now = new Date()
@@ -173,8 +195,10 @@ export const useOvertimeRequests = (
         .eq('employee_id', employeeId)
         .eq('status', 'approved')
       
+      console.log("DEBUG: Approved requests for eligibility:", { approvedRequests, requestsError })
+      
       if (requestsError) {
-        console.error("Error checking overtime history:", requestsError)
+        console.error("DEBUG: Error checking overtime history:", requestsError)
         throw new Error("Could not check existing overtime hours")
       }
       
@@ -195,7 +219,7 @@ export const useOvertimeRequests = (
         return total
       }, 0)
       
-      console.log(`Eligibility check - Current monthly: ${monthlyHours}, requested: ${hours}, max: ${maxOvertime}`)
+      console.log(`DEBUG: Eligibility check - Current monthly: ${monthlyHours}, requested: ${hours}, max: ${maxOvertime}`)
       
       // Check if this request would exceed the max overtime
       return { 
@@ -204,7 +228,7 @@ export const useOvertimeRequests = (
         maxAllowedHours: maxOvertime
       }
     } catch (error: any) {
-      console.error("Error checking overtime eligibility:", error)
+      console.error("DEBUG: Error checking overtime eligibility:", error)
       toast.error("Error checking overtime eligibility")
       return { 
         requiresVPApproval: true, // Conservative approach if we can't check

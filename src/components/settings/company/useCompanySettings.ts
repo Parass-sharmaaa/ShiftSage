@@ -33,19 +33,28 @@ export function useCompanySettings() {
       setError(null)
       
       if (!user || !user.companyId) {
+        console.error("DEBUG: No company ID found for user", user)
         setError("No company ID found for the current user")
         toast.error("Unable to load company settings. No company assigned to your account.")
         setIsLoading(false)
         return
       }
       
-      safeLog(`User has company ID: ${user.companyId}`)
+      console.log("DEBUG: User object:", {
+        id: user.id,
+        companyId: user.companyId,
+        email: user.email,
+        role: user.role
+      })
       
+      // First, fetch the company data from companies table
       const { data: companyData, error: companyError } = await supabase
         .from('companies')
         .select('name, id')
         .eq('id', user.companyId)
         .maybeSingle()
+      
+      console.log("DEBUG: Company data query result:", { companyData, companyError })
         
       if (companyError) {
         console.error("Error fetching company info:", companyError)
@@ -57,6 +66,7 @@ export function useCompanySettings() {
       } 
       
       if (!companyData) {
+        console.error("DEBUG: No company found with ID", user.companyId)
         safeLog("No company data found for the given ID")
         setError(`No company found with ID ${user.companyId}`)
         toast.error("Company information not found")
@@ -66,6 +76,7 @@ export function useCompanySettings() {
       
       const companyName = companyData.name
       setCompanyId(companyData.id)
+      console.log("DEBUG: Found company name:", companyName)
       safeLog(`Found company name: ${companyName}`)
       
       // Then get company settings
@@ -74,6 +85,8 @@ export function useCompanySettings() {
         .select('*')
         .limit(1)
         .maybeSingle()
+      
+      console.log("DEBUG: Company settings query result:", { data, error })
       
       if (error) {
         console.error("Error fetching company settings:", error)
@@ -85,6 +98,7 @@ export function useCompanySettings() {
       }
       
       if (data) {
+        console.log("DEBUG: Loaded company settings:", data)
         safeLog("Company settings loaded:", data)
         // Convert from DB snake_case to our camelCase
         const mappedSettings: CompanySettings = {
@@ -98,15 +112,18 @@ export function useCompanySettings() {
           created_at: data.created_at,
           updated_at: data.updated_at
         }
+        console.log("DEBUG: Mapped settings:", mappedSettings)
         safeLog("Mapped settings:", mappedSettings)
         setSettings(mappedSettings)
       } else {
         // No settings found - unlike before, we'll just show an error instead of creating defaults
+        console.error("DEBUG: No company settings found in database")
         safeLog("No company settings found in database")
         setError("Company settings have not been configured")
         toast.error("Company settings not found")
       }
     } catch (error: any) {
+      console.error("DEBUG: Exception in fetchCompanySettings", error)
       safeErrorLog("CompanySettings", error, "Error in fetchCompanySettings")
       setError(`Error loading settings: ${error.message || "Unknown error"}`)
       toast.error("An error occurred while loading settings")
@@ -117,10 +134,12 @@ export function useCompanySettings() {
 
   const saveSettings = async (data: CompanyFormValues) => {
     try {
+      console.log("DEBUG: Saving company settings:", data)
       safeLog("Saving company settings:", data)
       setIsLoading(true)
       
       if (!companyId) {
+        console.error("DEBUG: Cannot save settings - no company ID")
         setError("Cannot save settings: No company ID")
         toast.error("Failed to save: No company ID found")
         setIsLoading(false)
@@ -128,6 +147,7 @@ export function useCompanySettings() {
       }
       
       // First update the company name in the companies table
+      console.log(`DEBUG: Updating company name to ${data.companyName} in companies table for ID ${companyId}`)
       safeLog(`Updating company name to ${data.companyName} in companies table`)
       const { error: companyError } = await supabase
         .from('companies')
@@ -138,6 +158,7 @@ export function useCompanySettings() {
         .eq('id', companyId)
         
       if (companyError) {
+        console.error("DEBUG: Error updating company name:", companyError)
         safeErrorLog("CompanySettings", companyError, "Error updating company name")
         toast.error("Failed to update company name")
         setIsLoading(false)
@@ -146,6 +167,7 @@ export function useCompanySettings() {
       
       // Also update the user's profile if they have one
       if (user && user.id) {
+        console.log(`DEBUG: Updating profile for user ${user.id} with company name ${data.companyName}`)
         safeLog(`Updating company name in user profile for user ${user.id}`)
         const { error: profileError } = await supabase
           .from('profiles')
@@ -156,6 +178,7 @@ export function useCompanySettings() {
           .eq('id', user.id)
           
         if (profileError) {
+          console.error("DEBUG: Error updating profile:", profileError)
           safeLog(`Warning: Could not update profile: ${profileError.message}`)
           // Non-blocking - we continue even if this fails
         }
@@ -168,8 +191,10 @@ export function useCompanySettings() {
         .limit(1)
         .maybeSingle()
       
+      console.log("DEBUG: Existing settings check:", { existingSettings, checkError })
+      
       if (checkError) {
-        console.error("Error checking existing settings:", checkError)
+        console.error("DEBUG: Error checking existing settings:", checkError)
         toast.error("Failed to save company settings")
         setIsLoading(false)
         return
@@ -179,6 +204,7 @@ export function useCompanySettings() {
       let saveError = null
       
       if (existingSettings && existingSettings.id) {
+        console.log("DEBUG: Updating existing company settings with ID:", existingSettings.id)
         safeLog("Updating existing company settings")
         // Update existing settings
         const { error } = await supabase
@@ -191,8 +217,10 @@ export function useCompanySettings() {
           })
           .eq('id', existingSettings.id)
         
+        console.log("DEBUG: Update company settings result:", { error })
         saveError = error
       } else {
+        console.log("DEBUG: Creating new company settings")
         safeLog("Creating new company settings")
         // Insert new settings
         const { error } = await supabase
@@ -204,18 +232,22 @@ export function useCompanySettings() {
             updated_at: now
           })
         
+        console.log("DEBUG: Insert company settings result:", { error })
         saveError = error
       }
       
       if (saveError) {
+        console.error("DEBUG: Error saving settings:", saveError)
         safeErrorLog("CompanySettings", saveError, "Error saving settings")
         toast.error("Failed to save company settings")
       } else {
+        console.log("DEBUG: Successfully saved company settings")
         toast.success("Company settings saved successfully")
         // Refresh data after save
         await fetchCompanySettings()
       }
     } catch (error: any) {
+      console.error("DEBUG: Exception in saveSettings:", error)
       safeErrorLog("CompanySettings", error, "Exception in saveSettings")
       toast.error("An error occurred while saving settings")
     } finally {
@@ -226,8 +258,12 @@ export function useCompanySettings() {
   // Prepare form values from settings
   const getFormValues = (): Partial<CompanyFormValues> => {
     try {
-      if (!settings) return defaultValues
+      if (!settings) {
+        console.log("DEBUG: No settings found, returning default values")
+        return defaultValues
+      }
       
+      console.log("DEBUG: Getting form values from settings:", settings)
       safeLog("Getting form values from settings", settings)
       
       return {
@@ -236,6 +272,7 @@ export function useCompanySettings() {
         weekStartDay: settings.weekStartDay || "monday"
       }
     } catch (error) {
+      console.error("DEBUG: Error preparing form values:", error)
       safeErrorLog("CompanySettings", error, "Error preparing form values")
       return defaultValues
     }
