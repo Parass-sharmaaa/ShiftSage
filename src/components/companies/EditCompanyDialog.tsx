@@ -32,9 +32,9 @@ export const EditCompanyDialog = ({
     if (company) {
       setFormData({
         name: company.name,
-        contact_person: company.contactPerson || "",
-        contact_email: company.contactEmail,
-        contact_role: company.contactRole || "app_owner",
+        contact_person: company.contact_person || "",
+        contact_email: company.contact_email || "",
+        contact_role: company.contact_role || "app_owner",
         domains: company.domains || [],
       });
     }
@@ -68,9 +68,9 @@ export const EditCompanyDialog = ({
       const updatedCompany: Company = {
         ...company,
         name: data.name,
-        contactPerson: data.contact_person || null,
-        contactEmail: data.contact_email,
-        contactRole: data.contact_role,
+        contact_person: data.contact_person || null,
+        contact_email: data.contact_email,
+        contact_role: data.contact_role,
         domains: data.domains || []
       };
       

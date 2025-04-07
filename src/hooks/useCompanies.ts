@@ -25,7 +25,19 @@ export function useCompanies() {
       }
       
       console.log('Fetched companies:', data);
-      setCompanies(data || []);
+      
+      // Map the data to the Company interface
+      const mappedCompanies = data.map((item: any): Company => ({
+        id: item.id,
+        name: item.name,
+        contact_person: item.contact_person,
+        contact_email: item.contact_email,
+        contact_role: item.contact_role || 'app_owner',
+        domains: item.domains || [],
+        is_deleted: item.is_deleted
+      }));
+      
+      setCompanies(mappedCompanies);
     } catch (error) {
       console.error('Exception when fetching companies:', error);
       toast.error('An error occurred while loading companies');
