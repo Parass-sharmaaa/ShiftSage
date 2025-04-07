@@ -20,8 +20,9 @@ export const useAuthState = (): [
   });
 
   // Create setters for individual state properties
-  const setUser = (user: UserProfile | null) => 
+  const setUser = (user: UserProfile | null) => {
     setState(prev => ({ ...prev, user }));
+  }
   
   const setIsAuthenticated = (isAuthenticated: boolean) =>
     setState(prev => ({ ...prev, isAuthenticated }));
@@ -80,6 +81,11 @@ export const useAuthState = (): [
                 if (userProfile) {
                   setUser(userProfile);
                   
+                  // Update the current user in authActions as well
+                  if (authActions.setCurrentUser) {
+                    authActions.setCurrentUser(userProfile);
+                  }
+                  
                   // Only fetch notifications if we have a valid profile
                   const notifications = await fetchNotifications(userId);
                   setNotifications(notifications);
@@ -133,6 +139,11 @@ export const useAuthState = (): [
             
             if (userProfile) {
               setUser(userProfile);
+              
+              // Update the current user in authActions as well
+              if (authActions.setCurrentUser) {
+                authActions.setCurrentUser(userProfile);
+              }
               
               // Only fetch notifications if we have a valid profile
               const notifications = await fetchNotifications(userId);

@@ -1,11 +1,24 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { UserProfile } from "@/types";
 
 export const useAuthBasicActions = (
   setUser: React.Dispatch<React.SetStateAction<any>>,
   setIsAuthenticated: React.Dispatch<React.SetStateAction<boolean>>
 ) => {
+  // Track the current user data
+  let currentUser: UserProfile | null = null;
+  
+  const getCurrentUser = (): UserProfile | null => {
+    return currentUser;
+  };
+  
+  const setCurrentUser = (user: UserProfile | null) => {
+    currentUser = user;
+    setUser(user);
+  };
+
   const logout = async (): Promise<void> => {
     try {
       const { error } = await supabase.auth.signOut();
@@ -16,7 +29,7 @@ export const useAuthBasicActions = (
         return;
       }
       
-      setUser(null);
+      setCurrentUser(null);
       setIsAuthenticated(false);
       toast.success('Logged out successfully');
     } catch (error) {
@@ -80,6 +93,8 @@ export const useAuthBasicActions = (
   return {
     login,
     register,
-    logout
+    logout,
+    getCurrentUser,
+    setCurrentUser
   };
 };
