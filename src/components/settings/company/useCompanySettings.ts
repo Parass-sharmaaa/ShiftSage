@@ -11,6 +11,7 @@ export function useCompanySettings() {
   const [isLoading, setIsLoading] = useState(false)
   const [settings, setSettings] = useState<CompanySettings | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [companyId, setCompanyId] = useState<string | null>(null)
   const { user } = useAuth()
   
   // Default values for the form
@@ -37,7 +38,7 @@ export function useCompanySettings() {
       if (user && user.companyId) {
         const { data: companyData, error: companyError } = await supabase
           .from('companies')
-          .select('name')
+          .select('name, id')
           .eq('id', user.companyId)
           .single();
           
@@ -46,6 +47,7 @@ export function useCompanySettings() {
           safeLog(`Error fetching company: ${companyError.message}`);
         } else if (companyData) {
           companyName = companyData.name;
+          setCompanyId(companyData.id);
           safeLog(`Found company name: ${companyName}`);
         }
       } else {
@@ -131,6 +133,22 @@ export function useCompanySettings() {
       safeLog("Saving company settings:", data)
       setIsLoading(true)
       
+      // First update the company name in the companies table if we have a companyId
+      if (companyId) {
+        safeLog(`Updating company name to ${data.companyName} in companies table`)
+        const { error: companyError } = await supabase
+          .from('companies')
+          .update({ name: data.companyName })
+          .eq('id', companyId)
+          
+        if (companyError) {
+          safeErrorLog("CompanySettings", companyError, "Error updating company name")
+          toast.error("Failed to update company name")
+          setIsLoading(false)
+          return
+        }
+      }
+      
       // Check if we have existing settings to update
       const { data: existingSettings, error: checkError } = await supabase
         .from('company_settings')
@@ -140,6 +158,7 @@ export function useCompanySettings() {
       if (checkError) {
         console.error("Error checking existing settings:", checkError)
         toast.error("Failed to save company settings")
+        setIsLoading(false)
         return
       }
       
@@ -153,7 +172,8 @@ export function useCompanySettings() {
           .update({
             company_name: data.companyName,
             max_overtime_hours: parseFloat(data.maxOvertimeHours),
-            week_start_day: data.weekStartDay
+            week_start_day: data.weekStartDay,
+            updated_at: new Date().toISOString()
           })
           .eq('id', existingSettings[0].id)
         
