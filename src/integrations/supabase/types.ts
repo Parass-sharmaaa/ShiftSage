@@ -9,7 +9,346 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      [_ in never]: never
+      companies: {
+        Row: {
+          address: string | null
+          contact_email: string
+          contact_person: string | null
+          contact_phone: string | null
+          contact_role: string | null
+          created_at: string
+          domains: string[] | null
+          id: string
+          name: string
+        }
+        Insert: {
+          address?: string | null
+          contact_email: string
+          contact_person?: string | null
+          contact_phone?: string | null
+          contact_role?: string | null
+          created_at?: string
+          domains?: string[] | null
+          id?: string
+          name: string
+        }
+        Update: {
+          address?: string | null
+          contact_email?: string
+          contact_person?: string | null
+          contact_phone?: string | null
+          contact_role?: string | null
+          created_at?: string
+          domains?: string[] | null
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      company_settings: {
+        Row: {
+          company_name: string
+          created_at: string
+          id: string
+          max_overtime_hours: number | null
+          updated_at: string
+          week_start_day: string | null
+        }
+        Insert: {
+          company_name: string
+          created_at?: string
+          id?: string
+          max_overtime_hours?: number | null
+          updated_at?: string
+          week_start_day?: string | null
+        }
+        Update: {
+          company_name?: string
+          created_at?: string
+          id?: string
+          max_overtime_hours?: number | null
+          updated_at?: string
+          week_start_day?: string | null
+        }
+        Relationships: []
+      }
+      departments: {
+        Row: {
+          company_id: string
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "departments_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_overtime_hours: {
+        Row: {
+          created_at: string
+          date: string
+          employee_id: string
+          hours: number
+          id: string
+          reason: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          date: string
+          employee_id: string
+          hours: number
+          id?: string
+          reason?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          employee_id?: string
+          hours?: number
+          id?: string
+          reason?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_overtime_hours_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_shifts: {
+        Row: {
+          created_at: string
+          employee_id: string
+          end_date: string | null
+          id: string
+          is_active: boolean | null
+          shift_id: string
+          start_date: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          employee_id: string
+          end_date?: string | null
+          id?: string
+          is_active?: boolean | null
+          shift_id: string
+          start_date: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          employee_id?: string
+          end_date?: string | null
+          id?: string
+          is_active?: boolean | null
+          shift_id?: string
+          start_date?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_shifts_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_shifts_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employees: {
+        Row: {
+          created_at: string
+          department: string | null
+          email: string
+          first_name: string
+          id: string
+          last_name: string
+          position: string | null
+          residency: string | null
+          role: string
+          shift: string | null
+          status: string | null
+          updated_at: string
+          worker_type: string | null
+        }
+        Insert: {
+          created_at?: string
+          department?: string | null
+          email: string
+          first_name: string
+          id?: string
+          last_name: string
+          position?: string | null
+          residency?: string | null
+          role: string
+          shift?: string | null
+          status?: string | null
+          updated_at?: string
+          worker_type?: string | null
+        }
+        Update: {
+          created_at?: string
+          department?: string | null
+          email?: string
+          first_name?: string
+          id?: string
+          last_name?: string
+          position?: string | null
+          residency?: string | null
+          role?: string
+          shift?: string | null
+          status?: string | null
+          updated_at?: string
+          worker_type?: string | null
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          read: boolean | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message: string
+          read?: boolean | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          read?: boolean | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      overtime_requests: {
+        Row: {
+          approver_comment: string | null
+          approver_id: string | null
+          approver_name: string | null
+          date: string
+          department: string
+          employee_id: string
+          employee_name: string
+          end_time: string | null
+          hours: number
+          id: string
+          justification: string
+          start_time: string | null
+          status: string
+          submitted_at: string
+          updated_at: string | null
+          vp_approval_required: boolean | null
+        }
+        Insert: {
+          approver_comment?: string | null
+          approver_id?: string | null
+          approver_name?: string | null
+          date: string
+          department: string
+          employee_id: string
+          employee_name: string
+          end_time?: string | null
+          hours: number
+          id?: string
+          justification: string
+          start_time?: string | null
+          status: string
+          submitted_at?: string
+          updated_at?: string | null
+          vp_approval_required?: boolean | null
+        }
+        Update: {
+          approver_comment?: string | null
+          approver_id?: string | null
+          approver_name?: string | null
+          date?: string
+          department?: string
+          employee_id?: string
+          employee_name?: string
+          end_time?: string | null
+          hours?: number
+          id?: string
+          justification?: string
+          start_time?: string | null
+          status?: string
+          submitted_at?: string
+          updated_at?: string | null
+          vp_approval_required?: boolean | null
+        }
+        Relationships: []
+      }
+      shifts: {
+        Row: {
+          created_at: string
+          end_time: string
+          id: string
+          name: string
+          start_time: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          end_time: string
+          id?: string
+          name: string
+          start_time: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          end_time?: string
+          id?: string
+          name?: string
+          start_time?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
