@@ -43,7 +43,13 @@ export const OvertimeContext = createContext<OvertimeContextType>({
     averageHours: 0,
     changePercent: 0
   }),
-  getEmployeeMonthlyOvertimeHours: () => 0
+  getEmployeeMonthlyOvertimeHours: () => 0,
+  
+  // Added missing methods
+  getDepartmentEmployees: () => [],
+  getAllEmployees: () => [], 
+  getShifts: () => [],
+  checkEmployeeOvertimeEligibility: () => ({ requiresVPApproval: false })
 });
 
 export function OvertimeProvider({ children }: { children: ReactNode }) {

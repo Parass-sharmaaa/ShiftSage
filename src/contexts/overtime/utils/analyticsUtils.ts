@@ -48,6 +48,9 @@ export const getResidencyData = (): ResidencyData[] => {
 export const getAnalyticsSummary = (): AnalyticsSummary => {
   // Mock data for analytics summary
   return {
+    totalHours: 352.5,
+    averageHours: 8.2,
+    changePercent: 5.2,
     avgOvertimeHoursPerEmployee: 8.2,
     avgOvertimeHoursTrend: 2.1,
     productivityIndex: 0.87,

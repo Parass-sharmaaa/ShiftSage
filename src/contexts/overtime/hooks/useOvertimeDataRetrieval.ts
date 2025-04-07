@@ -1,5 +1,7 @@
-
+import { useState, useMemo } from 'react'
 import { User, OvertimeRequest, Shift } from '@/types'
+import { calculateDashboardStats, calculateOvertimeByDepartment, calculateOvertimeTrend } from '../utils/dashboardUtils'
+import { getProductivityMetrics, getDepartmentComparison, getShiftOvertimeTrends, getResidencyData, getAnalyticsSummary, getOvertimeAnalytics } from '../utils/analyticsUtils'
 
 export function useOvertimeDataRetrieval(
   user: User | null,
@@ -7,175 +9,109 @@ export function useOvertimeDataRetrieval(
   employees: User[],
   shifts: Shift[]
 ) {
-  // Get requests submitted by the current user
+  // Get user's own requests
   const getUserRequests = () => {
     if (!user) return []
-    
-    return overtimeRequests.filter(request => request.employeeId === user.id)
+    return overtimeRequests.filter(req => req.employeeId === user.id)
   }
   
-  // Get pending requests that need approval by current user
+  // Get pending requests that the current user needs to approve
   const getPendingRequests = () => {
     if (!user) return []
     
-    // If super admin or HR, they can see all pending requests
-    if (['super_admin', 'hr', 'plant_manager'].includes(user.role)) {
-      return overtimeRequests.filter(request => 
-        request.status === 'pending' || request.status === 'pending_vp_approval'
+    // For department heads, filter by department
+    if (user.role === 'department_head') {
+      return overtimeRequests.filter(req => 
+        req.status === 'pending' && 
+        req.department === user.department
       )
     }
     
-    // Department heads only see their department's requests
-    if (user.role === 'department_head' && user.department) {
-      return overtimeRequests.filter(request => 
-        (request.status === 'pending' || request.status === 'pending_vp_approval') && 
-        request.department === user.department
-      )
+    // For admins and plant managers, show all pending
+    if (['plant_manager', 'super_admin', 'app_owner'].includes(user.role)) {
+      return overtimeRequests.filter(req => req.status === 'pending')
     }
     
     return []
   }
   
-  // Get department specific requests
+  // Get requests for user's department
   const getDepartmentRequests = () => {
     if (!user || !user.department) return []
-    
-    // Super admins, HR, and plant managers see all requests
-    if (['super_admin', 'hr', 'plant_manager'].includes(user.role)) {
-      return overtimeRequests
-    }
-    
-    // Department heads only see their department's requests
-    return overtimeRequests.filter(request => request.department === user.department)
+    return overtimeRequests.filter(req => req.department === user.department)
   }
   
-  // Get a specific request by ID
+  // Get single request by ID
   const getOvertimeRequestById = (id: string) => {
-    return overtimeRequests.find(request => request.id === id) || null
+    return overtimeRequests.find(req => req.id === id) || null
   }
   
-  // Dashboard statistics
+  // Get dashboard statistics
   const getDashboardStats = () => {
-    const relevantRequests = user?.role === 'department_head' ? getDepartmentRequests() : overtimeRequests
-    
-    const totalRequests = relevantRequests.length
-    const pendingRequests = relevantRequests.filter(req => req.status === 'pending' || req.status === 'pending_vp_approval').length
-    const approvedRequests = relevantRequests.filter(req => req.status === 'approved').length
-    const rejectedRequests = relevantRequests.filter(req => req.status === 'rejected').length
-    
-    const totalHours = relevantRequests.reduce((sum, req) => sum + Number(req.hours), 0)
-    const approvedHours = relevantRequests
-      .filter(req => req.status === 'approved')
-      .reduce((sum, req) => sum + Number(req.hours), 0)
-    
-    return {
-      totalRequests,
-      pendingRequests,
-      approvedRequests,
-      rejectedRequests,
-      totalHours,
-      approvedHours
-    }
+    return calculateDashboardStats(overtimeRequests)
   }
   
-  // Department breakdown
+  // Get overtime by department
   const getOvertimeByDepartment = () => {
-    const departments = [...new Set(overtimeRequests.map(req => req.department))]
-    
-    return departments.map(dept => {
-      const deptRequests = overtimeRequests.filter(req => req.department === dept)
-      const approvedRequests = deptRequests.filter(req => req.status === 'approved')
-      
-      const totalHours = deptRequests.reduce((sum, req) => sum + Number(req.hours), 0)
-      const approvedHours = approvedRequests.reduce((sum, req) => sum + Number(req.hours), 0)
-      
-      return {
-        department: dept,
-        requestCount: deptRequests.length,
-        totalHours,
-        approvedHours,
-        approvalRate: deptRequests.length > 0 ? approvedRequests.length / deptRequests.length : 0
-      }
-    })
+    return calculateOvertimeByDepartment(overtimeRequests)
   }
   
-  // Overtime trend over time
+  // Get overtime trend
   const getOvertimeTrend = () => {
-    // This would typically analyze data by month
-    // For now, returning mock data
-    return [
-      { month: 'Jan', hours: 120 },
-      { month: 'Feb', hours: 150 },
-      { month: 'Mar', hours: 200 },
-      { month: 'Apr', hours: 180 },
-      { month: 'May', hours: 220 },
-      { month: 'Jun', hours: 250 }
-    ]
+    return calculateOvertimeTrend(overtimeRequests)
   }
   
-  // Productivity metrics
-  const getProductivityMetrics = () => {
-    return [
-      { metric: 'Output per Hour', value: 85, change: 5 },
-      { metric: 'Cost per Unit', value: 12.5, change: -2.3 },
-      { metric: 'Quality Rating', value: 95, change: 1.2 }
-    ]
-  }
+  // Other analytics methods
+  const getProductivityMetricsData = () => getProductivityMetrics()
+  const getDepartmentComparisonData = () => getDepartmentComparison()
+  const getShiftOvertimeTrendsData = () => getShiftOvertimeTrends()
+  const getResidencyDataValues = () => getResidencyData()
   
-  // Department comparison
-  const getDepartmentComparison = () => {
-    const departments = [...new Set(overtimeRequests.map(req => req.department))]
-    
-    return departments.map(dept => ({
-      department: dept,
-      productivity: Math.floor(Math.random() * 30) + 70,  // Random value between 70-100
-      overtime: Math.floor(Math.random() * 200) + 50      // Random value between 50-250
-    }))
-  }
+  // Get analytics summary
+  const getAnalyticsSummaryData = () => getAnalyticsSummary()
   
-  // Shift overtime trends
-  const getShiftOvertimeTrends = () => {
-    return shifts.map(shift => ({
-      name: shift.name,
-      hours: Math.floor(Math.random() * 500) + 100,
-      employees: Math.floor(Math.random() * 20) + 5
-    }))
-  }
-  
-  // Residency data for analytics
-  const getResidencyData = () => {
-    return [
-      { location: 'In City', count: 65 },
-      { location: 'Suburbs', count: 25 },
-      { location: 'Rural', count: 10 }
-    ]
-  }
-  
-  // Analytics summary
-  const getAnalyticsSummary = () => {
-    const totalHours = overtimeRequests.reduce((sum, req) => sum + Number(req.hours), 0)
-    const averageHours = overtimeRequests.length > 0 ? totalHours / overtimeRequests.length : 0
-    
-    return {
-      totalHours,
-      averageHours,
-      changePercent: 5.2  // Mock value
-    }
-  }
-  
-  // Get employee monthly overtime hours
+  // Calculate monthly overtime hours for an employee
   const getEmployeeMonthlyOvertimeHours = (employeeId: string, month: number, year: number) => {
-    const employeeRequests = overtimeRequests.filter(req => {
-      const reqDate = new Date(req.date)
-      return (
-        req.employeeId === employeeId &&
-        req.status === 'approved' &&
-        reqDate.getMonth() === month &&
-        reqDate.getFullYear() === year
-      )
+    const requests = overtimeRequests.filter(req => {
+      if (req.employeeId !== employeeId || req.status !== 'approved') {
+        return false
+      }
+      
+      const date = new Date(req.date)
+      return date.getMonth() + 1 === month && date.getFullYear() === year
     })
     
-    return employeeRequests.reduce((sum, req) => sum + Number(req.hours), 0)
+    return requests.reduce((total, req) => total + req.hours, 0)
+  }
+  
+  // Get all employees that report to the current user
+  const getDepartmentEmployees = (departmentId: string) => {
+    return employees.filter(emp => emp.department === departmentId)
+  }
+  
+  // Get all employees
+  const getAllEmployees = () => {
+    return employees
+  }
+  
+  // Get all shifts
+  const getShifts = () => {
+    return shifts
+  }
+  
+  // Check if an employee is eligible for overtime
+  const checkEmployeeOvertimeEligibility = (employeeId: string, hours: number) => {
+    // Basic implementation - in reality would check against company policies
+    const currentMonthHours = getEmployeeMonthlyOvertimeHours(
+      employeeId, 
+      new Date().getMonth() + 1, 
+      new Date().getFullYear()
+    )
+    
+    // VP approval required if exceeds 104 hours
+    const requiresVPApproval = (currentMonthHours + hours) > 104
+    
+    return { requiresVPApproval }
   }
   
   return {
@@ -186,11 +122,15 @@ export function useOvertimeDataRetrieval(
     getDashboardStats,
     getOvertimeByDepartment,
     getOvertimeTrend,
-    getProductivityMetrics,
-    getDepartmentComparison,
-    getShiftOvertimeTrends,
-    getResidencyData,
-    getAnalyticsSummary,
-    getEmployeeMonthlyOvertimeHours
+    getProductivityMetrics: getProductivityMetricsData,
+    getDepartmentComparison: getDepartmentComparisonData,
+    getShiftOvertimeTrends: getShiftOvertimeTrendsData,
+    getResidencyData: getResidencyDataValues,
+    getAnalyticsSummary: getAnalyticsSummaryData,
+    getEmployeeMonthlyOvertimeHours,
+    getDepartmentEmployees,
+    getAllEmployees,
+    getShifts,
+    checkEmployeeOvertimeEligibility
   }
 }

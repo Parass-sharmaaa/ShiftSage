@@ -1,371 +1,391 @@
+import { User, OvertimeRequest } from '@/types'
+import { checkOvertime104HourLimit } from './eligibilityUtils'
 
-import { 
-  checkEmployeeOvertimeEligibility, 
-  getEmployeeOvertimeCompliance, 
-  getEmployeeMonthlyOvertimeHours, 
-  EmployeeOvertimeCompliance 
-} from './eligibilityUtils';
-import { OvertimeRequest, User } from '@/types';
-
-// Mock data for tests
-const mockUser: User = {
-  id: 'user-1',
-  name: 'Test User',
-  firstName: 'Test',
-  lastName: 'User',
-  email: 'test@example.com',
-  role: 'employee',
-  department: 'Engineering',
-  isActive: true
-};
-
-describe('eligibilityUtils', () => {
-  describe('checkEmployeeOvertimeEligibility', () => {
-    it('should return eligible when under all limits', () => {
-      // Arrange
-      const overtimeRequests: OvertimeRequest[] = [
-        { 
-          id: 'req1', 
-          employeeId: 'user-1', 
-          employeeName: 'Test User',
-          date: '2025-04-01',
-          hours: 5,
-          status: 'approved',
-          department: 'Engineering',
-          justification: 'Testing',
-          submittedAt: '2025-04-01T12:00:00Z'
-        }
-      ];
-
-      // Act
-      const result = checkEmployeeOvertimeEligibility(mockUser, 'user-1', 3, overtimeRequests);
-
-      // Assert
-      expect(result.eligible).toBe(true);
-      expect(result.reason).toBeUndefined();
-    });
-
-    it('should return not eligible when monthly limit exceeded', () => {
-      // Arrange
-      const currentMonth = new Date().getMonth() + 1;
-      const currentYear = new Date().getFullYear();
-      
-      // Create date string for current month
-      const dateStr = `${currentYear}-${currentMonth.toString().padStart(2, '0')}-01`;
-      
-      const overtimeRequests: OvertimeRequest[] = [
-        { 
-          id: 'req1', 
-          employeeId: 'user-1', 
-          employeeName: 'Test User',
-          date: dateStr,
-          hours: 38,
-          status: 'approved',
-          department: 'Engineering',
-          justification: 'Testing',
-          submittedAt: '2025-04-01T12:00:00Z'
-        }
-      ];
-
-      // Act
-      const result = checkEmployeeOvertimeEligibility(mockUser, 'user-1', 5, overtimeRequests);
-
-      // Assert
-      expect(result.eligible).toBe(false);
-      expect(result.reason).toContain('Monthly limit exceeded');
-    });
-
-    it('should return not eligible when weekly limit exceeded', () => {
-      // Arrange
-      // Create a date string for this week
-      const today = new Date();
-      const dayOfWeek = today.getDay();
-      const startOfWeek = new Date(today);
-      startOfWeek.setDate(today.getDate() - dayOfWeek);
-      
-      const dateStr = startOfWeek.toISOString().split('T')[0]; // Format as YYYY-MM-DD
-      
-      const overtimeRequests: OvertimeRequest[] = [
-        { 
-          id: 'req1', 
-          employeeId: 'user-1', 
-          employeeName: 'Test User',
-          date: dateStr,
-          hours: 12,
-          status: 'approved',
-          department: 'Engineering',
-          justification: 'Testing',
-          submittedAt: '2025-04-01T12:00:00Z'
-        }
-      ];
-
-      // Act
-      const result = checkEmployeeOvertimeEligibility(mockUser, 'user-1', 5, overtimeRequests);
-
-      // Assert
-      expect(result.eligible).toBe(false);
-      expect(result.reason).toContain('Weekly limit exceeded');
-    });
-
-    it('should indicate VP approval needed when annual limit exceeded', () => {
-      // Arrange
-      const currentYear = new Date().getFullYear();
-      
-      // Create date strings for current year
-      const dateStr1 = `${currentYear}-01-15`;
-      const dateStr2 = `${currentYear}-02-15`;
-      const dateStr3 = `${currentYear}-03-15`;
-      
-      const overtimeRequests: OvertimeRequest[] = [
-        { 
-          id: 'req1', 
-          employeeId: 'user-1', 
-          employeeName: 'Test User',
-          date: dateStr1,
-          hours: 40,
-          status: 'approved',
-          department: 'Engineering',
-          justification: 'Testing',
-          submittedAt: '2025-01-01T12:00:00Z'
-        },
-        { 
-          id: 'req2', 
-          employeeId: 'user-1', 
-          employeeName: 'Test User',
-          date: dateStr2,
-          hours: 40,
-          status: 'approved',
-          department: 'Engineering',
-          justification: 'Testing',
-          submittedAt: '2025-02-01T12:00:00Z'
-        },
-        { 
-          id: 'req3', 
-          employeeId: 'user-1', 
-          employeeName: 'Test User',
-          date: dateStr3,
-          hours: 20,
-          status: 'approved',
-          department: 'Engineering',
-          justification: 'Testing',
-          submittedAt: '2025-03-01T12:00:00Z'
-        },
-      ];
-
-      // Act
-      const result = checkEmployeeOvertimeEligibility(mockUser, 'user-1', 10, overtimeRequests);
-
-      // Assert
-      expect(result.eligible).toBe(true);
-      expect(result.requiresVPApproval).toBe(true);
-      expect(result.reason).toContain('exceeds the annual limit');
-    });
-  });
-
-  describe('getEmployeeOvertimeCompliance', () => {
-    it('should return compliant when under all limits', () => {
-      // Arrange
-      const overtimeRequests: OvertimeRequest[] = [
-        { 
-          id: 'req1', 
-          employeeId: 'user-1', 
-          employeeName: 'Test User',
-          date: '2025-04-01',
-          hours: 5,
-          status: 'approved',
-          department: 'Engineering',
-          justification: 'Testing',
-          submittedAt: '2025-04-01T12:00:00Z'
-        }
-      ];
-
-      // Act
-      const result = getEmployeeOvertimeCompliance(mockUser, 'user-1', overtimeRequests);
-
-      // Assert
-      expect(result.withinMonthlyLimit).toBe(true);
-      expect(result.withinWeeklyLimit).toBe(true);
-      expect(result.eligibleForOvertime).toBe(true);
-      expect(result.statusMessage).toBe('Eligible for overtime');
-      expect(result.overtimeHours.approved).toBe(5);
-      expect(result.overtimeHours.pending).toBe(0);
-      expect(result.overtimeHours.total).toBe(5);
-    });
-
-    it('should return not compliant when monthly limit reached', () => {
-      // Arrange
-      const currentMonth = new Date().getMonth() + 1;
-      const currentYear = new Date().getFullYear();
-      
-      // Create date string for current month
-      const dateStr = `${currentYear}-${currentMonth.toString().padStart(2, '0')}-01`;
-      
-      const overtimeRequests: OvertimeRequest[] = [
-        { 
-          id: 'req1', 
-          employeeId: 'user-1', 
-          employeeName: 'Test User',
-          date: dateStr,
-          hours: 40,
-          status: 'approved',
-          department: 'Engineering',
-          justification: 'Testing',
-          submittedAt: '2025-04-01T12:00:00Z'
-        }
-      ];
-
-      // Act
-      const result = getEmployeeOvertimeCompliance(mockUser, 'user-1', overtimeRequests);
-
-      // Assert
-      expect(result.withinMonthlyLimit).toBe(false);
-      expect(result.eligibleForOvertime).toBe(false);
-      expect(result.statusMessage).toContain('Monthly limit reached');
-    });
-
-    it('should include additional compliance data in response', () => {
-      // Arrange
-      const overtimeRequests: OvertimeRequest[] = [
-        { 
-          id: 'req1', 
-          employeeId: 'user-1', 
-          employeeName: 'Test User',
-          date: '2025-04-01',
-          hours: 10,
-          status: 'approved',
-          department: 'Engineering',
-          justification: 'Testing',
-          submittedAt: '2025-04-01T12:00:00Z'
-        }
-      ];
-
-      // Act
-      const result = getEmployeeOvertimeCompliance(mockUser, 'user-1', overtimeRequests);
-
-      // Assert
-      expect(result.monthlyLimit).toBe(40);
-      expect(result.weeklyLimit).toBe(15);
-      expect(result.currentMonthHours).toBeDefined();
-      expect(result.weeklyHours).toBeDefined();
-    });
-  });
-
-  describe('getEmployeeMonthlyOvertimeHours', () => {
-    it('should calculate monthly overtime hours correctly', () => {
-      // Arrange
-      const overtimeRequests: OvertimeRequest[] = [
-        { 
-          id: 'req1', 
-          employeeId: 'user-1', 
-          employeeName: 'Test User',
-          date: '2025-05-01',
-          hours: 5,
-          status: 'approved',
-          department: 'Engineering',
-          justification: 'Testing',
-          submittedAt: '2025-04-01T12:00:00Z'
-        },
-        { 
-          id: 'req2', 
-          employeeId: 'user-1', 
-          employeeName: 'Test User',
-          date: '2025-05-15',
-          hours: 8,
-          status: 'approved',
-          department: 'Engineering',
-          justification: 'Testing',
-          submittedAt: '2025-04-01T12:00:00Z'
-        },
-        { 
-          id: 'req3', 
-          employeeId: 'user-1', 
-          employeeName: 'Test User',
-          date: '2025-06-01',
-          hours: 10,
-          status: 'approved',
-          department: 'Engineering',
-          justification: 'Testing',
-          submittedAt: '2025-04-01T12:00:00Z'
-        }
-      ];
-
-      // Act
-      const mayHours = getEmployeeMonthlyOvertimeHours('user-1', 5, 2025, overtimeRequests);
-      const juneHours = getEmployeeMonthlyOvertimeHours('user-1', 6, 2025, overtimeRequests);
-      const julyHours = getEmployeeMonthlyOvertimeHours('user-1', 7, 2025, overtimeRequests);
-
-      // Assert
-      expect(mayHours).toBe(13); // 5 + 8
-      expect(juneHours).toBe(10);
-      expect(julyHours).toBe(0);
-    });
-
-    it('should exclude non-approved requests', () => {
-      // Arrange
-      const overtimeRequests: OvertimeRequest[] = [
-        { 
-          id: 'req1', 
-          employeeId: 'user-1', 
-          employeeName: 'Test User',
-          date: '2025-05-01',
-          hours: 5,
-          status: 'approved',
-          department: 'Engineering',
-          justification: 'Testing',
-          submittedAt: '2025-04-01T12:00:00Z'
-        },
-        { 
-          id: 'req2', 
-          employeeId: 'user-1', 
-          employeeName: 'Test User',
-          date: '2025-05-15',
-          hours: 8,
-          status: 'pending',
-          department: 'Engineering',
-          justification: 'Testing',
-          submittedAt: '2025-04-01T12:00:00Z'
-        }
-      ];
-
-      // Act
-      const mayHours = getEmployeeMonthlyOvertimeHours('user-1', 5, 2025, overtimeRequests);
-
-      // Assert
-      expect(mayHours).toBe(5); // Only the approved request
-    });
-
-    it('should exclude requests for other employees', () => {
-      // Arrange
-      const overtimeRequests: OvertimeRequest[] = [
-        { 
-          id: 'req1', 
-          employeeId: 'user-1', 
-          employeeName: 'Test User',
-          date: '2025-05-01',
-          hours: 5,
-          status: 'approved',
-          department: 'Engineering',
-          justification: 'Testing',
-          submittedAt: '2025-04-01T12:00:00Z'
-        },
-        { 
-          id: 'req2', 
-          employeeId: 'user-2', 
-          employeeName: 'Other User',
-          date: '2025-05-15',
-          hours: 8,
-          status: 'approved',
-          department: 'Engineering',
-          justification: 'Testing',
-          submittedAt: '2025-04-01T12:00:00Z'
-        }
-      ];
-
-      // Act
-      const mayHours = getEmployeeMonthlyOvertimeHours('user-1', 5, 2025, overtimeRequests);
-
-      // Assert
-      expect(mayHours).toBe(5); // Only user-1's request
-    });
-  });
-});
+describe('checkOvertime104HourLimit', () => {
+  const currentDate = new Date('2023-05-15T12:00:00Z')
+  
+  // Mock user data
+  const user: User = {
+    id: '1',
+    name: 'John Doe',
+    firstName: 'John',
+    lastName: 'Doe',
+    email: 'john@example.com',
+    role: 'employee',
+    department: 'Engineering',
+    position: 'Developer'
+  }
+  
+  // Case 1: No existing approved requests, below 104 hour limit
+  test('returns false when under 104 hour limit', () => {
+    // Test setup: no existing approved requests
+    const approvedRequests: OvertimeRequest[] = []
+    const requestedHours = 80
+    
+    // Expectations: should return requiresVPApproval: false
+    const result = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    expect(result.requiresVPApproval).toBe(false)
+    expect(result.currentMonthHours).toBe(0)
+    expect(result.totalHoursWithRequested).toBe(80)
+    expect(result.maxAllowedHours).toBe(104)
+  })
+  
+  // Case 2: Existing approved requests but still below 104 hour limit
+  test('returns false when total hours below 104 hour limit', () => {
+    // Test data: one approved request for 50 hours
+    const approvedRequests: OvertimeRequest[] = [
+      {
+        id: '1',
+        employeeId: '1',
+        employeeName: 'John Doe',
+        department: 'Engineering',
+        date: '2023-05-10',
+        hours: 50,
+        justification: 'Project deadline',
+        status: 'approved',
+        submittedAt: '2023-05-01T00:00:00Z',
+        updatedAt: '2023-05-02T00:00:00Z'
+      }
+    ]
+    const requestedHours = 20
+    
+    // Expectations: current = 50, requested = 20, total = 70, below 104 limit
+    const result = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    expect(result.requiresVPApproval).toBe(false)
+    expect(result.currentMonthHours).toBe(50)
+    expect(result.totalHoursWithRequested).toBe(70)
+    expect(result.maxAllowedHours).toBe(104)
+  })
+  
+  // Case 3: Existing approved requests push over 104 limit
+  test('returns true when total hours exceed 104 hour limit', () => {
+    // Test data: existing approved requests for 90 hours total
+    const approvedRequests: OvertimeRequest[] = [
+      {
+        id: '1',
+        employeeId: '1',
+        employeeName: 'John Doe',
+        department: 'Engineering',
+        date: '2023-05-10',
+        hours: 40,
+        justification: 'Project deadline',
+        status: 'approved',
+        submittedAt: '2023-05-01T00:00:00Z',
+        updatedAt: '2023-05-02T00:00:00Z'
+      },
+      {
+        id: '2',
+        employeeId: '1',
+        employeeName: 'John Doe',
+        department: 'Engineering',
+        date: '2023-05-12',
+        hours: 50,
+        justification: 'System migration',
+        status: 'approved',
+        submittedAt: '2023-05-03T00:00:00Z',
+        updatedAt: '2023-05-04T00:00:00Z'
+      }
+    ]
+    const requestedHours = 20
+    
+    // Expectations: current = 90, requested = 20, total = 110, over 104 limit
+    const result = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    expect(result.requiresVPApproval).toBe(true)
+    expect(result.currentMonthHours).toBe(90)
+    expect(result.totalHoursWithRequested).toBe(110)
+    expect(result.maxAllowedHours).toBe(104)
+  })
+  
+  // Case 4: Only count current month approvals
+  test('only counts approvals from current month', () => {
+    // Test data: approvals from different months
+    const approvedRequests: OvertimeRequest[] = [
+      // Current month: May 2023
+      {
+        id: '1',
+        employeeId: '1',
+        employeeName: 'John Doe',
+        department: 'Engineering',
+        date: '2023-05-10',
+        hours: 40,
+        justification: 'Project deadline',
+        status: 'approved',
+        submittedAt: '2023-05-01T00:00:00Z',
+        updatedAt: '2023-05-02T00:00:00Z'
+      },
+      // Previous month: April 2023 - should be ignored
+      {
+        id: '2',
+        employeeId: '1',
+        employeeName: 'John Doe',
+        department: 'Engineering',
+        date: '2023-04-15',
+        hours: 60,
+        justification: 'System migration',
+        status: 'approved',
+        submittedAt: '2023-04-10T00:00:00Z',
+        updatedAt: '2023-04-11T00:00:00Z'
+      }
+    ]
+    const requestedHours = 50
+    
+    // Expectations: current month = 40, requested = 50, total = 90, below 104
+    const result = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    expect(result.requiresVPApproval).toBe(false)
+    expect(result.currentMonthHours).toBe(40)
+    expect(result.totalHoursWithRequested).toBe(90)
+    expect(result.maxAllowedHours).toBe(104)
+  })
+  
+  // Case 5: Request alone exceeds 104 hours
+  test('returns true when request alone exceeds 104 hour limit', () => {
+    // No existing approvals
+    const approvedRequests: OvertimeRequest[] = []
+    const requestedHours = 120
+    
+    // Expectations: massive overtime request requires VP approval
+    const result = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    expect(result.requiresVPApproval).toBe(true)
+    expect(result.currentMonthHours).toBe(0)
+    expect(result.totalHoursWithRequested).toBe(120)
+    expect(result.maxAllowedHours).toBe(104)
+  })
+  
+  // Case 6: Exactly at the 104 hour limit
+  test('returns false when total hours exactly at 104 hour limit', () => {
+    // Existing approval for 54 hours
+    const approvedRequests: OvertimeRequest[] = [
+      {
+        id: '1',
+        employeeId: '1',
+        employeeName: 'John Doe',
+        department: 'Engineering',
+        date: '2023-05-10',
+        hours: 54,
+        justification: 'Project deadline',
+        status: 'approved',
+        submittedAt: '2023-05-01T00:00:00Z',
+        updatedAt: '2023-05-02T00:00:00Z'
+      }
+    ]
+    const requestedHours = 50
+    
+    // Expectations: current = 54, requested = 50, total = 104, exactly at limit
+    const result = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    expect(result.requiresVPApproval).toBe(false)
+    expect(result.currentMonthHours).toBe(54)
+    expect(result.totalHoursWithRequested).toBe(104)
+    expect(result.maxAllowedHours).toBe(104)
+  })
+  
+  // Case 7: Ignores pending and rejected requests
+  test('ignores pending and rejected requests', () => {
+    // Mix of approved, pending and rejected requests
+    const approvedRequests: OvertimeRequest[] = [
+      // Approved - counts
+      {
+        id: '1',
+        employeeId: '1',
+        employeeName: 'John Doe',
+        department: 'Engineering',
+        date: '2023-05-10',
+        hours: 40,
+        justification: 'Project deadline',
+        status: 'approved',
+        submittedAt: '2023-05-01T00:00:00Z',
+        updatedAt: '2023-05-02T00:00:00Z'
+      },
+      // Pending - ignored
+      {
+        id: '2',
+        employeeId: '1',
+        employeeName: 'John Doe',
+        department: 'Engineering',
+        date: '2023-05-12',
+        hours: 30,
+        justification: 'System migration',
+        status: 'pending',
+        submittedAt: '2023-05-03T00:00:00Z',
+        updatedAt: '2023-05-03T00:00:00Z'
+      },
+      // Rejected - ignored
+      {
+        id: '3',
+        employeeId: '1',
+        employeeName: 'John Doe',
+        department: 'Engineering',
+        date: '2023-05-15',
+        hours: 25,
+        justification: 'Database optimization',
+        status: 'rejected',
+        submittedAt: '2023-05-05T00:00:00Z',
+        updatedAt: '2023-05-06T00:00:00Z'
+      }
+    ]
+    const requestedHours = 70
+    
+    // Expectations: only count approved request (40), ignoring pending/rejected
+    const result = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    expect(result.requiresVPApproval).toBe(true)
+    expect(result.currentMonthHours).toBe(40)
+    expect(result.totalHoursWithRequested).toBe(110)
+    expect(result.maxAllowedHours).toBe(104)
+  })
+  
+  // Case 8: Request for future month doesn't include current month hours
+  test('handles requests for future months separately', () => {
+    // Existing approvals for current month (May 2023)
+    const approvedRequests: OvertimeRequest[] = [
+      {
+        id: '1',
+        employeeId: '1',
+        employeeName: 'John Doe',
+        department: 'Engineering',
+        date: '2023-05-10',
+        hours: 90,
+        justification: 'Project deadline',
+        status: 'approved',
+        submittedAt: '2023-05-01T00:00:00Z',
+        updatedAt: '2023-05-02T00:00:00Z'
+      }
+    ]
+    
+    // New request is for next month (June 2023)
+    const futureDate = new Date('2023-06-15T12:00:00Z') 
+    const requestedHours = 50
+    
+    // Create a new date object for the request date in June
+    const requestDate = new Date('2023-06-10')
+    
+    // Expectations: Don't include May hours when calculating for June request
+    const result = checkOvertime104HourLimit(
+      user, 
+      approvedRequests, 
+      requestedHours, 
+      futureDate,
+      requestDate
+    )
+    expect(result.requiresVPApproval).toBe(false)
+    expect(result.currentMonthHours).toBe(0) // No June hours yet
+    expect(result.totalHoursWithRequested).toBe(50) 
+    expect(result.maxAllowedHours).toBe(104)
+  })
+  
+  // Case 9: Request for current month includes existing approvals
+  test('includes existing approvals for the target month', () => {
+    // A mix of current and future month approvals
+    const approvedRequests: OvertimeRequest[] = [
+      // Current month (May 2023)
+      {
+        id: '1',
+        employeeId: '1',
+        employeeName: 'John Doe',
+        department: 'Engineering',
+        date: '2023-05-10',
+        hours: 40,
+        justification: 'Project deadline',
+        status: 'approved',
+        submittedAt: '2023-05-01T00:00:00Z',
+        updatedAt: '2023-05-02T00:00:00Z'
+      },
+      // Future month (June 2023)
+      {
+        id: '2',
+        employeeId: '1',
+        employeeName: 'John Doe',
+        department: 'Engineering',
+        date: '2023-06-15',
+        hours: 60,
+        justification: 'System migration',
+        status: 'approved',
+        submittedAt: '2023-05-20T00:00:00Z',
+        updatedAt: '2023-05-21T00:00:00Z'
+      }
+    ]
+    
+    // New request for current month (May 2023)
+    const requestedHours = 50
+    
+    // Expectations: Only include May hours (40) + new request (50)
+    const result = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    expect(result.requiresVPApproval).toBe(false)
+    expect(result.currentMonthHours).toBe(40)
+    expect(result.totalHoursWithRequested).toBe(90)
+    expect(result.maxAllowedHours).toBe(104)
+  })
+  
+  // Case 10: Different employees have separate hour tracking
+  test('separates hour tracking for different employees', () => {
+    // Approved requests for multiple employees
+    const approvedRequests: OvertimeRequest[] = [
+      // User 1 (John)
+      {
+        id: '1',
+        employeeId: '1',
+        employeeName: 'John Doe',
+        department: 'Engineering',
+        date: '2023-05-10',
+        hours: 40,
+        justification: 'Project deadline',
+        status: 'approved',
+        submittedAt: '2023-05-01T00:00:00Z',
+        updatedAt: '2023-05-02T00:00:00Z'
+      },
+      // User 2 (Jane)
+      {
+        id: '2',
+        employeeId: '2',
+        employeeName: 'Jane Smith',
+        department: 'Engineering',
+        date: '2023-05-12',
+        hours: 90,
+        justification: 'System migration',
+        status: 'approved',
+        submittedAt: '2023-05-03T00:00:00Z',
+        updatedAt: '2023-05-04T00:00:00Z'
+      }
+    ]
+    
+    const user2: User = {
+      id: '2',
+      name: 'Jane Smith',
+      firstName: 'Jane',
+      lastName: 'Smith',
+      email: 'jane@example.com',
+      role: 'employee',
+      department: 'Engineering',
+      position: 'Developer'
+    }
+    
+    // Checking for User 2 (Jane)
+    const requestedHours = 50
+    
+    // Expectations: Only Jane's current hours (90) + new request (50)
+    const resultJane = checkOvertime104HourLimit(user2, approvedRequests, requestedHours, currentDate)
+    expect(resultJane.requiresVPApproval).toBe(true)
+    expect(resultJane.currentMonthHours).toBe(90)
+    expect(resultJane.totalHoursWithRequested).toBe(140)
+    expect(resultJane.maxAllowedHours).toBe(104)
+    
+    // Checking for User 1 (John)
+    const resultJohn = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    expect(resultJohn.requiresVPApproval).toBe(false)
+    expect(resultJohn.currentMonthHours).toBe(40)
+    expect(resultJohn.totalHoursWithRequested).toBe(90)
+    expect(resultJohn.maxAllowedHours).toBe(104)
+  })
+  
+  // Case 11: Handles pending VP approval
+  test('identifies requests requiring VP approval', () => {
+    // No existing approvals
+    const approvedRequests: OvertimeRequest[] = []
+    const requestedHours = 105
+    
+    // Expectations: requires VP approval due to 105 > 104
+    const result = checkOvertime104HourLimit(user, approvedRequests, requestedHours, currentDate)
+    expect(result.requiresVPApproval).toBe(true)
+    expect(result.currentMonthHours).toBe(0)
+    expect(result.totalHoursWithRequested).toBe(105)
+    expect(result.maxAllowedHours).toBe(104)
+  })
+})

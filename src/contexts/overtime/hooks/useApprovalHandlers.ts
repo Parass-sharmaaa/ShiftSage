@@ -23,11 +23,11 @@ export function useApprovalHandlers(
       )
       
       if (success) {
-        // Update local state
-        setOvertimeRequests(prev => 
-          prev.map(req => 
+        // Update local state with type-safe approach
+        setOvertimeRequests((prev: OvertimeRequest[]) => 
+          prev.map((req: OvertimeRequest) => 
             req.id === requestId 
-              ? { ...req, status: 'approved', approverComment: comment }
+              ? { ...req, status: 'approved', approverComment: comment } as OvertimeRequest
               : req
           )
         )
@@ -60,11 +60,11 @@ export function useApprovalHandlers(
       )
       
       if (success) {
-        // Update local state
-        setOvertimeRequests(prev => 
-          prev.map(req => 
+        // Update local state with type-safe approach
+        setOvertimeRequests((prev: OvertimeRequest[]) => 
+          prev.map((req: OvertimeRequest) => 
             req.id === requestId 
-              ? { ...req, status: 'rejected', approverComment: comment }
+              ? { ...req, status: 'rejected', approverComment: comment } as OvertimeRequest
               : req
           )
         )
@@ -97,16 +97,16 @@ export function useApprovalHandlers(
       )
       
       if (success) {
-        // Update local state
-        setOvertimeRequests(prev => 
-          prev.map(req => 
+        // Update local state with type-safe approach
+        setOvertimeRequests((prev: OvertimeRequest[]) => 
+          prev.map((req: OvertimeRequest) => 
             req.id === requestId 
               ? { 
                   ...req, 
                   status: 'approved', 
                   approverComment: comment + ' (VP Approval)',
                   vpApprovalRequired: false 
-                }
+                } as OvertimeRequest
               : req
           )
         )

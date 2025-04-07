@@ -39,11 +39,11 @@ export function useSubmissionHandlers(
       
       if (data) {
         // Update local state with the new request
-        const newRequest = {
+        const newRequest: OvertimeRequest = {
           id: data[0].id,
           employeeId,
           employeeName: employee.name,
-          department: employee.department,
+          department: employee.department || '',
           date: request.date,
           hours: request.hours,
           startTime: request.startTime,
@@ -54,7 +54,7 @@ export function useSubmissionHandlers(
           updatedAt: new Date().toISOString()
         }
         
-        setOvertimeRequests(prev => [...prev, newRequest])
+        setOvertimeRequests((prev: OvertimeRequest[]) => [...prev, newRequest])
         toast.success('Request submitted successfully')
         return true
       }

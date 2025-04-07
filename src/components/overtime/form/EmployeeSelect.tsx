@@ -51,7 +51,7 @@ export const EmployeeSelect = memo(function EmployeeSelect({
             <SelectItem key={employee.id} value={employee.id}>
               <div className="flex items-center gap-2">
                 <UserIcon className="h-4 w-4 text-muted-foreground" />
-                <span>{employee.name} - {employee.position || employee.department}</span>
+                <span>{employee.name} - {employee.position || employee.department || ''}</span>
               </div>
             </SelectItem>
           ))}

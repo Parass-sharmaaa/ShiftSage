@@ -49,4 +49,10 @@ export interface OvertimeContextType {
   getResidencyData: () => any[]
   getAnalyticsSummary: () => AnalyticsSummary
   getEmployeeMonthlyOvertimeHours: (employeeId: string, month: number, year: number) => number
+  
+  // Added missing methods
+  getDepartmentEmployees: (departmentId: string) => User[]
+  getAllEmployees: () => User[]
+  getShifts: () => Shift[]
+  checkEmployeeOvertimeEligibility: (employeeId: string, hours: number) => { requiresVPApproval: boolean }
 }

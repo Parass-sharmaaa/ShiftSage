@@ -8,6 +8,23 @@ export interface User {
   email: string;
   role: UserRole;
   department?: string;
+  position?: string;            // Added for use in overtime components
+  firstName?: string;           // Added for compatibility with existing code
+  lastName?: string;            // Added for compatibility with existing code
+  avatar?: string;              // Added for user display components
+  workerType?: string;          // Added for eligibility checks
+  shift?: string;               // Added for shift assignments
+}
+
+// User profile from Auth Context
+export interface UserProfile {
+  id: string;
+  name?: string;
+  email: string;
+  role: UserRole;
+  department?: string;
+  position?: string;
+  username?: string;
 }
 
 // Overtime request status
@@ -49,4 +66,119 @@ export interface Notification {
   message: string;
   created_at: string;
   read: boolean;
+}
+
+// Analytics and Dashboard types
+export interface DashboardStats {
+  totalRequests: number;
+  pendingRequests: number;
+  approvedRequests: number;
+  rejectedRequests: number;
+  totalHours: number;
+  approvedHours: number;
+  totalHoursTrend?: number;
+  approvedHoursTrend?: number;
+}
+
+export interface OvertimeTrend {
+  date: string;
+  hours: number;
+}
+
+export interface OvertimeByDepartment {
+  department: string;
+  hours: number;
+  percentage: number;
+}
+
+export interface ProductivityMetric {
+  month: string;
+  productivityIndex: number;
+  unitsProduced: number;
+}
+
+export interface AnalyticsSummary {
+  totalHours: number;
+  averageHours: number;
+  changePercent: number;
+  avgOvertimeHoursPerEmployee?: number;
+  avgOvertimeHoursTrend?: number;
+  productivityIndex?: number;
+  productivityIndexTrend?: number;
+  overtimeApprovalRate?: number;
+  overtimeApprovalRateTrend?: number;
+}
+
+export interface DepartmentComparison {
+  department: string;
+  hours: number;
+  perEmployee: number;
+  color?: string;
+}
+
+export interface ShiftOvertimeTrend {
+  month: string;
+  morningShift: number;
+  afternoonShift: number;
+  nightShift: number;
+}
+
+export interface ResidencyData {
+  category: string;
+  value: number;
+  percentage: number;
+  color?: string;
+}
+
+export interface CostAnalysisData {
+  month: string;
+  actualCost: number;
+  budget: number;
+}
+
+export interface OvertimeAnalytics {
+  dayWiseDistribution: any[];
+  shiftWiseDistribution: any[];
+  publicHolidayOvertime: any[];
+  departmentSummary: any[];
+  employeeSummary: any[];
+}
+
+// Company and Department Types
+export interface Company {
+  id: string;
+  name: string;
+  address?: string;
+  contactEmail: string;
+  contactPerson?: string;
+  contactRole?: string;
+  contactPhone?: string;
+  domains?: string[];
+  isDeleted?: boolean;
+  createdAt?: string;
+}
+
+export interface Department {
+  id: string;
+  name: string;
+  description?: string;
+  companyId: string;
+}
+
+export interface CompanySettings {
+  id: string;
+  companyName: string;
+  weekStartDay?: string;
+  maxOvertimeHours?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+// Employee Eligibility Check Result
+export interface EligibilityCheckResult {
+  isEligible: boolean;
+  reason?: string;
+  requiresVPApproval?: boolean;
+  currentMonthlyHours?: number;
+  maxAllowedHours?: number;
 }
