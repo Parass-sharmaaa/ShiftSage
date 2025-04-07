@@ -23,16 +23,32 @@ export const useOvertimeRequests = (
         return false
       }
       
-      console.log("DEBUG: Fetching company settings for overtime limits, user:", {
+      console.log("DEBUG: Submitting overtime request with user:", {
         userId: user.id,
         companyId: user.companyId,
-        email: user.email
+        email: user.email,
+        employeeId
       })
       
-      // Get company settings for max overtime
-      const { data: settingsData, error: settingsError } = await supabase
+      // Get company settings for max overtime - try to use user.companyId if available
+      let settingsQueryBuilder = supabase
         .from('company_settings')
         .select('max_overtime_hours')
+        
+      // If we have company ID, add that to the query
+      if (user.companyId) {
+        const { data: companyData } = await supabase
+          .from('companies')
+          .select('name')
+          .eq('id', user.companyId)
+          .maybeSingle()
+        
+        if (companyData?.name) {
+          settingsQueryBuilder = settingsQueryBuilder.eq('company_name', companyData.name)
+        }
+      }
+      
+      const { data: settingsData, error: settingsError } = await settingsQueryBuilder
         .limit(1)
         .maybeSingle()
       
@@ -164,9 +180,26 @@ export const useOvertimeRequests = (
     try {
       console.log("DEBUG: Checking employee overtime eligibility for employeeId:", employeeId)
       
-      const { data: settingsData, error: settingsError } = await supabase
+      // Get company settings - try to use user.companyId if available
+      let settingsQueryBuilder = supabase
         .from('company_settings')
         .select('max_overtime_hours')
+        
+      // If we have company ID, add that to the query
+      if (user && user.companyId) {
+        const { data: companyData } = await supabase
+          .from('companies')
+          .select('name')
+          .eq('id', user.companyId)
+          .maybeSingle()
+        
+        if (companyData?.name) {
+          settingsQueryBuilder = settingsQueryBuilder.eq('company_name', companyData.name)
+          console.log("DEBUG: Filtering company settings by company name:", companyData.name)
+        }
+      }
+      
+      const { data: settingsData, error: settingsError } = await settingsQueryBuilder
         .limit(1)
         .maybeSingle()
       

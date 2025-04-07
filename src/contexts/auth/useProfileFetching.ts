@@ -7,17 +7,19 @@ import { toast } from "sonner";
 export const useProfileFetching = (logout: () => Promise<void>) => {
   const fetchUserProfile = async (supabaseUser: SupabaseUser) => {
     try {
-      // Remove detailed logging with user ID
+      console.log("DEBUG: Fetching profile for user ID:", supabaseUser.id);
       
-      // First try to fetch the profile directly from the profiles table
+      // First try to fetch the profile directly from the profiles table with company information
       const { data: profileData, error: profileError } = await supabase
         .from('profiles')
-        .select('*, companies:company_id(name, domains)')
+        .select('*, companies:company_id(*)')
         .eq('id', supabaseUser.id)
         .single();
       
+      console.log("DEBUG: Initial profile query result:", { profileData, profileError });
+      
       if (profileError) {
-        console.error('Error fetching user profile');
+        console.error('Error fetching user profile:', profileError);
         
         // Fallback to using the RPC method if direct query fails
         const { data: rpcData, error: rpcError } = await supabase.rpc('get_profile_by_id', {
@@ -25,7 +27,7 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         });
           
         if (rpcError || !rpcData || rpcData.length === 0) {
-          console.error('Error fetching user profile with fallback');
+          console.error('Error fetching user profile with fallback:', rpcError);
           
           // Instead of creating a profile, notify the user
           toast.error('No user profile found. The app owner has been notified.');
@@ -37,7 +39,7 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
               .select('email, name, id')
               .eq('role', 'app_owner');
               
-            // Remove sensitive logging about app owners
+            console.log('App owners notified about missing profile:', appOwners?.length || 0);
             
             // Here you would implement the actual notification to app owners
           } catch (notifyError) {
@@ -76,10 +78,18 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
       }
       
       if (profileData) {
-        // Remove detailed profile logging
+        console.log("DEBUG: Profile data found:", {
+          id: profileData.id,
+          email: profileData.email,
+          companyId: profileData.company_id,
+          companies: profileData.companies
+        });
         
-        // Extract company name from the join if available
+        // Extract company information from the joined data
+        const companyId = profileData.company_id;
         const companyName = profileData.companies ? profileData.companies.name : null;
+        
+        console.log("DEBUG: Extracted company info:", { companyId, companyName });
         
         // Create UserProfile from direct query data
         const userProfile: UserProfile = {
@@ -97,9 +107,15 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
           createdAt: profileData.created_at || new Date().toISOString(),
           updatedAt: profileData.updated_at || new Date().toISOString(),
           workerType: profileData.worker_type || 'full_time',
-          companyId: profileData.company_id || null,
+          companyId: companyId,
           companyName: companyName,
         };
+        
+        console.log("DEBUG: Created user profile with company info:", { 
+          id: userProfile.id,
+          companyId: userProfile.companyId,
+          companyName: userProfile.companyName
+        });
         
         return userProfile;
       }
@@ -110,7 +126,7 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
       return null;
       
     } catch (err) {
-      console.error('Exception when fetching profile');
+      console.error('Exception when fetching profile:', err);
       toast.error('An unexpected error occurred. Please try again.');
       await logout();
       return null;
@@ -126,13 +142,13 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         .order('created_at', { ascending: false });
         
       if (error) {
-        console.error('Error fetching notifications');
+        console.error('Error fetching notifications:', error);
         return [];
       }
       
       return data || [];
     } catch (error) {
-      console.error('Error fetching notifications');
+      console.error('Error fetching notifications:', error);
       return [];
     }
   };

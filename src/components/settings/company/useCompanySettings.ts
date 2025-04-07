@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react"
 import { toast } from "sonner"
 import { supabase } from "@/integrations/supabase/client"
@@ -24,7 +23,7 @@ export function useCompanySettings() {
   // Fetch existing settings on hook mount
   useEffect(() => {
     fetchCompanySettings()
-  }, [])
+  }, [user?.companyId])
 
   async function fetchCompanySettings() {
     try {
@@ -32,115 +31,123 @@ export function useCompanySettings() {
       setIsLoading(true)
       setError(null)
       
-      console.log("DEBUG: Full user object:", JSON.stringify(user, null, 2))
+      console.log("DEBUG: fetchCompanySettings - User:", user ? {
+        id: user.id,
+        email: user.email,
+        companyId: user.companyId,
+        companyName: user.companyName
+      } : "no user");
       
-      let userCompanyId = user?.companyId
+      // Use companyId directly from user object if available
+      let userCompanyId = user?.companyId;
       
       // If user.companyId is null, try to get it from the profiles table directly
       if (!userCompanyId) {
-        console.log("DEBUG: No company ID in user object, checking profiles table directly")
+        console.log("DEBUG: No company ID in user object, checking profiles table directly");
         
         if (!user || !user.id) {
-          console.error("DEBUG: No user ID found")
-          setError("No user ID found")
-          toast.error("Unable to load user information")
-          setIsLoading(false)
-          return
+          console.error("DEBUG: No user ID found");
+          setError("No user ID found");
+          toast.error("Unable to load user information");
+          setIsLoading(false);
+          return;
         }
         
         // Try to get company ID directly from profiles table
         const { data: profileData, error: profileError } = await supabase
           .from('profiles')
-          .select('company_id')
+          .select('company_id, companies:company_id(name)')
           .eq('id', user.id)
-          .single()
+          .single();
         
-        console.log("DEBUG: Profile query result:", { profileData, profileError })
+        console.log("DEBUG: Profile query result:", { profileData, profileError });
         
         if (profileError || !profileData) {
-          console.error("DEBUG: Error fetching profile or no profile found", profileError)
-          setError("No company association found for your account")
-          toast.error("Your account is not associated with any company")
-          setIsLoading(false)
-          return
+          console.error("DEBUG: Error fetching profile or no profile found", profileError);
+          setError("No company association found for your account");
+          toast.error("Your account is not associated with any company");
+          setIsLoading(false);
+          return;
         }
         
         if (!profileData.company_id) {
-          console.error("DEBUG: No company_id in profile", profileData)
-          setError("No company ID found in your profile")
-          toast.error("Your profile doesn't have a company association")
-          setIsLoading(false)
-          return
+          console.error("DEBUG: No company_id in profile", profileData);
+          setError("No company ID found in your profile");
+          toast.error("Your profile doesn't have a company association");
+          setIsLoading(false);
+          return;
         }
         
-        userCompanyId = profileData.company_id
-        console.log("DEBUG: Found company ID from profiles table:", userCompanyId)
+        userCompanyId = profileData.company_id;
+        const companyName = profileData.companies?.name;
+        console.log("DEBUG: Found company ID from profiles table:", userCompanyId, "with name:", companyName);
       }
       
       if (!userCompanyId) {
-        console.error("DEBUG: No company ID found after all checks")
-        setError("No company ID found for the current user")
-        toast.error("Unable to load company settings. No company assigned to your account.")
-        setIsLoading(false)
-        return
+        console.error("DEBUG: No company ID found after all checks");
+        setError("No company ID found for the current user");
+        toast.error("Unable to load company settings. No company assigned to your account.");
+        setIsLoading(false);
+        return;
       }
       
-      setCompanyId(userCompanyId)
-      console.log("DEBUG: Using company ID for settings:", userCompanyId)
+      setCompanyId(userCompanyId);
+      console.log("DEBUG: Using company ID for settings:", userCompanyId);
       
       // First, fetch the company data from companies table
       const { data: companyData, error: companyError } = await supabase
         .from('companies')
         .select('name, id')
         .eq('id', userCompanyId)
-        .maybeSingle()
+        .maybeSingle();
       
-      console.log("DEBUG: Company data query result:", { companyData, companyError })
+      console.log("DEBUG: Company data query result:", { companyData, companyError });
         
       if (companyError) {
-        console.error("Error fetching company info:", companyError)
-        safeLog(`Error fetching company: ${companyError.message}`)
-        setError(`Failed to load company information: ${companyError.message}`)
-        toast.error("Failed to load company information")
-        setIsLoading(false)
-        return
+        console.error("Error fetching company info:", companyError);
+        safeLog(`Error fetching company: ${companyError.message}`);
+        setError(`Failed to load company information: ${companyError.message}`);
+        toast.error("Failed to load company information");
+        setIsLoading(false);
+        return;
       } 
       
       if (!companyData) {
-        console.error("DEBUG: No company found with ID", userCompanyId)
-        safeLog("No company data found for the given ID")
-        setError(`No company found with ID ${userCompanyId}`)
-        toast.error("Company information not found")
-        setIsLoading(false)
-        return
+        console.error("DEBUG: No company found with ID", userCompanyId);
+        safeLog("No company data found for the given ID");
+        setError(`No company found with ID ${userCompanyId}`);
+        toast.error("Company information not found");
+        setIsLoading(false);
+        return;
       }
       
-      const companyName = companyData.name
-      setCompanyId(companyData.id)
-      console.log("DEBUG: Found company name:", companyName)
-      safeLog(`Found company name: ${companyName}`)
+      const companyName = companyData.name;
+      setCompanyId(companyData.id);
+      console.log("DEBUG: Found company name:", companyName);
+      safeLog(`Found company name: ${companyName}`);
       
       // Then get company settings
       const { data, error } = await supabase
         .from('company_settings')
         .select('*')
+        .eq('company_name', companyName) // Filter by company name
         .limit(1)
-        .maybeSingle()
+        .maybeSingle();
       
-      console.log("DEBUG: Company settings query result:", { data, error })
+      console.log("DEBUG: Company settings query result:", { data, error });
       
       if (error) {
-        console.error("Error fetching company settings:", error)
-        safeLog(`Supabase error code: ${error.code}, message: ${error.message}`)
-        setError(`Failed to load settings: ${error.message}`)
-        toast.error("Failed to load company settings")
-        setIsLoading(false)
-        return
+        console.error("Error fetching company settings:", error);
+        safeLog(`Supabase error code: ${error.code}, message: ${error.message}`);
+        setError(`Failed to load settings: ${error.message}`);
+        toast.error("Failed to load company settings");
+        setIsLoading(false);
+        return;
       }
       
       if (data) {
-        console.log("DEBUG: Loaded company settings:", data)
-        safeLog("Company settings loaded:", data)
+        console.log("DEBUG: Loaded company settings:", data);
+        safeLog("Company settings loaded:", data);
         // Convert from DB snake_case to our camelCase
         const mappedSettings: CompanySettings = {
           id: data.id,
@@ -152,24 +159,24 @@ export function useCompanySettings() {
           weekStartDay: data.week_start_day,
           created_at: data.created_at,
           updated_at: data.updated_at
-        }
-        console.log("DEBUG: Mapped settings:", mappedSettings)
-        safeLog("Mapped settings:", mappedSettings)
-        setSettings(mappedSettings)
+        };
+        console.log("DEBUG: Mapped settings:", mappedSettings);
+        safeLog("Mapped settings:", mappedSettings);
+        setSettings(mappedSettings);
       } else {
         // No settings found - unlike before, we'll just show an error instead of creating defaults
-        console.error("DEBUG: No company settings found in database")
-        safeLog("No company settings found in database")
-        setError("Company settings have not been configured")
-        toast.error("Company settings not found")
+        console.error("DEBUG: No company settings found in database");
+        safeLog("No company settings found in database");
+        setError("Company settings have not been configured");
+        toast.error("Company settings not found");
       }
     } catch (error: any) {
-      console.error("DEBUG: Exception in fetchCompanySettings", error)
-      safeErrorLog("CompanySettings", error, "Error in fetchCompanySettings")
-      setError(`Error loading settings: ${error.message || "Unknown error"}`)
-      toast.error("An error occurred while loading settings")
+      console.error("DEBUG: Exception in fetchCompanySettings", error);
+      safeErrorLog("CompanySettings", error, "Error in fetchCompanySettings");
+      setError(`Error loading settings: ${error.message || "Unknown error"}`);
+      toast.error("An error occurred while loading settings");
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
   }
 
