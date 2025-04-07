@@ -40,18 +40,27 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
         end: endOfMonth(now)
       })
       
-      return months.map(month => {
+      const formattedData = months.map(month => {
         try {
           const monthStr = format(month, "MMM")
-          const existingData = data.find(d => {
+          const existingData = Array.isArray(data) ? data.find(d => {
             try {
-              const date = parseISO(d.date)
-              return format(date, "MMM") === monthStr
+              // Handle both date string and Date object formats
+              let date;
+              if (typeof d.date === 'string') {
+                date = parseISO(d.date);
+              } else if (d.date instanceof Date) {
+                date = d.date;
+              } else {
+                return format(month, "MMM") === d.date;
+              }
+              
+              return date && format(date, "MMM") === monthStr;
             } catch (parseError) {
               console.error(`Error parsing date ${d.date}:`, parseError)
               return false
             }
-          })
+          }) : null;
           
           return {
             date: monthStr,
@@ -62,12 +71,17 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
           return { date: "Error", hours: 0 }
         }
       })
+      
+      return formattedData;
     } catch (error) {
       console.error("Error generating chart data:", error)
       toast.error("Failed to generate overtime statistics")
       return []
     }
   }, [data]);
+  
+  // Check if we have any data with hours > 0
+  const hasData = chartData.some(item => item.hours > 0);
   
   return (
     <Card>
@@ -79,6 +93,11 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
         <div className="h-60 w-full">
           {isLoading ? (
             <Skeleton className="h-full w-full" />
+          ) : !hasData ? (
+            <div className="flex items-center justify-center h-full flex-col">
+              <p className="text-muted-foreground">No overtime data available</p>
+              <p className="text-xs mt-2">Submit overtime requests to see trends here</p>
+            </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <LineChart

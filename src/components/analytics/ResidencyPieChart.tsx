@@ -18,22 +18,48 @@ interface ResidencyPieChartProps {
 }
 
 const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) => {
+  // Ensure data is not empty and has the required properties
+  const validData = (data || []).filter(item => 
+    item && typeof item.value === 'number' && 
+    item.category && typeof item.category === 'string'
+  );
+  
+  // Define default colors for categories
+  const categoryColors = {
+    'Resident': '#4F46E5', 
+    'Non-Resident': '#38BDF8',
+    'Foreigner': '#38BDF8',
+    'Permanent': '#4F46E5',
+    'Contract': '#EC4899',
+    'Temporary': '#10B981',
+    'Seasonal': '#F97316',
+    'Remote': '#8B5CF6'
+  };
+  
+  // Process data with consistent color assignment
+  const enhancedData = validData.map(item => {
+    const color = categoryColors[item.category as keyof typeof categoryColors] || '#6366F1';
+    return {
+      ...item,
+      color: color,
+      percentage: isNaN(item.percentage) ? 0 : item.percentage
+    };
+  });
+  
   const renderCustomizedLabel = ({ 
     cx, 
     cy, 
     midAngle, 
-    innerRadius, 
     outerRadius, 
-    percent, 
-    index, 
-    name,
-    value
+    index
   }: any) => {
+    if (!enhancedData[index]) return null;
+    
     try {
-      const RADIAN = Math.PI / 180
-      const radius = outerRadius * 1.15
-      const x = cx + radius * Math.cos(-midAngle * RADIAN)
-      const y = cy + radius * Math.sin(-midAngle * RADIAN)
+      const RADIAN = Math.PI / 180;
+      const radius = outerRadius * 1.15;
+      const x = cx + radius * Math.cos(-midAngle * RADIAN);
+      const y = cy + radius * Math.sin(-midAngle * RADIAN);
       
       return (
         <text 
@@ -41,7 +67,7 @@ const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) 
           y={y} 
           textAnchor={x > cx ? 'start' : 'end'} 
           dominantBaseline="central"
-          fill={data[index].color}
+          fill={enhancedData[index].color}
           fontWeight="bold"
           className="text-base"
           style={{ 
@@ -52,44 +78,27 @@ const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) 
             strokeWidth: '4px'
           }}
         >
-          {`${data[index].category}: ${data[index].percentage}%`}
+          {`${enhancedData[index].category}: ${enhancedData[index].percentage.toFixed(1)}%`}
         </text>
-      )
+      );
     } catch (error) {
-      console.error("Error rendering pie chart label:", error)
-      return null
+      console.error("Error rendering pie chart label:", error);
+      return null;
     }
-  }
+  };
   
   const handleDownload = () => {
     try {
-      // Implementation for download functionality
-      console.log("Downloading residency chart data")
-      toast.success("Chart data downloaded successfully")
+      console.log("Downloading residency chart data");
+      toast.success("Chart data downloaded successfully");
     } catch (error) {
-      console.error("Failed to download chart data:", error)
-      toast.error("Failed to download chart data")
+      console.error("Failed to download chart data:", error);
+      toast.error("Failed to download chart data");
     }
-  }
-  
-  // Enhanced colors for better visibility
-  const enhancedData = data.map(item => {
-    // Make sure colors are vibrant enough for both modes
-    const enhancedColors = {
-      'Resident': '#4F46E5', // deep indigo - more visible
-      'Foreigner': '#38BDF8', // bright blue
-      'Permanent': '#4F46E5',
-      'Contract': '#EC4899',
-      'Temporary': '#10B981',
-      'Seasonal': '#F97316',
-      'Remote': '#8B5CF6'
-    };
-    
-    return {
-      ...item,
-      color: enhancedColors[item.category as keyof typeof enhancedColors] || item.color
-    };
-  });
+  };
+
+  // If there's no data, show empty state
+  const hasData = enhancedData.length > 0 && enhancedData.some(item => item.value > 0);
   
   return (
     <Card className="overflow-hidden">
@@ -109,67 +118,84 @@ const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) 
       
       <CardContent className="px-0 pt-6">
         <div className="h-80">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie
-                data={enhancedData}
-                cx="50%"
-                cy="50%"
-                labelLine={true}
-                label={renderCustomizedLabel}
-                outerRadius={100}
-                fill="#8884d8"
-                dataKey="value"
-                nameKey="category"
-              >
-                {enhancedData.map((entry, index) => (
-                  <Cell 
-                    key={`cell-${index}`} 
-                    fill={entry.color}
-                    stroke="var(--background)"
-                    strokeWidth={2}
-                  />
-                ))}
-              </Pie>
-              <Tooltip 
-                formatter={(value, name) => [`${value}%`, name]}
-                contentStyle={{ 
-                  backgroundColor: "var(--card)",
-                  color: "var(--card-foreground)",
-                  borderRadius: "8px",
-                  border: "1px solid var(--border)",
-                  boxShadow: "0 4px 8px rgba(0,0,0,0.1)",
-                  padding: "8px 12px",
-                  zIndex: 100
-                }}
-              />
-              <Legend 
-                verticalAlign="bottom" 
-                height={36}
-                formatter={(value, entry) => {
-                  try {
-                    const index = enhancedData.findIndex(item => item.category === value)
-                    return <span style={{ 
-                      color: enhancedData[index].color, 
-                      fontWeight: 'bold',
-                      textShadow: '0px 0px 2px var(--background)'
-                    }}>{value}</span>
-                  } catch (error) {
-                    console.error("Error rendering legend item:", error)
-                    return <span>{value}</span>
-                  }
-                }}
-                wrapperStyle={{ 
-                  paddingTop: '10px',
-                  fontWeight: 'bold'
-                }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
+          {isLoading ? (
+            <div className="flex items-center justify-center h-full">
+              <p>Loading data...</p>
+            </div>
+          ) : !hasData ? (
+            <div className="flex items-center justify-center h-full flex-col">
+              <p className="text-muted-foreground">No residency data available</p>
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={enhancedData}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={true}
+                  label={renderCustomizedLabel}
+                  outerRadius={100}
+                  fill="#8884d8"
+                  dataKey="value"
+                  nameKey="category"
+                >
+                  {enhancedData.map((entry, index) => (
+                    <Cell 
+                      key={`cell-${index}`} 
+                      fill={entry.color}
+                      stroke="var(--background)"
+                      strokeWidth={2}
+                    />
+                  ))}
+                </Pie>
+                <Tooltip 
+                  formatter={(value, name) => [`${value}`, name]}
+                  contentStyle={{ 
+                    backgroundColor: "var(--card)",
+                    color: "var(--card-foreground)",
+                    borderRadius: "8px",
+                    border: "1px solid var(--border)",
+                    boxShadow: "0 4px 8px rgba(0,0,0,0.1)",
+                    padding: "8px 12px",
+                    zIndex: 100
+                  }}
+                />
+                <Legend 
+                  verticalAlign="bottom" 
+                  height={36}
+                  formatter={(value) => {
+                    try {
+                      const index = enhancedData.findIndex(item => item.category === value);
+                      if (index !== -1) {
+                        return (
+                          <span style={{ 
+                            color: enhancedData[index].color, 
+                            fontWeight: 'bold',
+                            textShadow: '0px 0px 2px var(--background)'
+                          }}>
+                            {value}
+                          </span>
+                        );
+                      }
+                      return <span>{value}</span>;
+                    } catch (error) {
+                      console.error("Error rendering legend item:", error);
+                      return <span>{value}</span>;
+                    }
+                  }}
+                  wrapperStyle={{ 
+                    paddingTop: '10px',
+                    fontWeight: 'bold'
+                  }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          )}
         </div>
       </CardContent>
     </Card>
-  )
-}
+  );
+};
 
-export default ResidencyPieChart
+export default ResidencyPieChart;

@@ -51,15 +51,31 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps) => {
+  // Ensure data is formatted correctly
+  const formattedData = Array.isArray(data) ? data : [];
+  
+  // Add default data if no data is available
+  const chartData = formattedData.length ? formattedData : [
+    { month: 'Jan', morningShift: 0, afternoonShift: 0, nightShift: 0 },
+    { month: 'Feb', morningShift: 0, afternoonShift: 0, nightShift: 0 },
+    { month: 'Mar', morningShift: 0, afternoonShift: 0, nightShift: 0 }
+  ];
+  
   const handleDownload = () => {
     try {
-      console.log("Downloading shift overtime chart data")
-      toast.success("Chart data downloaded successfully")
+      console.log("Downloading shift overtime chart data");
+      toast.success("Chart data downloaded successfully");
     } catch (error) {
-      console.error("Failed to download chart data:", error)
-      toast.error("Failed to download chart data")
+      console.error("Failed to download chart data:", error);
+      toast.error("Failed to download chart data");
     }
-  }
+  };
+  
+  // Check if we have actual data to display
+  const hasData = formattedData.length > 0 && 
+    formattedData.some(item => 
+      (item.morningShift > 0 || item.afternoonShift > 0 || item.nightShift > 0)
+    );
   
   return (
     <Card className="overflow-hidden">
@@ -79,82 +95,84 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
       
       <CardContent className="px-0 pt-6">
         <div className="h-80">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart
-              data={data}
-              margin={{ top: 20, right: 30, left: 30, bottom: 20 }}
-            >
-              <XAxis 
-                dataKey="month" 
-                axisLine={{ stroke: 'hsl(var(--chart-label))' }}
-                tickLine={false}
-                tickMargin={10}
-                stroke="hsl(var(--chart-label))"
-                tick={{ fill: 'hsl(var(--chart-label))' }}
-              />
-              <YAxis 
-                axisLine={{ stroke: 'hsl(var(--chart-label))' }}
-                tickLine={false}
-                tickMargin={10}
-                domain={[0, 'dataMax + 20']}
-                tickFormatter={(value) => `${value}h`}
-                stroke="hsl(var(--chart-label))"
-                tick={{ fill: 'hsl(var(--chart-label))' }}
-              />
-              <Tooltip 
-                content={<CustomTooltip />}
-                wrapperStyle={{ zIndex: 1000, outline: "none" }}
-              />
-              <Legend 
-                payload={[
-                  { value: 'Morning Shift', type: 'line', color: '#4F46E5' },
-                  { value: 'Afternoon Shift', type: 'line', color: '#38BDF8' },
-                  { value: 'Night Shift', type: 'line', color: '#8B5CF6' }
-                ]}
-                verticalAlign="bottom"
-                height={36}
-                formatter={(value) => {
-                  try {
-                    return <span style={{ color: 'hsl(var(--chart-label))' }}>{value}</span>;
-                  } catch (error) {
-                    console.error("Error rendering legend item:", error);
-                    return <span>{value}</span>;
-                  }
-                }}
-              />
-              <Line
-                type="monotone"
-                dataKey="morningShift"
-                name="Morning Shift"
-                stroke="#4F46E5"
-                strokeWidth={2}
-                dot={{ r: 4, fill: "#4F46E5", strokeWidth: 0 }}
-                activeDot={{ r: 6, strokeWidth: 0 }}
-              />
-              <Line
-                type="monotone"
-                dataKey="afternoonShift"
-                name="Afternoon Shift"
-                stroke="#38BDF8"
-                strokeWidth={2}
-                dot={{ r: 4, fill: "#38BDF8", strokeWidth: 0 }}
-                activeDot={{ r: 6, strokeWidth: 0 }}
-              />
-              <Line
-                type="monotone"
-                dataKey="nightShift"
-                name="Night Shift"
-                stroke="#8B5CF6"
-                strokeWidth={2}
-                dot={{ r: 4, fill: "#8B5CF6", strokeWidth: 0 }}
-                activeDot={{ r: 6, strokeWidth: 0 }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          {isLoading ? (
+            <div className="flex items-center justify-center h-full">
+              <p>Loading data...</p>
+            </div>
+          ) : !hasData ? (
+            <div className="flex items-center justify-center h-full flex-col">
+              <p className="text-muted-foreground">No shift overtime data available</p>
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart
+                data={chartData}
+                margin={{ top: 20, right: 30, left: 30, bottom: 20 }}
+              >
+                <XAxis 
+                  dataKey="month" 
+                  axisLine={{ stroke: 'hsl(var(--chart-label))' }}
+                  tickLine={false}
+                  tickMargin={10}
+                  stroke="hsl(var(--chart-label))"
+                  tick={{ fill: 'hsl(var(--chart-label))' }}
+                />
+                <YAxis 
+                  axisLine={{ stroke: 'hsl(var(--chart-label))' }}
+                  tickLine={false}
+                  tickMargin={10}
+                  domain={[0, 'dataMax + 20']}
+                  tickFormatter={(value) => `${value}h`}
+                  stroke="hsl(var(--chart-label))"
+                  tick={{ fill: 'hsl(var(--chart-label))' }}
+                />
+                <Tooltip 
+                  content={<CustomTooltip />}
+                  wrapperStyle={{ zIndex: 1000, outline: "none" }}
+                />
+                <Legend 
+                  payload={[
+                    { value: 'Morning Shift', type: 'line', color: '#4F46E5', dataKey: 'morningShift' },
+                    { value: 'Afternoon Shift', type: 'line', color: '#38BDF8', dataKey: 'afternoonShift' },
+                    { value: 'Night Shift', type: 'line', color: '#8B5CF6', dataKey: 'nightShift' }
+                  ]}
+                  verticalAlign="bottom"
+                  height={36}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="morningShift"
+                  name="Morning Shift"
+                  stroke="#4F46E5"
+                  strokeWidth={2}
+                  dot={{ r: 4, fill: "#4F46E5", strokeWidth: 0 }}
+                  activeDot={{ r: 6, strokeWidth: 0 }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="afternoonShift"
+                  name="Afternoon Shift"
+                  stroke="#38BDF8"
+                  strokeWidth={2}
+                  dot={{ r: 4, fill: "#38BDF8", strokeWidth: 0 }}
+                  activeDot={{ r: 6, strokeWidth: 0 }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="nightShift"
+                  name="Night Shift"
+                  stroke="#8B5CF6"
+                  strokeWidth={2}
+                  dot={{ r: 4, fill: "#8B5CF6", strokeWidth: 0 }}
+                  activeDot={{ r: 6, strokeWidth: 0 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          )}
         </div>
       </CardContent>
     </Card>
-  )
-}
+  );
+};
 
-export default ShiftOvertimeChart
+export default ShiftOvertimeChart;
