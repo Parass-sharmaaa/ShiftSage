@@ -12,7 +12,9 @@ export const createVipinProfile = async () => {
       return { success: false, message: 'Error listing users: ' + usersError.message };
     }
     
-    const authUser = usersData?.users.find(user => user.email === 'vipin@metasage.ai');
+    // Type assertion to help TypeScript understand the structure
+    const users = usersData?.users || [];
+    const authUser = users.find(user => user.email === 'vipin@metasage.ai');
     
     if (!authUser) {
       console.log('User does not exist in auth.users. They need to sign up first.');
@@ -92,14 +94,14 @@ export const createVipinProfile = async () => {
         name: 'Vipin',
         first_name: 'Vipin',
         last_name: '',
-        role: 'super_admin', // Updated role from 'manager' to 'super_admin'
+        role: 'super_admin',
         is_active: true,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         department: 'Engineering',
         position: 'Manager',
         worker_type: 'full_time',
-        company_id: companyId // Add the company ID to the profile
+        company_id: companyId
       });
       
     if (error) {
