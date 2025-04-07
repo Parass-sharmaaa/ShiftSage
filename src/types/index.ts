@@ -1,4 +1,3 @@
-
 export interface User {
   id: string;
   email: string;
@@ -14,6 +13,7 @@ export interface User {
   shift?: string; // Add this to address ConfigureUsers error
 }
 
+// Update the UserRole type to include all the roles used in the application
 export type UserRole = 
   | "employee" 
   | "manager" 

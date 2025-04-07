@@ -1,14 +1,14 @@
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertCircle, CheckCircle, Clock, FileText, User, X } from "lucide-react";
+import { AlertCircle, Clock, FileText, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
-import { OvertimeRequest } from "@/types";
+import { OvertimeRequest, OvertimeStatus } from "@/types";
 import { getStatusColor } from "@/lib/utils";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApprovalForm } from "./ApprovalForm";
 import { useState } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 interface RequestDetailProps {
   request: OvertimeRequest | null;
@@ -64,7 +64,7 @@ export function RequestDetail({ request }: RequestDetailProps) {
           <p className="text-sm font-medium leading-none">Employee</p>
           <p className="text-sm text-muted-foreground">
             <User className="mr-2 inline-block h-4 w-4" />
-            {request.employeeName || request.employee_name}
+            {request.employee_name}
           </p>
         </div>
         <div className="space-y-1">
@@ -85,7 +85,7 @@ export function RequestDetail({ request }: RequestDetailProps) {
         <div className="space-y-1">
           <p className="text-sm font-medium leading-none">Time</p>
           <p className="text-sm text-muted-foreground">
-            {formatTime(request.startTime || request.start_time)} - {formatTime(request.endTime || request.end_time)}
+            {formatTime(request.start_time || "")} - {formatTime(request.end_time || "")}
           </p>
         </div>
         <div className="space-y-1">
@@ -97,7 +97,7 @@ export function RequestDetail({ request }: RequestDetailProps) {
         </div>
         <div className="space-y-1">
           <p className="text-sm font-medium leading-none">Status</p>
-          <Badge className={getStatusColor(request.status)}>
+          <Badge className={getStatusColor(request.status as OvertimeStatus)}>
             {request.status}
           </Badge>
         </div>
@@ -107,7 +107,7 @@ export function RequestDetail({ request }: RequestDetailProps) {
           Go Back
         </Button>
         {showApprovalForm ? (
-          <ApprovalForm requestId={request.id} />
+          <ApprovalForm request={request} type="approve" />
         ) : (
           <Button onClick={() => setShowApprovalForm(true)}>Approve / Reject</Button>
         )}

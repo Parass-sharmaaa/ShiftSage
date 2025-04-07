@@ -324,7 +324,7 @@ export const useOvertimeData = () => {
     shifts,
     loading,
     error,
-    refreshRequests: fetchOvertimeRequests,
+    refreshRequests,
     user,
     getOvertimeRequestById,
     getUserRequests,
@@ -336,8 +336,10 @@ export const useOvertimeData = () => {
     getProductivityMetrics,
     getDepartmentComparison,
     getShiftOvertimeTrends,
+    getResidencyData,
     getDepartmentEmployees,
     getAllEmployees,
-    getShifts
+    getShifts,
+    checkEmployeeOvertimeEligibility
   }
 }

@@ -22,8 +22,10 @@ export function getRoleLabel(role: UserRole): string {
       return 'Employee';
     case 'app_owner':
       return 'App Owner';
+    case 'manager':
+      return 'Manager';
     default:
-      return role;
+      return String(role);
   }
 }
 
@@ -84,7 +86,7 @@ export function getStatusColor(status: OvertimeStatus): string {
 // Permission functions
 export function canApproveOvertime(user: User): boolean {
   const approvalRoles: UserRole[] = ['department_head', 'plant_manager', 'hr', 'super_admin', 'app_owner'];
-  return approvalRoles.includes(user.role);
+  return approvalRoles.includes(user.role as UserRole);
 }
 
 export function canEditRequest(user: User, request: OvertimeRequest): boolean {

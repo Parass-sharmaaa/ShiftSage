@@ -1,79 +1,71 @@
 
-import { OvertimeRequest, OvertimeAnalytics, ProductivityMetric, AnalyticsSummary, DepartmentComparison, ShiftOvertimeTrend, ResidencyData } from "@/types"
+import { OvertimeRequest, OvertimeAnalytics, ProductivityMetric, AnalyticsSummary, DepartmentComparison, ShiftOvertimeTrend, ResidencyData } from "@/types";
 
-export const getProductivityMetrics = (): ProductivityMetric[] => {
-  // Mock data for productivity metrics
-  return [
-    { month: 'Jan', productivityIndex: 0.92, unitsProduced: 12500 },
-    { month: 'Feb', productivityIndex: 0.95, unitsProduced: 12800 },
-    { month: 'Mar', productivityIndex: 0.93, unitsProduced: 12600 },
-    { month: 'Apr', productivityIndex: 0.94, unitsProduced: 12700 },
-    { month: 'May', productivityIndex: 0.89, unitsProduced: 12200 },
-    { month: 'Jun', productivityIndex: 0.87, unitsProduced: 12000 },
-  ]
-}
-
-export const getDepartmentComparison = (): DepartmentComparison[] => {
-  // Mock data for department comparison with colors
-  return [
-    { department: 'Production', hours: 135, perEmployee: 11.3, color: '#4F46E5' },
-    { department: 'Logistics', hours: 95, perEmployee: 9.5, color: '#38BDF8' },
-    { department: 'Customer Service', hours: 75, perEmployee: 6.8, color: '#8B5CF6' },
-    { department: 'Warehouse', hours: 65, perEmployee: 8.1, color: '#EC4899' },
-    { department: 'Administration', hours: 45, perEmployee: 5.6, color: '#F97316' },
-    { department: 'Marketing', hours: 40, perEmployee: 5.0, color: '#A3E635' },
-  ]
-}
-
-export const getShiftOvertimeTrends = (): ShiftOvertimeTrend[] => {
-  // Mock data for shift overtime trends
-  return [
-    { month: 'Jan', morningShift: 120, afternoonShift: 150, nightShift: 180 },
-    { month: 'Feb', morningShift: 110, afternoonShift: 140, nightShift: 165 },
-    { month: 'Mar', morningShift: 130, afternoonShift: 155, nightShift: 175 },
-    { month: 'Apr', morningShift: 125, afternoonShift: 145, nightShift: 170 },
-    { month: 'May', morningShift: 140, afternoonShift: 160, nightShift: 190 },
-    { month: 'Jun', morningShift: 150, afternoonShift: 170, nightShift: 195 },
-  ]
-}
-
-export const getResidencyData = (): ResidencyData[] => {
-  // Mock data for residency analysis
-  return [
-    { category: 'Resident', value: 70, percentage: 70, color: '#4F46E5' },
-    { category: 'Foreigner', value: 30, percentage: 30, color: '#38BDF8' },
-  ]
-}
-
-export const getAnalyticsSummary = (): AnalyticsSummary => {
-  // Mock data for analytics summary
-  return {
-    totalHours: 352.5,
-    averageHours: 8.2,
+// Generate mock analytics data for demo purposes
+export function generateMockAnalytics(): OvertimeAnalytics {
+  // Mock department comparison data
+  const departmentComparison: DepartmentComparison[] = [
+    { department: 'Production', hours: 120, perEmployee: 8, color: '#4CAF50' },
+    { department: 'Engineering', hours: 85, perEmployee: 6, color: '#2196F3' },
+    { department: 'Quality Control', hours: 60, perEmployee: 4, color: '#FFC107' },
+    { department: 'Maintenance', hours: 45, perEmployee: 3, color: '#9C27B0' },
+    { department: 'Logistics', hours: 75, perEmployee: 5, color: '#F44336' },
+    { department: 'Administration', hours: 30, perEmployee: 2, color: '#607D8B' }
+  ];
+  
+  // Mock productivity metrics
+  const productivityMetrics: ProductivityMetric[] = [
+    { month: 'Jan', productivityIndex: 94, unitsProduced: 12500 },
+    { month: 'Feb', productivityIndex: 96, unitsProduced: 13200 },
+    { month: 'Mar', productivityIndex: 92, unitsProduced: 12100 },
+    { month: 'Apr', productivityIndex: 98, unitsProduced: 14000 },
+    { month: 'May', productivityIndex: 95, unitsProduced: 13500 },
+    { month: 'Jun', productivityIndex: 97, unitsProduced: 13800 }
+  ];
+  
+  // Mock shift overtime trends
+  const shiftOvertimeTrends: ShiftOvertimeTrend[] = [
+    { month: 'Jan', morningShift: 45, afternoonShift: 60, nightShift: 30 },
+    { month: 'Feb', morningShift: 50, afternoonShift: 65, nightShift: 35 },
+    { month: 'Mar', morningShift: 55, afternoonShift: 70, nightShift: 40 },
+    { month: 'Apr', morningShift: 60, afternoonShift: 75, nightShift: 45 },
+    { month: 'May', morningShift: 65, afternoonShift: 80, nightShift: 50 },
+    { month: 'Jun', morningShift: 70, afternoonShift: 85, nightShift: 55 }
+  ];
+  
+  // Mock residency data
+  const residencyData: ResidencyData[] = [
+    { category: 'Resident', value: 90, percentage: 66.7, color: '#4CAF50' },
+    { category: 'Non-Resident', value: 45, percentage: 33.3, color: '#2196F3' }
+  ];
+  
+  // Mock analytics summary
+  const analyticsSummary: AnalyticsSummary = {
+    totalHours: 412,
+    averageHours: 8.24,
     changePercent: 5.2,
-    avgOvertimeHoursPerEmployee: 8.2,
-    avgOvertimeHoursTrend: 2.1,
-    productivityIndex: 0.87,
-    productivityIndexTrend: -3,
-    overtimeApprovalRate: 78,
-    overtimeApprovalRateTrend: 4
-  }
-}
-
-export const getOvertimeAnalytics = (
-  filters?: {
-    departmentId?: string, 
-    startDate?: string, 
-    endDate?: string,
-    shift?: string
-  }
-): OvertimeAnalytics => {
-  // Return empty data structure for now, implementation can be expanded later
+    avgOvertimeHoursPerEmployee: 12.5,
+    avgOvertimeHoursTrend: 3.4,
+    productivityIndex: 95.2,
+    productivityIndexTrend: 1.8,
+    overtimeApprovalRate: 87.5,
+    overtimeApprovalRateTrend: -2.1
+  };
+  
   return {
-    dayWiseDistribution: [],
-    shiftWiseDistribution: [],
-    publicHolidayOvertime: [],
-    departmentSummary: [],
-    employeeSummary: []
-  }
+    productivityMetrics,
+    departmentComparison,
+    shiftOvertimeTrends,
+    residencyData,
+    analyticsSummary,
+    dayWiseDistribution: {
+      monday: 15,
+      tuesday: 18,
+      wednesday: 22,
+      thursday: 19,
+      friday: 25,
+      saturday: 10,
+      sunday: 5
+    }
+  };
 }

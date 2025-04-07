@@ -40,7 +40,7 @@ export function userProfileToUser(profile: UserProfile | null): User | null {
   return {
     id: profile.id,
     email: profile.email,
-    role: profile.role as UserRole,
+    role: profile.role,
     name: profile.name,
     firstName: profile.firstName,
     lastName: profile.lastName,
