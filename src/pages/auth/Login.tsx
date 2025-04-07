@@ -21,6 +21,7 @@ const Login = () => {
   const from = location.state?.from?.pathname || "/";
   
   useEffect(() => {
+    // Only redirect when authentication is confirmed and not still loading
     if (!isLoadingAuth && isAuthenticated) {
       console.log("User is authenticated, redirecting to:", from);
       navigate(from, { replace: true });
@@ -37,7 +38,7 @@ const Login = () => {
       
       if (success) {
         console.log("Login successful, redirecting to:", from);
-        // Toast is now handled in auth state change
+        // Toast is handled in auth state change
         navigate(from, { replace: true });
       }
     } catch (error) {

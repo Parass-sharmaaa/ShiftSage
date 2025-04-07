@@ -3,7 +3,6 @@ import { useState, useEffect } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import TopNavbar from "../layout/TopNavbar";
 import { useAuth } from "@/contexts/auth";
-import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
 export function AppLayout() {
@@ -22,7 +21,7 @@ export function AppLayout() {
       isLoading: isLoadingAuth
     });
     
-    // Redirect to login if not authenticated and not currently loading
+    // Only redirect when we're sure auth is done loading
     if (!isLoadingAuth && !isAuthenticated) {
       console.log("Not authenticated, redirecting to login");
       navigate('/login', { state: { from: location } });
@@ -41,8 +40,9 @@ export function AppLayout() {
     );
   }
 
+  // Will be redirected by the effect
   if (!isAuthenticated) {
-    return null; // Will be redirected by the effect
+    return null;
   }
 
   return (

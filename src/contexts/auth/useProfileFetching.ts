@@ -9,11 +9,10 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
     try {
       console.log('Fetching user profile for:', supabaseUser.id);
       
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', supabaseUser.id)
-        .maybeSingle();
+      // Use a database function to avoid RLS recursion issues
+      const { data, error } = await supabase.rpc('get_profile_by_id', {
+        user_id: supabaseUser.id
+      });
         
       if (error) {
         console.error('Error fetching user profile:', error);
@@ -22,23 +21,36 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         return null;
       }
       
-      if (data) {
-        console.log('User profile found:', data);
+      if (data && data.length > 0) {
+        console.log('User profile found:', data[0]);
+        const profileData = data[0];
+        
+        // Fetch the complete profile to get all fields
+        const { data: fullProfile, error: profileError } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', supabaseUser.id)
+          .maybeSingle();
+          
+        if (profileError) {
+          console.error('Error fetching full profile:', profileError);
+        }
+        
         const userProfile: UserProfile = {
-          id: data.id,
-          email: data.email,
-          name: data.name,
-          firstName: data.first_name || '',
-          lastName: data.last_name || '',
-          role: data.role,
-          department: data.department || '',
-          position: data.position || '',
-          shift: data.shift || '',
-          avatar: data.avatar || '',
-          isActive: data.is_active !== false,
-          createdAt: data.created_at || new Date().toISOString(),
-          updatedAt: data.updated_at || new Date().toISOString(),
-          workerType: data.worker_type || 'full_time',
+          id: profileData.id,
+          email: profileData.email,
+          name: fullProfile?.name || profileData.email,
+          firstName: fullProfile?.first_name || '',
+          lastName: fullProfile?.last_name || '',
+          role: profileData.role,
+          department: fullProfile?.department || '',
+          position: fullProfile?.position || '',
+          shift: fullProfile?.shift || '',
+          avatar: fullProfile?.avatar || '',
+          isActive: fullProfile?.is_active !== false,
+          createdAt: fullProfile?.created_at || new Date().toISOString(),
+          updatedAt: fullProfile?.updated_at || new Date().toISOString(),
+          workerType: fullProfile?.worker_type || 'full_time',
         };
         
         return userProfile;

@@ -35,50 +35,68 @@ export const useAuthState = (): [
   const setIsLoadingAuth = (isLoadingAuth: boolean) =>
     setState(prev => ({ ...prev, isLoadingAuth }));
 
-  // Initialize auth actions with state setters
+  // Create actions first (without callbacks) so we can use logout in fetchUserProfile
   const authActions = useAuthActions(
     setUser,
     setIsAuthenticated,
     setNotifications
   );
 
-  const { fetchUserProfile, fetchNotifications, logout } = authActions;
+  const { fetchUserProfile, fetchNotifications } = authActions;
 
   // Track if this is the first auth state change
   const [isInitialAuthCheck, setIsInitialAuthCheck] = useState(true);
+  
+  // Prevent multiple profile fetch attempts for the same user ID
+  const [fetchingProfileForId, setFetchingProfileForId] = useState<string | null>(null);
 
   // Effect to set up auth state listener and check for existing session
   useEffect(() => {
     console.log('Setting up auth state listener');
     
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, sessionData) => {
+      async (event, sessionData) => {
         console.log('Auth state changed:', event, sessionData?.user?.id);
         
+        // Update session state immediately
         setSession(sessionData);
         
         if (sessionData?.user) {
+          // Mark as authenticated right away
           setIsAuthenticated(true);
           
-          // Using setTimeout to avoid infinite recursion with Supabase RLS policies
-          setTimeout(() => {
-            handleUserProfile(sessionData.user.id);
-          }, 0);
+          const userId = sessionData.user.id;
           
-          // Only show success toast if it's not the initial auth check
-          // and it's a login event
-          if (!isInitialAuthCheck && event === 'SIGNED_IN') {
-            toast.success('Logged in successfully');
+          // Prevent multiple fetches for the same user
+          if (!fetchingProfileForId || fetchingProfileForId !== userId) {
+            setFetchingProfileForId(userId);
+            
+            // Use the recommended setTimeout approach to avoid RLS recursion
+            setTimeout(async () => {
+              const userProfile = await fetchUserProfile(sessionData.user);
+              
+              if (userProfile) {
+                setUser(userProfile);
+                
+                // Only fetch notifications if we have a valid profile
+                const notifications = await fetchNotifications(userId);
+                setNotifications(notifications);
+              }
+              
+              setFetchingProfileForId(null);
+              setIsLoadingAuth(false);
+              
+              // Show success toast for login events (not initial load)
+              if (!isInitialAuthCheck && event === 'SIGNED_IN') {
+                toast.success('Logged in successfully');
+              }
+            }, 0);
           }
         } else {
+          // No user, clear state
           setIsAuthenticated(false);
           setUser(null);
           setIsLoadingAuth(false);
-          
-          // Don't show toast on initial load when no session exists
-          if (!isInitialAuthCheck && event === 'SIGNED_OUT') {
-            // Toast for sign out is already in the logout function
-          }
         }
         
         // After first auth state change, update flag
@@ -90,13 +108,32 @@ export const useAuthState = (): [
     supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
       console.log('Checking existing session:', initialSession ? 'exists' : 'none');
       
+      // Update session state
+      setSession(initialSession);
+      
       if (initialSession?.user) {
-        setSession(initialSession);
+        // Mark as authenticated right away
         setIsAuthenticated(true);
         
+        const userId = initialSession.user.id;
+        
+        // Prevent duplicate profile fetches
+        setFetchingProfileForId(userId);
+        
         // Using setTimeout to avoid infinite recursion with Supabase RLS policies
-        setTimeout(() => {
-          handleUserProfile(initialSession.user.id);
+        setTimeout(async () => {
+          const userProfile = await fetchUserProfile(initialSession.user);
+          
+          if (userProfile) {
+            setUser(userProfile);
+            
+            // Only fetch notifications if we have a valid profile
+            const notifications = await fetchNotifications(userId);
+            setNotifications(notifications);
+          }
+          
+          setFetchingProfileForId(null);
+          setIsLoadingAuth(false);
         }, 0);
       } else {
         setIsLoadingAuth(false);
@@ -114,19 +151,6 @@ export const useAuthState = (): [
       subscription.unsubscribe();
     };
   }, []);
-
-  // Helper function to handle user profile fetching and notification fetching
-  const handleUserProfile = async (userId: string) => {
-    const userProfile = await fetchUserProfile({ id: userId } as any);
-    
-    if (userProfile) {
-      setUser(userProfile);
-      const notifications = await fetchNotifications(userId);
-      setNotifications(notifications);
-    }
-    
-    setIsLoadingAuth(false);
-  };
 
   return [state, authActions];
 };

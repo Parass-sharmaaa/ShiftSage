@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { UserProfile, UserRole } from "@/types";
 import { toast } from "sonner";
 import { useProfileFetching } from "./useProfileFetching";
+import { User as SupabaseUser } from "@supabase/supabase-js";
 
 export const useAuthActions = (
   setUser: React.Dispatch<React.SetStateAction<UserProfile | null>>,
@@ -28,7 +29,11 @@ export const useAuthActions = (
     }
   };
 
-  const { fetchUserProfile, fetchNotifications } = useProfileFetching(logout);
+  // Create profile fetching utilities with logout function
+  const profileUtils = useProfileFetching(logout);
+
+  // Destructure the utilities
+  const { fetchUserProfile, fetchNotifications } = profileUtils;
 
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
@@ -44,7 +49,7 @@ export const useAuthActions = (
         return false;
       }
       
-      // We'll let the auth state change handle success messages
+      // Auth state change will handle setting user state and showing success toast
       console.log('Login successful');
       return true;
     } catch (error) {
@@ -163,11 +168,10 @@ export const useAuthActions = (
   const impersonateUser = async (userId: string, user: UserProfile | null) => {
     if (user && user.role === 'app_owner') {
       try {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', userId)
-          .single();
+        // Use the RPC function to get user data safely
+        const { data, error } = await supabase.rpc('get_profile_by_id', {
+          user_id: userId
+        });
           
         if (error) {
           console.error('Error fetching user to impersonate:', error);
@@ -175,22 +179,29 @@ export const useAuthActions = (
           return;
         }
         
-        if (data) {
+        if (data && data.length > 0) {
+          // Get additional profile data
+          const { data: profileData } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', userId)
+            .maybeSingle();
+            
           const impersonatedUser: UserProfile = {
-            id: data.id,
-            email: data.email,
-            name: data.name,
-            firstName: data.first_name || '',
-            lastName: data.last_name || '',
-            role: data.role,
-            department: data.department || '',
-            position: data.position || '',
-            shift: data.shift || '',
-            avatar: data.avatar || '',
-            isActive: data.is_active !== false,
-            createdAt: data.created_at || new Date().toISOString(),
-            updatedAt: data.updated_at || new Date().toISOString(),
-            workerType: data.worker_type || 'full_time',
+            id: data[0].id,
+            email: data[0].email,
+            name: profileData?.name || data[0].email,
+            firstName: profileData?.first_name || '',
+            lastName: profileData?.last_name || '',
+            role: data[0].role,
+            department: profileData?.department || '',
+            position: profileData?.position || '',
+            shift: profileData?.shift || '',
+            avatar: profileData?.avatar || '',
+            isActive: profileData?.is_active !== false,
+            createdAt: profileData?.created_at || new Date().toISOString(),
+            updatedAt: profileData?.updated_at || new Date().toISOString(),
+            workerType: profileData?.worker_type || 'full_time',
           };
           
           setUser(impersonatedUser);
