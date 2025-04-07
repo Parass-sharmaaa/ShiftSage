@@ -1,7 +1,7 @@
 
 import { useParams, useNavigate } from "react-router-dom"
 import { useOvertime } from "@/contexts/overtime"
-import RequestDetail from "@/components/overtime/RequestDetail"
+import { RequestDetail } from "@/components/overtime/RequestDetail"
 import { Button } from "@/components/ui/button"
 
 const RequestDetails = () => {

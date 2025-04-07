@@ -8,6 +8,7 @@ import { Link, Navigate } from "react-router-dom";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Building, Crown, UserCog, SettingsIcon } from "lucide-react";
+import { userProfileToUser } from "@/utils/typeAdapters";
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -24,6 +25,8 @@ const Dashboard = () => {
     handleRefresh
   } = useDashboardData();
 
+  const adaptedUser = userProfileToUser(user);
+
   if (!user) {
     return <Navigate to="/login" />;
   }
@@ -32,7 +35,7 @@ const Dashboard = () => {
     <div className="space-y-6">
       {/* Header */}
       <DashboardHeader 
-        user={user} 
+        user={adaptedUser} 
         error={error} 
         refreshing={refreshing} 
         onRefresh={handleRefresh} 
@@ -189,7 +192,7 @@ const Dashboard = () => {
             />
           ) : (
             <DashboardOverview
-              user={user}
+              user={adaptedUser}
               loading={loading}
               stats={stats}
               departmentData={departmentData}

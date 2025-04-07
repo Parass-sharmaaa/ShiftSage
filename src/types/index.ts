@@ -1,4 +1,3 @@
-
 export interface CompanySettings {
   id: string;
   company_name: string;
@@ -197,4 +196,22 @@ export interface Department {
   name: string;
   description: string | null;
   company_id: string;
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  name: string;
+  firstName?: string;
+  lastName?: string;
+  role: UserRole;
+  department?: string;
+  position?: string;
+  shift?: string;
+  avatar?: string;
+  isActive?: boolean;
+  created_at?: string;
+  updated_at?: string;
+  workerType?: string;
+  overtimeHours?: number;
 }
