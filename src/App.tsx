@@ -17,7 +17,7 @@ import ConfigureUsers from "./pages/ConfigureUsers";
 import RequestDetails from "./pages/RequestDetails"; 
 
 // Auth components
-import Login from "./pages/Login";
+import Login from "./pages/auth/Login";
 import Register from "./pages/Register";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import ResetPassword from "./pages/auth/ResetPassword";

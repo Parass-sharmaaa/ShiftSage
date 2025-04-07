@@ -37,7 +37,8 @@ const Login = () => {
       const success = await login(email, password);
       if (success) {
         console.log("Login successful, redirecting to:", from);
-        navigate(from, { replace: true });
+        toast.success("Login successful!");
+        // We don't need to navigate here as the useEffect will handle it
       }
     } catch (error) {
       console.error("Login failed:", error);

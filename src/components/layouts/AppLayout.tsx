@@ -18,6 +18,8 @@ export function AppLayout() {
     if (!isAuthenticated) {
       console.log("Not authenticated, redirecting to login");
       navigate('/login', { state: { from: location } });
+    } else {
+      console.log("User authenticated:", user?.role);
     }
     
     console.log("AppLayout mounted, auth state:", { isAuthenticated, userRole: user?.role });

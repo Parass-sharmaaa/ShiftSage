@@ -20,24 +20,24 @@ export function AuthGuard({
 
   // Log current auth state for debugging
   useEffect(() => {
-    console.log("AuthGuard state:", { 
+    console.log("AuthGuard check:", { 
       isAuthenticated, 
       userRole: user?.role, 
-      location: location.pathname,
+      path: location.pathname,
       allowedRoles
     });
   }, [isAuthenticated, user, location.pathname, allowedRoles]);
 
   // Redirect to login if not authenticated
   if (requireAuth && !isAuthenticated) {
-    console.log("AuthGuard: Redirecting to login");
+    console.log("AuthGuard: Redirecting to login, not authenticated");
     toast.error("You must be logged in to access this page");
     return <Navigate to="/login" state={{ from: location }} replace />
   }
 
   // For routes that require role-based access
   if (isAuthenticated && allowedRoles && user && !allowedRoles.includes(user.role)) {
-    console.log("AuthGuard: Insufficient permissions, redirecting to home");
+    console.log(`AuthGuard: User role ${user.role} not in allowed roles:`, allowedRoles);
     toast.error("You don't have permission to access this page");
     return <Navigate to="/" replace />
   }
