@@ -4,6 +4,7 @@ import { useOvertimeFormState } from "./useOvertimeFormState"
 import { useOvertimeFormHandlers } from "./useOvertimeFormHandlers"
 import { useOvertimeFormEffects } from "./useOvertimeFormEffects"
 import { toast } from "sonner"
+import { userProfileToUser } from "@/utils/typeAdapters"
 
 interface UseOvertimeFormProps {
   onRequestSubmitted?: () => void
@@ -11,6 +12,7 @@ interface UseOvertimeFormProps {
 
 export function useOvertimeForm({ onRequestSubmitted }: UseOvertimeFormProps = {}) {
   const { user } = useAuth()
+  const adaptedUser = userProfileToUser(user)
   
   try {
     console.log("Initializing overtime form for user role:", user?.role)
@@ -20,7 +22,7 @@ export function useOvertimeForm({ onRequestSubmitted }: UseOvertimeFormProps = {
     
     // Setup effects for data loading and calculations
     useOvertimeFormEffects({
-      user,
+      user: adaptedUser,
       selectedEmployeeId: state.selectedEmployeeId,
       selectedShift: state.selectedShift,
       hours: state.hours,
@@ -35,7 +37,7 @@ export function useOvertimeForm({ onRequestSubmitted }: UseOvertimeFormProps = {
     
     // Setup event handlers
     const handlers = useOvertimeFormHandlers({
-      user,
+      user: adaptedUser,
       selectedEmployeeId: state.selectedEmployeeId,
       setSelectedEmployeeId: state.setSelectedEmployeeId,
       selectedEmployeeName: state.selectedEmployeeName,

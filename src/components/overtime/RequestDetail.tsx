@@ -10,45 +10,92 @@ import {
   CardHeader, 
   CardTitle 
 } from "@/components/ui/card"
-import { 
-  formatDate, 
-  formatTime, 
-  formatDatetime, 
-  formatHours, 
-  getStatusColor,
-  canApproveOvertime,
-  canEditRequest
-} from "@/lib/utils"
+import { formatDate, formatTime, getStatusColor } from "@/lib/utils"
 import { OvertimeRequest } from "@/types"
 import { useAuth } from "@/contexts/AuthContext"
+import { useOvertime } from "@/contexts/overtime"
+import { useState } from "react"
+import { ApproverCommentForm } from "./ApproverCommentForm"
+import { userProfileToUser } from "@/utils/typeAdapters"
 
 interface RequestDetailProps {
   request: OvertimeRequest
+  onBack?: () => void
+  showActions?: boolean
+  showEditButton?: boolean
 }
 
-export function RequestDetail({ request }: RequestDetailProps) {
-  const navigate = useNavigate()
+export function RequestDetail({ 
+  request,
+  onBack,
+  showActions = true,
+  showEditButton = false
+}: RequestDetailProps) {
+  const [comment, setComment] = useState("")
+  const [isApproving, setIsApproving] = useState(false)
+  const [isRejecting, setIsRejecting] = useState(false)
+  
   const { user } = useAuth()
+  const adaptedUser = userProfileToUser(user)
+  const { approveOvertimeRequest, rejectOvertimeRequest, approveOvertimeRequestAsVP } = useOvertime()
+  const navigate = useNavigate()
   
-  if (!user) return null
+  const canApprove = user && ['super_admin', 'hr', 'plant_manager'].includes(user.role) && request.status === 'pending'
+  const canApproveAsVP = user && ['super_admin', 'plant_manager'].includes(user.role) && request.status === 'pending_vp_approval'
   
-  const canApprove = canApproveOvertime(user) && request.status === 'pending'
-  const canEdit = canEditRequest(user, request)
+  const handleApprove = async () => {
+    if (!user) return
+    
+    setIsApproving(true)
+    try {
+      if (request.status === 'pending_vp_approval') {
+        await approveOvertimeRequestAsVP(request.id, comment)
+      } else {
+        await approveOvertimeRequest(request.id, comment)
+      }
+      
+      if (onBack) {
+        onBack()
+      }
+    } finally {
+      setIsApproving(false)
+    }
+  }
+  
+  const handleReject = async () => {
+    if (!user) return
+    
+    setIsRejecting(true)
+    try {
+      await rejectOvertimeRequest(request.id, comment)
+      
+      if (onBack) {
+        onBack()
+      }
+    } finally {
+      setIsRejecting(false)
+    }
+  }
+  
+  const handleEdit = () => {
+    navigate(`/overtime-requests/edit/${request.id}`)
+  }
+  
+  const isPending = ['pending', 'pending_vp_approval'].includes(request.status)
+  const statusColor = getStatusColor(request.status)
   
   return (
-    <Card className="max-w-3xl mx-auto">
-      <CardHeader>
-        <div className="flex justify-between items-center">
-          <div>
-            <CardTitle>Overtime Request Details</CardTitle>
-            <CardDescription>
-              Request ID: {request.id}
-            </CardDescription>
-          </div>
-          <Badge className={getStatusColor(request.status)}>
-            {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
-          </Badge>
+    <Card>
+      <CardHeader className="flex flex-row items-start justify-between">
+        <div>
+          <CardTitle className="text-xl">Overtime Request Details</CardTitle>
+          <CardDescription>
+            Submitted on {formatDate(request.submittedAt)}
+          </CardDescription>
         </div>
+        <Badge variant={statusColor as any}>
+          {request.status === 'pending_vp_approval' ? 'Pending VP Approval' : request.status}
+        </Badge>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -66,75 +113,69 @@ export function RequestDetail({ request }: RequestDetailProps) {
           </div>
           <div>
             <h3 className="text-sm font-medium text-muted-foreground">Hours</h3>
-            <p className="text-base">{formatHours(request.hours)}</p>
+            <p className="text-base">{request.hours}</p>
           </div>
-          <div>
-            <h3 className="text-sm font-medium text-muted-foreground">Start Time</h3>
-            <p className="text-base">{formatTime(request.startTime)}</p>
-          </div>
-          <div>
-            <h3 className="text-sm font-medium text-muted-foreground">End Time</h3>
-            <p className="text-base">{formatTime(request.endTime)}</p>
-          </div>
-          <div>
-            <h3 className="text-sm font-medium text-muted-foreground">Submitted</h3>
-            <p className="text-base">{formatDatetime(request.submittedAt)}</p>
-          </div>
-          {request.updatedAt && (
+          
+          {request.startTime && (
             <div>
-              <h3 className="text-sm font-medium text-muted-foreground">Last Updated</h3>
-              <p className="text-base">{formatDatetime(request.updatedAt)}</p>
+              <h3 className="text-sm font-medium text-muted-foreground">Start Time</h3>
+              <p className="text-base">{formatTime(request.startTime)}</p>
+            </div>
+          )}
+          
+          {request.endTime && (
+            <div>
+              <h3 className="text-sm font-medium text-muted-foreground">End Time</h3>
+              <p className="text-base">{formatTime(request.endTime)}</p>
             </div>
           )}
         </div>
         
         <div>
-          <h3 className="text-sm font-medium text-muted-foreground mb-1">Justification</h3>
-          <p className="text-base p-3 bg-muted rounded-md">{request.justification}</p>
+          <h3 className="text-sm font-medium text-muted-foreground mb-2">Justification</h3>
+          <div className="bg-muted/50 p-3 rounded-md">
+            <p className="text-sm whitespace-pre-wrap">{request.justification}</p>
+          </div>
         </div>
         
-        {(request.status === 'approved' || request.status === 'rejected') && request.approverName && (
+        {request.approverComment && (
           <div>
-            <h3 className="text-sm font-medium text-muted-foreground mb-1">
-              {request.status === 'approved' ? 'Approved' : 'Rejected'} by {request.approverName}
+            <h3 className="text-sm font-medium text-muted-foreground mb-2">
+              {request.status === 'rejected' ? 'Rejection Reason' : 'Approver Comment'}
             </h3>
-            {request.approverComment && (
-              <p className="text-base p-3 bg-muted rounded-md">{request.approverComment}</p>
-            )}
+            <div className="bg-muted/50 p-3 rounded-md">
+              <p className="text-sm whitespace-pre-wrap">{request.approverComment}</p>
+            </div>
           </div>
         )}
+        
+        {(canApprove || canApproveAsVP) && isPending && showActions && (
+          <ApproverCommentForm 
+            comment={comment}
+            onChange={setComment}
+            onApprove={handleApprove}
+            onReject={handleReject}
+            isApproving={isApproving}
+            isRejecting={isRejecting}
+          />
+        )}
       </CardContent>
-      <CardFooter className="flex justify-between">
-        <Button variant="outline" onClick={() => navigate(-1)}>
-          Back
-        </Button>
-        <div className="flex gap-2">
-          {canEdit && (
-            <Button onClick={() => navigate(`/edit-request/${request.id}`)}>
-              Edit
+      
+      {showActions && (
+        <CardFooter className="flex justify-between">
+          {onBack && (
+            <Button variant="outline" onClick={onBack}>
+              Back
             </Button>
           )}
-          {canApprove && (
-            <>
-              <Button 
-                variant="outline" 
-                onClick={() => navigate(`/reject/${request.id}`)}
-                className="border-red-200 text-red-600 hover:bg-red-50"
-              >
-                Reject
-              </Button>
-              <Button 
-                onClick={() => navigate(`/approve/${request.id}`)}
-                className="bg-green-600 hover:bg-green-700"
-              >
-                Approve
-              </Button>
-            </>
+          
+          {showEditButton && isPending && user?.id === request.submittedById && (
+            <Button onClick={handleEdit}>
+              Edit Request
+            </Button>
           )}
-        </div>
-      </CardFooter>
+        </CardFooter>
+      )}
     </Card>
   )
 }
-
-export default RequestDetail

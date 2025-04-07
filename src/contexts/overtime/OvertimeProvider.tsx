@@ -5,6 +5,7 @@ import { useOvertimeData } from './hooks/useOvertimeData'
 import { useApprovalHandlers } from './hooks/useApprovalHandlers'
 import { useSubmissionHandlers } from './hooks/useSubmissionHandlers'
 import { useOvertimeDataRetrieval } from './hooks/useOvertimeDataRetrieval'
+import { userProfileToUser } from '@/utils/typeAdapters'
 
 // Create the context
 export const OvertimeContext = createContext<OvertimeContextType | undefined>(undefined)
@@ -22,37 +23,40 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     user
   } = useOvertimeData()
   
+  // Convert UserProfile to User type
+  const adaptedUser = userProfileToUser(user)
+  
   const {
     approveOvertimeRequest,
     rejectOvertimeRequest,
     approveOvertimeRequestAsVP
-  } = useApprovalHandlers(user, setOvertimeRequests)
+  } = useApprovalHandlers(adaptedUser, setOvertimeRequests)
   
   const {
     submitOvertimeRequest,
     submitDepartmentOvertimeRequest,
     uploadWorkerTypeMetadata
-  } = useSubmissionHandlers(user, employees, overtimeRequests, setOvertimeRequests)
+  } = useSubmissionHandlers(adaptedUser, employees, overtimeRequests, setOvertimeRequests)
   
-  const dataRetrieval = useOvertimeDataRetrieval(user, overtimeRequests, employees, shifts)
+  const dataRetrieval = useOvertimeDataRetrieval(adaptedUser, overtimeRequests, employees, shifts)
   
   // Memoize context value to prevent unnecessary renders
   const contextValue = useMemo(() => ({
     overtimeRequests,
-    employees, // Add the employees property to the context value
+    employees,
     loading,
     error,
     submitOvertimeRequest,
     approveOvertimeRequest,
     rejectOvertimeRequest,
     refreshRequests,
-    submitDepartmentOvertimeRequest: submitDepartmentOvertimeRequest,
+    submitDepartmentOvertimeRequest,
     approveOvertimeRequestAsVP,
     uploadWorkerTypeMetadata,
     ...dataRetrieval
   }), [
     overtimeRequests,
-    employees, // Add employees to dependency array
+    employees,
     loading,
     error,
     submitOvertimeRequest,

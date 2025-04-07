@@ -3,7 +3,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '../integrations/supabase/client';
 import { toast } from 'sonner';
 
-export type UserRole = 'department_head' | 'plant_manager' | 'hr' | 'super_admin' | 'app_owner';
+export type UserRole = 'department_head' | 'plant_manager' | 'hr' | 'super_admin' | 'employee' | 'app_owner';
 
 export interface UserProfile {
   id: string;
@@ -11,6 +11,12 @@ export interface UserProfile {
   name: string;
   avatar?: string;
   role: UserRole;
+  department?: string;
+  position?: string;
+  shift?: string;
+  firstName?: string;
+  lastName?: string;
+  isActive?: boolean;
 }
 
 export interface Notification {
@@ -24,7 +30,7 @@ export interface Notification {
 export interface AuthContextType {
   isAuthenticated: boolean;
   user: UserProfile | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<boolean>;
   register: (email: string, password: string, name: string) => Promise<void>;
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -32,12 +38,14 @@ export interface AuthContextType {
   notifications: Notification[];
   unreadNotificationsCount: number;
   markNotificationAsRead: (id: string) => void;
+  switchRole: (role: UserRole) => void;
+  impersonateUser: (userId: string) => void;
 }
 
 export const AuthContext = createContext<AuthContextType>({
   isAuthenticated: false,
   user: null,
-  login: async () => {},
+  login: async () => false,
   register: async () => {},
   logout: async () => {},
   resetPassword: async () => {},
@@ -45,6 +53,8 @@ export const AuthContext = createContext<AuthContextType>({
   notifications: [],
   unreadNotificationsCount: 0,
   markNotificationAsRead: () => {},
+  switchRole: () => {},
+  impersonateUser: () => {},
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -65,6 +75,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       email: 'user@example.com',
       name: 'Demo User',
       role: 'department_head' as UserRole,
+      department: 'Engineering',
+      position: 'Senior Engineer',
+      shift: 'Morning',
+      firstName: 'Demo',
+      lastName: 'User',
+      isActive: true
     };
     
     setUser(demoUser);
@@ -89,7 +105,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     ]);
   }, []);
   
-  const login = async (email: string, password: string): Promise<void> => {
+  const login = async (email: string, password: string): Promise<boolean> => {
     try {
       // In a real app, this would call supabase.auth.signInWithPassword
       console.log('Logging in with:', email, password);
@@ -101,18 +117,25 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           email,
           name: 'Demo User',
           role: 'department_head' as UserRole,
+          department: 'Engineering',
+          position: 'Senior Engineer',
+          shift: 'Morning',
+          firstName: 'Demo',
+          lastName: 'User',
+          isActive: true
         };
         
         setUser(demoUser);
         setIsAuthenticated(true);
         toast.success('Logged in successfully');
+        return true;
       } else {
         throw new Error('Invalid credentials');
       }
     } catch (error) {
       console.error('Login error:', error);
       toast.error('Login failed');
-      throw error;
+      return false;
     }
   };
   
@@ -190,6 +213,38 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     );
   };
   
+  const switchRole = (role: UserRole) => {
+    if (user) {
+      setUser({
+        ...user,
+        role
+      });
+      toast.success(`Switched to ${role} role`);
+    }
+  };
+  
+  const impersonateUser = (userId: string) => {
+    // In a real app, this would fetch the user data from the backend
+    console.log('Impersonating user:', userId);
+    
+    // For demo, just set a fake user with the given ID
+    const impersonatedUser: UserProfile = {
+      id: userId,
+      email: `user${userId}@example.com`,
+      name: `Impersonated User ${userId}`,
+      role: 'employee',
+      department: 'Sales',
+      position: 'Sales Representative',
+      shift: 'Afternoon',
+      firstName: 'Impersonated',
+      lastName: `User ${userId}`,
+      isActive: true
+    };
+    
+    setUser(impersonatedUser);
+    toast.success(`Now impersonating ${impersonatedUser.name}`);
+  };
+  
   const unreadNotificationsCount = notifications.filter(
     (notification) => !notification.read
   ).length;
@@ -207,6 +262,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         notifications,
         unreadNotificationsCount,
         markNotificationAsRead,
+        switchRole,
+        impersonateUser,
       }}
     >
       {children}

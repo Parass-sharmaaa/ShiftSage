@@ -1,3 +1,4 @@
+
 export interface CompanySettings {
   id: string;
   company_name: string;
@@ -44,6 +45,7 @@ export interface OvertimeRequest {
 
 export type UserRole = 'department_head' | 'plant_manager' | 'hr' | 'super_admin' | 'employee' | 'app_owner';
 
+// Update the User interface to be compatible with UserProfile
 export interface User {
   id: string;
   email: string;

@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { FormContent } from "./form/FormContent"
 import { ApprovalDialog } from "./form/ApprovalDialog"
 import { useOvertimeForm } from "./hooks/useOvertimeForm"
+import { userProfileToUser } from "@/utils/typeAdapters"
 
 interface OvertimeFormProps {
   onRequestSubmitted?: () => void;
@@ -37,13 +38,14 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
     handleTimeChange
   } = useOvertimeForm({ onRequestSubmitted })
   
+  const adaptedUser = userProfileToUser(user);
   const isInDialog = !!onRequestSubmitted;
   
   if (isInDialog) {
     return (
       <>
         <FormContent 
-          user={user}
+          user={adaptedUser}
           employees={employees}
           shifts={shifts}
           selectedEmployeeId={selectedEmployeeId}
@@ -81,7 +83,7 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
       <CardHeader>
         <CardTitle>Submit Overtime Request</CardTitle>
         <CardDescription>
-          {user?.role === 'department_head' 
+          {adaptedUser?.role === 'department_head' 
             ? "Submit an overtime request for an employee in your department" 
             : "Fill out the form to request overtime hours"
           }
@@ -89,7 +91,7 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
       </CardHeader>
       <CardContent>
         <FormContent 
-          user={user}
+          user={adaptedUser}
           employees={employees}
           shifts={shifts}
           selectedEmployeeId={selectedEmployeeId}

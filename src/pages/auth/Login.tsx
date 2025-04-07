@@ -28,8 +28,10 @@ const Login = () => {
     setIsLoading(true);
     
     try {
-      await login(email, password);
-      navigate("/");
+      const success = await login(email, password);
+      if (success) {
+        navigate("/");
+      }
     } catch (error) {
       console.error("Login failed:", error);
       toast.error("Login failed. Please check your credentials.");
