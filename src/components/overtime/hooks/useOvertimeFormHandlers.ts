@@ -157,7 +157,8 @@ export function useOvertimeFormHandlers({
       
       // Use different submission method based on user role
       if (user?.role === 'department_head') {
-        success = await submitDepartmentOvertimeRequest(selectedEmployeeId, request)
+        // Convert single request to array for department head submission
+        success = await submitDepartmentOvertimeRequest(selectedEmployeeId, [request])
       } else {
         success = await submitOvertimeRequest(selectedEmployeeId, request)
       }

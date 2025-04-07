@@ -1,3 +1,4 @@
+
 import React, { createContext, ReactNode, useMemo, useState, useEffect } from 'react'
 import { OvertimeContextType } from './OvertimeContextTypes'
 import { useOvertimeData } from './hooks/useOvertimeData'
@@ -46,12 +47,12 @@ export const OvertimeContext = createContext<OvertimeContextType>({
     changePercent: 0
   }),
   getEmployeeMonthlyOvertimeHours: () => 0,
-  
   getDepartmentEmployees: () => [],
   getAllEmployees: () => [], 
   getShifts: () => [],
   checkEmployeeOvertimeEligibility: () => ({ requiresVPApproval: false }),
-  getAllRequests: () => []
+  getAllRequests: () => [],
+  realTimeEnabled: false // Added this required property with default value
 });
 
 export function OvertimeProvider({ children }: { children: ReactNode }) {
