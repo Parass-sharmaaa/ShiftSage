@@ -54,7 +54,13 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
   console.log("ShiftOvertimeChart rendering with data:", data);
   
   // Ensure data is formatted correctly
-  const formattedData = Array.isArray(data) ? data : [];
+  const formattedData = Array.isArray(data) ? data.map(item => ({
+    ...item,
+    month: item.month || 'Unknown',
+    morningShift: typeof item.morningShift === 'number' ? item.morningShift : 0,
+    afternoonShift: typeof item.afternoonShift === 'number' ? item.afternoonShift : 0,
+    nightShift: typeof item.nightShift === 'number' ? item.nightShift : 0
+  })) : [];
   
   // Add default data if no data is available
   const chartData = formattedData.length ? formattedData : [
@@ -106,6 +112,7 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
           ) : !hasData ? (
             <div className="flex items-center justify-center h-full flex-col">
               <p className="text-muted-foreground">No shift overtime data available</p>
+              <p className="text-xs mt-2">Submit overtime requests with shift information</p>
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">

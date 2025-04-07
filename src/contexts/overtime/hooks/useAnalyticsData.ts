@@ -47,14 +47,35 @@ export const useAnalyticsData = (
       
       const monthlyData: { [key: string]: number } = {}
       
+      // Process each request and aggregate by month
       overtimeRequests.forEach(request => {
         if (request.date) {
           try {
-            // Convert date string to Date object and get month abbreviation
-            const dateObj = new Date(request.date);
-            const month = dateObj.toLocaleString('default', { month: 'short' });
+            // Extract month from date (works with both string and Date objects)
+            let month: string;
             
-            console.log(`Request date: ${request.date}, Month: ${month}, Hours: ${request.hours}`);
+            if (typeof request.date === 'string') {
+              // If it contains a dash, it's likely a full date format (YYYY-MM-DD)
+              if (request.date.includes('-')) {
+                const dateObj = new Date(request.date);
+                if (!isNaN(dateObj.getTime())) {
+                  month = dateObj.toLocaleString('default', { month: 'short' });
+                } else {
+                  // Fallback for invalid dates
+                  month = request.date.substring(0, 3); // Take first 3 chars as month abbr
+                }
+              } else {
+                // It's already a month abbreviation or something else
+                month = request.date;
+              }
+            } else if (request.date instanceof Date) {
+              month = request.date.toLocaleString('default', { month: 'short' });
+            } else {
+              // Fallback for unknown type
+              month = 'Unknown';
+            }
+            
+            console.log(`Processed request date: ${request.date}, Month: ${month}, Hours: ${request.hours}`);
             
             if (monthlyData[month]) {
               monthlyData[month] += request.hours;
@@ -65,10 +86,11 @@ export const useAnalyticsData = (
             console.error(`Error processing date ${request.date}:`, dateError);
           }
         }
-      })
+      });
       
       console.log("Monthly data aggregation:", monthlyData);
       
+      // Convert the aggregated data to the expected format
       const result = Object.entries(monthlyData).map(([month, hours]) => ({
         name: month,
         value: hours,
@@ -138,7 +160,7 @@ export const useAnalyticsData = (
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       const shiftMonthData: Record<string, { morningShift: number, afternoonShift: number, nightShift: number }> = {};
       
-      // Initialize data structure
+      // Initialize data structure with all months
       months.forEach(month => {
         shiftMonthData[month] = { 
           morningShift: 0, 
@@ -154,7 +176,37 @@ export const useAnalyticsData = (
         const employee = employees.find(emp => emp.id === req.employeeId);
         if (!employee || !employee.shift) return;
         
-        const month = new Date(req.date).toLocaleString('default', { month: 'short' });
+        // Extract month from date
+        let month: string;
+        try {
+          if (typeof req.date === 'string') {
+            if (req.date.includes('-')) {
+              // It's a full date string
+              const dateObj = new Date(req.date);
+              if (!isNaN(dateObj.getTime())) {
+                month = dateObj.toLocaleString('default', { month: 'short' });
+              } else {
+                month = req.date.substring(0, 3);
+              }
+            } else {
+              // It's already a month abbreviation
+              month = req.date;
+            }
+          } else if (req.date instanceof Date) {
+            month = req.date.toLocaleString('default', { month: 'short' });
+          } else {
+            month = 'Unknown';
+          }
+        } catch (error) {
+          console.error("Error extracting month from date:", req.date, error);
+          month = 'Unknown';
+        }
+        
+        // Skip if month is invalid
+        if (!months.includes(month)) {
+          console.log(`Skipping invalid month: ${month} from date ${req.date}`);
+          return;
+        }
         
         // Map shift times to shift categories
         if (employee.shift.includes('Morning') || employee.shift.includes('AM')) {
@@ -169,8 +221,10 @@ export const useAnalyticsData = (
         }
       });
       
+      console.log("Shift month data:", shiftMonthData);
+      
       // Convert to array format needed for chart
-      return Object.entries(shiftMonthData)
+      const result = Object.entries(shiftMonthData)
         .filter(([_, data]) => data.morningShift > 0 || data.afternoonShift > 0 || data.nightShift > 0)
         .map(([month, data]) => ({
           month,
@@ -178,6 +232,9 @@ export const useAnalyticsData = (
           afternoonShift: data.afternoonShift,
           nightShift: data.nightShift
         }));
+        
+      console.log("Final shift overtime trends:", result);
+      return result;
     } catch (error) {
       console.error("Error in getShiftOvertimeTrends:", error);
       return [];

@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts"
 import { OvertimeTrend } from "@/types"
 import { Skeleton } from "@/components/ui/skeleton"
-import { format, parseISO, startOfMonth, endOfMonth, eachMonthOfInterval, addMonths } from "date-fns"
+import { eachMonthOfInterval, startOfMonth, endOfMonth, addMonths, format } from "date-fns"
 import { toast } from "sonner"
 
 interface OvertimeStatisticsProps {
@@ -44,57 +44,48 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
       
       console.log("Processing months:", months.map(m => format(m, "MMM")));
       
-      const formattedData = months.map(month => {
-        try {
-          const monthStr = format(month, "MMM")
-          let existingData = null;
-          
-          if (Array.isArray(data)) {
-            existingData = data.find(d => {
-              try {
-                // Handle both date string and Date object formats
-                let date;
-                if (typeof d.date === 'string') {
-                  date = parseISO(d.date);
-                  console.log(`Parsed date string "${d.date}" to:`, format(date, "MMM"));
-                } else if (d.date && typeof d.date === 'object') {
-                  // Check if it has a Date-like interface by safely checking for the valueOf method
-                  if (typeof (d.date as any).valueOf === 'function') {
-                    date = new Date((d.date as any).valueOf());
-                  } else {
-                    // If it doesn't have valueOf but is still an object, try to create a date
-                    date = new Date(d.date as any);
-                  }
-                  console.log(`Processed object date to:`, format(date, "MMM"));
-                } else {
-                  // If date is not a string or object, compare directly
-                  console.log(`Direct comparison: "${d.date}" vs "${monthStr}"`);
-                  return d.date === monthStr;
-                }
-                
-                // Compare the month strings
-                const dateMonth = format(date, "MMM");
-                const matches = dateMonth === monthStr;
-                if (matches) {
-                  console.log(`Found match for ${monthStr} with hours: ${d.hours}`);
-                }
-                return matches;
-              } catch (parseError) {
-                console.error(`Error parsing date ${d.date}:`, parseError)
-                return false
+      // Create a map of month abbreviation to hours from the input data
+      const monthHoursMap: Record<string, number> = {}
+      
+      if (Array.isArray(data)) {
+        data.forEach(d => {
+          if (d && typeof d === 'object') {
+            // Get the month abbreviation either from date or name property
+            let monthStr = '';
+            
+            if ('date' in d && d.date) {
+              if (typeof d.date === 'string') {
+                // If it's already a month abbreviation (e.g., "Jan", "Feb")
+                monthStr = d.date;
               }
-            });
+            } else if ('name' in d && typeof d.name === 'string') {
+              monthStr = d.name;
+            }
+            
+            // Get the hours value
+            let hours = 0;
+            if ('hours' in d && typeof d.hours === 'number') {
+              hours = d.hours;
+            } else if ('value' in d && typeof d.value === 'number') {
+              hours = d.value;
+            }
+            
+            if (monthStr && hours > 0) {
+              monthHoursMap[monthStr] = (monthHoursMap[monthStr] || 0) + hours;
+              console.log(`Added ${hours} hours for month ${monthStr}`);
+            }
           }
-          
-          return {
-            date: monthStr,
-            hours: existingData ? existingData.hours : 0
-          }
-        } catch (monthError) {
-          console.error("Error processing month data:", monthError)
-          return { date: "Error", hours: 0 }
-        }
-      })
+        });
+      }
+      
+      // Create the chart data from the months array
+      const formattedData = months.map(month => {
+        const monthStr = format(month, "MMM");
+        return {
+          date: monthStr,
+          hours: monthHoursMap[monthStr] || 0
+        };
+      });
       
       console.log("Final chart data:", formattedData);
       return formattedData;

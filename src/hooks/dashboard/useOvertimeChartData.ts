@@ -40,14 +40,26 @@ export const useOvertimeChartData = () => {
         return [];
       }
       
-      if (data.length === 0) {
+      // Ensure data is in the correct format with date as a string (month abbreviation)
+      const formattedData = data.map(item => {
+        // Transform the data structure if needed
+        return {
+          ...item,
+          date: typeof item.date === 'string' ? item.date : 
+                (item.name ? item.name : 'Unknown'),
+          hours: typeof item.hours === 'number' ? item.hours : 
+                (typeof item.value === 'number' ? item.value : 0)
+        };
+      });
+      
+      if (formattedData.length === 0) {
         console.log("Overtime trend data array is empty");
       } else {
         // Log sample item structure
-        console.log("Trend data first item:", JSON.stringify(data[0], null, 2));
+        console.log("Formatted trend data:", JSON.stringify(formattedData, null, 2));
       }
       
-      return data;
+      return formattedData;
     } catch (error) {
       console.error("Error getting overtime trends:", error);
       toast.error("Failed to load overtime trend data");
