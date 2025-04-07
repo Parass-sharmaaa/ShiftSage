@@ -24,73 +24,78 @@ import ResetPassword from "./pages/auth/ResetPassword";
 import { AuthProvider } from "./contexts/AuthContext";
 import { AuthGuard } from "./components/auth/AuthGuard";
 
+// Overtime context
+import { OvertimeProvider } from "./contexts/overtime";
+
 function App() {
   return (
     <AuthProvider>
-      <Toaster position="top-right" richColors />
-      <Routes>
-        {/* Auth routes - no auth required */}
-        <Route path="/login" element={
-          <AuthGuard requireAuth={false}>
-            <Login />
-          </AuthGuard>
-        } />
-        <Route path="/register" element={
-          <AuthGuard requireAuth={false}>
-            <Register />
-          </AuthGuard>
-        } />
-        <Route path="/forgot-password" element={
-          <AuthGuard requireAuth={false}>
-            <ForgotPassword />
-          </AuthGuard>
-        } />
-        <Route path="/reset-password" element={
-          <AuthGuard requireAuth={false}>
-            <ResetPassword />
-          </AuthGuard>
-        } />
-        
-        {/* Protected routes - require authentication */}
-        <Route 
-          path="/" 
-          element={
-            <AuthGuard>
-              <AppLayout />
+      <OvertimeProvider>
+        <Toaster position="top-right" richColors />
+        <Routes>
+          {/* Auth routes - no auth required */}
+          <Route path="/login" element={
+            <AuthGuard requireAuth={false}>
+              <Login />
             </AuthGuard>
-          }
-        >
-          <Route index element={<Dashboard />} />
-          <Route path="request/:requestId" element={<RequestDetails />} />
+          } />
+          <Route path="/register" element={
+            <AuthGuard requireAuth={false}>
+              <Register />
+            </AuthGuard>
+          } />
+          <Route path="/forgot-password" element={
+            <AuthGuard requireAuth={false}>
+              <ForgotPassword />
+            </AuthGuard>
+          } />
+          <Route path="/reset-password" element={
+            <AuthGuard requireAuth={false}>
+              <ResetPassword />
+            </AuthGuard>
+          } />
           
-          {/* Routes requiring specific roles */}
-          <Route path="employees" element={
-            <AuthGuard allowedRoles={['hr', 'super_admin', 'app_owner']}>
-              <EmployeeManagement />
-            </AuthGuard>
-          } />
-          <Route path="overtime-requests" element={<OvertimeRequests />} />
-          <Route path="analytics" element={<Analytics />} />
-          <Route path="settings" element={<Settings />} />
-          
-          {/* App owner specific routes */}
-          <Route path="companies" element={
-            <AuthGuard allowedRoles={['app_owner']}>
-              <Companies />
-            </AuthGuard>
-          } />
-          <Route path="configure" element={
-            <AuthGuard allowedRoles={['app_owner']}>
-              <ConfigureUsers />
-            </AuthGuard>
-          } />
-          <Route path="impersonate" element={
-            <AuthGuard allowedRoles={['app_owner']}>
-              <ImpersonateUsers />
-            </AuthGuard>
-          } />
-        </Route>
-      </Routes>
+          {/* Protected routes - require authentication */}
+          <Route 
+            path="/" 
+            element={
+              <AuthGuard>
+                <AppLayout />
+              </AuthGuard>
+            }
+          >
+            <Route index element={<Dashboard />} />
+            <Route path="request/:requestId" element={<RequestDetails />} />
+            
+            {/* Routes requiring specific roles */}
+            <Route path="employees" element={
+              <AuthGuard allowedRoles={['hr', 'super_admin', 'app_owner']}>
+                <EmployeeManagement />
+              </AuthGuard>
+            } />
+            <Route path="overtime-requests" element={<OvertimeRequests />} />
+            <Route path="analytics" element={<Analytics />} />
+            <Route path="settings" element={<Settings />} />
+            
+            {/* App owner specific routes */}
+            <Route path="companies" element={
+              <AuthGuard allowedRoles={['app_owner']}>
+                <Companies />
+              </AuthGuard>
+            } />
+            <Route path="configure" element={
+              <AuthGuard allowedRoles={['app_owner']}>
+                <ConfigureUsers />
+              </AuthGuard>
+            } />
+            <Route path="impersonate" element={
+              <AuthGuard allowedRoles={['app_owner']}>
+                <ImpersonateUsers />
+              </AuthGuard>
+            } />
+          </Route>
+        </Routes>
+      </OvertimeProvider>
     </AuthProvider>
   );
 }
