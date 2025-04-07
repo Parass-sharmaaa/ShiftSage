@@ -1,6 +1,5 @@
-
 import { useState } from "react"
-import { useAuth } from "@/contexts/auth"  // Updated import path
+import { useAuth } from "@/contexts/auth"
 import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -31,7 +30,6 @@ export function RegisterForm() {
     
     try {
       await register(email, password, name)
-      // On successful registration, navigate to login
       navigate('/login')
     } catch (error) {
       console.error('Registration error:', error)

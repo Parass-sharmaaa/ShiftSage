@@ -1,6 +1,5 @@
-
 import { useState, useEffect } from "react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,10 +17,8 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   
-  // Get the intended destination from location state or default to "/"
   const from = location.state?.from?.pathname || "/";
   
-  // Redirect if already authenticated (after auth loading is complete)
   useEffect(() => {
     if (!isLoadingAuth && isAuthenticated) {
       console.log("User is authenticated, redirecting to:", from);
@@ -50,7 +47,6 @@ const Login = () => {
     }
   };
 
-  // Show loading while checking auth state
   if (isLoadingAuth) {
     return (
       <div className="h-screen flex items-center justify-center">
@@ -62,9 +58,8 @@ const Login = () => {
     );
   }
 
-  // Don't show login page if already authenticated
   if (isAuthenticated) {
-    return null; // Will be redirected by useEffect
+    return null;
   }
 
   return (

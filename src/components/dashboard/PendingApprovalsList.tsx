@@ -1,4 +1,3 @@
-
 import { OvertimeRequest } from "@/types"
 import { Avatar } from "@/components/ui/avatar"
 import { Card, CardContent } from "@/components/ui/card"
@@ -8,7 +7,7 @@ import { useNavigate } from "react-router-dom"
 import { useOvertime } from "@/contexts/overtime"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
-import { useAuth } from "@/contexts/AuthContext"
+import { useAuth } from "@/contexts/auth"
 
 interface PendingApprovalsListProps {
   requests: OvertimeRequest[]

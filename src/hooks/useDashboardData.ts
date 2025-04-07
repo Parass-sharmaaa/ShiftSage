@@ -1,5 +1,5 @@
 
-import { useAuth } from "@/contexts/AuthContext"
+import { useAuth } from "@/contexts/auth"
 import { useOvertime } from "@/contexts/overtime"
 import { useState, useMemo } from "react"
 import { toast } from "sonner"

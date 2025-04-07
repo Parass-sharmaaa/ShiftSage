@@ -1,4 +1,4 @@
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { BellIcon, CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { 

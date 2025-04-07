@@ -1,181 +1,214 @@
-
-import { useNavigate } from "react-router-dom"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { 
-  Card, 
-  CardContent, 
-  CardDescription, 
-  CardFooter, 
-  CardHeader, 
-  CardTitle 
-} from "@/components/ui/card"
-import { formatDate, formatTime, getStatusColor } from "@/lib/utils"
-import { OvertimeRequest } from "@/types"
-import { useAuth } from "@/contexts/AuthContext"
-import { useOvertime } from "@/contexts/overtime"
 import { useState } from "react"
-import { ApproverCommentForm } from "./ApproverCommentForm"
-import { userProfileToUser } from "@/utils/typeAdapters"
+import { OvertimeRequest } from "@/types"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Badge } from "@/components/ui/badge"
+import { formatDistanceToNow, format } from "date-fns"
+import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { useOvertime } from "@/contexts/overtime"
+import { useAuth } from "@/contexts/auth"
+import { Link } from "react-router-dom"
+import { ArrowUpRight, CheckCheck, Clock4, ShieldAlert, UserCheck, XCircle } from "lucide-react"
+import { toast } from "sonner"
+import { cn, getStatusColor } from "@/lib/utils"
 
 interface RequestDetailProps {
   request: OvertimeRequest
-  onBack?: () => void
-  showActions?: boolean
-  showEditButton?: boolean
 }
 
-export function RequestDetail({ 
-  request,
-  onBack,
-  showActions = true,
-  showEditButton = false
-}: RequestDetailProps) {
-  const [comment, setComment] = useState("")
-  const [isApproving, setIsApproving] = useState(false)
-  const [isRejecting, setIsRejecting] = useState(false)
-  
-  const { user } = useAuth()
-  const adaptedUser = userProfileToUser(user)
+export function RequestDetail({ request }: RequestDetailProps) {
   const { approveOvertimeRequest, rejectOvertimeRequest, approveOvertimeRequestAsVP } = useOvertime()
-  const navigate = useNavigate()
-  
-  const canApprove = user && ['super_admin', 'hr', 'plant_manager'].includes(user.role) && request.status === 'pending'
-  const canApproveAsVP = user && ['super_admin', 'plant_manager'].includes(user.role) && request.status === 'pending_vp_approval'
+  const { user } = useAuth()
+  const [rejectReason, setRejectReason] = useState("")
+  const [openRejectDialog, setOpenRejectDialog] = useState(false)
+  const isSuperAdmin = user?.role === 'super_admin'
   
   const handleApprove = async () => {
-    if (!user) return
-    
-    setIsApproving(true)
-    try {
-      if (request.status === 'pending_vp_approval') {
-        await approveOvertimeRequestAsVP(request.id, comment)
-      } else {
-        await approveOvertimeRequest(request.id, comment)
+    if (isSuperAdmin && request.vpApprovalRequired) {
+      const success = await approveOvertimeRequestAsVP(request.id, "Approved as Super Admin")
+      if (success) {
+        toast.success("Request approved as Super Admin")
       }
-      
-      if (onBack) {
-        onBack()
+    } else {
+      const success = await approveOvertimeRequest(request.id, "Approved")
+      if (success) {
+        toast.success("Request approved")
       }
-    } finally {
-      setIsApproving(false)
     }
   }
   
   const handleReject = async () => {
-    if (!user) return
-    
-    setIsRejecting(true)
-    try {
-      await rejectOvertimeRequest(request.id, comment)
-      
-      if (onBack) {
-        onBack()
-      }
-    } finally {
-      setIsRejecting(false)
+    if (!rejectReason.trim()) {
+      toast.error("Please provide a reason for rejection")
+      return
     }
+    const success = await rejectOvertimeRequest(request.id, rejectReason)
+    if (success) {
+      toast.success("Request rejected")
+    }
+    setOpenRejectDialog(false)
   }
   
-  const handleEdit = () => {
-    navigate(`/overtime-requests/edit/${request.id}`)
-  }
-  
-  const isPending = ['pending', 'pending_vp_approval'].includes(request.status)
-  const statusColor = getStatusColor(request.status)
+  const requiresVpApproval = request.vpApprovalRequired || request.status === 'pending_vp_approval';
   
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between">
-        <div>
-          <CardTitle className="text-xl">Overtime Request Details</CardTitle>
-          <CardDescription>
-            Submitted on {formatDate(request.submittedAt)}
-          </CardDescription>
-        </div>
-        <Badge variant={statusColor as any}>
-          {request.status === 'pending_vp_approval' ? 'Pending VP Approval' : request.status}
-        </Badge>
+      <CardHeader>
+        <CardTitle>Overtime Request Details</CardTitle>
+        <CardDescription>
+          Viewing overtime request information
+        </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4">
+        <div className="flex items-center space-x-4">
+          <Avatar>
+            <AvatarFallback>{request.employeeName.substring(0, 2).toUpperCase()}</AvatarFallback>
+          </Avatar>
+          <div>
+            <h3 className="text-lg font-semibold">{request.employeeName}</h3>
+            <p className="text-sm text-muted-foreground">{request.department}</p>
+          </div>
+        </div>
+        
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <h3 className="text-sm font-medium text-muted-foreground">Employee</h3>
-            <p className="text-base">{request.employeeName}</p>
+            <Label>Date</Label>
+            <p>{format(new Date(request.date), "PPP")}</p>
           </div>
           <div>
-            <h3 className="text-sm font-medium text-muted-foreground">Department</h3>
-            <p className="text-base">{request.department}</p>
+            <Label>Hours Requested</Label>
+            <p>{request.hours} hours</p>
           </div>
           <div>
-            <h3 className="text-sm font-medium text-muted-foreground">Date</h3>
-            <p className="text-base">{formatDate(request.date)}</p>
+            <Label>Shift</Label>
+            <p>{request.shift}</p>
           </div>
           <div>
-            <h3 className="text-sm font-medium text-muted-foreground">Hours</h3>
-            <p className="text-base">{request.hours}</p>
+            <Label>Submitted</Label>
+            <p>
+              {formatDistanceToNow(new Date(request.submittedAt), {
+                addSuffix: true,
+              })}
+            </p>
           </div>
-          
-          {request.startTime && (
-            <div>
-              <h3 className="text-sm font-medium text-muted-foreground">Start Time</h3>
-              <p className="text-base">{formatTime(request.startTime)}</p>
-            </div>
-          )}
-          
-          {request.endTime && (
-            <div>
-              <h3 className="text-sm font-medium text-muted-foreground">End Time</h3>
-              <p className="text-base">{formatTime(request.endTime)}</p>
-            </div>
-          )}
         </div>
         
         <div>
-          <h3 className="text-sm font-medium text-muted-foreground mb-2">Justification</h3>
-          <div className="bg-muted/50 p-3 rounded-md">
-            <p className="text-sm whitespace-pre-wrap">{request.justification}</p>
-          </div>
+          <Label>Justification</Label>
+          <p className="whitespace-pre-line">{request.justification}</p>
         </div>
         
-        {request.approverComment && (
+        <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-medium text-muted-foreground mb-2">
-              {request.status === 'rejected' ? 'Rejection Reason' : 'Approver Comment'}
-            </h3>
-            <div className="bg-muted/50 p-3 rounded-md">
-              <p className="text-sm whitespace-pre-wrap">{request.approverComment}</p>
+            <Label>Status</Label>
+            <div className="flex items-center space-x-2">
+              <Badge variant="secondary" className={cn("text-xs font-medium", getStatusColor(request.status))}>
+                {request.status}
+              </Badge>
+              {requiresVpApproval && isSuperAdmin && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="ghost" size="icon">
+                        <ShieldAlert className="h-4 w-4 text-amber-500" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      Requires VP Approval
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
             </div>
           </div>
-        )}
-        
-        {(canApprove || canApproveAsVP) && isPending && showActions && (
-          <ApproverCommentForm 
-            comment={comment}
-            onChange={setComment}
-            onApprove={handleApprove}
-            onReject={handleReject}
-            isApproving={isApproving}
-            isRejecting={isRejecting}
-          />
-        )}
-      </CardContent>
-      
-      {showActions && (
-        <CardFooter className="flex justify-between">
-          {onBack && (
-            <Button variant="outline" onClick={onBack}>
-              Back
-            </Button>
+          
+          {request.status === "approved" && request.approvedBy && (
+            <div>
+              <Label>Approved By</Label>
+              <div className="flex items-center space-x-2">
+                <UserCheck className="h-4 w-4 text-green-500" />
+                <span>{request.approvedBy}</span>
+              </div>
+            </div>
           )}
           
-          {showEditButton && isPending && user?.id === request.submittedById && (
-            <Button onClick={handleEdit}>
-              Edit Request
-            </Button>
+          {request.status === "rejected" && (
+            <div>
+              <Label>Rejected Reason</Label>
+              <div className="flex items-start space-x-2">
+                <XCircle className="h-4 w-4 text-red-500" />
+                <span>{request.rejectionReason}</span>
+              </div>
+            </div>
           )}
+        </div>
+      </CardContent>
+      
+      {request.status === "pending" && (
+        <CardFooter className="justify-between">
+          <Button variant="outline" asChild>
+            <Link to="/overtime">
+              Back to Requests
+            </Link>
+          </Button>
+          <div className="flex space-x-2">
+            <Button variant="destructive" onClick={() => setOpenRejectDialog(true)}>
+              Reject
+            </Button>
+            <Button onClick={handleApprove}>Approve</Button>
+          </div>
         </CardFooter>
       )}
+      
+      {request.status === "pending_vp_approval" && isSuperAdmin && (
+        <CardFooter className="justify-between">
+          <Button variant="outline" asChild>
+            <Link to="/pending-requests">
+              Back to Requests
+            </Link>
+          </Button>
+          <div className="flex space-x-2">
+            <Button variant="destructive" onClick={() => setOpenRejectDialog(true)}>
+              Reject
+            </Button>
+            <Button onClick={handleApprove}>Approve as Super Admin</Button>
+          </div>
+        </CardFooter>
+      )}
+      
+      <Dialog open={openRejectDialog} onOpenChange={setOpenRejectDialog}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Reject Request</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to reject this overtime request?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="rejectionReason">Rejection Reason</Label>
+              <Textarea 
+                id="rejectionReason"
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder="Please provide a reason for rejecting this request"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setOpenRejectDialog(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" onClick={handleReject}>
+              Reject Request
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   )
 }

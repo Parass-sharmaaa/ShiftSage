@@ -1,8 +1,7 @@
-
 import { useState } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { useAuth } from "@/contexts/AuthContext"
+import { useAuth } from "@/contexts/auth"
 import { CompanySettings } from "@/components/settings/CompanySettings"
 import { ShiftSettings } from "@/components/settings/ShiftSettings"
 import { DepartmentSettings } from "@/components/settings/departments/DepartmentSettings"

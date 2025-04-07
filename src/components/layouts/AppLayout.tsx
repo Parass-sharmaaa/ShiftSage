@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import TopNavbar from "../layout/TopNavbar";
-import { useAuth } from "@/contexts/auth";  // Updated import path
+import { useAuth } from "@/contexts/auth";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 

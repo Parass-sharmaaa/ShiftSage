@@ -1,79 +1,322 @@
+import { useState, useEffect } from "react"
+import { useSupabase } from "@/hooks/useSupabase"
+import { OvertimeRequest, OvertimeStats, OvertimeByDepartment, Metrics, DepartmentComparison, ShiftTrend, ResidencyData } from "@/types"
+import { useAuth } from "@/contexts/auth"
+import { toast } from "sonner"
 
-import { useState, useEffect } from 'react'
-import { OvertimeRequest, User, Shift } from '@/types'
-import { useAuth } from '@/contexts/AuthContext'
-import { fetchOvertimeRequests } from '@/services/overtimeService'
-
-export function useOvertimeData() {
+export const useOvertimeData = () => {
   const [overtimeRequests, setOvertimeRequests] = useState<OvertimeRequest[]>([])
-  const [employees, setEmployees] = useState<User[]>([])
-  const [shifts, setShifts] = useState<Shift[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  
+  const { supabase } = useSupabase()
   const { user } = useAuth()
   
-  const refreshRequests = async () => {
+  useEffect(() => {
+    fetchOvertimeRequests()
+  }, [user?.id])
+  
+  const fetchOvertimeRequests = async () => {
+    setLoading(true)
+    setError(null)
+    
     try {
-      setLoading(true)
-      const requests = await fetchOvertimeRequests()
-      setOvertimeRequests(requests)
-      setError(null)
+      if (!user?.id) {
+        setError("User ID is missing")
+        return
+      }
+      
+      const { data, error } = await supabase
+        .from('overtime_requests')
+        .select('*')
+        .order('submitted_at', { ascending: false })
+      
+      if (error) {
+        console.error("Supabase error:", error)
+        setError(error.message)
+      } else {
+        setOvertimeRequests(data || [])
+      }
     } catch (err) {
-      console.error('Failed to refresh overtime requests:', err)
-      setError('Failed to load overtime requests')
+      console.error("Unexpected error:", err)
+      setError("Failed to fetch overtime requests")
     } finally {
       setLoading(false)
     }
   }
   
-  // Load initial data
-  useEffect(() => {
-    refreshRequests()
+  const refreshRequests = async () => {
+    await fetchOvertimeRequests()
+  }
+  
+  const submitOvertimeRequest = async (request: Omit<OvertimeRequest, 'id' | 'status' | 'submittedAt'>): Promise<boolean> => {
+    setLoading(true)
+    setError(null)
     
-    // Mock employee data for now
-    setEmployees([
-      {
-        id: '1',
-        name: 'John Doe',
-        email: 'john@example.com',
-        role: 'employee',
-        department: 'Engineering'
-      },
-      {
-        id: '2',
-        name: 'Jane Smith',
-        email: 'jane@example.com',
-        role: 'employee',
-        department: 'Marketing'
+    try {
+      if (!user?.id) {
+        setError("User ID is missing")
+        return false
       }
-    ])
+      
+      const { data, error } = await supabase
+        .from('overtime_requests')
+        .insert([
+          {
+            ...request,
+            userId: user.id,
+            employeeName: user.name,
+            department: user.department,
+            status: 'pending'
+          }
+        ])
+        .select()
+      
+      if (error) {
+        console.error("Supabase error:", error)
+        setError(error.message)
+        return false
+      }
+      
+      if (data && data.length > 0) {
+        setOvertimeRequests(prevRequests => [data[0], ...prevRequests])
+        toast.success("Request submitted successfully!")
+        return true
+      } else {
+        setError("Failed to submit overtime request")
+        return false
+      }
+    } catch (err) {
+      console.error("Unexpected error:", err)
+      setError("Failed to submit overtime request")
+      return false
+    } finally {
+      setLoading(false)
+    }
+  }
+  
+  const approveOvertimeRequest = async (requestId: string, reason: string): Promise<boolean> => {
+    setLoading(true)
+    setError(null)
     
-    // Mock shift data
-    setShifts([
-      {
-        id: '1',
-        name: 'Morning',
-        startTime: '08:00',
-        endTime: '16:00'
-      },
-      {
-        id: '2',
-        name: 'Evening',
-        startTime: '16:00',
-        endTime: '00:00'
+    try {
+      const { error } = await supabase
+        .from('overtime_requests')
+        .update({ status: 'approved', approvalReason: reason })
+        .eq('id', requestId)
+      
+      if (error) {
+        console.error("Supabase error:", error)
+        setError(error.message)
+        return false
       }
-    ])
-  }, [])
+      
+      setOvertimeRequests(prevRequests =>
+        prevRequests.map(req =>
+          req.id === requestId ? { ...req, status: 'approved', approvalReason: reason } : req
+        )
+      )
+      return true
+    } catch (err) {
+      console.error("Unexpected error:", err)
+      setError("Failed to approve overtime request")
+      return false
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const approveOvertimeRequestAsVP = async (requestId: string, reason: string): Promise<boolean> => {
+    setLoading(true)
+    setError(null)
+    
+    try {
+      const { error } = await supabase
+        .from('overtime_requests')
+        .update({ status: 'approved', approvalReason: reason })
+        .eq('id', requestId)
+      
+      if (error) {
+        console.error("Supabase error:", error)
+        setError(error.message)
+        return false
+      }
+      
+      setOvertimeRequests(prevRequests =>
+        prevRequests.map(req =>
+          req.id === requestId ? { ...req, status: 'approved', approvalReason: reason } : req
+        )
+      )
+      return true
+    } catch (err) {
+      console.error("Unexpected error:", err)
+      setError("Failed to approve overtime request")
+      return false
+    } finally {
+      setLoading(false)
+    }
+  }
+  
+  const rejectOvertimeRequest = async (requestId: string, reason: string): Promise<boolean> => {
+    setLoading(true)
+    setError(null)
+    
+    try {
+      const { error } = await supabase
+        .from('overtime_requests')
+        .update({ status: 'rejected', rejectionReason: reason })
+        .eq('id', requestId)
+      
+      if (error) {
+        console.error("Supabase error:", error)
+        setError(error.message)
+        return false
+      }
+      
+      setOvertimeRequests(prevRequests =>
+        prevRequests.map(req =>
+          req.id === requestId ? { ...req, status: 'rejected', rejectionReason: reason } : req
+        )
+      )
+      return true
+    } catch (err) {
+      console.error("Unexpected error:", err)
+      setError("Failed to reject overtime request")
+      return false
+    } finally {
+      setLoading(false)
+    }
+  }
+  
+  const getOvertimeRequestById = (id: string): OvertimeRequest | undefined => {
+    return overtimeRequests.find(request => request.id === id)
+  }
+  
+  const getUserRequests = (): OvertimeRequest[] => {
+    if (!user) return []
+    return overtimeRequests.filter(request => request.userId === user.id)
+  }
+  
+  const getPendingRequests = (): OvertimeRequest[] => {
+    if (user?.role === 'super_admin') {
+      return overtimeRequests.filter(request => request.status === 'pending_vp_approval' || request.vpApprovalRequired)
+    }
+    return overtimeRequests.filter(request => request.status === 'pending')
+  }
+  
+  const getDepartmentRequests = (): OvertimeRequest[] => {
+    if (!user) return []
+    return overtimeRequests.filter(request => request.department === user.department)
+  }
+  
+  const getDashboardStats = (): OvertimeStats => {
+    const userRequests = getUserRequests()
+    const totalRequests = userRequests.length
+    const pendingRequests = userRequests.filter(req => req.status === 'pending').length
+    const approvedRequests = userRequests.filter(req => req.status === 'approved').length
+    const rejectedRequests = userRequests.filter(req => req.status === 'rejected').length
+    
+    const totalHours = userRequests.reduce((sum, req) => sum + req.hours, 0)
+    const approvedHours = userRequests.filter(req => req.status === 'approved').reduce((sum, req) => sum + req.hours, 0)
+    
+    return {
+      totalRequests,
+      pendingRequests,
+      approvedRequests,
+      rejectedRequests,
+      totalHours,
+      approvedHours
+    }
+  }
+  
+  const getOvertimeByDepartment = (): OvertimeByDepartment[] => {
+    const departmentData: { [key: string]: number } = {}
+    
+    overtimeRequests.forEach(request => {
+      if (departmentData[request.department]) {
+        departmentData[request.department] += request.hours
+      } else {
+        departmentData[request.department] = request.hours
+      }
+    })
+    
+    return Object.entries(departmentData).map(([department, hours]) => ({
+      department,
+      hours
+    }))
+  }
+  
+  const getOvertimeTrend = (): { name: string; value: number }[] => {
+    const monthlyData: { [key: string]: number } = {}
+    
+    overtimeRequests.forEach(request => {
+      const month = new Date(request.date).toLocaleString('default', { month: 'long' })
+      if (monthlyData[month]) {
+        monthlyData[month] += request.hours
+      } else {
+        monthlyData[month] = request.hours
+      }
+    })
+    
+    return Object.entries(monthlyData).map(([month, hours]) => ({
+      name: month,
+      value: hours
+    }))
+  }
+
+  const getProductivityMetrics = (): Metrics[] => {
+    // Mock data for productivity metrics
+    return [
+      { name: 'Efficiency', value: 85 },
+      { name: 'Accuracy', value: 92 },
+      { name: 'On-Time Delivery', value: 98 },
+    ];
+  };
+  
+  const getDepartmentComparison = (): DepartmentComparison[] => {
+    // Mock data for department comparison
+    return [
+      { department: 'Production', overtimeHours: 120 },
+      { department: 'Engineering', overtimeHours: 85 },
+      { department: 'Quality Control', overtimeHours: 60 },
+    ];
+  };
+  
+  const getShiftOvertimeTrends = (): ShiftTrend[] => {
+    // Mock data for shift overtime trends
+    return [
+      { shift: 'Morning', overtimeHours: 45 },
+      { shift: 'Afternoon', overtimeHours: 60 },
+      { shift: 'Night', overtimeHours: 30 },
+    ];
+  };
+  
+  const getResidencyData = (): ResidencyData[] => {
+    // Mock data for residency data
+    return [
+      { residency: 'Resident', overtimeHours: 90 },
+      { residency: 'Non-Resident', overtimeHours: 45 },
+    ];
+  };
   
   return {
     overtimeRequests,
-    setOvertimeRequests,
-    employees,
-    shifts,
     loading,
     error,
+    getOvertimeRequestById,
+    getUserRequests,
+    getPendingRequests,
+    getDepartmentRequests,
+    getDashboardStats,
+    getOvertimeByDepartment,
+    getOvertimeTrend,
+    getProductivityMetrics,
+    getDepartmentComparison,
+    getShiftOvertimeTrends,
+    getResidencyData,
+    submitOvertimeRequest,
+    approveOvertimeRequest,
+    rejectOvertimeRequest,
     refreshRequests,
-    user
+    approveOvertimeRequestAsVP
   }
 }

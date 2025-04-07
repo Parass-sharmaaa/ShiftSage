@@ -1,7 +1,6 @@
-
 import { useState, useEffect } from "react"
 import { useOvertime } from "@/contexts/overtime"
-import { useAuth } from "@/contexts/AuthContext"
+import { useAuth } from "@/contexts/auth"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import ErrorDisplay from "@/components/analytics/ErrorDisplay"
 import RequestStatusChart from "@/components/analytics/RequestStatusChart"

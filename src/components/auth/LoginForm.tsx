@@ -1,6 +1,5 @@
-
 import { useState } from "react"
-import { useAuth } from "@/contexts/auth"  // Updated import path
+import { useAuth } from "@/contexts/auth"
 import { useNavigate, useLocation } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
