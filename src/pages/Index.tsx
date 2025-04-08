@@ -1,3 +1,4 @@
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { CheckCircle, Clock, FileSpreadsheet, Users } from "lucide-react";
@@ -46,7 +47,7 @@ const Index = () => {
               </CardHeader>
               <CardFooter className="pt-2">
                 <Button asChild variant="outline" className="w-full">
-                  <Link to="/submit-request">New Request</Link>
+                  <Link to="/overtime">New Request</Link>
                 </Button>
               </CardFooter>
             </Card>
@@ -79,7 +80,7 @@ const Index = () => {
                 </CardHeader>
                 <CardFooter className="pt-2">
                   <Button asChild variant="outline" className="w-full">
-                    <Link to="/department">View Stats</Link>
+                    <Link to="/analytics">View Stats</Link>
                   </Button>
                 </CardFooter>
               </Card>
