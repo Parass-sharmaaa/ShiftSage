@@ -1,7 +1,6 @@
-
 import { useState } from "react"
 import { cn } from "@/lib/utils"
-import { useAuth } from "@/contexts/AuthContext"
+import { useAuth } from "@/contexts/auth"
 import { NavLink, useLocation } from "react-router-dom"
 import { 
   HomeIcon, 
@@ -48,7 +47,6 @@ export function Sidebar({ className }: SidebarProps) {
     )
   }
 
-  // Define all navigation links for different roles
   const departmentHeadLinks = [
     { path: "/", icon: <HomeIcon className="h-4 w-4" />, label: "Dashboard" },
     { path: "/submit-request", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Submit Overtime" },
@@ -130,17 +128,18 @@ export function Sidebar({ className }: SidebarProps) {
             </NavLink>
             
             {/* Department Head specific links */}
-            {user.role === 'department_head' && departmentHeadLinks.slice(1).map((link) => (
-              <NavLink
-                key={link.path}
-                to={link.path}
-                className={linkClass(link.path)}
-                title={collapsed ? link.label : undefined}
-              >
-                {link.icon}
-                {!collapsed && <span>{link.label}</span>}
-              </NavLink>
-            ))}
+            {user.role === 'department_head' && 
+              departmentHeadLinks.slice(1).map((link) => (
+                <NavLink
+                  key={link.path}
+                  to={link.path}
+                  className={linkClass(link.path)}
+                  title={collapsed ? link.label : undefined}
+                >
+                  {link.icon}
+                  {!collapsed && <span>{link.label}</span>}
+                </NavLink>
+              ))}
           </div>
         </div>
 

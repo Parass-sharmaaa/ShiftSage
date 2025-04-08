@@ -1,3 +1,4 @@
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,6 +44,9 @@ export function UserDropdown() {
         <DropdownMenuSeparator />
         {user.role === 'app_owner' && (
           <>
+            <DropdownMenuItem onClick={() => navigate("/companies")}>
+              Manage Companies
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => switchRole("super_admin" as UserRole)}>
               Switch to Super Admin
             </DropdownMenuItem>

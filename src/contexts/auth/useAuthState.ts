@@ -25,6 +25,7 @@ export const useAuthState = (): [
     console.log("DEBUG: User state updated:", user ? {
       id: user.id,
       email: user.email,
+      role: user.role,
       companyId: user.companyId,
       companyName: user.companyName
     } : null);
@@ -89,7 +90,7 @@ export const useAuthState = (): [
                 
                 if (userProfile) {
                   setUser(userProfile);
-                  console.log("DEBUG: User profile set in state:", userProfile.id);
+                  console.log("DEBUG: User profile set in state:", userProfile.id, "role:", userProfile.role);
                   
                   // Update the current user in authActions as well
                   if (authActions.setCurrentUser) {
