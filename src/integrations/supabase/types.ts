@@ -220,6 +220,54 @@ export type Database = {
         }
         Relationships: []
       }
+      holidays: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          created_by: string | null
+          date: string
+          id: string
+          is_public: boolean | null
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          created_by?: string | null
+          date: string
+          id?: string
+          is_public?: boolean | null
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          created_by?: string | null
+          date?: string
+          id?: string
+          is_public?: boolean | null
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "holidays_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "holidays_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           created_at: string
@@ -398,12 +446,115 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_analytics_summary: {
+        Args: {
+          company_id_param: string
+          start_date?: string
+          end_date?: string
+          prev_start_date?: string
+          prev_end_date?: string
+        }
+        Returns: {
+          total_hours: number
+          average_hours: number
+          change_percent: number
+          avg_overtime_hours_per_employee: number
+          avg_overtime_hours_trend: number
+          productivity_index: number
+          productivity_index_trend: number
+          overtime_approval_rate: number
+          overtime_approval_rate_trend: number
+        }[]
+      }
+      get_company_holidays: {
+        Args: {
+          company_id_param: string
+          start_date?: string
+          end_date?: string
+        }
+        Returns: {
+          id: string
+          date: string
+          name: string
+          is_public: boolean
+          created_by: string
+          created_at: string
+        }[]
+      }
+      get_employee_cumulative_overtime: {
+        Args: {
+          company_id_param: string
+          employee_id_param?: string
+          start_date?: string
+          end_date?: string
+        }
+        Returns: {
+          employee_id: string
+          employee_name: string
+          department: string
+          total_hours: number
+          request_count: number
+        }[]
+      }
+      get_holiday_overtime_statistics: {
+        Args: {
+          company_id_param: string
+          start_date?: string
+          end_date?: string
+        }
+        Returns: {
+          holiday_date: string
+          holiday_name: string
+          total_hours: number
+          employee_count: number
+          avg_hours_per_employee: number
+        }[]
+      }
+      get_monthly_department_totals: {
+        Args: {
+          company_id_param: string
+          year_param?: number
+          month_param?: number
+        }
+        Returns: {
+          department: string
+          total_hours: number
+          employee_count: number
+        }[]
+      }
+      get_overtime_by_day: {
+        Args: {
+          company_id_param: string
+          start_date?: string
+          end_date?: string
+        }
+        Returns: {
+          employee_id: string
+          employee_name: string
+          date: string
+          hours: number
+          department: string
+          is_holiday: boolean
+        }[]
+      }
       get_profile_by_id: {
         Args: { user_id: string }
         Returns: {
           id: string
           email: string
           role: string
+        }[]
+      }
+      get_shift_distribution: {
+        Args: {
+          company_id_param: string
+          start_date?: string
+          end_date?: string
+        }
+        Returns: {
+          shift: string
+          total_hours: number
+          request_count: number
         }[]
       }
     }

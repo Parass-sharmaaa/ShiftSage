@@ -46,7 +46,7 @@ const Analytics = () => {
   
   // Fetch data only once (outside any effects)
   const productivityMetrics = getProductivityMetrics()
-  const analyticsSummary: AnalyticsSummary = getAnalyticsSummary ? getAnalyticsSummary() : {
+  const analyticsSummary = getAnalyticsSummary ? getAnalyticsSummary() : {
     totalHours: 0,
     averageHours: 0,
     changePercent: 0,
