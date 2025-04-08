@@ -1,5 +1,5 @@
 
-import { User, OvertimeRequest, Shift, DashboardStats, OvertimeByDepartment, AnalyticsSummary } from '@/types'
+import { User, OvertimeRequest, Shift, DashboardStats, OvertimeByDepartment } from '@/types'
 
 /**
  * Custom hook to provide overtime data retrieval methods
@@ -107,24 +107,6 @@ export function useOvertimeDataRetrieval(
   }
   
   /**
-   * Get analytics summary data
-   */
-  const getAnalyticsSummary = (): AnalyticsSummary => {
-    // Implement a basic analytics summary with all required fields
-    return {
-      totalHours: 240,
-      averageHours: 8,
-      changePercent: 5,
-      avgOvertimeHoursPerEmployee: 12,
-      avgOvertimeHoursTrend: 2,
-      productivityIndex: 85,
-      productivityIndexTrend: 3,
-      overtimeApprovalRate: 92,
-      overtimeApprovalRateTrend: -1
-    }
-  }
-  
-  /**
    * Get employees in a specific department
    */
   const getDepartmentEmployees = (departmentId: string): User[] => {
@@ -152,7 +134,6 @@ export function useOvertimeDataRetrieval(
     getOvertimeRequestById,
     getDashboardStats,
     getOvertimeByDepartment,
-    getAnalyticsSummary,
     getDepartmentEmployees,
     getAllEmployees,
     getShifts

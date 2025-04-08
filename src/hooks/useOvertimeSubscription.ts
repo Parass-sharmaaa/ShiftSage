@@ -1,8 +1,9 @@
 
 import { useEffect, useState, useRef } from 'react'
 import { supabase } from "@/integrations/supabase/client"
-import { OvertimeRequest, User } from "@/types"
+import { User } from "@/types"
 import { toast } from "sonner"
+import { safeLog } from "@/utils/logging"
 
 interface UseOvertimeSubscriptionProps {
   user: User | null;
@@ -17,8 +18,6 @@ export function useOvertimeSubscription({ user, onDataChange }: UseOvertimeSubsc
   useEffect(() => {
     if (!user) return
     
-    console.log("Setting up real-time subscription for overtime requests")
-    
     // Create a channel for real-time updates
     const channel = supabase.channel('overtime-changes')
       .on('postgres_changes', {
@@ -26,8 +25,6 @@ export function useOvertimeSubscription({ user, onDataChange }: UseOvertimeSubsc
         schema: 'public',
         table: 'overtime_requests'
       }, (payload) => {
-        console.log('Received real-time update:', payload)
-        
         // Create a unique ID for this event to avoid duplicate toasts
         const newId = payload.new && 'id' in payload.new ? payload.new.id : undefined
         const oldId = payload.old && 'id' in payload.old ? payload.old.id : undefined
@@ -69,10 +66,9 @@ export function useOvertimeSubscription({ user, onDataChange }: UseOvertimeSubsc
         onDataChange()
       })
       .subscribe((status) => {
-        console.log('Subscription status:', status)
         setIsConnected(status === 'SUBSCRIBED')
         
-        // Only show error toast if connection fails, removed success toast
+        // Only show error toast if connection fails
         if (status === 'CHANNEL_ERROR' && !connectionToastShown.current) {
           toast.error('Failed to connect to real-time updates', {
             description: 'Changes may not appear automatically',
@@ -84,7 +80,6 @@ export function useOvertimeSubscription({ user, onDataChange }: UseOvertimeSubsc
     
     // Clean up the subscription when the component unmounts
     return () => {
-      console.log("Cleaning up real-time subscription")
       supabase.removeChannel(channel)
     }
   }, [user, onDataChange])

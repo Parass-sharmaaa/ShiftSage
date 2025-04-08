@@ -3,6 +3,7 @@ import { useState, useEffect } from "react"
 import { useAuth } from "@/contexts/auth"
 import { OvertimeRequest, User, Shift } from "@/types"
 import { supabase } from "@/integrations/supabase/client"
+import { safeLog, safeErrorLog } from "@/utils/logging"
 
 /**
  * Base hook for overtime data fetching and state management
@@ -53,10 +54,9 @@ export const useOvertimeBase = () => {
       }))
       
       setOvertimeRequests(formattedRequests)
-      console.log(`Fetched ${formattedRequests.length} overtime requests`)
       
     } catch (err) {
-      console.error("Error fetching overtime requests:", err)
+      safeErrorLog("OvertimeBase", err, "Error fetching overtime requests")
       setError("Failed to fetch overtime requests")
     } finally {
       setLoading(false)
@@ -88,10 +88,9 @@ export const useOvertimeBase = () => {
       }))
       
       setEmployees(formattedEmployees)
-      console.log(`Fetched ${formattedEmployees.length} employees`)
       
     } catch (err) {
-      console.error("Error fetching employees:", err)
+      safeErrorLog("OvertimeBase", err, "Error fetching employees")
     }
   }
   
@@ -116,10 +115,9 @@ export const useOvertimeBase = () => {
         }))
         setShifts(formattedShifts)
       }
-      console.log(`Fetched ${data?.length || 0} shifts`)
       
     } catch (err) {
-      console.error("Error fetching shifts:", err)
+      safeErrorLog("OvertimeBase", err, "Error fetching shifts")
     }
   }
 

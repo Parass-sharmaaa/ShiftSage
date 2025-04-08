@@ -2,6 +2,7 @@
 import { useOvertime } from "@/contexts/overtime"
 import { useMemo } from "react"
 import { toast } from "sonner"
+import { safeErrorLog } from "@/utils/logging"
 
 /**
  * Hook to fetch and prepare overtime chart data
@@ -18,11 +19,9 @@ export const useOvertimeChartData = () => {
   // Memoize expensive calculations
   const departmentData = useMemo(() => {
     try {
-      const data = getOvertimeByDepartment();
-      console.log("Department data:", data);
-      return data;
+      return getOvertimeByDepartment();
     } catch (error) {
-      console.error("Error getting overtime by department:", error);
+      safeErrorLog("OvertimeChartData", error, "Error getting overtime by department");
       toast.error("Failed to load department data");
       return [];
     }
@@ -30,13 +29,11 @@ export const useOvertimeChartData = () => {
   
   const trendData = useMemo(() => {
     try {
-      // Log detailed information about the trend data
+      // Get overtime trend data
       const data = getOvertimeTrend();
-      console.log("Raw overtime trend data:", data);
       
       // Validate the data structure
       if (!Array.isArray(data)) {
-        console.error("Overtime trend data is not an array:", data);
         return [];
       }
       
@@ -52,16 +49,9 @@ export const useOvertimeChartData = () => {
         };
       });
       
-      if (formattedData.length === 0) {
-        console.log("Overtime trend data array is empty");
-      } else {
-        // Log sample item structure
-        console.log("Formatted trend data:", JSON.stringify(formattedData, null, 2));
-      }
-      
       return formattedData;
     } catch (error) {
-      console.error("Error getting overtime trends:", error);
+      safeErrorLog("OvertimeChartData", error, "Error getting overtime trends");
       toast.error("Failed to load overtime trend data");
       return [];
     }

@@ -1,11 +1,11 @@
 
-import { useState } from "react";
 import { User } from "@/types";
 import { toast } from "sonner";
 import { useOvertime } from "@/contexts/overtime";
 import { getCompanyMaxOvertimeHours } from "./useCompanySettings";
 import { submitDirectOvertimeHours, DirectSubmissionProps } from "./useDirectApiSubmission";
 import { useNavigationHandlers } from "./useNavigationHandlers";
+import { safeErrorLog } from "@/utils/logging";
 
 interface SubmissionHandlersProps {
   user: User | null;
@@ -68,7 +68,7 @@ export function useSubmissionHandlers({
       await submitRequestToApi();
       
     } catch (error) {
-      console.error('Error submitting request:', error);
+      safeErrorLog("SubmissionHandlers", error, "Error submitting request");
       toast.error('Failed to submit request');
     } finally {
       setIsLoading(false);
@@ -96,8 +96,6 @@ export function useSubmissionHandlers({
       
       let success = false;
       
-      console.log("User role:", user?.role, "submitting for employee:", selectedEmployeeId);
-      
       // Use different submission method based on user role
       if (user?.role === 'department_head') {
         // For department heads, we're submitting a request on behalf of an employee
@@ -110,7 +108,6 @@ export function useSubmissionHandlers({
         
         // If the context method fails, fallback to direct API call
         if (!success) {
-          console.log("Falling back to direct API call for department head");
           const submissionProps: DirectSubmissionProps = {
             employeeId: selectedEmployeeId,
             date,
@@ -133,7 +130,7 @@ export function useSubmissionHandlers({
         toast.error('Failed to submit request');
       }
     } catch (error) {
-      console.error('Error submitting request:', error);
+      safeErrorLog("SubmissionHandlers", error, "Error submitting request");
       toast.error('Failed to submit request');
     } finally {
       setIsLoading(false);

@@ -3,6 +3,7 @@ import { useEffect } from "react"
 import { User, Shift } from "@/types"
 import { useOvertime } from "@/contexts/overtime"
 import { toast } from "sonner"
+import { safeErrorLog } from "@/utils/logging"
 
 interface UseOvertimeFormEffectsProps {
   user: User | null;
@@ -43,49 +44,27 @@ export function useOvertimeFormEffects({
     const loadEmployeesAndShifts = async () => {
       try {
         if (user) {
-          console.log("Loading employees and shifts for", user.role)
-          console.log("User department:", user.department)
-          
           // Get employees based on user role or department
           let fetchedEmployees = [];
           if (user.role === 'department_head' && user.department) {
-            console.log("Loading department employees for", user.department)
             fetchedEmployees = await getDepartmentEmployees(user.department)
-            console.log("Department employees found:", fetchedEmployees.length)
             
-            // If no employees found in the department, log the issue
+            // If no employees found in the department, fall back to getting all employees
             if (fetchedEmployees.length === 0) {
-              console.warn("No employees found in department. This could be due to:")
-              console.warn("1. User might not have a department assigned")
-              console.warn("2. There might be no employees in the department")
-              console.warn("3. The database might not have any employee records")
-              console.warn("User info:", JSON.stringify({
-                role: user.role,
-                department: user.department,
-                id: user.id
-              }))
-              
-              // Fall back to getting all employees
-              console.log("Falling back to getting all employees")
               fetchedEmployees = await getAllEmployees()
             }
           } else {
-            console.log("Loading all employees")
             fetchedEmployees = await getAllEmployees()
-            console.log("All employees found:", fetchedEmployees.length)
           }
           
           setEmployees(fetchedEmployees)
-          console.log(`Loaded ${fetchedEmployees.length} employees`)
           
           // Load shifts
-          console.log("Loading available shifts")
           const availableShifts = getShifts()
-          console.log("Shifts found:", availableShifts.length)
           setShifts(availableShifts)
         }
       } catch (error) {
-        console.error("Error loading employees and shifts:", error)
+        safeErrorLog("OvertimeFormEffects", error, "Error loading employees and shifts")
         toast.error("Failed to load form data")
       }
     }
@@ -97,8 +76,6 @@ export function useOvertimeFormEffects({
   useEffect(() => {
     try {
       if (startTime && endTime) {
-        console.log("Calculating hours based on time inputs:", { startTime, endTime })
-        
         const startHour = parseInt(startTime.split(':')[0])
         const startMinute = parseInt(startTime.split(':')[1])
         const endHour = parseInt(endTime.split(':')[0])
@@ -121,11 +98,9 @@ export function useOvertimeFormEffects({
         // Format hours with one decimal place
         const totalHours = hourDiff + (minuteDiff / 60)
         setHours(totalHours.toFixed(1))
-        
-        console.log("Calculated hours:", totalHours.toFixed(1))
       }
     } catch (error) {
-      console.error("Error calculating hours:", error)
+      safeErrorLog("OvertimeFormEffects", error, "Error calculating hours")
       toast.error("Failed to calculate hours")
     }
   }, [startTime, endTime, setHours])
@@ -141,16 +116,13 @@ export function useOvertimeFormEffects({
     try {
       if (!selectedEmployeeId || !hours) return
       
-      console.log("Checking overtime eligibility for", selectedEmployeeId)
-      
       // Properly await the Promise returned by checkEmployeeOvertimeEligibility
       const eligibilityCheck = await checkEmployeeOvertimeEligibility(selectedEmployeeId, parseFloat(hours || "0"))
-      console.log("Eligibility check result:", eligibilityCheck)
       
       // Now we can safely access the properties of the resolved Promise
       setRequiresSuperAdminApproval(!!eligibilityCheck.requiresVPApproval)
     } catch (error) {
-      console.error("Error checking eligibility:", error)
+      safeErrorLog("OvertimeFormEffects", error, "Error checking eligibility")
       toast.error("Failed to verify overtime eligibility")
     }
   }

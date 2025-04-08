@@ -1,5 +1,7 @@
+
 import { User, OvertimeRequest, Shift } from "@/types"
 import { supabase } from "@/integrations/supabase/client"
+import { safeErrorLog } from "@/utils/logging"
 
 export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[], employees: User[], shifts: Shift[]) => {
   const getOvertimeRequestById = (id: string) => {
@@ -64,16 +66,12 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
   }
   
   const getDepartmentEmployees = async (departmentId: string): Promise<User[]> => {
-    console.log(`Getting employees for department: ${departmentId}`)
-    
     if (employees && employees.length > 0) {
       const filteredEmployees = employees.filter(emp => emp.department === departmentId)
-      console.log(`Found ${filteredEmployees.length} employees in department ${departmentId} from context`)
       return filteredEmployees
     }
     
     try {
-      console.log(`Fetching employees for department ${departmentId} from database`)
       const { data, error } = await supabase
         .from('employees')
         .select('*')
@@ -81,7 +79,7 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
         .eq('status', 'Active')
       
       if (error) {
-        console.error("Error fetching department employees:", error)
+        safeErrorLog("DataRetrieval", error, "Error fetching department employees")
         return []
       }
       
@@ -94,35 +92,29 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
           department: emp.department,
           position: emp.position
         }))
-        console.log(`Found ${mappedEmployees.length} employees in department ${departmentId} from database`)
         return mappedEmployees
       } else {
-        console.log(`No employees found in department ${departmentId} in database`)
         return []
       }
     } catch (error) {
-      console.error("Error fetching department employees:", error)
+      safeErrorLog("DataRetrieval", error, "Error fetching department employees")
       return []
     }
   }
   
   const getAllEmployees = async (): Promise<User[]> => {
-    console.log("Getting all employees")
-    
     if (employees && employees.length > 0) {
-      console.log(`Returning ${employees.length} employees from context`)
       return employees
     }
     
     try {
-      console.log("Fetching all employees from database")
       const { data, error } = await supabase
         .from('employees')
         .select('*')
         .eq('status', 'Active')
       
       if (error) {
-        console.error("Error fetching all employees:", error)
+        safeErrorLog("DataRetrieval", error, "Error fetching all employees")
         return []
       }
       
@@ -135,26 +127,21 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
           department: emp.department,
           position: emp.position
         }))
-        console.log(`Found ${mappedEmployees.length} employees from database`)
         return mappedEmployees
       } else {
-        console.log("No employees found in database")
         return []
       }
     } catch (error) {
-      console.error("Error fetching all employees:", error)
+      safeErrorLog("DataRetrieval", error, "Error fetching all employees")
       return []
     }
   }
   
   const getShifts = (): Shift[] => {
-    console.log("Getting all shifts")
     if (!shifts || shifts.length === 0) {
-      console.log("No shifts data available in context")
       return []
     }
     
-    console.log(`Returning ${shifts.length} shifts`)
     return shifts
   }
   

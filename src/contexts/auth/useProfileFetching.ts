@@ -3,21 +3,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { UserProfile } from "@/types";
 import { User as SupabaseUser } from "@supabase/supabase-js";
 import { toast } from "sonner";
+import { safeErrorLog } from "@/utils/logging";
 
 export const useProfileFetching = (logout: () => Promise<void>) => {
   const fetchUserProfile = async (supabaseUser: SupabaseUser) => {
     try {
-      console.log("DEBUG: Fetching profile for user ID:", supabaseUser.id);
-      
       // Use the get_profile_by_id RPC function to avoid RLS recursion
       const { data: rpcData, error: rpcError } = await supabase.rpc('get_profile_by_id', {
         user_id: supabaseUser.id
       });
       
-      console.log("DEBUG: RPC function result:", { rpcData, rpcError });
-      
       if (rpcError || !rpcData || rpcData.length === 0) {
-        console.error('Error fetching user profile with RPC:', rpcError);
+        safeErrorLog("ProfileFetching", rpcError, "Error fetching user profile with RPC");
         toast.error('Profile not found. Please contact support.');
         await logout();
         return null;
@@ -34,8 +31,6 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
           user_id: supabaseUser.id
         });
         
-        console.log("DEBUG: Company ID function result:", { companyIdData, companyIdError });
-        
         if (!companyIdError && companyIdData) {
           companyId = companyIdData;
           
@@ -47,15 +42,13 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
               .eq('id', companyId)
               .single();
               
-            console.log("DEBUG: Company fetch result:", { companyData, companyError });
-            
             if (!companyError && companyData) {
               companyName = companyData.name;
             }
           }
         }
       } catch (companyError) {
-        console.error('Error fetching company info:', companyError);
+        safeErrorLog("ProfileFetching", companyError, "Error fetching company info");
       }
       
       // Now fetch additional profile data - this works because we have our own profile in RLS
@@ -65,8 +58,6 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         .eq('id', supabaseUser.id)
         .single();
         
-      console.log("DEBUG: Profile details result:", { profileDetails, profileDetailsError });
-      
       // Create the profile with core data plus any additional details
       const userProfile: UserProfile = {
         id: rpcData[0].id,
@@ -102,17 +93,9 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         userProfile.workerType = profileDetails.worker_type || userProfile.workerType;
       }
       
-      console.log("DEBUG: Final user profile:", { 
-        id: userProfile.id,
-        email: userProfile.email,
-        role: userProfile.role,
-        companyId: userProfile.companyId,
-        companyName: userProfile.companyName
-      });
-      
       return userProfile;
     } catch (err) {
-      console.error('Exception when fetching profile:', err);
+      safeErrorLog("ProfileFetching", err, "Exception when fetching profile");
       toast.error('An unexpected error occurred. Please try again.');
       await logout();
       return null;
@@ -128,13 +111,13 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         .order('created_at', { ascending: false });
         
       if (error) {
-        console.error('Error fetching notifications:', error);
+        safeErrorLog("ProfileFetching", error, "Error fetching notifications");
         return [];
       }
       
       return data || [];
     } catch (error) {
-      console.error('Error fetching notifications:', error);
+      safeErrorLog("ProfileFetching", error, "Error fetching notifications");
       return [];
     }
   };
