@@ -6,6 +6,9 @@ export interface EmployeeOvertimeHour {
   date: string;
   hours: number;
   reason?: string;
+  status: string;
+  approver_id?: string;
+  rejection_reason?: string;
   created_at: string;
   updated_at: string;
 }

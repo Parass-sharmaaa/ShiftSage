@@ -94,6 +94,7 @@ export type Database = {
           hours: number
           id: string
           reason: string | null
+          status: string
           updated_at: string
         }
         Insert: {
@@ -103,6 +104,7 @@ export type Database = {
           hours: number
           id?: string
           reason?: string | null
+          status?: string
           updated_at?: string
         }
         Update: {
@@ -112,6 +114,7 @@ export type Database = {
           hours?: number
           id?: string
           reason?: string | null
+          status?: string
           updated_at?: string
         }
         Relationships: [
@@ -569,15 +572,15 @@ export type Database = {
         }[]
       }
       get_user_company_id: {
-        Args: { user_id: string }
+        Args: { user_id: string } | Record<PropertyKey, never>
         Returns: string
       }
       get_user_department: {
-        Args: { user_id: string }
+        Args: { user_id: string } | Record<PropertyKey, never>
         Returns: string
       }
       get_user_role: {
-        Args: { user_id: string }
+        Args: { user_id: string } | Record<PropertyKey, never>
         Returns: string
       }
     }

@@ -8,6 +8,7 @@ interface OvertimeHourRecord {
   date: string;
   hours: number;
   reason?: string;
+  status?: string;
 }
 
 export async function fetchEmployeeOvertimeHours(employeeId: string) {
@@ -31,7 +32,10 @@ export async function addOvertimeHours(record: OvertimeHourRecord) {
   try {
     const { data, error } = await supabase
       .from('employee_overtime_hours')
-      .insert(record)
+      .insert({
+        ...record,
+        status: record.status || 'Submitted' // Default to 'Submitted' if not provided
+      })
       .select() as { data: EmployeeOvertimeHour[] | null, error: any };
       
     if (error) throw error;
@@ -60,6 +64,49 @@ export async function updateOvertimeHours(id: string, updates: Partial<OvertimeH
   }
 }
 
+export async function approveOvertimeHours(id: string, approverId?: string) {
+  try {
+    const { data, error } = await supabase
+      .from('employee_overtime_hours')
+      .update({
+        status: 'Approved',
+        updated_at: new Date().toISOString(),
+        approver_id: approverId
+      })
+      .eq('id', id)
+      .select() as { data: EmployeeOvertimeHour[] | null, error: any };
+      
+    if (error) throw error;
+    
+    return { success: true, data };
+  } catch (error) {
+    console.error('Error approving overtime hours:', error);
+    return { success: false, error };
+  }
+}
+
+export async function rejectOvertimeHours(id: string, approverId?: string, reason?: string) {
+  try {
+    const { data, error } = await supabase
+      .from('employee_overtime_hours')
+      .update({
+        status: 'Rejected',
+        updated_at: new Date().toISOString(),
+        approver_id: approverId,
+        rejection_reason: reason
+      })
+      .eq('id', id)
+      .select() as { data: EmployeeOvertimeHour[] | null, error: any };
+      
+    if (error) throw error;
+    
+    return { success: true, data };
+  } catch (error) {
+    console.error('Error rejecting overtime hours:', error);
+    return { success: false, error };
+  }
+}
+
 export async function deleteOvertimeHours(id: string) {
   try {
     const { error } = await supabase
@@ -81,7 +128,8 @@ export async function calculateTotalOvertimeHours(employeeId: string, startDate?
     let query = supabase
       .from('employee_overtime_hours')
       .select('hours')
-      .eq('employee_id', employeeId) as any;
+      .eq('employee_id', employeeId)
+      .eq('status', 'Approved') as any; // Only count approved overtime
       
     if (startDate) {
       query = query.gte('date', startDate);

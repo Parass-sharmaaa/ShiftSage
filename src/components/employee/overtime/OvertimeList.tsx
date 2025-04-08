@@ -40,6 +40,7 @@ export function OvertimeList({ employeeId }: { employeeId?: string }) {
             date,
             hours,
             reason,
+            status,
             created_at,
             updated_at
           `) as any;
@@ -59,9 +60,9 @@ export function OvertimeList({ employeeId }: { employeeId?: string }) {
           date: record.date,
           hours: record.hours,
           reason: record.reason || "Not specified",
-          status: "approved", // These are recorded overtime hours
-          approvedBy: "System", // Since these are from the hours table
-          approvedDate: record.created_at
+          status: record.status || "Submitted", // Use new status field
+          approvedBy: record.approver_id || "Not approved yet",
+          approvedDate: record.updated_at
         }));
         
         setOvertimeHistory(formattedData);
@@ -80,6 +81,19 @@ export function OvertimeList({ employeeId }: { employeeId?: string }) {
       return format(new Date(dateString), 'yyyy-MM-dd');
     } catch {
       return dateString;
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'approved':
+        return 'bg-green-500 text-white';
+      case 'rejected':
+        return 'bg-red-500 text-white';
+      case 'submitted':
+        return 'bg-yellow-500 text-white';
+      default:
+        return 'bg-blue-500 text-white';
     }
   };
 
@@ -115,12 +129,12 @@ export function OvertimeList({ employeeId }: { employeeId?: string }) {
                 <TableCell>{record.hours}</TableCell>
                 <TableCell>{record.reason}</TableCell>
                 <TableCell>
-                  <Badge className="bg-green-500 text-white">
+                  <Badge className={getStatusColor(record.status)}>
                     {record.status}
                   </Badge>
                 </TableCell>
-                <TableCell>{record.approvedBy || "—"}</TableCell>
-                <TableCell>{record.approvedDate ? formatDate(record.approvedDate) : "—"}</TableCell>
+                <TableCell>{record.status === 'Approved' ? record.approvedBy : "—"}</TableCell>
+                <TableCell>{record.status === 'Approved' && record.approvedDate ? formatDate(record.approvedDate) : "—"}</TableCell>
               </TableRow>
             ))}
           </TableBody>
