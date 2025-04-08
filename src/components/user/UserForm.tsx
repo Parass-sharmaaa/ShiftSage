@@ -39,6 +39,12 @@ export const UserForm = ({
   dbStatuses,
   dbResidencyOptions
 }: UserFormProps) => {
+  // Ensure we never use empty strings for select values
+  const effectiveDepartment = user.department || "no-department";
+  const effectiveShift = user.shift || "default-shift";
+  const effectiveStatus = user.status || "active";
+  const effectiveResidency = user.residency || "resident";
+  
   return (
     <div className="grid gap-4 py-4">
       <div className="grid gap-2">
@@ -81,16 +87,20 @@ export const UserForm = ({
       <div className="grid gap-2">
         <Label htmlFor="edit-department">Department</Label>
         <Select 
-          value={user.department} 
+          value={effectiveDepartment} 
           onValueChange={(value) => onUserChange({...user, department: value})}
         >
           <SelectTrigger>
             <SelectValue placeholder="Select department" />
           </SelectTrigger>
           <SelectContent>
-            {dbDepartments.map(dept => (
-              <SelectItem key={dept} value={dept}>{dept}</SelectItem>
-            ))}
+            {dbDepartments.length > 0 ? (
+              dbDepartments.map(dept => (
+                <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+              ))
+            ) : (
+              <SelectItem value="no-department">No departments found</SelectItem>
+            )}
           </SelectContent>
         </Select>
       </div>
@@ -98,16 +108,20 @@ export const UserForm = ({
       <div className="grid gap-2">
         <Label htmlFor="edit-shift">Shift</Label>
         <Select 
-          value={user.shift} 
+          value={effectiveShift} 
           onValueChange={(value) => onUserChange({...user, shift: value})}
         >
           <SelectTrigger>
             <SelectValue placeholder="Select shift" />
           </SelectTrigger>
           <SelectContent>
-            {dbShifts.map(shift => (
-              <SelectItem key={shift} value={shift}>{shift}</SelectItem>
-            ))}
+            {dbShifts.length > 0 ? (
+              dbShifts.map(shift => (
+                <SelectItem key={shift} value={shift}>{shift}</SelectItem>
+              ))
+            ) : (
+              <SelectItem value="default-shift">Default shift</SelectItem>
+            )}
           </SelectContent>
         </Select>
       </div>
@@ -115,16 +129,20 @@ export const UserForm = ({
       <div className="grid gap-2">
         <Label htmlFor="edit-status">Status</Label>
         <Select 
-          value={user.status} 
+          value={effectiveStatus} 
           onValueChange={(value) => onUserChange({...user, status: value})}
         >
           <SelectTrigger>
             <SelectValue placeholder="Select status" />
           </SelectTrigger>
           <SelectContent>
-            {dbStatuses.map(status => (
-              <SelectItem key={status} value={status}>{status}</SelectItem>
-            ))}
+            {dbStatuses.length > 0 ? (
+              dbStatuses.map(status => (
+                <SelectItem key={status} value={status}>{status}</SelectItem>
+              ))
+            ) : (
+              <SelectItem value="active">Active</SelectItem>
+            )}
           </SelectContent>
         </Select>
       </div>
@@ -132,16 +150,20 @@ export const UserForm = ({
       <div className="grid gap-2">
         <Label htmlFor="edit-residency">Residency</Label>
         <Select 
-          value={user.residency} 
+          value={effectiveResidency} 
           onValueChange={(value) => onUserChange({...user, residency: value})}
         >
           <SelectTrigger>
             <SelectValue placeholder="Select residency" />
           </SelectTrigger>
           <SelectContent>
-            {dbResidencyOptions.map(option => (
-              <SelectItem key={option} value={option}>{option}</SelectItem>
-            ))}
+            {dbResidencyOptions.length > 0 ? (
+              dbResidencyOptions.map(option => (
+                <SelectItem key={option} value={option}>{option}</SelectItem>
+              ))
+            ) : (
+              <SelectItem value="resident">Resident</SelectItem>
+            )}
           </SelectContent>
         </Select>
       </div>

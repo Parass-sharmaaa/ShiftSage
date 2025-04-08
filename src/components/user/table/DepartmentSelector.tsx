@@ -9,6 +9,9 @@ import {
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { Info } from "lucide-react";
 
 interface DepartmentSelectorProps {
   department: string;
@@ -18,6 +21,7 @@ interface DepartmentSelectorProps {
 export const DepartmentSelector = ({ department, onChange }: DepartmentSelectorProps) => {
   const [departments, setDepartments] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
   const { user } = useAuth();
   
   useEffect(() => {
@@ -27,6 +31,7 @@ export const DepartmentSelector = ({ department, onChange }: DepartmentSelectorP
   const fetchDepartments = async () => {
     try {
       setIsLoading(true);
+      setHasError(false);
       let query = supabase.from('departments').select('name');
       
       // Filter by company_id if available
@@ -49,23 +54,48 @@ export const DepartmentSelector = ({ department, onChange }: DepartmentSelectorP
     } catch (error) {
       console.error('Error fetching departments:', error);
       setIsLoading(false);
+      setHasError(true);
     }
   };
 
+  const effectiveDepartment = department === "" ? "no-department" : department;
+
   return (
-    <Select value={department} onValueChange={(value) => onChange(value)}>
-      <SelectTrigger className="w-[180px]" disabled={isLoading}>
-        <SelectValue placeholder={isLoading ? "Loading..." : "Select department"} />
-      </SelectTrigger>
-      <SelectContent>
-        {departments.length > 0 ? (
-          departments.map((dept) => (
-            <SelectItem key={dept} value={dept}>{dept}</SelectItem>
-          ))
-        ) : (
-          <SelectItem value="no-departments">No departments found</SelectItem>
-        )}
-      </SelectContent>
-    </Select>
+    <div className="flex items-center gap-2">
+      <Select value={effectiveDepartment} onValueChange={(value) => onChange(value)}>
+        <SelectTrigger className="w-[180px]" disabled={isLoading}>
+          <SelectValue placeholder={isLoading ? "Loading..." : "Select department"} />
+        </SelectTrigger>
+        <SelectContent>
+          {departments.length > 0 ? (
+            departments.map((dept) => (
+              <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+            ))
+          ) : (
+            <SelectItem value="no-departments">No departments found</SelectItem>
+          )}
+        </SelectContent>
+      </Select>
+      
+      {hasError && (
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-amber-500">
+              <Info className="h-4 w-4" />
+              <span className="sr-only">Department load error</span>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-80 p-4">
+            <div className="space-y-2">
+              <h4 className="font-medium">Failed to load departments</h4>
+              <p className="text-sm text-muted-foreground">
+                There was a problem loading departments from the database. The selection may be unavailable or outdated.
+              </p>
+              <Button size="sm" onClick={fetchDepartments}>Retry</Button>
+            </div>
+          </PopoverContent>
+        </Popover>
+      )}
+    </div>
   );
 };

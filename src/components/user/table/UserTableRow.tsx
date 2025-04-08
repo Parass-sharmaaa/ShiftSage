@@ -33,7 +33,7 @@ export const UserTableRow = ({
       </TableCell>
       <TableCell>
         <DepartmentSelector 
-          department={user.department} 
+          department={user.department || "no-department"} 
           onChange={(value) => handleDepartmentChange(user.id, value)} 
         />
       </TableCell>
