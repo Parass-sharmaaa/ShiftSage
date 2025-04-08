@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { getRoleLabel } from "@/lib/utils";
 
 interface RoleSelectorProps {
   role: UserRole;
@@ -16,10 +17,10 @@ interface RoleSelectorProps {
 export const RoleSelector = ({ role, onChange }: RoleSelectorProps) => {
   return (
     <Select value={role} onValueChange={(value: UserRole) => onChange(value)}>
-      <SelectTrigger className="w-[180px]">
+      <SelectTrigger className="w-[220px]">
         <SelectValue placeholder="Select role" />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent className="min-w-[220px]">
         <SelectItem value="employee">Employee</SelectItem>
         <SelectItem value="department_head">Department Head</SelectItem>
         <SelectItem value="plant_manager">Plant Manager</SelectItem>

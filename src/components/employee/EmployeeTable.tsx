@@ -147,10 +147,10 @@ export function EmployeeTable({
                 value={employee.role} 
                 onValueChange={(value: UserRole) => handleRoleChange(employee.id, value)}
               >
-                <SelectTrigger className="w-32 h-8">
+                <SelectTrigger className="w-[220px] h-8">
                   <SelectValue placeholder="Select role" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="min-w-[220px]">
                   <SelectItem value="employee">Employee</SelectItem>
                   <SelectItem value="department_head">Department Head</SelectItem>
                   <SelectItem value="plant_manager">Plant Manager</SelectItem>
@@ -165,10 +165,10 @@ export function EmployeeTable({
                 value={employee.department}
                 onValueChange={(value) => handleDepartmentChange(employee.id, value)}
               >
-                <SelectTrigger className="w-40 h-8">
+                <SelectTrigger className="w-[220px] h-8">
                   <SelectValue placeholder="Select department" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="min-w-[220px]">
                   {departmentsToUse.map(dept => (
                     <SelectItem key={dept} value={dept}>{dept}</SelectItem>
                   ))}
