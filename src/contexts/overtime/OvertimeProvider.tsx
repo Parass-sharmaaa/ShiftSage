@@ -1,3 +1,4 @@
+
 import React, { createContext, ReactNode, useMemo, useState, useEffect } from 'react'
 import { OvertimeContextType } from './OvertimeContextTypes'
 import { useOvertimeData } from './hooks/useOvertimeData'
@@ -70,7 +71,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
         .order('name');
         
       if (error) {
-        console.error("Error fetching shifts:", error);
+        safeErrorLog("OvertimeProvider", error, "Error fetching shifts");
         return;
       }
       
@@ -87,7 +88,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
         setDbShifts(formattedShifts);
       }
     } catch (error) {
-      console.error("Error in fetchShifts:", error);
+      safeErrorLog("OvertimeProvider", error, "Error in fetchShifts");
     }
   };
   
@@ -99,11 +100,11 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
           schema: 'public',
           table: 'overtime_requests'
         }, (payload) => {
-          console.log('OvertimeContext received real-time update:', payload);
-          refreshRequests();
+          safeLog("OvertimeContext", "Received real-time update, refreshing data");
+          fetchRequestsFromDB();
         })
         .subscribe((status) => {
-          console.log('OvertimeContext subscription status:', status);
+          safeLog("OvertimeContext", `Subscription status: ${status}`);
           setRealTimeEnabled(status === 'SUBSCRIBED');
         });
         
@@ -111,7 +112,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
         supabase.removeChannel(channel);
       };
     } catch (error) {
-      console.error("Error setting up real-time subscription:", error);
+      safeErrorLog("OvertimeProvider", error, "Error setting up real-time subscription");
     }
   };
 
@@ -122,7 +123,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     shifts: defaultShifts, 
     loading, 
     error,
-    refreshRequests,
+    refreshRequests: baseRefreshRequests,
     user,
     getOvertimeRequestById,
     getUserRequests,
@@ -201,7 +202,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
         overtimeApprovalRateTrend: -1
       };
     } catch (error) {
-      console.error("Error calculating analytics summary:", error);
+      safeErrorLog("OvertimeProvider", error, "Error calculating analytics summary");
       return {
         totalHours: 0,
         averageHours: 0,
@@ -239,7 +240,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
         return total;
       }, 0);
     } catch (error) {
-      console.error("Error calculating employee monthly overtime hours:", error);
+      safeErrorLog("OvertimeProvider", error, "Error calculating employee monthly overtime hours");
       return 0;
     }
   };
@@ -273,16 +274,12 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
         maxAllowedHours: maxOvertime
       }
     } catch (error) {
-      console.error("Error checking overtime eligibility:", error)
+      safeErrorLog("OvertimeProvider", error, "Error checking overtime eligibility")
       return { requiresVPApproval: false }
     }
   }
   
-  const refreshRequests = async () => {
-    await fetchRequests();
-  };
-  
-  const fetchRequests = async () => {
+  const fetchRequestsFromDB = async () => {
     try {
       const { data, error } = await supabase
         .from('overtime_requests')
@@ -300,6 +297,10 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       safeErrorLog("OvertimeProvider", error, "Error in fetchRequests");
     }
+  };
+  
+  const refreshRequests = async () => {
+    await fetchRequestsFromDB();
   };
 
   const contextValue = useMemo(() => ({

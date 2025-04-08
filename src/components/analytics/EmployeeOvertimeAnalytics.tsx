@@ -14,15 +14,31 @@ import {
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from "recharts"
+import { User } from "@/types"
 
 const EmployeeOvertimeAnalytics = () => {
   const { user } = useAuth()
   const { getAllRequests, getAllEmployees } = useOvertime()
   const [selectedEmployee, setSelectedEmployee] = useState<string | null>(null)
   const [monthlyData, setMonthlyData] = useState<any[]>([])
+  const [employees, setEmployees] = useState<User[]>([])
+  
+  // Fetch employees
+  useEffect(() => {
+    const fetchEmployees = async () => {
+      try {
+        const fetchedEmployees = await getAllEmployees()
+        setEmployees(fetchedEmployees || [])
+      } catch (error) {
+        console.error("Error fetching employees:", error)
+        setEmployees([])
+      }
+    }
+    
+    fetchEmployees()
+  }, [getAllEmployees])
   
   const allRequests = getAllRequests()
-  const employees = getAllEmployees()
   
   // Get approved requests
   const approvedRequests = allRequests.filter(req => req.status === 'approved')
