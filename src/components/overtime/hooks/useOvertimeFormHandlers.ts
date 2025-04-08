@@ -191,8 +191,8 @@ export function useOvertimeFormHandlers({
         // If the context method fails, fallback to direct API call
         if (!success) {
           console.log("Falling back to direct API call for department head")
-          const { success: apiSuccess } = await submitDirectOvertimeHours(selectedEmployeeId)
-          success = apiSuccess
+          const result = await submitDirectOvertimeHours(selectedEmployeeId)
+          success = result.success
         }
       } else {
         success = await submitOvertimeRequest(selectedEmployeeId, request)
@@ -222,7 +222,8 @@ export function useOvertimeFormHandlers({
   // Direct API call as a fallback for department head submissions
   const submitDirectOvertimeHours = async (employeeId: string) => {
     try {
-      const { success, error } = await supabase.rpc('add_employee_overtime', {
+      // Fix: Supabase RPC doesn't return a success property
+      const { data, error } = await supabase.rpc('add_employee_overtime', {
         employee_id_param: employeeId,
         date_param: date,
         hours_param: parseFloat(hours),
