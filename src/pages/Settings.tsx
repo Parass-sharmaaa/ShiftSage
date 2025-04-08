@@ -1,3 +1,4 @@
+
 import { useState } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -5,6 +6,7 @@ import { useAuth } from "@/contexts/auth"
 import { CompanySettings } from "@/components/settings/CompanySettings"
 import { ShiftSettings } from "@/components/settings/ShiftSettings"
 import { DepartmentSettings } from "@/components/settings/departments/DepartmentSettings"
+import { HolidaySettings } from "@/components/settings/holidays/HolidaySettings"
 
 const Settings = () => {
   const [activeTab, setActiveTab] = useState("company")
@@ -44,6 +46,7 @@ const Settings = () => {
           <TabsTrigger value="company">Company</TabsTrigger>
           <TabsTrigger value="departments">Departments</TabsTrigger>
           <TabsTrigger value="shifts">Shifts</TabsTrigger>
+          <TabsTrigger value="holidays">Holidays</TabsTrigger>
         </TabsList>
         
         <TabsContent value="company" className="space-y-6">
@@ -56,6 +59,10 @@ const Settings = () => {
         
         <TabsContent value="shifts" className="space-y-6">
           <ShiftSettings />
+        </TabsContent>
+
+        <TabsContent value="holidays" className="space-y-6">
+          <HolidaySettings />
         </TabsContent>
       </Tabs>
     </div>
