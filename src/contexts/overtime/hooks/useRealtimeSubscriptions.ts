@@ -12,17 +12,19 @@ export const useRealtimeSubscriptions = (refreshCallback: RefreshFunction) => {
   const [realTimeEnabled, setRealTimeEnabled] = useState(false)
   
   useEffect(() => {
-    const subscription = setupRealtimeSubscription()
+    // Store the cleanup function returned by setupRealtimeSubscription
+    const cleanup = setupRealtimeSubscription()
     
     // Cleanup subscription on unmount
     return () => {
-      if (subscription && typeof subscription === 'function') {
-        subscription()
+      // Only call cleanup if it's a function
+      if (cleanup && typeof cleanup === 'function') {
+        cleanup()
       }
     }
   }, [refreshCallback])
   
-  const setupRealtimeSubscription = async () => {
+  const setupRealtimeSubscription = () => {
     try {
       const channel = supabase.channel('overtime-context-changes')
         .on('postgres_changes', {
@@ -38,12 +40,14 @@ export const useRealtimeSubscriptions = (refreshCallback: RefreshFunction) => {
           setRealTimeEnabled(status === 'SUBSCRIBED')
         })
         
+      // Return the cleanup function
       return () => {
         supabase.removeChannel(channel)
       }
     } catch (error) {
       safeErrorLog("OvertimeProvider", error, "Error setting up real-time subscription")
-      return undefined
+      // Return a no-op function instead of undefined
+      return () => {}
     }
   }
   
