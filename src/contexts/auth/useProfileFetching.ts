@@ -81,12 +81,9 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
             console.error('Error checking company domain match:', domainError);
           }
           
-          if (!companyId) {
-            // Only show this warning if user role is not super_admin or app_owner
-            // These roles might legitimately not have a company association
-            if (fetchedProfile.role !== 'super_admin' && fetchedProfile.role !== 'app_owner') {
-              toast.warning('No company ID associated with this account. Some features may be limited.');
-            }
+          // Only show warning for employees who should have a company association
+          if (!companyId && fetchedProfile.role === 'employee') {
+            toast.warning('No company ID associated with this account. Some features may be limited.');
           }
           
           // Create UserProfile from RPC data
@@ -128,7 +125,7 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         console.log("DEBUG: Extracted company info:", { companyId, companyName });
         
         // Check if companyId is missing but should be present based on role
-        if (!companyId && profileData.role !== 'super_admin' && profileData.role !== 'app_owner') {
+        if (!companyId && profileData.role === 'employee') {
           // Try to find a matching company based on email domain
           try {
             const userDomain = profileData.email.split('@')[1];
@@ -147,17 +144,42 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
                   .eq('id', supabaseUser.id);
                   
                 // Update our local variables
-                const companyId = companyData.id;
-                const companyName = companyData.name;
+                const updatedCompanyId = companyData.id;
+                const updatedCompanyName = companyData.name;
                 
-                console.log(`Associated user with company ${companyName} based on email domain`);
-              } else {
+                console.log(`Associated user with company ${updatedCompanyName} based on email domain`);
+                
+                // Create UserProfile with the updated company info
+                const userProfile: UserProfile = {
+                  id: profileData.id,
+                  email: profileData.email,
+                  name: profileData.name || profileData.email.split('@')[0],
+                  firstName: profileData.first_name || '',
+                  lastName: profileData.last_name || '',
+                  role: profileData.role || 'employee',
+                  department: profileData.department || '',
+                  position: profileData.position || '',
+                  shift: profileData.shift || '',
+                  avatar: profileData.avatar || '',
+                  isActive: profileData.is_active !== false,
+                  createdAt: profileData.created_at || new Date().toISOString(),
+                  updatedAt: profileData.updated_at || new Date().toISOString(),
+                  workerType: profileData.worker_type || 'full_time',
+                  companyId: updatedCompanyId,
+                  companyName: updatedCompanyName,
+                };
+                
+                return userProfile;
+              } else if (profileData.role === 'employee') {
+                // Only show warning for employees who need a company association
                 toast.warning('No company ID associated with this account. Some features may be limited.');
               }
             }
           } catch (domainError) {
             console.error('Error checking company domain match:', domainError);
-            toast.warning('No company ID associated with this account. Some features may be limited.');
+            if (profileData.role === 'employee') {
+              toast.warning('No company ID associated with this account. Some features may be limited.');
+            }
           }
         }
         
