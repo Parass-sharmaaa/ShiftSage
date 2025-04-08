@@ -20,14 +20,15 @@ import Overtime from "./pages/Overtime";
 import PendingRequests from "./pages/PendingRequests"; 
 import ApproveRequest from "./pages/ApproveRequest";
 import RejectRequest from "./pages/RejectRequest";
-import MySchedule from "./pages/MySchedule"; // Import MySchedule component
+import MySchedule from "./pages/MySchedule";
+import Index from "./pages/Index";
 
 // Auth components
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import ResetPassword from "./pages/auth/ResetPassword";
-import { AuthProvider } from "./contexts/auth"; // Updated import path
+import { AuthProvider } from "./contexts/auth"; 
 import { AuthGuard } from "./components/auth/AuthGuard";
 
 // Overtime context
@@ -39,7 +40,7 @@ function App() {
       <OvertimeProvider>
         <Toaster position="top-right" richColors />
         <Routes>
-          {/* Auth routes - no auth required */}
+          {/* Public routes - no auth required */}
           <Route path="/login" element={
             <AuthGuard requireAuth={false}>
               <Login />
@@ -70,7 +71,8 @@ function App() {
               </AuthGuard>
             }
           >
-            <Route index element={<Dashboard />} />
+            <Route index element={<Index />} />
+            <Route path="dashboard" element={<Dashboard />} />
             <Route path="request/:requestId" element={<RequestDetails />} />
             <Route path="approve/:requestId" element={<ApproveRequest />} />
             <Route path="reject/:requestId" element={<RejectRequest />} />

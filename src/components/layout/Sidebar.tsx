@@ -1,3 +1,4 @@
+
 import { useState } from "react"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/contexts/auth"
@@ -47,18 +48,25 @@ export function Sidebar({ className }: SidebarProps) {
     )
   }
 
+  // Common links for all users
+  const commonLinks = [
+    { path: "/", icon: <HomeIcon className="h-4 w-4" />, label: "Home" }
+  ]
+  
+  // Department Head specific links 
   const departmentHeadLinks = [
-    { path: "/", icon: <HomeIcon className="h-4 w-4" />, label: "Dashboard" },
     { path: "/submit-request", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Submit Overtime" },
     { path: "/department", icon: <BuildingIcon className="h-4 w-4" />, label: "Department View" },
     { path: "/schedule", icon: <CalendarIcon className="h-4 w-4" />, label: "Department Schedule" },
   ]
 
+  // Plant Manager links
   const plantManagerLinks = [
     { path: "/pending-requests", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Pending Requests" },
     { path: "/department", icon: <BuildingIcon className="h-4 w-4" />, label: "Department Analytics" },
   ]
   
+  // HR links
   const hrLinks = [
     { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
     { path: "/users", icon: <UsersIcon className="h-4 w-4" />, label: "User Management" },
@@ -67,6 +75,7 @@ export function Sidebar({ className }: SidebarProps) {
     { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Company Settings" },
   ]
 
+  // Super Admin links
   const superAdminLinks = [
     { path: "/pending-requests", icon: <ShieldCheck className="h-4 w-4" />, label: "Approvals" },
     { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
@@ -75,6 +84,7 @@ export function Sidebar({ className }: SidebarProps) {
     { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Settings" },
   ]
   
+  // App Owner links
   const appOwnerLinks = [
     { path: "/companies", icon: <Building className="h-4 w-4" />, label: "Companies" },
     { path: "/configure", icon: <UserCog className="h-4 w-4" />, label: "Configure Users" },
@@ -117,19 +127,22 @@ export function Sidebar({ className }: SidebarProps) {
             </div>
           )}
           <div className="space-y-1">
-            {/* Common dashboard link for all roles */}
-            <NavLink
-              to="/"
-              className={linkClass("/")}
-              title={collapsed ? "Dashboard" : undefined}
-            >
-              <HomeIcon className="h-4 w-4" />
-              {!collapsed && <span>Dashboard</span>}
-            </NavLink>
+            {/* Common links for all users */}
+            {commonLinks.map((link) => (
+              <NavLink
+                key={link.path}
+                to={link.path}
+                className={linkClass(link.path)}
+                title={collapsed ? link.label : undefined}
+              >
+                {link.icon}
+                {!collapsed && <span>{link.label}</span>}
+              </NavLink>
+            ))}
             
             {/* Department Head specific links */}
             {user.role === 'department_head' && 
-              departmentHeadLinks.slice(1).map((link) => (
+              departmentHeadLinks.map((link) => (
                 <NavLink
                   key={link.path}
                   to={link.path}

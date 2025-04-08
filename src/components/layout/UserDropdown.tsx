@@ -39,6 +39,9 @@ export function UserDropdown() {
             <span className="text-xs leading-none text-muted-foreground">
               {user.email}
             </span>
+            <span className="text-xs leading-none text-muted-foreground mt-1">
+              Role: {user.role}
+            </span>
           </div>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import TopNavbar from "../layout/TopNavbar";
+import Sidebar from "../layout/Sidebar";
 import { useAuth } from "@/contexts/auth";
 import { Loader2 } from "lucide-react";
 
@@ -14,7 +15,13 @@ export function AppLayout() {
   useEffect(() => {
     setIsMounted(true);
     
-    // Remove detailed auth state logging
+    // Log auth state for debugging
+    console.log("AppLayout: Auth state:", { 
+      isAuthenticated, 
+      isLoadingAuth,
+      userRole: user?.role,
+      path: location.pathname
+    });
     
     // Only redirect when we're sure auth is done loading and user is not authenticated
     if (!isLoadingAuth && !isAuthenticated) {
@@ -54,9 +61,12 @@ export function AppLayout() {
   return (
     <div className="flex min-h-screen flex-col">
       {isMounted && user && <TopNavbar />}
-      <main className="flex-1 p-6 overflow-auto">
-        <Outlet />
-      </main>
+      <div className="flex flex-1 overflow-hidden">
+        {isMounted && user && <Sidebar />}
+        <main className="flex-1 p-6 overflow-auto">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }
