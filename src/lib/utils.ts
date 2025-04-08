@@ -1,4 +1,3 @@
-
 import { type ClassValue, clsx } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { UserRole, OvertimeStatus, User, OvertimeRequest } from "@/types"
@@ -22,8 +21,6 @@ export function getRoleLabel(role: UserRole): string {
       return 'Employee';
     case 'app_owner':
       return 'App Owner';
-    case 'manager':
-      return 'Manager';
     default:
       return String(role);
   }

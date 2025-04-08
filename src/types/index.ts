@@ -1,3 +1,11 @@
+export type UserRole = 
+  | "employee" 
+  | "hr" 
+  | "super_admin" 
+  | "app_owner" 
+  | "department_head" 
+  | "plant_manager";
+
 export interface User {
   id: string;
   email: string;
@@ -17,16 +25,6 @@ export interface User {
   status?: string;    // Add status property as well for completeness
 }
 
-// Update the UserRole type to include all the roles used in the application
-export type UserRole = 
-  | "employee" 
-  | "manager" 
-  | "hr" 
-  | "super_admin" 
-  | "app_owner" 
-  | "department_head" 
-  | "plant_manager";
-
 export interface Company {
   id: string;
   name: string;
@@ -44,7 +42,6 @@ export interface Company {
   weekStartDay?: string; // Camel case alias
 }
 
-// Updated UserProfile type for auth context
 export interface UserProfile extends User {
   name: string;
   firstName: string;
@@ -91,10 +88,8 @@ export interface OvertimeRequest {
   submittedById?: string; // Additional field used in code
 }
 
-// Add OvertimeStatus type
 export type OvertimeStatus = "pending" | "approved" | "rejected" | "pending_vp_approval";
 
-// Updated Shift interface that uses snake_case
 export interface Shift {
   id: string;
   name: string;
@@ -106,7 +101,6 @@ export interface Shift {
   updated_at?: string;
 }
 
-// Updated Department interface
 export interface Department {
   id: string;
   name: string;
@@ -116,8 +110,6 @@ export interface Department {
   created_at?: string;
 }
 
-// Updated CompanySettings interface to extend Company
-// Keep this for backward compatibility
 export interface CompanySettings {
   id: string;
   company_name: string;
@@ -130,7 +122,6 @@ export interface CompanySettings {
   updated_at?: string;
 }
 
-// Add DashboardStats interface
 export interface DashboardStats {
   totalRequests: number;
   pendingRequests: number;
@@ -141,34 +132,29 @@ export interface DashboardStats {
   totalHoursTrend?: number;
 }
 
-// Add OvertimeByDepartment interface
 export interface OvertimeByDepartment {
   department: string;
   hours: number;
   percentage: number;
 }
 
-// Add OvertimeTrend interface
 export interface OvertimeTrend {
   date: string;
   hours: number;
 }
 
-// Add ProductivityMetric interface
 export interface ProductivityMetric {
   month: string;
   productivityIndex: number;
   unitsProduced: number;
 }
 
-// Add CostAnalysisData interface
 export interface CostAnalysisData {
   month: string;
   actualCost: number;
   budget: number;
 }
 
-// Updated AnalyticsSummary interface with all required fields
 export interface AnalyticsSummary {
   totalHours: number;
   averageHours: number;
@@ -181,7 +167,6 @@ export interface AnalyticsSummary {
   overtimeApprovalRateTrend: number;
 }
 
-// Updated DepartmentComparison interface with color property
 export interface DepartmentComparison {
   department: string;
   hours: number;
@@ -189,7 +174,6 @@ export interface DepartmentComparison {
   color?: string; // Add color property
 }
 
-// Add ShiftOvertimeTrend interface
 export interface ShiftOvertimeTrend {
   month: string;
   morningShift: number;
@@ -197,7 +181,6 @@ export interface ShiftOvertimeTrend {
   nightShift: number;
 }
 
-// Updated ResidencyData interface
 export interface ResidencyData {
   category: string;
   value: number;
@@ -205,7 +188,6 @@ export interface ResidencyData {
   color: string; // Required property
 }
 
-// Add OvertimeAnalytics interface with dayWiseDistribution
 export interface OvertimeAnalytics {
   productivityMetrics: ProductivityMetric[];
   departmentComparison: DepartmentComparison[];
@@ -215,7 +197,6 @@ export interface OvertimeAnalytics {
   dayWiseDistribution?: any; // Add missing field
 }
 
-// Add Notification interface
 export interface Notification {
   id: string;
   title: string;

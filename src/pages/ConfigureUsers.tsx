@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -66,7 +67,7 @@ const ConfigureUsersPage = () => {
         {
           id: "2",
           email: "jane.smith@example.com",
-          role: "manager",
+          role: "department_head",
           name: "Jane Smith",
           department: "Marketing",
           position: "Marketing Manager",
@@ -192,7 +193,7 @@ const ConfigureUsersPage = () => {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="employee">Employee</SelectItem>
-                    <SelectItem value="manager">Manager</SelectItem>
+                    <SelectItem value="department_head">Department Head</SelectItem>
                     <SelectItem value="super_admin">Super Admin</SelectItem>
                   </SelectContent>
                 </Select>
@@ -238,7 +239,7 @@ const ConfigureUsersPage = () => {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="employee">Employee</SelectItem>
-                            <SelectItem value="manager">Manager</SelectItem>
+                            <SelectItem value="department_head">Department Head</SelectItem>
                             <SelectItem value="super_admin">Super Admin</SelectItem>
                           </SelectContent>
                         </Select>
