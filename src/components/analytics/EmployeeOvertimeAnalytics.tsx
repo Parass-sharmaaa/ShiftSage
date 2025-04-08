@@ -22,16 +22,20 @@ const EmployeeOvertimeAnalytics = () => {
   const [selectedEmployee, setSelectedEmployee] = useState<string | null>(null)
   const [monthlyData, setMonthlyData] = useState<any[]>([])
   const [employees, setEmployees] = useState<User[]>([])
+  const [loading, setLoading] = useState(true)
   
   // Fetch employees
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
+        setLoading(true)
         const fetchedEmployees = await getAllEmployees()
         setEmployees(fetchedEmployees || [])
       } catch (error) {
         console.error("Error fetching employees:", error)
         setEmployees([])
+      } finally {
+        setLoading(false)
       }
     }
     
@@ -71,7 +75,7 @@ const EmployeeOvertimeAnalytics = () => {
   
   // Calculate monthly totals by employee
   useEffect(() => {
-    if (!approvedRequests.length) return
+    if (!approvedRequests.length || loading) return
     
     const monthlyTotals = approvedRequests.reduce((acc, req) => {
       if (!req.date) return acc
@@ -79,7 +83,10 @@ const EmployeeOvertimeAnalytics = () => {
       const date = new Date(req.date)
       const month = date.toLocaleString('default', { month: 'short' })
       const employeeId = req.employeeId
-      const employeeName = req.employeeName || employees.find(e => e.id === employeeId)?.name || "Unknown"
+      
+      // Find employee name in our loaded employees array
+      const employeeObj = employees.find(e => e.id === employeeId)
+      const employeeName = req.employeeName || (employeeObj ? employeeObj.name : "Unknown")
       
       if (!acc[employeeId]) {
         acc[employeeId] = {
@@ -105,7 +112,7 @@ const EmployeeOvertimeAnalytics = () => {
       .sort((a, b) => b.totalHours - a.totalHours)
     
     setMonthlyData(employeeMonthlyData)
-  }, [approvedRequests, employees])
+  }, [approvedRequests, employees, loading])
   
   // Calculate shift-wise distribution
   const employeeShifts = employees.reduce((acc, emp) => {
@@ -132,6 +139,10 @@ const EmployeeOvertimeAnalytics = () => {
   }, {} as Record<string, any>)
   
   const shiftDistributionData = Object.values(shiftWiseData)
+  
+  if (loading) {
+    return <div className="p-4 text-center">Loading employee data...</div>
+  }
   
   return (
     <div className="space-y-6">
