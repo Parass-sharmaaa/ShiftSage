@@ -1,5 +1,6 @@
 
 import { OvertimeRequest, User } from "@/types"
+import { useAuth } from "@/contexts/auth";
 
 /**
  * Hook for overtime analytics functionality
@@ -8,13 +9,25 @@ export const useAnalyticsData = (
   overtimeRequests: OvertimeRequest[],
   employees: User[]
 ) => {
+  const { user } = useAuth();
   
   const getOvertimeByDepartment = () => {
     try {
       const departmentData: { [key: string]: number } = {}
       let totalHours = 0;
       
-      overtimeRequests.forEach(request => {
+      // Filter by company if superadmin
+      const filteredRequests = user?.role === 'super_admin' && user?.companyId
+        ? overtimeRequests.filter(req => {
+            // For superadmins, we want to filter by their current company
+            const employee = employees.find(emp => emp.id === req.employeeId);
+            return employee && employee.companyId === user.companyId;
+          })
+        : overtimeRequests;
+      
+      console.log(`Processing ${filteredRequests.length} requests for overtime by department`);
+      
+      filteredRequests.forEach(request => {
         if (request.department) {
           if (departmentData[request.department]) {
             departmentData[request.department] += request.hours
@@ -38,9 +51,17 @@ export const useAnalyticsData = (
   
   const getOvertimeTrend = () => {
     try {
-      console.log("getOvertimeTrend - Processing requests:", overtimeRequests.length);
+      // Filter requests based on user context
+      const filteredRequests = user?.role === 'super_admin' && user?.companyId
+        ? overtimeRequests.filter(req => {
+            const employee = employees.find(emp => emp.id === req.employeeId);
+            return employee && employee.companyId === user.companyId;
+          })
+        : overtimeRequests;
       
-      if (!overtimeRequests || overtimeRequests.length === 0) {
+      console.log("getOvertimeTrend - Processing requests:", filteredRequests.length);
+      
+      if (!filteredRequests || filteredRequests.length === 0) {
         console.log("No overtime requests to process for trends");
         return [];
       }
@@ -48,7 +69,7 @@ export const useAnalyticsData = (
       const monthlyData: { [key: string]: number } = {}
       
       // Process each request and aggregate by month
-      overtimeRequests.forEach(request => {
+      filteredRequests.forEach(request => {
         if (request.date) {
           try {
             // Extract month from date (works with both string and Date objects)
@@ -123,9 +144,24 @@ export const useAnalyticsData = (
   
   const getDepartmentComparison = () => {
     try {
+      // Filter employees based on user context
+      const filteredEmployees = user?.role === 'super_admin' && user?.companyId
+        ? employees.filter(emp => emp.companyId === user.companyId)
+        : employees;
+      
+      // Filter requests based on user context
+      const filteredRequests = user?.role === 'super_admin' && user?.companyId
+        ? overtimeRequests.filter(req => {
+            const employee = employees.find(emp => emp.id === req.employeeId);
+            return employee && employee.companyId === user.companyId;
+          })
+        : overtimeRequests;
+      
+      console.log(`Processing ${filteredEmployees.length} employees and ${filteredRequests.length} requests for department comparison`);
+
       const deptData: { [key: string]: { hours: number, employees: number } } = {}
       
-      employees.forEach(emp => {
+      filteredEmployees.forEach(emp => {
         if (!emp.department) return
         
         if (!deptData[emp.department]) {
@@ -135,7 +171,7 @@ export const useAnalyticsData = (
         deptData[emp.department].employees += 1
       })
       
-      overtimeRequests.forEach(req => {
+      filteredRequests.forEach(req => {
         if (!req.department) return
         
         if (!deptData[req.department]) {
@@ -158,6 +194,20 @@ export const useAnalyticsData = (
   
   const getShiftOvertimeTrends = () => {
     try {
+      // Filter employees and requests based on user context
+      const filteredEmployees = user?.role === 'super_admin' && user?.companyId
+        ? employees.filter(emp => emp.companyId === user.companyId)
+        : employees;
+        
+      const filteredRequests = user?.role === 'super_admin' && user?.companyId
+        ? overtimeRequests.filter(req => {
+            const employee = employees.find(emp => emp.id === req.employeeId);
+            return employee && employee.companyId === user.companyId;
+          })
+        : overtimeRequests;
+
+      console.log(`Processing ${filteredRequests.length} requests for shift overtime trends`);
+      
       // Create a map for months to ensure consistent data format
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       const shiftMonthData: Record<string, { morningShift: number, afternoonShift: number, nightShift: number }> = {};
@@ -172,10 +222,10 @@ export const useAnalyticsData = (
       });
       
       // Process request data
-      overtimeRequests.forEach(req => {
+      filteredRequests.forEach(req => {
         if (!req.date) return;
         
-        const employee = employees.find(emp => emp.id === req.employeeId);
+        const employee = filteredEmployees.find(emp => emp.id === req.employeeId);
         if (!employee || !employee.shift) return;
         
         // Extract month from date
@@ -247,12 +297,26 @@ export const useAnalyticsData = (
   
   const getResidencyData = () => {
     try {
+      // Filter employees and requests based on user context
+      const filteredEmployees = user?.role === 'super_admin' && user?.companyId
+        ? employees.filter(emp => emp.companyId === user.companyId)
+        : employees;
+        
+      const filteredRequests = user?.role === 'super_admin' && user?.companyId
+        ? overtimeRequests.filter(req => {
+            const employee = employees.find(emp => emp.id === req.employeeId);
+            return employee && employee.companyId === user.companyId;
+          })
+        : overtimeRequests;
+
+      console.log(`Processing ${filteredRequests.length} requests for residency data`);
+      
       let residentHours = 0;
       let nonResidentHours = 0;
       let totalHours = 0;
       
-      overtimeRequests.forEach(req => {
-        const employee = employees.find(emp => emp.id === req.employeeId);
+      filteredRequests.forEach(req => {
+        const employee = filteredEmployees.find(emp => emp.id === req.employeeId);
         if (!employee) return;
         
         if (employee.residency === 'Resident') {
@@ -263,6 +327,8 @@ export const useAnalyticsData = (
         
         totalHours += req.hours;
       });
+      
+      console.log(`Residency data: resident=${residentHours}, non-resident=${nonResidentHours}, total=${totalHours}`);
       
       return [
         { 

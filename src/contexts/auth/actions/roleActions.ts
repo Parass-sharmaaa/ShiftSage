@@ -62,9 +62,22 @@ export const useRoleActions = (
           toast.error('User profile not found');
           return;
         }
-          
-        // User found in profiles
+
         console.log("Found user in profiles table:", profileData);
+        
+        // Get the company data for the user to ensure analytics work properly
+        let companyData = null;
+        if (profileData.company_id) {
+          const { data: company } = await supabase
+            .from('companies')
+            .select('*')
+            .eq('id', profileData.company_id)
+            .single();
+            
+          companyData = company;
+          console.log("Retrieved company data for impersonated user:", companyData);
+        }
+          
         const userData = {
           id: profileData.id,
           email: profileData.email,
@@ -81,11 +94,23 @@ export const useRoleActions = (
           updatedAt: profileData.updated_at || new Date().toISOString(),
           workerType: profileData.worker_type || 'full_time',
           companyId: profileData.company_id || null,
-          companyName: profileData.companies?.name || null,
+          companyName: profileData.companies?.name || (companyData?.name || null),
+          // Add additional company data that might be needed for analytics
+          companySettings: companyData ? {
+            weekStartDay: companyData.week_start_day || 'monday',
+            maxOvertimeHours: companyData.max_overtime_hours || 104
+          } : null
         };
         
         setUser(userData);
         toast.success(`Now impersonating ${userData.name}`);
+
+        // Force reload analytics data
+        setTimeout(() => {
+          // This will trigger a re-fetch of analytics data with the new user context
+          window.location.reload();
+        }, 500);
+
       } catch (error) {
         console.error('Exception when impersonating user:', error);
         toast.error('Failed to impersonate user');
