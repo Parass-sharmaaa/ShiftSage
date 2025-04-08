@@ -21,6 +21,7 @@ import ApproveRequest from "./pages/ApproveRequest";
 import RejectRequest from "./pages/RejectRequest";
 import MySchedule from "./pages/MySchedule";
 import Index from "./pages/Index";
+import SubmitRequest from "./pages/SubmitRequest";
 
 // Auth components
 import Login from "./pages/auth/Login";
@@ -76,6 +77,7 @@ function App() {
             <Route path="approve/:requestId" element={<ApproveRequest />} />
             <Route path="reject/:requestId" element={<RejectRequest />} />
             <Route path="overtime" element={<Overtime />} />
+            <Route path="submit-request" element={<SubmitRequest />} />
             <Route path="my-requests" element={<MyRequests />} />
             <Route path="pending-requests" element={<PendingRequests />} />
             <Route path="schedule" element={<MySchedule />} />
