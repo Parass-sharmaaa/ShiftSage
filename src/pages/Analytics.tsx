@@ -48,7 +48,7 @@ const Analytics = () => {
   const productivityMetrics = getProductivityMetrics()
   
   // Fix for the TypeScript error - ensure the analyticsSummary has all required properties
-  const analyticsSummary: AnalyticsSummary = getAnalyticsSummary ? getAnalyticsSummary() : {
+  const defaultAnalyticsSummary: AnalyticsSummary = {
     totalHours: 0,
     averageHours: 0,
     changePercent: 0,
@@ -59,6 +59,9 @@ const Analytics = () => {
     overtimeApprovalRate: 0,
     overtimeApprovalRateTrend: 0
   }
+  
+  // Use either the fetched data or our default complete object
+  const analyticsSummary: AnalyticsSummary = getAnalyticsSummary ? getAnalyticsSummary() : defaultAnalyticsSummary
   
   const departmentComparison = getDepartmentComparison()
   const shiftOvertimeTrends = getShiftOvertimeTrends()
