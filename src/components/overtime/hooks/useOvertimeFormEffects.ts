@@ -51,67 +51,33 @@ export function useOvertimeFormEffects({
           console.log("Loading department employees for", user.department)
           employees = getDepartmentEmployees(user.department)
           console.log("Department employees found:", employees.length)
+          
+          // If no employees found in the department, log the issue but don't fall back to mock data
+          if (employees.length === 0) {
+            console.warn("No employees found in department. This could be due to:")
+            console.warn("1. User might not have a department assigned")
+            console.warn("2. There might be no employees in the department")
+            console.warn("3. The database might not have any employee records")
+            console.warn("User info:", JSON.stringify({
+              role: user.role,
+              department: user.department,
+              id: user.id
+            }))
+          }
         } else {
           console.log("Loading all employees")
           employees = getAllEmployees()
           console.log("All employees found:", employees.length)
         }
         
-        // If no employees found, log a warning
-        if (employees.length === 0) {
-          console.warn("No employees found. This could be due to:") 
-          console.warn("1. User might not have a department assigned")
-          console.warn("2. There might be no employees in the department")
-          console.warn("3. The database might not have any employee records")
-          console.warn("User info:", JSON.stringify({
-            role: user.role,
-            department: user.department,
-            id: user.id
-          }))
-          
-          // Fallback to getting all employees if department filter returned none
-          if (user.role === 'department_head' && employees.length === 0) {
-            console.log("Falling back to loading all employees")
-            employees = getAllEmployees()
-            console.log("Fallback employees found:", employees.length)
-            
-            // If still no employees, create a sample employee for testing
-            if (employees.length === 0) {
-              console.log("Creating sample employee for testing")
-              employees = [{
-                id: "sample-id",
-                name: "Sample Employee",
-                department: user.department || "General",
-                position: "Worker",
-                role: "employee",
-                email: "sample@example.com",
-                isActive: true
-              }];
-            }
-          }
-        }
-        
         setEmployees(employees)
         console.log(`Loaded ${employees.length} employees`)
         
-        // Load shifts
+        // Load shifts without fallback
         console.log("Loading available shifts")
         const availableShifts = getShifts()
         console.log("Shifts found:", availableShifts.length)
-        
-        // If no shifts, create a sample shift for testing
-        if (availableShifts.length === 0) {
-          console.log("Creating sample shift for testing")
-          const sampleShift = {
-            id: "sample-shift-id",
-            name: "Regular Shift",
-            startTime: "09:00",
-            endTime: "17:00"
-          };
-          setShifts([sampleShift as Shift])
-        } else {
-          setShifts(availableShifts)
-        }
+        setShifts(availableShifts)
       }
     } catch (error) {
       console.error("Error loading employees and shifts:", error)

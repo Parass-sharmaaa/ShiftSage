@@ -1,3 +1,4 @@
+
 import { User, OvertimeRequest, Shift } from "@/types"
 
 export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[], employees: User[], shifts: Shift[]) => {
@@ -66,26 +67,7 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
     console.log(`Getting employees for department: ${departmentId}`)
     if (!employees || employees.length === 0) {
       console.log("No employees data available in context")
-      return [
-        {
-          id: "emp-1",
-          name: "John Doe",
-          department: departmentId,
-          position: "Engineer",
-          role: "employee",
-          email: "john@example.com",
-          isActive: true
-        },
-        {
-          id: "emp-2",
-          name: "Jane Smith",
-          department: departmentId,
-          position: "Designer",
-          role: "employee",
-          email: "jane@example.com",
-          isActive: true
-        }
-      ] as User[]
+      return []
     }
     
     const filteredEmployees = employees.filter(emp => emp.department === departmentId)
@@ -96,36 +78,8 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
   const getAllEmployees = (): User[] => {
     console.log("Getting all employees")
     if (!employees || employees.length === 0) {
-      console.log("No employees data available in context, returning mock data")
-      return [
-        {
-          id: "emp-1",
-          name: "John Doe",
-          department: "Engineering",
-          position: "Engineer",
-          role: "employee",
-          email: "john@example.com",
-          isActive: true
-        },
-        {
-          id: "emp-2",
-          name: "Jane Smith",
-          department: "Design",
-          position: "Designer",
-          role: "employee",
-          email: "jane@example.com", 
-          isActive: true
-        },
-        {
-          id: "emp-3",
-          name: "Bob Johnson",
-          department: "Marketing",
-          position: "Manager",
-          role: "manager",
-          email: "bob@example.com",
-          isActive: true
-        }
-      ] as User[]
+      console.log("No employees data available in context")
+      return []
     }
     
     console.log(`Returning ${employees.length} employees`)
@@ -135,27 +89,8 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
   const getShifts = (): Shift[] => {
     console.log("Getting all shifts")
     if (!shifts || shifts.length === 0) {
-      console.log("No shifts data available in context, returning mock data")
-      return [
-        {
-          id: "shift-1",
-          name: "Morning Shift",
-          startTime: "06:00",
-          endTime: "14:00"
-        },
-        {
-          id: "shift-2", 
-          name: "Day Shift",
-          startTime: "09:00",
-          endTime: "17:00"
-        },
-        {
-          id: "shift-3",
-          name: "Evening Shift", 
-          startTime: "14:00",
-          endTime: "22:00"
-        }
-      ] as Shift[]
+      console.log("No shifts data available in context")
+      return []
     }
     
     console.log(`Returning ${shifts.length} shifts`)
