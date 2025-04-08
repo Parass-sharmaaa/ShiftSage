@@ -90,15 +90,17 @@ export interface OvertimeRequest {
 
 export type OvertimeStatus = "pending" | "approved" | "rejected" | "pending_vp_approval";
 
+// Update Shift interface to include company_id
 export interface Shift {
   id: string;
   name: string;
   start_time: string;
+  startTime: string; // Alias for consistency
   end_time: string;
-  startTime?: string; // Camel case alias
-  endTime?: string; // Camel case alias
+  endTime: string;  // Alias for consistency
   created_at?: string;
   updated_at?: string;
+  company_id?: string;
 }
 
 export interface Department {

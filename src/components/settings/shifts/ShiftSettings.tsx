@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { ShiftDialogForm } from "./ShiftDialogForm"
@@ -8,12 +9,14 @@ import { toast } from "sonner"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Loader2, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useAuth } from "@/contexts/auth"
 
 export function ShiftSettings() {
   const [shifts, setShifts] = useState<Shift[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [selectedShift, setSelectedShift] = useState<Shift | null>(null)
   const [isShiftDialogOpen, setIsShiftDialogOpen] = useState(false)
+  const { user } = useAuth()
   
   // Load shifts on mount
   useEffect(() => {
@@ -21,12 +24,20 @@ export function ShiftSettings() {
   }, [])
   
   const fetchShifts = async () => {
+    if (!user?.companyId) {
+      console.error("Missing company ID")
+      toast.error("Unable to fetch shifts: No company ID found")
+      setIsLoading(false)
+      return
+    }
+    
     try {
       setIsLoading(true)
       
       const { data, error } = await supabase
         .from('shifts')
         .select('*')
+        .eq('company_id', user.companyId)
         .order('name', { ascending: true })
       
       if (error) throw error
@@ -40,7 +51,8 @@ export function ShiftSettings() {
         startTime: shift.start_time, // Add camelCase aliases
         endTime: shift.end_time,
         created_at: shift.created_at,
-        updated_at: shift.updated_at
+        updated_at: shift.updated_at,
+        company_id: shift.company_id
       }))
       
       setShifts(mappedShifts)

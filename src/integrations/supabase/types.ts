@@ -416,6 +416,7 @@ export type Database = {
       }
       shifts: {
         Row: {
+          company_id: string | null
           created_at: string
           end_time: string
           id: string
@@ -424,6 +425,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          company_id?: string | null
           created_at?: string
           end_time: string
           id?: string
@@ -432,6 +434,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          company_id?: string | null
           created_at?: string
           end_time?: string
           id?: string
@@ -439,7 +442,15 @@ export type Database = {
           start_time?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "shifts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

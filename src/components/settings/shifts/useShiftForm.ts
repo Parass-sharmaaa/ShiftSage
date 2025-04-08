@@ -3,6 +3,7 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { Shift } from "@/types"
 import { supabase } from "@/integrations/supabase/client"
+import { useAuth } from "@/contexts/auth"
 
 export function useShiftForm(
   shift: Shift | null,
@@ -13,16 +14,22 @@ export function useShiftForm(
   const [startTime, setStartTime] = useState(shift?.start_time || "")
   const [endTime, setEndTime] = useState(shift?.end_time || "")
   const [isSaving, setIsSaving] = useState(false)
+  const { user } = useAuth()
   
   // Save the current shift (add or update)
   const saveShift = async () => {
     try {
+      if (!user?.companyId) {
+        toast.error("Cannot save shift: No company ID found")
+        return
+      }
+
       console.log("Validating shift data")
       // Check for validation errors
       const isValid = validateShift(shiftName, startTime, endTime, shift?.id)
       if (!isValid) return
       
-      console.log("Saving shift:", { shiftName, startTime, endTime })
+      console.log("Saving shift:", { shiftName, startTime, endTime, companyId: user.companyId })
       setIsSaving(true)
       
       if (shift) {
@@ -65,7 +72,8 @@ export function useShiftForm(
           start_time: data[0].start_time,
           end_time: data[0].end_time,
           startTime: data[0].start_time, // Add camelCase aliases
-          endTime: data[0].end_time
+          endTime: data[0].end_time,
+          company_id: data[0].company_id
         }
         
         onSave(updatedShift, false)
@@ -86,7 +94,8 @@ export function useShiftForm(
         .insert({
           name: shiftName,
           start_time: startTime,
-          end_time: endTime
+          end_time: endTime,
+          company_id: user!.companyId
         })
         .select()
       
@@ -104,7 +113,8 @@ export function useShiftForm(
           start_time: data[0].start_time,
           end_time: data[0].end_time,
           startTime: data[0].start_time, // Add camelCase aliases
-          endTime: data[0].end_time
+          endTime: data[0].end_time,
+          company_id: data[0].company_id
         }
         
         onSave(newShift, true)
