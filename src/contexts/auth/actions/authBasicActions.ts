@@ -21,20 +21,28 @@ export const useAuthBasicActions = (
 
   const logout = async (): Promise<void> => {
     try {
+      // Clear local state first to ensure UI updates immediately
+      setCurrentUser(null);
+      setIsAuthenticated(false);
+
+      // Attempt to sign out from Supabase
       const { error } = await supabase.auth.signOut();
       
       if (error) {
+        // Log the error but don't display to user since we've already cleared local state
         console.error('Logout error:', error);
-        toast.error('Failed to log out');
-        return;
+        
+        // Only show error toast if it's not a "session not found" error
+        if (!error.message.includes('session not found')) {
+          toast.error('Failed to log out');
+          return;
+        }
       }
       
-      setCurrentUser(null);
-      setIsAuthenticated(false);
       toast.success('Logged out successfully');
     } catch (error) {
       console.error('Logout exception:', error);
-      toast.error('An unexpected error occurred during logout');
+      // Don't show error toast since we've already cleared local state
     }
   };
 
