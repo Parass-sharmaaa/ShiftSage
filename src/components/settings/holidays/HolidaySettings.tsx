@@ -12,6 +12,7 @@ import { useAuth } from "@/contexts/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { safeLog } from "@/utils/logging";
 
 interface Holiday {
   id: string;
@@ -37,6 +38,7 @@ export function HolidaySettings() {
 
   const fetchHolidays = async () => {
     if (!user?.companyId) {
+      console.log("DEBUG: No company ID found in user object", user);
       toast.error("No company ID associated with your account");
       setLoading(false);
       return;
@@ -44,15 +46,36 @@ export function HolidaySettings() {
 
     try {
       setLoading(true);
-      const { data, error } = await supabase
+      console.log("DEBUG: Fetching holidays for company:", user.companyId);
+      
+      // First try using the RPC function
+      const { data: rpcData, error: rpcError } = await supabase
         .rpc('get_company_holidays', { company_id_param: user.companyId });
-
-      if (error) {
-        console.error('Error fetching holidays:', error);
-        toast.error("Failed to load holidays");
+      
+      if (rpcError) {
+        console.error('Error using RPC function:', rpcError);
+        
+        // Fallback to direct query if RPC fails
+        const { data: directData, error: directError } = await supabase
+          .from('holidays')
+          .select('*')
+          .eq('company_id', user.companyId);
+        
+        if (directError) {
+          console.error('Error with direct query:', directError);
+          toast.error("Failed to load holidays");
+          setLoading(false);
+          return;
+        }
+        
+        console.log("DEBUG: Fetched holidays via direct query:", directData);
+        setHolidays(directData || []);
       } else {
-        setHolidays(data || []);
+        console.log("DEBUG: Fetched holidays via RPC:", rpcData);
+        setHolidays(rpcData || []);
       }
+      
+      safeLog(`Fetched ${holidays.length} holidays for company ${user.companyId}`);
     } catch (error) {
       console.error('Error in fetchHolidays:', error);
       toast.error("An unexpected error occurred");
@@ -112,6 +135,8 @@ export function HolidaySettings() {
         is_public: true,
         created_by: user.id
       };
+
+      console.log("DEBUG: Saving holiday data:", holidayData);
 
       let response;
       if (isEditing && currentHoliday.id) {
