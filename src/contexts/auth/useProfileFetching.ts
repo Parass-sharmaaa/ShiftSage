@@ -29,7 +29,6 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         if (rpcError || !rpcData || rpcData.length === 0) {
           console.error('Error fetching user profile with fallback:', rpcError);
           
-          // Instead of creating a profile, notify the user
           toast.error('No user profile found. The app owner has been notified.');
           
           // Notify the app owner (this would be implemented with actual notification)
@@ -40,8 +39,6 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
               .eq('role', 'app_owner');
               
             console.log('App owners notified about missing profile:', appOwners?.length || 0);
-            
-            // Here you would implement the actual notification to app owners
           } catch (notifyError) {
             console.error('Error notifying app owners');
           }
@@ -52,6 +49,45 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         
         if (rpcData && rpcData.length > 0) {
           const fetchedProfile = rpcData[0];
+          
+          // Try to check if this user should be associated with a company
+          let companyId = null;
+          let companyName = null;
+          
+          try {
+            // Try to find a matching company based on email domain
+            const userDomain = fetchedProfile.email.split('@')[1];
+            if (userDomain) {
+              const { data: companyData } = await supabase
+                .from('companies')
+                .select('id, name')
+                .filter('domains', 'cs', `{${userDomain}}`)
+                .maybeSingle();
+                
+              if (companyData) {
+                companyId = companyData.id;
+                companyName = companyData.name;
+                
+                // Update the user's profile with this company
+                await supabase
+                  .from('profiles')
+                  .update({ company_id: companyId })
+                  .eq('id', supabaseUser.id);
+                  
+                console.log(`Associated user with company ${companyName} based on email domain`);
+              }
+            }
+          } catch (domainError) {
+            console.error('Error checking company domain match:', domainError);
+          }
+          
+          if (!companyId) {
+            // Only show this warning if user role is not super_admin or app_owner
+            // These roles might legitimately not have a company association
+            if (fetchedProfile.role !== 'super_admin' && fetchedProfile.role !== 'app_owner') {
+              toast.warning('No company ID associated with this account. Some features may be limited.');
+            }
+          }
           
           // Create UserProfile from RPC data
           const userProfile: UserProfile = {
@@ -69,8 +105,8 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
             workerType: 'full_time',
-            companyId: null,
-            companyName: null,
+            companyId: companyId,
+            companyName: companyName,
           };
           
           return userProfile;
@@ -90,6 +126,40 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         const companyName = profileData.companies ? profileData.companies.name : null;
         
         console.log("DEBUG: Extracted company info:", { companyId, companyName });
+        
+        // Check if companyId is missing but should be present based on role
+        if (!companyId && profileData.role !== 'super_admin' && profileData.role !== 'app_owner') {
+          // Try to find a matching company based on email domain
+          try {
+            const userDomain = profileData.email.split('@')[1];
+            if (userDomain) {
+              const { data: companyData } = await supabase
+                .from('companies')
+                .select('id, name')
+                .filter('domains', 'cs', `{${userDomain}}`)
+                .maybeSingle();
+                
+              if (companyData) {
+                // Update the user's profile with this company
+                await supabase
+                  .from('profiles')
+                  .update({ company_id: companyData.id })
+                  .eq('id', supabaseUser.id);
+                  
+                // Update our local variables
+                const companyId = companyData.id;
+                const companyName = companyData.name;
+                
+                console.log(`Associated user with company ${companyName} based on email domain`);
+              } else {
+                toast.warning('No company ID associated with this account. Some features may be limited.');
+              }
+            }
+          } catch (domainError) {
+            console.error('Error checking company domain match:', domainError);
+            toast.warning('No company ID associated with this account. Some features may be limited.');
+          }
+        }
         
         // Create UserProfile from direct query data
         const userProfile: UserProfile = {
