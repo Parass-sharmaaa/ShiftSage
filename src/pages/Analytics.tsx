@@ -46,7 +46,9 @@ const Analytics = () => {
   
   // Fetch data only once (outside any effects)
   const productivityMetrics = getProductivityMetrics()
-  const analyticsSummary = getAnalyticsSummary ? getAnalyticsSummary() : {
+  
+  // Fix for the TypeScript error - ensure the analyticsSummary has all required properties
+  const analyticsSummary: AnalyticsSummary = getAnalyticsSummary ? getAnalyticsSummary() : {
     totalHours: 0,
     averageHours: 0,
     changePercent: 0,
@@ -57,6 +59,7 @@ const Analytics = () => {
     overtimeApprovalRate: 0,
     overtimeApprovalRateTrend: 0
   }
+  
   const departmentComparison = getDepartmentComparison()
   const shiftOvertimeTrends = getShiftOvertimeTrends()
   const residencyData = getResidencyData()
