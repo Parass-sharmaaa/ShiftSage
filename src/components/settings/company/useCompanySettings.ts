@@ -6,14 +6,7 @@ import { CompanyFormValues } from "./companySettingsSchema"
 import { safeLog, safeErrorLog } from "@/utils/logging"
 import { useAuth } from "@/contexts/auth"
 import { getFormDefaultValues } from "./useCompanySettingsUtils"
-import { 
-  fetchCompanyById,
-  fetchCompanySettingsByName,
-  fetchUserCompanyId,
-  updateCompanyName,
-  updateUserProfile,
-  saveCompanySettings
-} from "@/services/companySettingsService"
+import { supabase } from "@/integrations/supabase/client"
 
 export function useCompanySettings() {
   const [isLoading, setIsLoading] = useState(false)
@@ -59,8 +52,21 @@ export function useCompanySettings() {
         }
         
         try {
-          const { companyId: fetchedCompanyId } = await fetchUserCompanyId(user.id);
-          userCompanyId = fetchedCompanyId;
+          const { data: profileData, error: profileError } = await supabase
+            .from('profiles')
+            .select('company_id')
+            .eq('id', user.id)
+            .single();
+            
+          if (profileError) {
+            console.error("Error fetching user profile:", profileError);
+            setError("Failed to load user profile");
+            toast.error("Unable to load user information");
+            setIsLoading(false);
+            return;
+          }
+          
+          userCompanyId = profileData.company_id;
         } catch (error: any) {
           setError(error.message);
           toast.error(error.message);
@@ -80,25 +86,44 @@ export function useCompanySettings() {
       setCompanyId(userCompanyId);
       
       try {
-        const companyData = await fetchCompanyById(userCompanyId);
-        const companyName = companyData.name;
-        setCompanyId(companyData.id);
+        const { data: companyData, error: companyError } = await supabase
+          .from('companies')
+          .select('name, id, max_overtime_hours, week_start_day')
+          .eq('id', userCompanyId)
+          .single();
         
-        console.log("DEBUG: Found company name:", companyName);
-        safeLog(`Found company name: ${companyName}`);
-        
-        try {
-          const settingsData = await fetchCompanySettingsByName(companyName);
-          if (settingsData) {
-            setSettings(settingsData);
-          } else {
-            setError("Company settings have not been configured");
-            toast.error("Company settings not found");
-          }
-        } catch (error: any) {
-          setError(error.message);
-          toast.error("Failed to load company settings");
+        if (companyError) {
+          console.error("Error fetching company:", companyError);
+          setError(`Failed to load company information: ${companyError.message}`);
+          toast.error("Failed to load company information");
+          setIsLoading(false);
+          return;
         }
+        
+        if (!companyData) {
+          console.error("DEBUG: No company found with ID", userCompanyId);
+          setError(`No company found with ID ${userCompanyId}`);
+          toast.error("Company not found");
+          setIsLoading(false);
+          return;
+        }
+        
+        console.log("DEBUG: Found company data:", companyData);
+        safeLog(`Found company data:`, companyData);
+        
+        // Create settings object from company data
+        const settingsData: CompanySettings = {
+          id: companyData.id,
+          company_name: companyData.name,
+          companyName: companyData.name,
+          max_overtime_hours: companyData.max_overtime_hours,
+          maxOvertimeHours: companyData.max_overtime_hours,
+          week_start_day: companyData.week_start_day,
+          weekStartDay: companyData.week_start_day
+        };
+        
+        setSettings(settingsData);
+        
       } catch (error: any) {
         setError(error.message);
         toast.error(error.message);
@@ -127,11 +152,24 @@ export function useCompanySettings() {
         return
       }
       
-      // Update company name
-      try {
-        await updateCompanyName(companyId, data.companyName);
-      } catch (error: any) {
-        toast.error("Failed to update company name");
+      const overtimeHours = typeof data.maxOvertimeHours === 'string' 
+        ? parseFloat(data.maxOvertimeHours) 
+        : data.maxOvertimeHours;
+      
+      // Update company table with all settings
+      const { error: updateError } = await supabase
+        .from('companies')
+        .update({ 
+          name: data.companyName,
+          max_overtime_hours: overtimeHours,
+          week_start_day: data.weekStartDay
+        })
+        .eq('id', companyId);
+      
+      if (updateError) {
+        console.error("DEBUG: Error updating company settings:", updateError);
+        setError(`Failed to save settings: ${updateError.message}`);
+        toast.error("Failed to save company settings");
         setIsLoading(false);
         return;
       }
@@ -139,24 +177,23 @@ export function useCompanySettings() {
       // Update user profile if available
       if (user && user.id) {
         try {
-          await updateUserProfile(user.id, data.companyName, companyId);
+          await supabase
+            .from('profiles')
+            .update({ 
+              name: data.companyName,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', user.id);
         } catch (error) {
           // Non-critical error, just log it
           console.error("Failed to update user profile:", error);
         }
       }
       
-      // Save company settings
-      try {
-        await saveCompanySettings(data.companyName, data.maxOvertimeHours, data.weekStartDay);
-        console.log("DEBUG: Successfully saved company settings");
-        toast.success("Company settings saved successfully");
-        await fetchCompanySettings();
-      } catch (error: any) {
-        console.error("DEBUG: Error saving settings:", error);
-        safeErrorLog("CompanySettings", error, "Error saving settings");
-        toast.error("Failed to save company settings");
-      }
+      console.log("DEBUG: Successfully saved company settings");
+      toast.success("Company settings saved successfully");
+      await fetchCompanySettings();
+      
     } catch (error: any) {
       console.error("DEBUG: Exception in saveSettings:", error);
       safeErrorLog("CompanySettings", error, "Exception in saveSettings");

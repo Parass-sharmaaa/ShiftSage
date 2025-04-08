@@ -6,8 +6,9 @@ import { supabase } from "@/integrations/supabase/client";
 export async function getMaxOvertimeHours(): Promise<number> {
   try {
     const { data, error } = await supabase
-      .from('company_settings')
+      .from('companies')
       .select('max_overtime_hours')
+      .eq('is_deleted', false)
       .limit(1);
     
     if (error) {

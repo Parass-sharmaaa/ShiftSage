@@ -180,8 +180,9 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
   const syncCheckEmployeeOvertimeEligibility = async (employeeId: string, hours: number) => {
     try {
       const { data, error } = await supabase
-        .from('company_settings')
+        .from('companies')
         .select('max_overtime_hours')
+        .eq('is_deleted', false)
         .limit(1)
       
       const maxOvertime = data && data[0]?.max_overtime_hours || 104

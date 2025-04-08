@@ -38,6 +38,10 @@ export interface Company {
   contactRole?: UserRole | string; // For backward compatibility
   domains?: string[];
   is_deleted?: boolean;
+  max_overtime_hours?: number; // Added from company_settings
+  maxOvertimeHours?: number; // Camel case alias
+  week_start_day?: string; // Added from company_settings
+  weekStartDay?: string; // Camel case alias
 }
 
 // Updated UserProfile type for auth context
@@ -112,7 +116,8 @@ export interface Department {
   created_at?: string;
 }
 
-// Updated CompanySettings interface
+// Updated CompanySettings interface to extend Company
+// Keep this for backward compatibility
 export interface CompanySettings {
   id: string;
   company_name: string;

@@ -20,7 +20,9 @@ export type Database = {
           domains: string[] | null
           id: string
           is_deleted: boolean
+          max_overtime_hours: number | null
           name: string
+          week_start_day: string | null
         }
         Insert: {
           address?: string | null
@@ -32,7 +34,9 @@ export type Database = {
           domains?: string[] | null
           id?: string
           is_deleted?: boolean
+          max_overtime_hours?: number | null
           name: string
+          week_start_day?: string | null
         }
         Update: {
           address?: string | null
@@ -44,7 +48,9 @@ export type Database = {
           domains?: string[] | null
           id?: string
           is_deleted?: boolean
+          max_overtime_hours?: number | null
           name?: string
+          week_start_day?: string | null
         }
         Relationships: []
       }

@@ -31,44 +31,36 @@ export const useOvertimeRequests = (
       })
       
       // Get company settings for max overtime - try to use user.companyId if available
-      let settingsQueryBuilder = supabase
-        .from('company_settings')
-        .select('max_overtime_hours')
-        
-      // If we have company ID, add that to the query
+      let maxOvertime = 104 // Default value
+      
       if (user.companyId) {
-        const { data: companyData } = await supabase
+        const { data: companyData, error: companyError } = await supabase
           .from('companies')
-          .select('name')
+          .select('max_overtime_hours')
           .eq('id', user.companyId)
           .maybeSingle()
         
-        if (companyData?.name) {
-          settingsQueryBuilder = settingsQueryBuilder.eq('company_name', companyData.name)
+        console.log("DEBUG: Company query result:", { companyData, companyError })
+        
+        if (!companyError && companyData && companyData.max_overtime_hours) {
+          maxOvertime = companyData.max_overtime_hours
+        }
+      } else {
+        // If no company ID, get default from companies table
+        const { data: companyData, error: companyError } = await supabase
+          .from('companies')
+          .select('max_overtime_hours')
+          .limit(1)
+          .maybeSingle()
+        
+        console.log("DEBUG: Default company query result:", { companyData, companyError })
+        
+        if (!companyError && companyData && companyData.max_overtime_hours) {
+          maxOvertime = companyData.max_overtime_hours
         }
       }
       
-      const { data: settingsData, error: settingsError } = await settingsQueryBuilder
-        .limit(1)
-        .maybeSingle()
-      
-      console.log("DEBUG: Company settings query result:", { settingsData, settingsError })
-      
-      if (settingsError) {
-        console.error("DEBUG: Error fetching company settings:", settingsError)
-        setError("Could not fetch overtime limits")
-        return false
-      }
-      
-      if (!settingsData) {
-        console.error("DEBUG: No company settings found")
-        setError("Company overtime settings not configured")
-        toast.error("Company overtime settings not found")
-        return false
-      }
-      
-      const maxOvertime = settingsData.max_overtime_hours
-      console.log("DEBUG: Max overtime hours from settings:", maxOvertime)
+      console.log("DEBUG: Max overtime hours:", maxOvertime)
       
       // Check if this request requires VP approval
       let vpApprovalRequired = false
@@ -180,42 +172,36 @@ export const useOvertimeRequests = (
     try {
       console.log("DEBUG: Checking employee overtime eligibility for employeeId:", employeeId)
       
-      // Get company settings - try to use user.companyId if available
-      let settingsQueryBuilder = supabase
-        .from('company_settings')
-        .select('max_overtime_hours')
-        
-      // If we have company ID, add that to the query
+      // Get max overtime hours from the companies table
+      let maxOvertime = 104 // Default value
+      
       if (user && user.companyId) {
-        const { data: companyData } = await supabase
+        const { data: companyData, error: companyError } = await supabase
           .from('companies')
-          .select('name')
+          .select('max_overtime_hours')
           .eq('id', user.companyId)
           .maybeSingle()
         
-        if (companyData?.name) {
-          settingsQueryBuilder = settingsQueryBuilder.eq('company_name', companyData.name)
-          console.log("DEBUG: Filtering company settings by company name:", companyData.name)
+        console.log("DEBUG: Company data for eligibility check:", { companyData, companyError })
+        
+        if (!companyError && companyData && companyData.max_overtime_hours) {
+          maxOvertime = companyData.max_overtime_hours
+        }
+      } else {
+        // If no company ID, get default from companies table
+        const { data: companyData, error: companyError } = await supabase
+          .from('companies')
+          .select('max_overtime_hours')
+          .limit(1)
+          .maybeSingle()
+        
+        console.log("DEBUG: Default company for eligibility check:", { companyData, companyError })
+        
+        if (!companyError && companyData && companyData.max_overtime_hours) {
+          maxOvertime = companyData.max_overtime_hours
         }
       }
       
-      const { data: settingsData, error: settingsError } = await settingsQueryBuilder
-        .limit(1)
-        .maybeSingle()
-      
-      console.log("DEBUG: Company settings for eligibility check:", { settingsData, settingsError })
-      
-      if (settingsError) {
-        console.error("DEBUG: Error fetching company settings:", settingsError)
-        throw new Error("Could not fetch overtime limits")
-      }
-      
-      if (!settingsData) {
-        console.error("DEBUG: No company settings found")
-        throw new Error("Company overtime settings not configured")
-      }
-      
-      const maxOvertime = settingsData.max_overtime_hours
       console.log("DEBUG: Max overtime hours for eligibility check:", maxOvertime)
       
       // Get approved requests for this employee in the current month
