@@ -1,27 +1,27 @@
 
-import { User, OvertimeRequest, Shift } from "@/types"
-import { supabase } from "@/integrations/supabase/client"
-import { safeErrorLog } from "@/utils/logging"
+import { User, OvertimeRequest, Shift } from "@/types";
+import { supabase } from "@/integrations/supabase/client";
+import { safeErrorLog } from "@/utils/logging";
 
 export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[], employees: User[], shifts: Shift[]) => {
   const getOvertimeRequestById = (id: string) => {
-    return overtimeRequests.find(request => request.id === id) || null
-  }
+    return overtimeRequests.find(request => request.id === id) || null;
+  };
   
   const getUserRequests = () => {
-    if (!user) return []
-    return overtimeRequests.filter(request => request.employeeId === user.id)
-  }
+    if (!user) return [];
+    return overtimeRequests.filter(request => request.employeeId === user.id);
+  };
   
   const getPendingRequests = () => {
-    if (!user) return []
+    if (!user) return [];
     
     if (user?.role === 'super_admin') {
       return overtimeRequests.filter(request => 
         request.status === 'pending' || 
         request.status === 'pending_vp_approval' || 
         request.vpApprovalRequired
-      )
+      );
     }
     
     if (user?.department && (user?.role === 'plant_manager' || user?.role === 'hr')) {
@@ -29,31 +29,31 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
         request.status === 'pending' && 
         request.department === user.department &&
         !request.vpApprovalRequired
-      )
+      );
     }
     
-    return []
-  }
+    return [];
+  };
   
   const getDepartmentRequests = () => {
-    if (!user) return []
+    if (!user) return [];
     
     if (user.role === 'super_admin') {
-      return overtimeRequests
+      return overtimeRequests;
     }
     
-    return overtimeRequests.filter(request => request.department === user.department)
-  }
+    return overtimeRequests.filter(request => request.department === user.department);
+  };
   
   const getDashboardStats = () => {
-    const userRequests = getUserRequests()
-    const totalRequests = userRequests.length
-    const pendingRequests = userRequests.filter(req => req.status === 'pending').length
-    const approvedRequests = userRequests.filter(req => req.status === 'approved').length
-    const rejectedRequests = userRequests.filter(req => req.status === 'rejected').length
+    const userRequests = getUserRequests();
+    const totalRequests = userRequests.length;
+    const pendingRequests = userRequests.filter(req => req.status === 'pending').length;
+    const approvedRequests = userRequests.filter(req => req.status === 'approved').length;
+    const rejectedRequests = userRequests.filter(req => req.status === 'rejected').length;
     
-    const totalHours = userRequests.reduce((sum, req) => sum + req.hours, 0)
-    const approvedHours = userRequests.filter(req => req.status === 'approved').reduce((sum, req) => sum + req.hours, 0)
+    const totalHours = userRequests.reduce((sum, req) => sum + req.hours, 0);
+    const approvedHours = userRequests.filter(req => req.status === 'approved').reduce((sum, req) => sum + req.hours, 0);
     
     return {
       totalRequests,
@@ -62,13 +62,13 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
       rejectedRequests,
       totalHours,
       approvedHours
-    }
-  }
+    };
+  };
   
   const getDepartmentEmployees = async (departmentId: string): Promise<User[]> => {
     if (employees && employees.length > 0) {
-      const filteredEmployees = employees.filter(emp => emp.department === departmentId)
-      return filteredEmployees
+      const filteredEmployees = employees.filter(emp => emp.department === departmentId);
+      return filteredEmployees;
     }
     
     try {
@@ -76,11 +76,11 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
         .from('employees')
         .select('*')
         .eq('department', departmentId)
-        .eq('status', 'Active')
+        .eq('status', 'Active');
       
       if (error) {
-        safeErrorLog("DataRetrieval", error, "Error fetching department employees")
-        return []
+        safeErrorLog("DataRetrieval", error, "Error fetching department employees");
+        return [];
       }
       
       if (data && data.length > 0) {
@@ -91,31 +91,31 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
           role: emp.role,
           department: emp.department,
           position: emp.position
-        }))
-        return mappedEmployees
+        }));
+        return mappedEmployees;
       } else {
-        return []
+        return [];
       }
     } catch (error) {
-      safeErrorLog("DataRetrieval", error, "Error fetching department employees")
-      return []
+      safeErrorLog("DataRetrieval", error, "Error fetching department employees");
+      return [];
     }
-  }
+  };
   
   const getAllEmployees = async (): Promise<User[]> => {
     if (employees && employees.length > 0) {
-      return employees
+      return employees;
     }
     
     try {
       const { data, error } = await supabase
         .from('employees')
         .select('*')
-        .eq('status', 'Active')
+        .eq('status', 'Active');
       
       if (error) {
-        safeErrorLog("DataRetrieval", error, "Error fetching all employees")
-        return []
+        safeErrorLog("DataRetrieval", error, "Error fetching all employees");
+        return [];
       }
       
       if (data && data.length > 0) {
@@ -126,24 +126,24 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
           role: emp.role,
           department: emp.department,
           position: emp.position
-        }))
-        return mappedEmployees
+        }));
+        return mappedEmployees;
       } else {
-        return []
+        return [];
       }
     } catch (error) {
-      safeErrorLog("DataRetrieval", error, "Error fetching all employees")
-      return []
+      safeErrorLog("DataRetrieval", error, "Error fetching all employees");
+      return [];
     }
-  }
+  };
   
   const getShifts = (): Shift[] => {
     if (!shifts || shifts.length === 0) {
-      return []
+      return [];
     }
     
-    return shifts
-  }
+    return shifts;
+  };
   
   const getAllRequests = () => {
     if (user?.role === 'super_admin') {
@@ -155,7 +155,7 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
     }
     
     return [];
-  }
+  };
   
   return {
     getOvertimeRequestById,
@@ -167,5 +167,5 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
     getAllEmployees,
     getShifts,
     getAllRequests
-  }
-}
+  };
+};

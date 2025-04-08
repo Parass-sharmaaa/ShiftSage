@@ -37,8 +37,8 @@ export interface OvertimeContextType {
     changePercent: number
   }
   getEmployeeMonthlyOvertimeHours: () => number
-  getDepartmentEmployees: (departmentId: string) => User[]
-  getAllEmployees: () => User[]
+  getDepartmentEmployees: (departmentId: string) => Promise<User[]>
+  getAllEmployees: () => Promise<User[]>
   getShifts: () => Shift[]
   checkEmployeeOvertimeEligibility: (employeeId: string, hours: number) => Promise<{ 
     requiresVPApproval: boolean;

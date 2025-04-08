@@ -45,85 +45,85 @@ export function useOvertimeFormEffects({
       try {
         if (user) {
           // Get employees based on user role or department
-          let fetchedEmployees = [];
+          let fetchedEmployees: User[] = [];
           if (user.role === 'department_head' && user.department) {
-            fetchedEmployees = await getDepartmentEmployees(user.department)
+            fetchedEmployees = await getDepartmentEmployees(user.department);
             
             // If no employees found in the department, fall back to getting all employees
             if (fetchedEmployees.length === 0) {
-              fetchedEmployees = await getAllEmployees()
+              fetchedEmployees = await getAllEmployees();
             }
           } else {
-            fetchedEmployees = await getAllEmployees()
+            fetchedEmployees = await getAllEmployees();
           }
           
-          setEmployees(fetchedEmployees)
+          setEmployees(fetchedEmployees);
           
           // Load shifts
-          const availableShifts = getShifts()
-          setShifts(availableShifts)
+          const availableShifts = getShifts();
+          setShifts(availableShifts);
         }
       } catch (error) {
-        safeErrorLog("OvertimeFormEffects", error, "Error loading employees and shifts")
-        toast.error("Failed to load form data")
+        safeErrorLog("OvertimeFormEffects", error, "Error loading employees and shifts");
+        toast.error("Failed to load form data");
       }
-    }
+    };
     
-    loadEmployeesAndShifts()
-  }, [user, getDepartmentEmployees, getAllEmployees, getShifts, setEmployees, setShifts])
+    loadEmployeesAndShifts();
+  }, [user, getDepartmentEmployees, getAllEmployees, getShifts, setEmployees, setShifts]);
   
   // Calculate hours based on start and end time
   useEffect(() => {
     try {
       if (startTime && endTime) {
-        const startHour = parseInt(startTime.split(':')[0])
-        const startMinute = parseInt(startTime.split(':')[1])
-        const endHour = parseInt(endTime.split(':')[0])
-        const endMinute = parseInt(endTime.split(':')[1])
+        const startHour = parseInt(startTime.split(':')[0]);
+        const startMinute = parseInt(startTime.split(':')[1]);
+        const endHour = parseInt(endTime.split(':')[0]);
+        const endMinute = parseInt(endTime.split(':')[1]);
         
-        let hourDiff = endHour - startHour
-        let minuteDiff = endMinute - startMinute
+        let hourDiff = endHour - startHour;
+        let minuteDiff = endMinute - startMinute;
         
         // Handle overnight shifts
         if (hourDiff < 0 || (hourDiff === 0 && minuteDiff < 0)) {
-          hourDiff += 24
+          hourDiff += 24;
         }
         
         // Adjust hour difference based on minute difference
         if (minuteDiff < 0) {
-          hourDiff -= 1
-          minuteDiff += 60
+          hourDiff -= 1;
+          minuteDiff += 60;
         }
         
         // Format hours with one decimal place
-        const totalHours = hourDiff + (minuteDiff / 60)
-        setHours(totalHours.toFixed(1))
+        const totalHours = hourDiff + (minuteDiff / 60);
+        setHours(totalHours.toFixed(1));
       }
     } catch (error) {
-      safeErrorLog("OvertimeFormEffects", error, "Error calculating hours")
-      toast.error("Failed to calculate hours")
+      safeErrorLog("OvertimeFormEffects", error, "Error calculating hours");
+      toast.error("Failed to calculate hours");
     }
-  }, [startTime, endTime, setHours])
+  }, [startTime, endTime, setHours]);
   
   // Check eligibility when employee or hours change
   useEffect(() => {
     if (selectedEmployeeId && hours) {
-      checkEligibility()
+      checkEligibility();
     }
-  }, [selectedEmployeeId, hours])
+  }, [selectedEmployeeId, hours]);
   
   const checkEligibility = async () => {
     try {
-      if (!selectedEmployeeId || !hours) return
+      if (!selectedEmployeeId || !hours) return;
       
       // Properly await the Promise returned by checkEmployeeOvertimeEligibility
-      const eligibilityCheck = await checkEmployeeOvertimeEligibility(selectedEmployeeId, parseFloat(hours || "0"))
+      const eligibilityCheck = await checkEmployeeOvertimeEligibility(selectedEmployeeId, parseFloat(hours || "0"));
       
       // Now we can safely access the properties of the resolved Promise
-      setRequiresSuperAdminApproval(!!eligibilityCheck.requiresVPApproval)
+      setRequiresSuperAdminApproval(!!eligibilityCheck.requiresVPApproval);
     } catch (error) {
-      safeErrorLog("OvertimeFormEffects", error, "Error checking eligibility")
-      toast.error("Failed to verify overtime eligibility")
+      safeErrorLog("OvertimeFormEffects", error, "Error checking eligibility");
+      toast.error("Failed to verify overtime eligibility");
     }
-  }
+  };
 }

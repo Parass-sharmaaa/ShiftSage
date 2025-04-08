@@ -1,4 +1,3 @@
-
 import React, { createContext, ReactNode, useMemo, useState, useEffect } from 'react'
 import { OvertimeContextType } from './OvertimeContextTypes'
 import { useOvertimeData } from './hooks/useOvertimeData'
@@ -8,6 +7,7 @@ import { userProfileToUser } from '@/utils/typeAdapters'
 import { User, OvertimeRequest, Shift, AnalyticsSummary } from '@/types'
 import { supabase } from '@/integrations/supabase/client'
 import { toast } from 'sonner'
+import { safeLog, safeErrorLog } from '@/utils/logging'
 
 export const OvertimeContext = createContext<OvertimeContextType>({
   overtimeRequests: [],
@@ -45,8 +45,8 @@ export const OvertimeContext = createContext<OvertimeContextType>({
     changePercent: 0
   }),
   getEmployeeMonthlyOvertimeHours: () => 0,
-  getDepartmentEmployees: () => [],
-  getAllEmployees: () => [], 
+  getDepartmentEmployees: async () => [], 
+  getAllEmployees: async () => [], 
   getShifts: () => [],
   checkEmployeeOvertimeEligibility: async () => ({ requiresVPApproval: false }),
   getAllRequests: () => [],
@@ -278,6 +278,30 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     }
   }
   
+  const refreshRequests = async () => {
+    await fetchRequests();
+  };
+  
+  const fetchRequests = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('overtime_requests')
+        .select('*')
+        .order('submitted_at', { ascending: false });
+      
+      if (error) {
+        safeErrorLog("OvertimeProvider", error, "Error fetching overtime requests");
+        return;
+      }
+      
+      if (data) {
+        setOvertimeRequests(data);
+      }
+    } catch (error) {
+      safeErrorLog("OvertimeProvider", error, "Error in fetchRequests");
+    }
+  };
+
   const contextValue = useMemo(() => ({
     overtimeRequests,
     employees,
