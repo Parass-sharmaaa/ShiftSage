@@ -1,3 +1,4 @@
+
 import React, { createContext, ReactNode, useMemo, useState, useEffect } from 'react'
 import { OvertimeContextType } from './OvertimeContextTypes'
 import { useOvertimeData } from './hooks/useOvertimeData'
@@ -5,7 +6,7 @@ import { useApprovalHandlers } from './hooks/useApprovalHandlers'
 import { useSubmissionHandlers } from './hooks/useSubmissionHandlers'
 import { useOvertimeDataRetrieval } from './hooks/useOvertimeDataRetrieval'
 import { userProfileToUser } from '@/utils/typeAdapters'
-import { User, OvertimeRequest, Shift } from '@/types'
+import { User, OvertimeRequest, Shift, AnalyticsSummary } from '@/types'
 import { supabase } from '@/integrations/supabase/client'
 import { toast } from 'sonner'
 
@@ -161,10 +162,16 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     return hookSubmitOvertimeRequest(employeeId, request)
   }
   
-  const getAnalyticsSummary = () => ({
+  const getAnalyticsSummary = (): AnalyticsSummary => ({
     totalHours: 0,
     averageHours: 0,
-    changePercent: 0
+    changePercent: 0,
+    avgOvertimeHoursPerEmployee: 0,
+    avgOvertimeHoursTrend: 0,
+    productivityIndex: 0,
+    productivityIndexTrend: 0,
+    overtimeApprovalRate: 0,
+    overtimeApprovalRateTrend: 0
   });
   
   const getEmployeeMonthlyOvertimeHours = () => 0;
