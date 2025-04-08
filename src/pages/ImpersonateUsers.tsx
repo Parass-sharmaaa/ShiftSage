@@ -1,7 +1,6 @@
 
 import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -12,7 +11,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { UserRole } from "@/types";
 import { useAuth } from "@/contexts/auth";
 import { toast } from "sonner";
 import { Loader2, Search } from "lucide-react";
@@ -32,19 +30,19 @@ const ImpersonateUsersPage = () => {
     try {
       setIsLoading(true);
 
-      // Only fetch profiles, not employees
-      const { data: profilesData, error: profilesError } = await supabase
+      // We only want to fetch from profiles table
+      const { data, error } = await supabase
         .from('profiles')
-        .select('id, name, email, role, department, position');
+        .select('id, email, name, first_name, last_name, role, department, position');
       
-      if (profilesError) {
-        console.error('Error fetching profiles:', profilesError);
+      if (error) {
+        console.error('Error fetching profiles:', error);
         toast.error('Failed to load user profiles');
         return;
       }
       
-      setUsers(profilesData || []);
-      console.log(`Loaded ${profilesData?.length || 0} users from profiles table`);
+      setUsers(data || []);
+      console.log(`Loaded ${data?.length || 0} users from profiles table`);
 
     } catch (error) {
       console.error('Error loading user data:', error);
@@ -55,15 +53,14 @@ const ImpersonateUsersPage = () => {
   };
 
   const filteredUsers = users.filter((user) =>
-    user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.role?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.department?.toLowerCase().includes(searchTerm.toLowerCase())
+    (user.name && user.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
+    (user.email && user.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
+    (user.role && user.role.toLowerCase().includes(searchTerm.toLowerCase())) ||
+    (user.department && user.department.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
   const handleImpersonate = (userId: string) => {
     impersonateUser(userId);
-    toast.success("Impersonation initiated");
   };
 
   return (
@@ -110,7 +107,7 @@ const ImpersonateUsersPage = () => {
             ) : (
               filteredUsers.map((user) => (
                 <TableRow key={user.id}>
-                  <TableCell className="font-medium">{user.name}</TableCell>
+                  <TableCell className="font-medium">{user.name || `${user.first_name || ''} ${user.last_name || ''}`}</TableCell>
                   <TableCell>{user.email}</TableCell>
                   <TableCell>{user.role}</TableCell>
                   <TableCell>{user.department}</TableCell>

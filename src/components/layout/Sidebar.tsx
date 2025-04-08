@@ -1,4 +1,3 @@
-
 import { useState } from "react"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/contexts/auth"
@@ -18,8 +17,7 @@ import {
   ListChecks,
   ShieldCheck,
   Crown,
-  Building,
-  UserCog
+  Building
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
@@ -84,10 +82,9 @@ export function Sidebar({ className }: SidebarProps) {
     { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Settings" },
   ]
   
-  // App Owner links
+  // App Owner links - Removed Configure Users
   const appOwnerLinks = [
     { path: "/companies", icon: <Building className="h-4 w-4" />, label: "Companies" },
-    { path: "/configure", icon: <UserCog className="h-4 w-4" />, label: "Configure Users" },
     { path: "/impersonate", icon: <Crown className="h-4 w-4" />, label: "Impersonate Users" },
     { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Settings" },
   ]

@@ -50,7 +50,7 @@ export const useRoleActions = (
           .from('profiles')
           .select('*, companies:company_id(*)')
           .eq('id', userId)
-          .maybeSingle();
+          .single();
           
         if (error) {
           console.error('Error fetching user profile:', error);

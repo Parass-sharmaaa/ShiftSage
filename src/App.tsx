@@ -14,7 +14,6 @@ import Analytics from "./pages/Analytics";
 import Settings from "./pages/Settings";
 import Companies from "./pages/Companies";
 import ImpersonateUsers from "./pages/ImpersonateUsers";
-import ConfigureUsers from "./pages/ConfigureUsers";
 import RequestDetails from "./pages/RequestDetails"; 
 import Overtime from "./pages/Overtime";
 import PendingRequests from "./pages/PendingRequests"; 
@@ -95,11 +94,6 @@ function App() {
             <Route path="companies" element={
               <AuthGuard allowedRoles={['app_owner']}>
                 <Companies />
-              </AuthGuard>
-            } />
-            <Route path="configure" element={
-              <AuthGuard allowedRoles={['app_owner']}>
-                <ConfigureUsers />
               </AuthGuard>
             } />
             <Route path="impersonate" element={
