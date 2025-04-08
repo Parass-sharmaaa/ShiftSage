@@ -43,16 +43,40 @@ export function useOvertimeFormEffects({
     try {
       if (user) {
         console.log("Loading employees and shifts for", user.role)
+        
+        // Get employees based on user role or department
+        let employees = [];
         if (user.role === 'department_head' && user.department) {
           console.log("Loading department employees for", user.department)
-          const departmentEmployees = getDepartmentEmployees(user.department)
-          setEmployees(departmentEmployees)
+          employees = getDepartmentEmployees(user.department)
         } else {
           console.log("Loading all employees")
-          const allEmployees = getAllEmployees()
-          setEmployees(allEmployees)
+          employees = getAllEmployees()
         }
         
+        // If no employees found, log a warning
+        if (employees.length === 0) {
+          console.warn("No employees found. This could be due to:") 
+          console.warn("1. User might not have a department assigned")
+          console.warn("2. There might be no employees in the department")
+          console.warn("3. The database might not have any employee records")
+          console.warn("User info:", JSON.stringify({
+            role: user.role,
+            department: user.department,
+            id: user.id
+          }))
+          
+          // Fallback to getting all employees if department filter returned none
+          if (user.role === 'department_head' && employees.length === 0) {
+            console.log("Falling back to loading all employees")
+            employees = getAllEmployees()
+          }
+        }
+        
+        setEmployees(employees)
+        console.log(`Loaded ${employees.length} employees`)
+        
+        // Load shifts
         console.log("Loading available shifts")
         const availableShifts = getShifts()
         setShifts(availableShifts)
