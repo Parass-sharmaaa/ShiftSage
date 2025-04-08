@@ -11,19 +11,25 @@ export function getPredefinedShifts(): Shift[] {
       id: "morning",
       name: "Morning Shift",
       start_time: "06:00",
-      end_time: "14:00"
+      end_time: "14:00",
+      startTime: "06:00", // Add the camelCase aliases
+      endTime: "14:00"    // Add the camelCase aliases
     },
     {
       id: "afternoon",
       name: "Afternoon Shift",
       start_time: "14:00",
-      end_time: "22:00"
+      end_time: "22:00",
+      startTime: "14:00", // Add the camelCase aliases
+      endTime: "22:00"    // Add the camelCase aliases
     },
     {
       id: "night",
       name: "Night Shift",
       start_time: "22:00",
-      end_time: "06:00"
+      end_time: "06:00",
+      startTime: "22:00", // Add the camelCase aliases
+      endTime: "06:00"    // Add the camelCase aliases
     }
   ]
 }

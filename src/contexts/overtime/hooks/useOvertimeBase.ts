@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from "react"
 import { useAuth } from "@/contexts/auth"
-import { OvertimeRequest, User } from "@/types"
+import { OvertimeRequest, User, Shift } from "@/types"
 import { supabase } from "@/integrations/supabase/client"
 
 /**
@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client"
 export const useOvertimeBase = () => {
   const [overtimeRequests, setOvertimeRequests] = useState<OvertimeRequest[]>([])
   const [employees, setEmployees] = useState<User[]>([])
-  const [shifts, setShifts] = useState<any[]>([])
+  const [shifts, setShifts] = useState<Shift[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { user } = useAuth()
@@ -104,8 +104,19 @@ export const useOvertimeBase = () => {
       
       if (error) throw error
       
-      setShifts(data)
-      console.log(`Fetched ${data.length} shifts`)
+      if (data) {
+        const formattedShifts: Shift[] = data.map(shift => ({
+          id: shift.id,
+          name: shift.name,
+          start_time: shift.start_time,
+          end_time: shift.end_time,
+          startTime: shift.start_time, // Add the camelCase aliases
+          endTime: shift.end_time,     // Add the camelCase aliases
+          company_id: shift.company_id
+        }))
+        setShifts(formattedShifts)
+      }
+      console.log(`Fetched ${data?.length || 0} shifts`)
       
     } catch (err) {
       console.error("Error fetching shifts:", err)

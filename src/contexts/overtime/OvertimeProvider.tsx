@@ -1,3 +1,4 @@
+
 import React, { createContext, ReactNode, useMemo, useState, useEffect } from 'react'
 import { OvertimeContextType } from './OvertimeContextTypes'
 import { useOvertimeData } from './hooks/useOvertimeData'
@@ -78,7 +79,10 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
           id: shift.id,
           name: shift.name,
           start_time: shift.start_time,
-          end_time: shift.end_time
+          end_time: shift.end_time,
+          startTime: shift.start_time, // Add the camelCase aliases
+          endTime: shift.end_time,     // Add the camelCase aliases
+          company_id: shift.company_id
         }));
         setDbShifts(formattedShifts);
       }
