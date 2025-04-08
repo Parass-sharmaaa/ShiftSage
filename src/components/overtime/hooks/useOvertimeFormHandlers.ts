@@ -176,10 +176,24 @@ export function useOvertimeFormHandlers({
       
       let success = false
       
+      console.log("User role:", user?.role, "submitting for employee:", selectedEmployeeId)
+      
       // Use different submission method based on user role
       if (user?.role === 'department_head') {
-        // Convert single request to array for department head submission
+        // For department heads, we're submitting a request on behalf of an employee
+        const employeeRequest = {
+          ...request,
+          employeeId: selectedEmployeeId
+        }
+        
         success = await submitDepartmentOvertimeRequest(selectedEmployeeId, [request])
+        
+        // If the context method fails, fallback to direct API call
+        if (!success) {
+          console.log("Falling back to direct API call for department head")
+          const { success: apiSuccess } = await submitDirectOvertimeHours(selectedEmployeeId)
+          success = apiSuccess
+        }
       } else {
         success = await submitOvertimeRequest(selectedEmployeeId, request)
       }
@@ -202,6 +216,45 @@ export function useOvertimeFormHandlers({
       toast.error('Failed to submit request')
     } finally {
       setIsLoading(false)
+    }
+  }
+  
+  // Direct API call as a fallback for department head submissions
+  const submitDirectOvertimeHours = async (employeeId: string) => {
+    try {
+      const { success, error } = await supabase.rpc('add_employee_overtime', {
+        employee_id_param: employeeId,
+        date_param: date,
+        hours_param: parseFloat(hours),
+        reason_param: justification,
+        start_time_param: startTime,
+        end_time_param: endTime
+      });
+      
+      if (error) {
+        console.error('Direct API call failed:', error)
+        
+        // If RPC function fails, try direct table insert
+        const { error: insertError } = await supabase
+          .from('employee_overtime_hours')
+          .insert({
+            employee_id: employeeId,
+            date: date,
+            hours: parseFloat(hours),
+            reason: justification,
+            status: 'Submitted'
+          });
+          
+        if (insertError) {
+          console.error('Direct insert failed:', insertError)
+          throw insertError
+        }
+      }
+      
+      return { success: true }
+    } catch (error) {
+      console.error('Error in direct overtime hours submission:', error)
+      return { success: false, error }
     }
   }
   

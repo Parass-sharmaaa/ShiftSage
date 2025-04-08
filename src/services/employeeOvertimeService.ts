@@ -9,6 +9,8 @@ interface OvertimeHourRecord {
   hours: number;
   reason?: string;
   status?: string;
+  approver_id?: string;
+  rejection_reason?: string;
 }
 
 export async function fetchEmployeeOvertimeHours(employeeId: string) {
@@ -30,11 +32,20 @@ export async function fetchEmployeeOvertimeHours(employeeId: string) {
 
 export async function addOvertimeHours(record: OvertimeHourRecord) {
   try {
+    // Get the current user's session to determine if they are a department head
+    const { data: sessionData } = await supabase.auth.getSession();
+    const userId = sessionData.session?.user.id;
+    
+    // Default to 'Submitted' status if not provided
+    const status = record.status || 'Submitted';
+    
     const { data, error } = await supabase
       .from('employee_overtime_hours')
       .insert({
         ...record,
-        status: record.status || 'Submitted' // Default to 'Submitted' if not provided
+        status: status,
+        // Store the current user as approver_id if they are submitting for someone else
+        approver_id: record.employee_id !== userId ? userId : undefined
       })
       .select() as { data: EmployeeOvertimeHour[] | null, error: any };
       
