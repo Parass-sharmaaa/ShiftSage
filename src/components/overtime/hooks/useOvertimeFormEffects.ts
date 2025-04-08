@@ -40,49 +40,57 @@ export function useOvertimeFormEffects({
 
   // Load employees and shifts when component mounts
   useEffect(() => {
-    try {
-      if (user) {
-        console.log("Loading employees and shifts for", user.role)
-        console.log("User department:", user.department)
-        
-        // Get employees based on user role or department
-        let employees = [];
-        if (user.role === 'department_head' && user.department) {
-          console.log("Loading department employees for", user.department)
-          employees = getDepartmentEmployees(user.department)
-          console.log("Department employees found:", employees.length)
+    const loadEmployeesAndShifts = async () => {
+      try {
+        if (user) {
+          console.log("Loading employees and shifts for", user.role)
+          console.log("User department:", user.department)
           
-          // If no employees found in the department, log the issue but don't fall back to mock data
-          if (employees.length === 0) {
-            console.warn("No employees found in department. This could be due to:")
-            console.warn("1. User might not have a department assigned")
-            console.warn("2. There might be no employees in the department")
-            console.warn("3. The database might not have any employee records")
-            console.warn("User info:", JSON.stringify({
-              role: user.role,
-              department: user.department,
-              id: user.id
-            }))
+          // Get employees based on user role or department
+          let fetchedEmployees = [];
+          if (user.role === 'department_head' && user.department) {
+            console.log("Loading department employees for", user.department)
+            fetchedEmployees = await getDepartmentEmployees(user.department)
+            console.log("Department employees found:", fetchedEmployees.length)
+            
+            // If no employees found in the department, log the issue
+            if (fetchedEmployees.length === 0) {
+              console.warn("No employees found in department. This could be due to:")
+              console.warn("1. User might not have a department assigned")
+              console.warn("2. There might be no employees in the department")
+              console.warn("3. The database might not have any employee records")
+              console.warn("User info:", JSON.stringify({
+                role: user.role,
+                department: user.department,
+                id: user.id
+              }))
+              
+              // Fall back to getting all employees
+              console.log("Falling back to getting all employees")
+              fetchedEmployees = await getAllEmployees()
+            }
+          } else {
+            console.log("Loading all employees")
+            fetchedEmployees = await getAllEmployees()
+            console.log("All employees found:", fetchedEmployees.length)
           }
-        } else {
-          console.log("Loading all employees")
-          employees = getAllEmployees()
-          console.log("All employees found:", employees.length)
+          
+          setEmployees(fetchedEmployees)
+          console.log(`Loaded ${fetchedEmployees.length} employees`)
+          
+          // Load shifts
+          console.log("Loading available shifts")
+          const availableShifts = getShifts()
+          console.log("Shifts found:", availableShifts.length)
+          setShifts(availableShifts)
         }
-        
-        setEmployees(employees)
-        console.log(`Loaded ${employees.length} employees`)
-        
-        // Load shifts without fallback
-        console.log("Loading available shifts")
-        const availableShifts = getShifts()
-        console.log("Shifts found:", availableShifts.length)
-        setShifts(availableShifts)
+      } catch (error) {
+        console.error("Error loading employees and shifts:", error)
+        toast.error("Failed to load form data")
       }
-    } catch (error) {
-      console.error("Error loading employees and shifts:", error)
-      toast.error("Failed to load form data")
     }
+    
+    loadEmployeesAndShifts()
   }, [user, getDepartmentEmployees, getAllEmployees, getShifts, setEmployees, setShifts])
   
   // Calculate hours based on start and end time
