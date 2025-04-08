@@ -45,74 +45,47 @@ export const useRoleActions = (
           }
         }
         
-        let userData;
-        
-        // Try to get user from profiles table first
-        const { data: profileData } = await supabase
+        // Only look in the profiles table for users to impersonate
+        const { data: profileData, error } = await supabase
           .from('profiles')
           .select('*, companies:company_id(*)')
           .eq('id', userId)
           .maybeSingle();
           
-        if (profileData) {
-          // User found in profiles
-          console.log("Found user in profiles table");
-          userData = {
-            id: profileData.id,
-            email: profileData.email,
-            name: profileData.name || profileData.email,
-            firstName: profileData.first_name || '',
-            lastName: profileData.last_name || '',
-            role: profileData.role || 'employee',
-            department: profileData.department || '',
-            position: profileData.position || '',
-            shift: profileData.shift || '',
-            avatar: profileData.avatar || '',
-            isActive: profileData.is_active !== false,
-            createdAt: profileData.created_at || new Date().toISOString(),
-            updatedAt: profileData.updated_at || new Date().toISOString(),
-            workerType: profileData.worker_type || 'full_time',
-            companyId: profileData.company_id || null,
-            companyName: profileData.companies?.name || null,
-          };
-        } else {
-          // Try to get user from employees table
-          const { data: employeeData } = await supabase
-            .from('employees')
-            .select('*')
-            .eq('id', userId)
-            .maybeSingle();
-            
-          if (employeeData) {
-            // User found in employees
-            console.log("Found user in employees table");
-            userData = {
-              id: employeeData.id,
-              email: employeeData.email,
-              name: `${employeeData.first_name} ${employeeData.last_name}`,
-              firstName: employeeData.first_name || '',
-              lastName: employeeData.last_name || '',
-              role: employeeData.role || 'employee',
-              department: employeeData.department || '',
-              position: employeeData.position || '',
-              shift: employeeData.shift || '',
-              avatar: '',
-              isActive: employeeData.status === 'Active',
-              createdAt: employeeData.created_at || new Date().toISOString(),
-              updatedAt: employeeData.updated_at || new Date().toISOString(),
-              workerType: employeeData.worker_type || 'full_time',
-              companyId: null,
-              companyName: null,
-            };
-          }
+        if (error) {
+          console.error('Error fetching user profile:', error);
+          toast.error('Failed to fetch user data');
+          return;
         }
+          
+        if (!profileData) {
+          toast.error('User profile not found');
+          return;
+        }
+          
+        // User found in profiles
+        console.log("Found user in profiles table:", profileData);
+        const userData = {
+          id: profileData.id,
+          email: profileData.email,
+          name: profileData.name || profileData.email,
+          firstName: profileData.first_name || '',
+          lastName: profileData.last_name || '',
+          role: profileData.role || 'employee',
+          department: profileData.department || '',
+          position: profileData.position || '',
+          shift: profileData.shift || '',
+          avatar: profileData.avatar || '',
+          isActive: profileData.is_active !== false,
+          createdAt: profileData.created_at || new Date().toISOString(),
+          updatedAt: profileData.updated_at || new Date().toISOString(),
+          workerType: profileData.worker_type || 'full_time',
+          companyId: profileData.company_id || null,
+          companyName: profileData.companies?.name || null,
+        };
         
-        if (userData) {
-          setUser(userData);
-          toast.success(`Now impersonating ${userData.name}`);
-        } else {
-          toast.error('User not found in any table');
-        }
+        setUser(userData);
+        toast.success(`Now impersonating ${userData.name}`);
       } catch (error) {
         console.error('Exception when impersonating user:', error);
         toast.error('Failed to impersonate user');

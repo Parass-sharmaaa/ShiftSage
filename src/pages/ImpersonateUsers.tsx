@@ -32,53 +32,19 @@ const ImpersonateUsersPage = () => {
     try {
       setIsLoading(true);
 
-      // First, fetch profiles
+      // Only fetch profiles, not employees
       const { data: profilesData, error: profilesError } = await supabase
         .from('profiles')
         .select('id, name, email, role, department, position');
       
       if (profilesError) {
         console.error('Error fetching profiles:', profilesError);
+        toast.error('Failed to load user profiles');
+        return;
       }
       
-      // Then, fetch employees
-      const { data: employeesData, error: employeesError } = await supabase
-        .from('employees')
-        .select('id, first_name, last_name, email, role, department, position');
-        
-      if (employeesError) {
-        console.error('Error fetching employees:', employeesError);
-      }
-      
-      // Format employee data to match profile structure
-      const formattedEmployees = (employeesData || []).map(emp => ({
-        id: emp.id,
-        name: `${emp.first_name} ${emp.last_name}`,
-        email: emp.email,
-        role: emp.role,
-        department: emp.department || '',
-        position: emp.position || ''
-      }));
-      
-      // Combine both sets of users but avoid duplicates (based on email)
-      const emails = new Set();
-      const combinedUsers = [];
-      
-      // First add profiles
-      for (const profile of (profilesData || [])) {
-        emails.add(profile.email);
-        combinedUsers.push(profile);
-      }
-      
-      // Then add employees that don't exist in profiles
-      for (const employee of formattedEmployees) {
-        if (!emails.has(employee.email)) {
-          combinedUsers.push(employee);
-        }
-      }
-      
-      setUsers(combinedUsers);
-      console.log(`Loaded ${combinedUsers.length} users (${profilesData?.length || 0} profiles, ${employeesData?.length || 0} employees)`);
+      setUsers(profilesData || []);
+      console.log(`Loaded ${profilesData?.length || 0} users from profiles table`);
 
     } catch (error) {
       console.error('Error loading user data:', error);
