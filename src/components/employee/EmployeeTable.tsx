@@ -8,13 +8,6 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
 import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from "@/components/ui/select";
-import { 
   Table, 
   TableBody, 
   TableCell, 
@@ -25,9 +18,8 @@ import {
 import { UserRole } from "@/types";
 import { getStatusBadge } from "@/utils/statusUtils";
 import { Edit, MoreHorizontal, Move, Clock, ToggleRight, User } from "lucide-react";
-import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { departments } from "@/data/staticData";
+import { RoleSelector } from "@/components/user/table/RoleSelector";
+import { DepartmentSelector } from "@/components/user/table/DepartmentSelector";
 
 interface Employee {
   id: string;
@@ -62,61 +54,6 @@ export function EmployeeTable({
   openChangeDepartmentDialog,
   openChangeStatusDialog
 }: EmployeeTableProps) {
-  const [dbDepartments, setDbDepartments] = useState<string[]>([]);
-  const [dbShifts, setDbShifts] = useState<string[]>([]);
-  const [dbStatuses, setDbStatuses] = useState<string[]>([]);
-
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
-    try {
-      // Fetch departments
-      const { data: deptsData, error: deptsError } = await supabase
-        .from('departments')
-        .select('name')
-        .order('name');
-      
-      if (deptsError) {
-        console.error("Error fetching departments:", deptsError);
-      } else if (deptsData && deptsData.length > 0) {
-        setDbDepartments(deptsData.map(dept => dept.name));
-      }
-      
-      // Fetch shifts
-      const { data: shiftsData, error: shiftsError } = await supabase
-        .from('shifts')
-        .select('name')
-        .order('name');
-      
-      if (shiftsError) {
-        console.error("Error fetching shifts:", shiftsError);
-      } else if (shiftsData && shiftsData.length > 0) {
-        setDbShifts(shiftsData.map(shift => shift.name));
-      }
-      
-      // Fetch status values from actual employee records
-      const { data: statusData, error: statusError } = await supabase
-        .from('employees')
-        .select('status')
-        .not('status', 'is', null)
-        .order('status');
-      
-      if (statusError) {
-        console.error("Error fetching statuses:", statusError);
-      } else if (statusData && statusData.length > 0) {
-        // Extract unique statuses
-        const uniqueStatuses = [...new Set(statusData.map(item => item.status))];
-        setDbStatuses(uniqueStatuses);
-      }
-    } catch (error) {
-      console.error("Error in fetchData:", error);
-    }
-  };
-
-  const departmentsToUse = dbDepartments.length > 0 ? dbDepartments : departments;
-
   return (
     <Table>
       <TableHeader>
@@ -143,37 +80,16 @@ export function EmployeeTable({
             </TableCell>
             <TableCell>{employee.email}</TableCell>
             <TableCell>
-              <Select 
-                value={employee.role} 
-                onValueChange={(value: UserRole) => handleRoleChange(employee.id, value)}
-              >
-                <SelectTrigger className="w-[220px] h-8">
-                  <SelectValue placeholder="Select role" />
-                </SelectTrigger>
-                <SelectContent className="min-w-[220px]">
-                  <SelectItem value="employee">Employee</SelectItem>
-                  <SelectItem value="department_head">Department Head</SelectItem>
-                  <SelectItem value="plant_manager">Plant Manager</SelectItem>
-                  <SelectItem value="hr">HR</SelectItem>
-                  <SelectItem value="super_admin">Super Admin</SelectItem>
-                  <SelectItem value="app_owner">App Owner</SelectItem>
-                </SelectContent>
-              </Select>
+              <RoleSelector 
+                role={employee.role} 
+                onChange={(value: UserRole) => handleRoleChange(employee.id, value)}
+              />
             </TableCell>
             <TableCell>
-              <Select
-                value={employee.department}
-                onValueChange={(value) => handleDepartmentChange(employee.id, value)}
-              >
-                <SelectTrigger className="w-[220px] h-8">
-                  <SelectValue placeholder="Select department" />
-                </SelectTrigger>
-                <SelectContent className="min-w-[220px]">
-                  {departmentsToUse.map(dept => (
-                    <SelectItem key={dept} value={dept}>{dept}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <DepartmentSelector
+                department={employee.department}
+                onChange={(value) => handleDepartmentChange(employee.id, value)}
+              />
             </TableCell>
             <TableCell>{employee.position}</TableCell>
             <TableCell>

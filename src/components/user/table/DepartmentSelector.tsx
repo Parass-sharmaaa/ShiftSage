@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/select";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/auth";
 
 interface DepartmentSelectorProps {
   department: string;
@@ -16,6 +17,8 @@ interface DepartmentSelectorProps {
 
 export const DepartmentSelector = ({ department, onChange }: DepartmentSelectorProps) => {
   const [departments, setDepartments] = useState<string[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAuth();
   
   useEffect(() => {
     fetchDepartments();
@@ -23,10 +26,17 @@ export const DepartmentSelector = ({ department, onChange }: DepartmentSelectorP
 
   const fetchDepartments = async () => {
     try {
-      const { data, error } = await supabase
-        .from('departments')
-        .select('name')
-        .order('name');
+      setIsLoading(true);
+      let query = supabase.from('departments').select('name');
+      
+      // Filter by company_id if available
+      if (user?.companyId) {
+        query = query.eq('company_id', user.companyId);
+      }
+      
+      query = query.order('name');
+      
+      const { data, error } = await query;
           
       if (error) throw error;
       
@@ -34,20 +44,27 @@ export const DepartmentSelector = ({ department, onChange }: DepartmentSelectorP
         const deptNames = data.map(dept => dept.name);
         setDepartments(deptNames);
       }
+
+      setIsLoading(false);
     } catch (error) {
       console.error('Error fetching departments:', error);
+      setIsLoading(false);
     }
   };
 
   return (
     <Select value={department} onValueChange={(value) => onChange(value)}>
-      <SelectTrigger className="w-[180px]">
-        <SelectValue placeholder="Select department" />
+      <SelectTrigger className="w-[180px]" disabled={isLoading}>
+        <SelectValue placeholder={isLoading ? "Loading..." : "Select department"} />
       </SelectTrigger>
       <SelectContent>
-        {departments.map((dept) => (
-          <SelectItem key={dept} value={dept}>{dept}</SelectItem>
-        ))}
+        {departments.length > 0 ? (
+          departments.map((dept) => (
+            <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+          ))
+        ) : (
+          <SelectItem value="" disabled>No departments found</SelectItem>
+        )}
       </SelectContent>
     </Select>
   );
