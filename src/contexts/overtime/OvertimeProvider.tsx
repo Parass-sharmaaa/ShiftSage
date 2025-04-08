@@ -92,6 +92,27 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     }
   };
   
+  // Function to fetch requests directly from the database
+  const fetchRequestsFromDB = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('overtime_requests')
+        .select('*')
+        .order('submitted_at', { ascending: false });
+      
+      if (error) {
+        safeErrorLog("OvertimeProvider", error, "Error fetching overtime requests");
+        return;
+      }
+      
+      if (data) {
+        setOvertimeRequests(data);
+      }
+    } catch (error) {
+      safeErrorLog("OvertimeProvider", error, "Error in fetchRequestsFromDB");
+    }
+  };
+  
   const setupRealtimeSubscription = async () => {
     try {
       const channel = supabase.channel('overtime-context-changes')
@@ -279,27 +300,9 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     }
   }
   
-  const fetchRequestsFromDB = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('overtime_requests')
-        .select('*')
-        .order('submitted_at', { ascending: false });
-      
-      if (error) {
-        safeErrorLog("OvertimeProvider", error, "Error fetching overtime requests");
-        return;
-      }
-      
-      if (data) {
-        setOvertimeRequests(data);
-      }
-    } catch (error) {
-      safeErrorLog("OvertimeProvider", error, "Error in fetchRequests");
-    }
-  };
-  
+  // Use a combined refresh function that utilizes both the base and direct DB methods
   const refreshRequests = async () => {
+    await baseRefreshRequests();
     await fetchRequestsFromDB();
   };
 
