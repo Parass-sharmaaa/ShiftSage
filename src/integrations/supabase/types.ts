@@ -54,33 +54,6 @@ export type Database = {
         }
         Relationships: []
       }
-      company_settings: {
-        Row: {
-          company_name: string
-          created_at: string
-          id: string
-          max_overtime_hours: number | null
-          updated_at: string
-          week_start_day: string | null
-        }
-        Insert: {
-          company_name: string
-          created_at?: string
-          id?: string
-          max_overtime_hours?: number | null
-          updated_at?: string
-          week_start_day?: string | null
-        }
-        Update: {
-          company_name?: string
-          created_at?: string
-          id?: string
-          max_overtime_hours?: number | null
-          updated_at?: string
-          week_start_day?: string | null
-        }
-        Relationships: []
-      }
       departments: {
         Row: {
           company_id: string

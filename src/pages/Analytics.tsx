@@ -23,24 +23,30 @@ const Analytics = () => {
   
   const [chartsReady, setChartsReady] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+  const [dataLoaded, setDataLoaded] = useState(false) // Flag to prevent multiple data loads
   
   useEffect(() => {
-    const loadData = async () => {
-      setIsLoading(true)
-      try {
-        await refreshRequests()
-      } catch (err) {
-        console.error("Error refreshing overtime requests:", err)
-      } finally {
-        setIsLoading(false)
+    // Only run once when component mounts
+    if (!dataLoaded) {
+      const loadData = async () => {
+        setIsLoading(true)
+        try {
+          await refreshRequests()
+          setDataLoaded(true) // Mark data as loaded to prevent infinite loop
+        } catch (err) {
+          console.error("Error refreshing overtime requests:", err)
+        } finally {
+          setIsLoading(false)
+        }
       }
+      
+      loadData()
     }
-    
-    loadData()
-  }, [refreshRequests])
+  }, [refreshRequests, dataLoaded]) // Only depend on these two dependencies
   
+  // Fetch data only once (outside any effects)
   const productivityMetrics = getProductivityMetrics()
-  const analyticsSummary: AnalyticsSummary = {
+  const analyticsSummary: AnalyticsSummary = getAnalyticsSummary ? getAnalyticsSummary() : {
     totalHours: 0,
     averageHours: 0,
     changePercent: 0,
@@ -56,24 +62,27 @@ const Analytics = () => {
   const residencyData = getResidencyData()
   const overtimeTrendData = getOvertimeTrend()
   
-  // Debug information
+  // Debug information - removed from effect to prevent loop
   useEffect(() => {
-    console.log("User in Analytics page:", user)
-    console.log("Department comparison data:", departmentComparison)
-    console.log("Shift overtime trends:", shiftOvertimeTrends)
-    console.log("Residency data:", residencyData)
-    console.log("Overtime trend data:", overtimeTrendData)
-  }, [user, departmentComparison, shiftOvertimeTrends, residencyData, overtimeTrendData])
+    // Run this debugging log only once after data is loaded
+    if (!isLoading && dataLoaded) {
+      console.log("User in Analytics page:", user)
+      console.log("Department comparison data:", departmentComparison)
+      console.log("Shift overtime trends:", shiftOvertimeTrends)
+      console.log("Residency data:", residencyData)
+      console.log("Overtime trend data:", overtimeTrendData)
+    }
+  }, [user, departmentComparison, shiftOvertimeTrends, residencyData, overtimeTrendData, isLoading, dataLoaded])
   
-  // Simulate a delay to ensure charts render properly
+  // Simulate a delay to ensure charts render properly - only once when loading is complete
   useEffect(() => {
-    if (!loading && !isLoading) {
+    if (!loading && !isLoading && dataLoaded && !chartsReady) {
       const timer = setTimeout(() => {
         setChartsReady(true)
       }, 500)
       return () => clearTimeout(timer)
     }
-  }, [loading, isLoading])
+  }, [loading, isLoading, dataLoaded, chartsReady])
   
   if (error) {
     return (
