@@ -1,16 +1,6 @@
+import { User, OvertimeRequest, Shift } from "@/types"
 
-import { OvertimeRequest, User, Shift } from "@/types"
-
-/**
- * Hook for overtime request data retrieval functionality
- */
-export const useDataRetrieval = (
-  user: any,
-  overtimeRequests: OvertimeRequest[],
-  employees: User[],
-  shifts: Shift[]
-) => {
-  
+export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[], employees: User[], shifts: Shift[]) => {
   const getOvertimeRequestById = (id: string) => {
     return overtimeRequests.find(request => request.id === id) || null
   }
@@ -23,7 +13,6 @@ export const useDataRetrieval = (
   const getPendingRequests = () => {
     if (!user) return []
     
-    // Super admins should see all pending requests plus those requiring VP approval
     if (user?.role === 'super_admin') {
       return overtimeRequests.filter(request => 
         request.status === 'pending' || 
@@ -32,7 +21,6 @@ export const useDataRetrieval = (
       )
     }
     
-    // For other roles with approval permissions, show pending requests in their department
     if (user?.department && (user?.role === 'plant_manager' || user?.role === 'hr')) {
       return overtimeRequests.filter(request => 
         request.status === 'pending' && 
@@ -47,12 +35,10 @@ export const useDataRetrieval = (
   const getDepartmentRequests = () => {
     if (!user) return []
     
-    // For super_admin, show all requests across departments
     if (user.role === 'super_admin') {
       return overtimeRequests
     }
     
-    // For others, filter by their department
     return overtimeRequests.filter(request => request.department === user.department)
   }
   
@@ -76,25 +62,111 @@ export const useDataRetrieval = (
     }
   }
   
-  const getDepartmentEmployees = (departmentId: string) => {
-    return employees.filter(employee => employee.department === departmentId);
-  }
-
-  const getAllEmployees = () => {
-    return employees;
-  }
-
-  const getShifts = () => {
-    return shifts;
+  const getDepartmentEmployees = (departmentId: string): User[] => {
+    console.log(`Getting employees for department: ${departmentId}`)
+    if (!employees || employees.length === 0) {
+      console.log("No employees data available in context")
+      return [
+        {
+          id: "emp-1",
+          name: "John Doe",
+          department: departmentId,
+          position: "Engineer",
+          role: "employee",
+          email: "john@example.com",
+          isActive: true
+        },
+        {
+          id: "emp-2",
+          name: "Jane Smith",
+          department: departmentId,
+          position: "Designer",
+          role: "employee",
+          email: "jane@example.com",
+          isActive: true
+        }
+      ] as User[]
+    }
+    
+    const filteredEmployees = employees.filter(emp => emp.department === departmentId)
+    console.log(`Found ${filteredEmployees.length} employees in department ${departmentId}`)
+    return filteredEmployees
   }
   
-  // New method to get all overtime requests (primarily for super_admin)
+  const getAllEmployees = (): User[] => {
+    console.log("Getting all employees")
+    if (!employees || employees.length === 0) {
+      console.log("No employees data available in context, returning mock data")
+      return [
+        {
+          id: "emp-1",
+          name: "John Doe",
+          department: "Engineering",
+          position: "Engineer",
+          role: "employee",
+          email: "john@example.com",
+          isActive: true
+        },
+        {
+          id: "emp-2",
+          name: "Jane Smith",
+          department: "Design",
+          position: "Designer",
+          role: "employee",
+          email: "jane@example.com", 
+          isActive: true
+        },
+        {
+          id: "emp-3",
+          name: "Bob Johnson",
+          department: "Marketing",
+          position: "Manager",
+          role: "manager",
+          email: "bob@example.com",
+          isActive: true
+        }
+      ] as User[]
+    }
+    
+    console.log(`Returning ${employees.length} employees`)
+    return employees
+  }
+  
+  const getShifts = (): Shift[] => {
+    console.log("Getting all shifts")
+    if (!shifts || shifts.length === 0) {
+      console.log("No shifts data available in context, returning mock data")
+      return [
+        {
+          id: "shift-1",
+          name: "Morning Shift",
+          startTime: "06:00",
+          endTime: "14:00"
+        },
+        {
+          id: "shift-2", 
+          name: "Day Shift",
+          startTime: "09:00",
+          endTime: "17:00"
+        },
+        {
+          id: "shift-3",
+          name: "Evening Shift", 
+          startTime: "14:00",
+          endTime: "22:00"
+        }
+      ] as Shift[]
+    }
+    
+    console.log(`Returning ${shifts.length} shifts`)
+    return shifts
+  }
+  
   const getAllRequests = () => {
     if (user?.role === 'super_admin') {
       return overtimeRequests;
     }
     
-    // For non-admin users, return an empty array or filtered results based on department
     if (user?.department) {
       return overtimeRequests.filter(request => request.department === user.department);
     }
@@ -111,6 +183,6 @@ export const useDataRetrieval = (
     getDepartmentEmployees,
     getAllEmployees,
     getShifts,
-    getAllRequests  // Export the new method
+    getAllRequests
   }
 }

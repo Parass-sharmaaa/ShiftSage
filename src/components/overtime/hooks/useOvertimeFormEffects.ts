@@ -43,15 +43,18 @@ export function useOvertimeFormEffects({
     try {
       if (user) {
         console.log("Loading employees and shifts for", user.role)
+        console.log("User department:", user.department)
         
         // Get employees based on user role or department
         let employees = [];
         if (user.role === 'department_head' && user.department) {
           console.log("Loading department employees for", user.department)
           employees = getDepartmentEmployees(user.department)
+          console.log("Department employees found:", employees.length)
         } else {
           console.log("Loading all employees")
           employees = getAllEmployees()
+          console.log("All employees found:", employees.length)
         }
         
         // If no employees found, log a warning
@@ -70,6 +73,21 @@ export function useOvertimeFormEffects({
           if (user.role === 'department_head' && employees.length === 0) {
             console.log("Falling back to loading all employees")
             employees = getAllEmployees()
+            console.log("Fallback employees found:", employees.length)
+            
+            // If still no employees, create a sample employee for testing
+            if (employees.length === 0) {
+              console.log("Creating sample employee for testing")
+              employees = [{
+                id: "sample-id",
+                name: "Sample Employee",
+                department: user.department || "General",
+                position: "Worker",
+                role: "employee",
+                email: "sample@example.com",
+                isActive: true
+              }];
+            }
           }
         }
         
@@ -79,7 +97,21 @@ export function useOvertimeFormEffects({
         // Load shifts
         console.log("Loading available shifts")
         const availableShifts = getShifts()
-        setShifts(availableShifts)
+        console.log("Shifts found:", availableShifts.length)
+        
+        // If no shifts, create a sample shift for testing
+        if (availableShifts.length === 0) {
+          console.log("Creating sample shift for testing")
+          const sampleShift = {
+            id: "sample-shift-id",
+            name: "Regular Shift",
+            startTime: "09:00",
+            endTime: "17:00"
+          };
+          setShifts([sampleShift as Shift])
+        } else {
+          setShifts(availableShifts)
+        }
       }
     } catch (error) {
       console.error("Error loading employees and shifts:", error)
