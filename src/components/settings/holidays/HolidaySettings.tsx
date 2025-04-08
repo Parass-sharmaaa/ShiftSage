@@ -31,6 +31,7 @@ export function HolidaySettings() {
   const [isEditing, setIsEditing] = useState(false);
   const [currentHoliday, setCurrentHoliday] = useState<Partial<Holiday>>({});
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchHolidays();
@@ -46,39 +47,44 @@ export function HolidaySettings() {
 
     try {
       setLoading(true);
+      setFetchError(null);
       console.log("DEBUG: Fetching holidays for company:", user.companyId);
       
-      // First try using the RPC function
-      const { data: rpcData, error: rpcError } = await supabase
-        .rpc('get_company_holidays', { company_id_param: user.companyId });
+      // Try direct query first with detailed debugging
+      const { data: directData, error: directError } = await supabase
+        .from('holidays')
+        .select('*')
+        .eq('company_id', user.companyId);
       
-      if (rpcError) {
-        console.error('Error using RPC function:', rpcError);
+      if (directError) {
+        console.error('Error with direct query:', directError);
+        setFetchError(`Direct query error: ${directError.message}`);
         
-        // Fallback to direct query if RPC fails
-        const { data: directData, error: directError } = await supabase
-          .from('holidays')
-          .select('*')
-          .eq('company_id', user.companyId);
+        // Try RPC as fallback
+        const { data: rpcData, error: rpcError } = await supabase
+          .rpc('get_company_holidays', { company_id_param: user.companyId });
         
-        if (directError) {
-          console.error('Error with direct query:', directError);
+        if (rpcError) {
+          console.error('Error with RPC function:', rpcError);
           toast.error("Failed to load holidays");
+          setFetchError(`RPC error: ${rpcError.message}`);
           setLoading(false);
           return;
         }
         
-        console.log("DEBUG: Fetched holidays via direct query:", directData);
-        setHolidays(directData || []);
-      } else {
         console.log("DEBUG: Fetched holidays via RPC:", rpcData);
         setHolidays(rpcData || []);
+      } else {
+        console.log("DEBUG: Fetched holidays via direct query:", directData);
+        setHolidays(directData || []);
       }
       
-      safeLog(`Fetched ${holidays.length} holidays for company ${user.companyId}`);
+      safeLog(`Fetched holidays for company ${user.companyId}: ${holidays.length} records`);
     } catch (error) {
-      console.error('Error in fetchHolidays:', error);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      console.error('Exception in fetchHolidays:', errorMessage);
       toast.error("An unexpected error occurred");
+      setFetchError(`Exception: ${errorMessage}`);
     } finally {
       setLoading(false);
     }
@@ -188,6 +194,12 @@ export function HolidaySettings() {
           <Button onClick={handleAddHoliday}>Add Holiday</Button>
         </CardHeader>
         <CardContent>
+          {fetchError && (
+            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-md text-red-800 text-sm">
+              <strong>Error fetching holidays:</strong> {fetchError}
+            </div>
+          )}
+          
           {holidays.length === 0 ? (
             <div className="py-8 text-center text-muted-foreground">
               No holidays have been added yet. Click 'Add Holiday' to create one.
