@@ -51,11 +51,10 @@ export function Sidebar({ className }: SidebarProps) {
     { path: "/", icon: <HomeIcon className="h-4 w-4" />, label: "Home" }
   ]
   
-  // Department Head specific links 
+  // Department Head specific links - updated to use the combined Department page
   const departmentHeadLinks = [
     { path: "/submit-request", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Submit Overtime" },
-    { path: "/department", icon: <BuildingIcon className="h-4 w-4" />, label: "Department View" },
-    { path: "/schedule", icon: <CalendarIcon className="h-4 w-4" />, label: "Department Schedule" },
+    { path: "/department", icon: <BuildingIcon className="h-4 w-4" />, label: "Department" },
   ]
 
   // Plant Manager links

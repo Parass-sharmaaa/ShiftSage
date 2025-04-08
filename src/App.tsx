@@ -22,6 +22,7 @@ import RejectRequest from "./pages/RejectRequest";
 import MySchedule from "./pages/MySchedule";
 import Index from "./pages/Index";
 import SubmitRequest from "./pages/SubmitRequest";
+import Department from "./pages/Department";
 
 // Auth components
 import Login from "./pages/auth/Login";
@@ -81,6 +82,7 @@ function App() {
             <Route path="my-requests" element={<MyRequests />} />
             <Route path="pending-requests" element={<PendingRequests />} />
             <Route path="schedule" element={<MySchedule />} />
+            <Route path="department" element={<Department />} />
             
             {/* Routes requiring specific roles */}
             <Route path="employees" element={
