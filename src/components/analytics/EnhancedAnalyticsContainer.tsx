@@ -40,8 +40,9 @@ const EnhancedAnalyticsContainer = ({
   const [activeSecondaryTab, setActiveSecondaryTab] = useState("overtime_trends")
   const { user } = useAuth()
   
-  // Check if user has access to full analytics
+  // Check if user has access to full analytics - now including plant_manager and department_head
   const hasFullAccess = user && ['super_admin', 'hr', 'plant_manager'].includes(user.role)
+  const hasDepartmentAccess = user && user.role === 'department_head'
   
   if (!chartsReady) {
     return <div className="h-96 w-full flex items-center justify-center">Loading analytics...</div>
