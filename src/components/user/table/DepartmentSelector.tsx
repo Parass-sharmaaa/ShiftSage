@@ -63,7 +63,7 @@ export const DepartmentSelector = ({ department, onChange }: DepartmentSelectorP
             <SelectItem key={dept} value={dept}>{dept}</SelectItem>
           ))
         ) : (
-          <SelectItem value="" disabled>No departments found</SelectItem>
+          <SelectItem value="no-departments">No departments found</SelectItem>
         )}
       </SelectContent>
     </Select>

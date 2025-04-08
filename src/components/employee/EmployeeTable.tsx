@@ -87,7 +87,7 @@ export function EmployeeTable({
             </TableCell>
             <TableCell>
               <DepartmentSelector
-                department={employee.department}
+                department={employee.department || "no-department"}
                 onChange={(value) => handleDepartmentChange(employee.id, value)}
               />
             </TableCell>
