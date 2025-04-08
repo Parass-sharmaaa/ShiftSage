@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -48,35 +47,55 @@ export function HolidaySettings() {
     try {
       setLoading(true);
       setFetchError(null);
+      
+      const startDate = new Date();
+      startDate.setFullYear(startDate.getFullYear() - 1); // 1 year ago
+      
+      const endDate = new Date();
+      endDate.setFullYear(endDate.getFullYear() + 1); // 1 year into future
+      
       console.log("DEBUG: Fetching holidays for company:", user.companyId);
+      console.log("DEBUG: Date range:", format(startDate, 'yyyy-MM-dd'), "to", format(endDate, 'yyyy-MM-dd'));
       
-      // Try direct query first with detailed debugging
-      const { data: directData, error: directError } = await supabase
-        .from('holidays')
-        .select('*')
-        .eq('company_id', user.companyId);
+      const { data: rpcData, error: rpcError } = await supabase
+        .rpc('get_company_holidays', { 
+          company_id_param: user.companyId,
+          start_date: format(startDate, 'yyyy-MM-dd'),
+          end_date: format(endDate, 'yyyy-MM-dd')
+        });
       
-      if (directError) {
-        console.error('Error with direct query:', directError);
-        setFetchError(`Direct query error: ${directError.message}`);
+      if (rpcError) {
+        console.error('Error with RPC function:', rpcError);
+        setFetchError(`RPC error: ${rpcError.message}`);
         
-        // Try RPC as fallback
-        const { data: rpcData, error: rpcError } = await supabase
-          .rpc('get_company_holidays', { company_id_param: user.companyId });
+        console.log("DEBUG: RPC failed, trying direct query with date range");
+        const { data: directData, error: directError } = await supabase
+          .from('holidays')
+          .select('*')
+          .eq('company_id', user.companyId)
+          .gte('date', format(startDate, 'yyyy-MM-dd'))
+          .lte('date', format(endDate, 'yyyy-MM-dd'))
+          .order('date');
         
-        if (rpcError) {
-          console.error('Error with RPC function:', rpcError);
+        if (directError) {
+          console.error('Error with direct query:', directError);
           toast.error("Failed to load holidays");
-          setFetchError(`RPC error: ${rpcError.message}`);
+          setFetchError(`Direct query error: ${directError.message}`);
           setLoading(false);
           return;
         }
         
-        console.log("DEBUG: Fetched holidays via RPC:", rpcData);
-        setHolidays(rpcData || []);
-      } else {
         console.log("DEBUG: Fetched holidays via direct query:", directData);
         setHolidays(directData || []);
+      } else {
+        console.log("DEBUG: Fetched holidays via RPC:", rpcData);
+        setHolidays(rpcData || []);
+      }
+      
+      if (rpcData && rpcData.length > 0) {
+        console.log("DEBUG: First holiday date:", rpcData[0].date, "Last holiday date:", rpcData[rpcData.length-1].date);
+      } else {
+        console.log("DEBUG: No holidays were returned from the database");
       }
       
       safeLog(`Fetched holidays for company ${user.companyId}: ${holidays.length} records`);
