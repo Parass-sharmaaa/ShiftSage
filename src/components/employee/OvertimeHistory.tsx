@@ -1,4 +1,3 @@
-
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { 
@@ -29,6 +28,7 @@ export function OvertimeHistory({ employee, onClose }: OvertimeHistoryProps) {
   const [startDate, setStartDate] = useState<Date | undefined>(undefined)
   const [endDate, setEndDate] = useState<Date | undefined>(undefined)
   const [view, setView] = useState("list")
+  const [searchQuery, setSearchQuery] = useState("")
 
   return (
     <div className="space-y-4">
@@ -42,6 +42,8 @@ export function OvertimeHistory({ employee, onClose }: OvertimeHistoryProps) {
         setStartDate={setStartDate}
         endDate={endDate}
         setEndDate={setEndDate}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
       />
 
       <Tabs defaultValue="list" value={view} onValueChange={setView}>
@@ -52,15 +54,30 @@ export function OvertimeHistory({ employee, onClose }: OvertimeHistoryProps) {
         </TabsList>
         
         <TabsContent value="list">
-          <OvertimeList />
+          <OvertimeList 
+            employeeId={employee.id} 
+            startDate={startDate} 
+            endDate={endDate} 
+            searchQuery={searchQuery}
+          />
         </TabsContent>
         
         <TabsContent value="charts">
-          <ChartView />
+          <ChartView 
+            employeeId={employee.id} 
+            startDate={startDate} 
+            endDate={endDate} 
+            searchQuery={searchQuery}
+          />
         </TabsContent>
         
         <TabsContent value="summary">
-          <SummaryView />
+          <SummaryView 
+            employeeId={employee.id} 
+            startDate={startDate} 
+            endDate={endDate} 
+            searchQuery={searchQuery}
+          />
         </TabsContent>
       </Tabs>
       

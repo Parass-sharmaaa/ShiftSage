@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react"
 import { useOvertime } from "@/contexts/overtime"
 import { useAuth } from "@/contexts/auth"
@@ -16,11 +15,30 @@ import {
 } from "recharts"
 import { User } from "@/types"
 
+// Add type:
+type EmployeeMonthlyData = {
+  employeeId: string;
+  employeeName: string;
+  totalHours: number;
+  months: Record<string, number>;
+};
+
+// Add types:
+type DayWiseData = {
+  date: string;
+  employeeId: string;
+  employeeName: string;
+  hours: number;
+};
+type ShiftWiseData = {
+  shift: string;
+  hours: number;
+  count: number;
+};
+
 const EmployeeOvertimeAnalytics = () => {
-  const { user } = useAuth()
   const { getAllRequests, getAllEmployees } = useOvertime()
-  const [selectedEmployee, setSelectedEmployee] = useState<string | null>(null)
-  const [monthlyData, setMonthlyData] = useState<any[]>([])
+  const [monthlyData, setMonthlyData] = useState<EmployeeMonthlyData[]>([])
   const [employees, setEmployees] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
   
@@ -67,7 +85,7 @@ const EmployeeOvertimeAnalytics = () => {
     
     acc[key].hours += hours
     return acc
-  }, {} as Record<string, any>)
+  }, {} as Record<string, DayWiseData>)
   
   const dayWiseOvertimeData = Object.values(dayWiseData).sort((a, b) => 
     new Date(a.date).getTime() - new Date(b.date).getTime()
@@ -105,7 +123,7 @@ const EmployeeOvertimeAnalytics = () => {
       acc[employeeId].totalHours += req.hours
       
       return acc
-    }, {} as Record<string, any>)
+    }, {} as Record<string, EmployeeMonthlyData>)
     
     // Convert to array format for rendering
     const employeeMonthlyData = Object.values(monthlyTotals)
@@ -136,7 +154,7 @@ const EmployeeOvertimeAnalytics = () => {
     acc[shift].hours += req.hours
     acc[shift].count += 1
     return acc
-  }, {} as Record<string, any>)
+  }, {} as Record<string, ShiftWiseData>)
   
   const shiftDistributionData = Object.values(shiftWiseData)
   

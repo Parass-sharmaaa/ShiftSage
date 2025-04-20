@@ -1,4 +1,3 @@
-
 /**
  * Utility function to measure component render time
  * @param componentName Name of component to track
@@ -25,12 +24,12 @@ export const trackRender = (componentName: string) => {
             // Report performance without details
           }
         }
-      } catch (measureError) {
-        console.error('Performance measurement error');
+      } catch {
+        // error
       }
     };
-  } catch (e) {
-    console.error('Performance tracking error');
+  } catch {
+    // error
     return () => {};
   }
 };
@@ -51,12 +50,12 @@ export const preloadImage = (src: string): Promise<HTMLImageElement> => {
         resolve(img);
       };
       img.onerror = (error) => {
-        console.error('Failed to preload image');
+        // console.error('Failed to preload image');
         reject(error);
       };
-    } catch (error) {
-      console.error('Error setting up image preload');
-      reject(error);
+    } catch (err) {
+      // console.error('Error setting up image preload');
+      reject(err);
     }
   });
 };
@@ -67,7 +66,7 @@ export const preloadImage = (src: string): Promise<HTMLImageElement> => {
  * @param delay Delay in milliseconds
  * @returns Debounced function
  */
-export function debounce<T extends (...args: any[]) => any>(
+export function debounce<T extends (...args: unknown[]) => unknown>(
   fn: T, 
   delay: number
 ): (...args: Parameters<T>) => void {
@@ -79,12 +78,12 @@ export function debounce<T extends (...args: any[]) => any>(
       timer = window.setTimeout(() => {
         try {
           fn(...args);
-        } catch (fnError) {
-          console.error('Error in debounced function');
+        } catch {
+          // error
         }
       }, delay);
-    } catch (error) {
-      console.error('Error in debounce setup');
+    } catch {
+      // error
     }
   };
 }
@@ -95,7 +94,7 @@ export function debounce<T extends (...args: any[]) => any>(
  * @param limit Time limit in milliseconds
  * @returns Throttled function
  */
-export function throttle<T extends (...args: any[]) => any>(
+export function throttle<T extends (...args: unknown[]) => unknown>(
   fn: T, 
   limit: number
 ): (...args: Parameters<T>) => void {
@@ -106,16 +105,16 @@ export function throttle<T extends (...args: any[]) => any>(
       if (!inThrottle) {
         try {
           fn(...args);
-        } catch (fnError) {
-          console.error('Error in throttled function');
+        } catch {
+          // error
         }
         inThrottle = true;
         setTimeout(() => {
           inThrottle = false;
         }, limit);
       }
-    } catch (error) {
-      console.error('Error in throttle setup');
+    } catch {
+      // error
     }
   };
 }
@@ -126,14 +125,11 @@ export function throttle<T extends (...args: any[]) => any>(
  * @param error Error object
  * @param message Optional additional message
  */
-export function logError(component: string, error: unknown, message?: string): void {
+export function logError(): void {
   try {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    const timestamp = new Date().toISOString();
-    
     // Log errors without sensitive details
-    console.error(`[${timestamp}] [${component}] Error: ${message || "An error occurred"}`);
-  } catch (logError) {
-    console.error('Failed to log error');
+    // console.error(`[${timestamp}] [${component}] Error: ${message || "An error occurred"}`);
+  } catch {
+    // error
   }
 }

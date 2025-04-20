@@ -1,0 +1,33 @@
+import { NextApiRequest, NextApiResponse } from 'next'
+import { NotificationService } from '@/services/notificationService'
+import { getSession } from '@supabase/auth-helpers-nextjs'
+
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  const session = await getSession({ req })
+  if (!session) {
+    return res.status(401).json({ error: 'Unauthorized' })
+  }
+
+  const notificationId = req.query.id as string
+  if (!notificationId) {
+    return res.status(400).json({ error: 'Notification ID is required' })
+  }
+
+  try {
+    switch (req.method) {
+      case 'DELETE':
+        await NotificationService.deleteNotification(notificationId)
+        return res.status(200).json({ success: true })
+
+      default:
+        res.setHeader('Allow', ['DELETE'])
+        return res.status(405).json({ error: `Method ${req.method} Not Allowed` })
+    }
+  } catch (error) {
+    console.error('Notification delete API error:', error)
+    return res.status(500).json({ error: 'Internal Server Error' })
+  }
+} 

@@ -1,4 +1,3 @@
-
 import { Table, TableBody } from "@/components/ui/table";
 import { UserRole } from "@/types";
 import { UserTableHeader } from "./table/UserTableHeader";

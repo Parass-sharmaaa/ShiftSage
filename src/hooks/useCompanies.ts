@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Company } from "@/types";
@@ -26,19 +25,25 @@ export function useCompanies() {
       
       console.log('Fetched companies:', data);
       
-      // Map the data to the Company interface
-      const mappedCompanies = data.map((item: any): Company => ({
-        id: item.id,
-        name: item.name,
-        contact_person: item.contact_person,
-        contact_email: item.contact_email,
-        contact_role: item.contact_role || 'app_owner',
-        domains: item.domains || [],
-        is_deleted: item.is_deleted
-      }));
+      // Add a type guard for 'data' before calling .map
+      let mappedCompanies: Company[] = [];
+      if (Array.isArray(data)) {
+        mappedCompanies = data.map((item: unknown): Company => {
+          const company = item as Record<string, unknown>;
+          return {
+            id: company.id as string,
+            name: company.name as string,
+            contact_person: company.contact_person as string,
+            contact_email: company.contact_email as string,
+            contact_role: company.contact_role as string,
+            domains: company.domains as string[],
+            is_deleted: company.is_deleted as boolean,
+          };
+        });
+      }
       
       setCompanies(mappedCompanies);
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Exception when fetching companies:', error);
       toast.error('An error occurred while loading companies');
     } finally {

@@ -1,4 +1,3 @@
-
 import { OvertimeRequest, User } from '@/types'
 
 /**
@@ -42,8 +41,8 @@ export const filterPendingRequests = (
   // For super_admin, show all requests that require VP approval (over 104 hours)
   if (user.role === 'super_admin') {
     return overtimeRequests.filter(req => 
-      req.status === 'pending_vp_approval' || 
-      (req.status === 'pending' && req.vpApprovalRequired === true)
+      req.status?.toLowerCase() === 'pending_vp_approval' || 
+      (req.status?.toLowerCase() === 'pending' && req.vpApprovalRequired === true)
     );
   }
   
@@ -51,9 +50,18 @@ export const filterPendingRequests = (
   // but exclude those that require VP approval
   if (user.role === 'plant_manager') {
     return overtimeRequests.filter(req => 
-      req.status === 'pending' && 
+      req.status?.toLowerCase() === 'pending' && 
       req.department === user.department &&
       !req.vpApprovalRequired
+    );
+  }
+  
+  // For department_head, show all pending requests in their department
+  // They'll see requests they submitted too, but won't be able to approve them
+  if (user.role === 'department_head') {
+    return overtimeRequests.filter(req => 
+      req.status?.toLowerCase() === 'pending' && 
+      req.department === user.department
     );
   }
   

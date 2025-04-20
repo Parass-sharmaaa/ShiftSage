@@ -1,10 +1,10 @@
-
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/auth";
 import { useOvertime } from "@/contexts/overtime";
 import DashboardHeader from "@/components/dashboard/sections/DashboardHeader";
 import DashboardContent from "@/components/dashboard/sections/DashboardContent";
 import { useDashboardRefresh } from "@/hooks/dashboard/useDashboardRefresh";
+import { OvertimeByDepartment, OvertimeTrend, OvertimeRequest, ProductivityMetric, DepartmentComparison, ShiftOvertimeTrend, ResidencyData } from "@/types";
 
 export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
@@ -36,15 +36,15 @@ export default function DashboardPage() {
     totalHours: 0,
     approvedHours: 0
   });
-  const [departmentData, setDepartmentData] = useState([]);
-  const [trendData, setTrendData] = useState([]);
-  const [userRequests, setUserRequests] = useState([]);
-  const [pendingRequests, setPendingRequests] = useState([]);
-  const [recentRequests, setRecentRequests] = useState([]);
-  const [productivityMetrics, setProductivityMetrics] = useState([]);
-  const [departmentComparison, setDepartmentComparison] = useState([]);
-  const [shiftOvertimeTrends, setShiftOvertimeTrends] = useState([]);
-  const [residencyData, setResidencyData] = useState([]);
+  const [departmentData, setDepartmentData] = useState<OvertimeByDepartment[]>([]);
+  const [trendData, setTrendData] = useState<OvertimeTrend[]>([]);
+  const [userRequests, setUserRequests] = useState<OvertimeRequest[]>([]);
+  const [pendingRequests, setPendingRequests] = useState<OvertimeRequest[]>([]);
+  const [recentRequests, setRecentRequests] = useState<OvertimeRequest[]>([]);
+  const [productivityMetrics, setProductivityMetrics] = useState<ProductivityMetric[]>([]);
+  const [departmentComparison, setDepartmentComparison] = useState<DepartmentComparison[]>([]);
+  const [shiftOvertimeTrends, setShiftOvertimeTrends] = useState<ShiftOvertimeTrend[]>([]);
+  const [residencyData, setResidencyData] = useState<ResidencyData[]>([]);
 
   useEffect(() => {
     const loadDashboard = async () => {

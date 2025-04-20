@@ -1,13 +1,16 @@
-
 interface OvertimeHeaderProps {
-  recordCount: number
+  employeeId?: string;
 }
 
-export function OvertimeHeader({ recordCount }: OvertimeHeaderProps) {
+export function OvertimeHeader({ employeeId }: OvertimeHeaderProps) {
   return (
     <div className="flex justify-between items-center">
       <h3 className="font-medium">Overtime Records</h3>
-      <p className="text-sm text-muted-foreground">Showing {recordCount} records</p>
+      {employeeId && (
+        <p className="text-sm text-muted-foreground">
+          Employee ID: {employeeId}
+        </p>
+      )}
     </div>
-  )
+  );
 }

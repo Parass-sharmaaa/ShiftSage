@@ -1,6 +1,5 @@
-
 import { supabase } from "@/integrations/supabase/client";
-import { UserProfile } from "@/types";
+import { UserProfile, UserRole } from "@/types";
 import { User as SupabaseUser } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { safeErrorLog } from "@/utils/logging";
@@ -20,8 +19,10 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         return null;
       }
       
+      console.log('Fetched user role:', rpcData[0].role);
+      
       // Since we have the profile basics from the RPC, now get company information
-      const userRole = rpcData[0].role;
+      const userRole = (rpcData[0].role as UserRole) || 'employee';
       let companyId = null;
       let companyName = null;
       
@@ -65,7 +66,7 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         name: rpcData[0].email.split('@')[0], // Default fallback
         firstName: '',
         lastName: '',
-        role: userRole || 'employee',
+        role: userRole,
         department: '',
         position: '',
         shift: '',

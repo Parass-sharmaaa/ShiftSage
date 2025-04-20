@@ -1,50 +1,75 @@
+import { OvertimeRequest, User, Shift, UserProfile } from "@/types"
 
-import { OvertimeRequest, User, Shift } from "@/types"
+/**
+ * Type for a pending overtime request, including employee, request data, monthly hours, and threshold.
+ */
+export type PendingRequestType = {
+  employeeId: string;
+  requestData: any;
+  totalMonthlyHours: number;
+  threshold: number;
+};
 
+/**
+ * Main context interface for overtime management. Provides all state and functions for overtime requests, approvals, analytics, and more.
+ */
 export interface OvertimeContextType {
   overtimeRequests: OvertimeRequest[]
   employees: User[]
+  shifts: Shift[]
   loading: boolean
   error: string | null
-  submitOvertimeRequest: (employeeId: string, request: any) => Promise<boolean>
-  approveOvertimeRequest: (requestId: string, comment: string) => Promise<boolean>
-  rejectOvertimeRequest: (requestId: string, comment: string) => Promise<boolean>
-  refreshRequests: () => Promise<void>
-  submitDepartmentOvertimeRequest: (departmentId: string, requests: any[]) => Promise<boolean>
-  approveOvertimeRequestAsVP: (requestId: string, comment: string) => Promise<boolean>
-  uploadWorkerTypeMetadata: (employeeId: string, workerType: string) => Promise<boolean>
+  user: UserProfile | null
+  
+  // Core Data Retrieval
+  getOvertimeRequestById: (id: string) => OvertimeRequest | null
   getUserRequests: () => OvertimeRequest[]
   getPendingRequests: () => OvertimeRequest[]
   getDepartmentRequests: () => OvertimeRequest[]
-  getOvertimeRequestById: (id: string) => OvertimeRequest | null
-  getDashboardStats: () => {
-    totalRequests: number
-    pendingRequests: number
-    approvedRequests: number
-    rejectedRequests: number
-    totalHours: number
-    approvedHours: number
-  }
-  getOvertimeByDepartment: () => any[]
-  getOvertimeTrend: () => any[]
-  getProductivityMetrics: () => any[]
-  getDepartmentComparison: () => any[]
-  getShiftOvertimeTrends: () => any[]
-  getResidencyData: () => any[]
-  getAnalyticsSummary: () => {
-    totalHours: number
-    averageHours: number
-    changePercent: number
-  }
-  getEmployeeMonthlyOvertimeHours: () => number
-  getDepartmentEmployees: (departmentId: string) => Promise<User[]>
+  getDashboardStats: () => any
   getAllEmployees: () => Promise<User[]>
+  getDepartmentEmployees: (departmentId: string) => Promise<User[]>
   getShifts: () => Shift[]
-  checkEmployeeOvertimeEligibility: (employeeId: string, hours: number) => Promise<{ 
-    requiresVPApproval: boolean;
-    currentMonthlyHours?: number;
-    maxAllowedHours?: number;
-  }>
   getAllRequests: () => OvertimeRequest[]
+  refreshRequests: () => Promise<void>
+  
+  // Submission
+  submitOvertimeRequest: (employeeId: string, requestData: any) => Promise<boolean>
+  submitDepartmentOvertimeRequest: (employeeId: string, requests: any[]) => Promise<boolean>
+  prepareOvertimeRequest: (employeeId: string, requestData: any) => Promise<boolean>
+  
+  // Approval
+  approveOvertimeRequest: (id: string, approverNotes: string) => Promise<boolean>
+  rejectOvertimeRequest: (id: string, approverNotes: string) => Promise<boolean>
+  approveOvertimeRequestAsVP: (id: string, approverNotes: string) => Promise<boolean>
+  submitPendingRequest: () => Promise<boolean>
+  
+  // Eligibility & Analytics
+  checkEmployeeOvertimeEligibility: (employeeId: string, requestHours: number) => Promise<{ requiresVPApproval: boolean, maxAllowedHours: number }>
+  isPendingApproval: boolean
+  getEmployeeMonthlyOvertimeHours: (employeeId: string, month: number, year: number) => number
+  getAnalyticsSummary: () => any
+  getOvertimeByDepartment: () => any
+  getOvertimeTrend: () => any
+  getProductivityMetrics: () => any
+  getDepartmentComparison: () => any
+  getShiftOvertimeTrends: () => any
+  getResidencyData: () => any
+
+  // Realtime
   realTimeEnabled: boolean
+  
+  // Other potential stubs/placeholders to review/remove if not implemented
+  submitDirectOvertimeHours?: (props: any) => Promise<any>
+  deleteOvertimeRequest?: (id: string) => Promise<void>
+  fetchOvertimeApprovals?: (params?: { page?: number; pageSize?: number }) => Promise<any>
+  fetchPendingApprovals?: (managerId: string) => Promise<any[]>
+  fetchUserNotifications?: () => Promise<any[]>
+  markNotificationAsRead?: (id: string) => Promise<void>
+  deleteNotification?: (id: string) => Promise<void>
+  fetchAnalytics?: (timeframe: string, department?: string) => Promise<any[]>
+  fetchOvertimeTrends?: (timeframe: string) => Promise<any>
+  fetchDepartmentComparison?: () => Promise<any>
+  fetchThresholdAlerts?: () => Promise<any>
+  fetchEmployeeShifts?: (employeeId: string, startDate: string, endDate: string) => Promise<any[]>
 }

@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -11,11 +10,10 @@ import {
 import {
   Table,
   TableBody,
-  TableCaption,
-  TableCell,
   TableHead,
   TableHeader,
   TableRow,
+  TableCell,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -82,8 +80,8 @@ const ConfigureUsersPage = () => {
         },
       ];
       setUsers(mockUsers);
-    } catch (e: any) {
-      setError(e.message || "Failed to fetch users");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to fetch users");
     } finally {
       setLoading(false);
     }
@@ -127,8 +125,8 @@ const ConfigureUsersPage = () => {
         title: "User Created",
         description: `User ${newUser.email} created with role ${newUser.role}`,
       });
-    } catch (e: any) {
-      setError(e.message || "Failed to create user");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to create user");
     } finally {
       setIsCreating(false);
     }

@@ -1,4 +1,3 @@
-
 import { useAuth } from "@/contexts/AuthContext"
 import { useOvertimeFormState } from "./useOvertimeFormState"
 import { useOvertimeFormHandlers } from "./useOvertimeFormHandlers"
@@ -15,8 +14,6 @@ export function useOvertimeForm({ onRequestSubmitted }: UseOvertimeFormProps = {
   const adaptedUser = userProfileToUser(user)
   
   try {
-    console.log("Initializing overtime form for user role:", user?.role)
-    
     // Get all state variables and setters
     const state = useOvertimeFormState()
     
@@ -29,7 +26,9 @@ export function useOvertimeForm({ onRequestSubmitted }: UseOvertimeFormProps = {
       shifts: state.shifts,
       startTime: state.startTime,
       endTime: state.endTime,
-      setEmployees: state.setEmployees,
+      setEmployees: (employees) => {
+        state.setEmployees(employees)
+      },
       setShifts: state.setShifts,
       setHours: state.setHours,
       setRequiresSuperAdminApproval: state.setRequiresSuperAdminApproval
@@ -56,9 +55,8 @@ export function useOvertimeForm({ onRequestSubmitted }: UseOvertimeFormProps = {
       setJustification: state.setJustification,
       setIsLoading: state.setIsLoading,
       shifts: state.shifts,
-      setShowVpApprovalDialog: state.setShowVpApprovalDialog,
-      setVpApprovalMessage: state.setVpApprovalMessage,
-      onRequestSubmitted
+      onRequestSubmitted,
+      resetForm: state.resetForm,
     })
   
     // Return all necessary values and functions
@@ -77,8 +75,6 @@ export function useOvertimeForm({ onRequestSubmitted }: UseOvertimeFormProps = {
       justification: state.justification,
       isLoading: state.isLoading,
       requiresSuperAdminApproval: state.requiresSuperAdminApproval,
-      showVpApprovalDialog: state.showVpApprovalDialog,
-      vpApprovalMessage: state.vpApprovalMessage,
       handleEmployeeSelect: handlers.handleEmployeeSelect,
       handleShiftSelect: handlers.handleShiftSelect,
       handleDateChange: handlers.handleDateChange,
@@ -86,11 +82,9 @@ export function useOvertimeForm({ onRequestSubmitted }: UseOvertimeFormProps = {
       handleJustificationChange: handlers.handleJustificationChange,
       handleSubmit: handlers.handleSubmit,
       handleCancel: handlers.handleCancel,
-      handleVpApprovalContinue: handlers.handleVpApprovalContinue,
-      setShowVpApprovalDialog: state.setShowVpApprovalDialog
+      resetForm: state.resetForm,
     }
   } catch (error) {
-    console.error("Error initializing overtime form:", error)
     toast.error("Failed to initialize overtime form")
     throw error
   }

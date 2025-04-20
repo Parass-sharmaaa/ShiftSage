@@ -1,4 +1,3 @@
-
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts"
 import { 
   Card, 
@@ -11,6 +10,7 @@ import { Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ResidencyData } from "@/types"
 import { toast } from "sonner"
+import { PieLabelRenderProps } from "recharts"
 
 interface ResidencyPieChartProps {
   data: ResidencyData[]
@@ -52,20 +52,20 @@ const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) 
     midAngle, 
     outerRadius, 
     index
-  }: any) => {
+  }: PieLabelRenderProps) => {
     if (!enhancedData[index]) return null;
     
     try {
       const RADIAN = Math.PI / 180;
-      const radius = outerRadius * 1.15;
-      const x = cx + radius * Math.cos(-midAngle * RADIAN);
-      const y = cy + radius * Math.sin(-midAngle * RADIAN);
+      const radius = Number(outerRadius) * 1.15;
+      const x = Number(cx) + radius * Math.cos(-Number(midAngle) * RADIAN);
+      const y = Number(cy) + radius * Math.sin(-Number(midAngle) * RADIAN);
       
       return (
         <text 
           x={x} 
           y={y} 
-          textAnchor={x > cx ? 'start' : 'end'} 
+          textAnchor={x > Number(cx) ? 'start' : 'end'} 
           dominantBaseline="central"
           fill={enhancedData[index].color}
           fontWeight="bold"

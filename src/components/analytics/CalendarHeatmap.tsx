@@ -1,4 +1,3 @@
-
 import { useState } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { format, addMonths, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isToday, isSameMonth } from "date-fns"
@@ -72,7 +71,7 @@ const CalendarHeatmap = ({ data, isLoading, selectedEmployee }: CalendarHeatmapP
     )
     
     // Create empty cells for days before the 1st of the month
-    let days = []
+    const days = []
     for (let i = 0; i < firstDayOfMonth; i++) {
       days.push(
         <div key={`empty-${i}`} className="h-14 rounded-md p-2 text-center"></div>

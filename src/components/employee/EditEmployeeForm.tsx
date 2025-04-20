@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -21,21 +20,10 @@ import {
   PopoverTrigger 
 } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
-
-const departments = [
-  'Production',
-  'Operations',
-  'IT',
-  'HR',
-  'Finance',
-  'Logistics',
-  'Customer Service',
-  'Warehouse',
-  'Assembly',
-  'Packaging',
-  'Quality',
-  'Research'
-]
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { UserRole } from "@/types";
+import { useAuth } from "@/contexts/auth";
 
 const statuses = [
   'Active',
@@ -50,69 +38,183 @@ const residencyTypes = [
   'Contract'
 ]
 
+const workerTypes = [
+  'Full-time',
+  'Part-time',
+  'Contractor',
+  'Temporary'
+];
+
+interface Department {
+  id: string;
+  name: string;
+}
+
+interface Shift {
+  id: string;
+  name: string;
+}
+
 interface EditEmployeeFormProps {
   employee: {
     id: string
     name: string
     email: string
-    role: string
+    role: UserRole
     department: string
     shift: string
     position: string
-    phone?: string
     status?: string
     residency?: string
-    address?: string
-    bio?: string
-    hireDate?: string
+    worker_type?: string
   }
   onSave: (updatedEmployee: any) => void
   onCancel: () => void
 }
 
+// Define roles assignable by highest permission (excluding super_admin/app_owner)
+const assignableRoles: UserRole[] = [
+  "employee", 
+  "department_head", 
+  "plant_manager", 
+  "hr", 
+];
+
 export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFormProps) {
+  const { user: currentUser } = useAuth();
   const [formData, setFormData] = useState({
     name: employee.name,
     email: employee.email,
-    phone: employee.phone || "(555) 123-4567",
     position: employee.position,
     department: employee.department,
+    shift: employee.shift,
+    role: employee.role,
     status: employee.status || "Active",
     residency: employee.residency || "Resident",
-    address: employee.address || "123 Main St, Springfield, IL",
-    bio: employee.bio || "Experienced team lead with 5+ years in manufacturing assembly operations.",
-    hireDate: employee.hireDate ? new Date(employee.hireDate) : new Date("2022-03-15")
-  })
+    worker_type: employee.worker_type || "Full-time",
+  });
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [isLoadingDepartments, setIsLoadingDepartments] = useState(false);
+  const [shifts, setShifts] = useState<Shift[]>([]);
+  const [isLoadingShifts, setIsLoadingShifts] = useState(false);
+
+  useEffect(() => {
+    const fetchDepartments = async () => {
+      setIsLoadingDepartments(true);
+      try {
+        const { data, error } = await supabase
+          .from('departments')
+          .select('id, name')
+          .order('name');
+          
+        if (error) throw error;
+        setDepartments(data || []);
+      } catch (error) {
+        console.error('Error fetching departments:', error);
+        toast.error('Failed to load departments');
+      } finally {
+        setIsLoadingDepartments(false);
+      }
+    };
+    fetchDepartments();
+  }, []);
+
+  useEffect(() => {
+    const fetchShifts = async () => {
+      setIsLoadingShifts(true);
+      try {
+        const { data, error } = await supabase
+          .from('shifts')
+          .select('id, name')
+          .order('name');
+        
+        if (error) throw error;
+        setShifts(data || []);
+      } catch (error) {
+        console.error('Error fetching shifts:', error);
+        toast.error('Failed to load shifts');
+      } finally {
+        setIsLoadingShifts(false);
+      }
+    };
+    fetchShifts();
+  }, []);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
-    setFormData({
-      ...formData,
-      [name]: value
-    })
+    if (name in formData) {
+        setFormData({
+            ...formData,
+            [name]: value
+        })
+    }
   }
 
-  const handleSelectChange = (name: string, value: string) => {
-    setFormData({
-      ...formData,
-      [name]: value
-    })
-  }
-
-  const handleDateChange = (date: Date | undefined) => {
-    if (date) {
-      setFormData({
-        ...formData, 
-        hireDate: date
-      })
+  const handleSelectChange = (name: keyof typeof formData, value: string | UserRole) => {
+    if (name === 'role' && typeof value === 'string' && (assignableRoles as string[]).includes(value)) {
+      setFormData(prev => ({
+        ...prev,
+        [name]: value as UserRole
+      }));
+    } else if (name !== 'role' && typeof value === 'string') {
+      setFormData(prev => ({
+        ...prev,
+        [name]: value
+      }));
     }
   }
 
   const handleSubmit = () => {
-    onSave({
-      ...employee,
-      ...formData
-    })
+    const nameParts = formData.name.split(' ');
+    const firstName = nameParts[0];
+    const lastName = nameParts.slice(1).join(' ');
+
+    const updateData = {
+      first_name: firstName,
+      last_name: lastName,
+      position: formData.position,
+      department: formData.department,
+      shift: formData.shift,
+      role: formData.role,
+      status: formData.status,
+      residency: formData.residency,
+      worker_type: formData.worker_type,
+    };
+
+    const changedData: Partial<typeof updateData> = {};
+    for (const key in updateData) {
+      const typedKey = key as keyof typeof updateData;
+      const originalKey = key === 'first_name' || key === 'last_name' ? 'name' : typedKey;
+      let originalValue: any;
+
+      if (originalKey === 'name') {
+         const originalFirstName = employee.name.split(' ')[0];
+         const originalLastName = employee.name.split(' ').slice(1).join(' ');
+         if (typedKey === 'first_name' && updateData.first_name !== originalFirstName) {
+            changedData.first_name = updateData.first_name;
+         }
+         if (typedKey === 'last_name' && updateData.last_name !== originalLastName) {
+             changedData.last_name = updateData.last_name;
+         }
+      } else if (originalKey in employee) {
+          originalValue = employee[originalKey as keyof typeof employee];
+          if (updateData[typedKey] !== originalValue) {
+             if (typedKey === 'role') {
+                changedData.role = updateData.role; 
+             } else {
+                changedData[typedKey] = updateData[typedKey];
+             }
+          }
+      }
+    }
+
+    console.log("Submitting changed data:", changedData);
+    if (Object.keys(changedData).length > 0) { 
+      onSave({ id: employee.id, ...changedData }); 
+    } else {
+      toast.info("No changes detected.");
+      onCancel();
+    }
   }
 
   return (
@@ -142,16 +244,7 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
             type="email" 
             value={formData.email}
             onChange={handleInputChange} 
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="phone">Phone</Label>
-          <Input 
-            id="phone" 
-            name="phone" 
-            value={formData.phone}
-            onChange={handleInputChange} 
+            disabled
           />
         </div>
 
@@ -170,13 +263,32 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
           <Select 
             value={formData.department} 
             onValueChange={(value) => handleSelectChange("department", value)}
+            disabled={isLoadingDepartments}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Select department" />
+              <SelectValue placeholder={isLoadingDepartments ? "Loading..." : "Select department"} />
             </SelectTrigger>
             <SelectContent>
               {departments.map(dept => (
-                <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+                <SelectItem key={dept.id} value={dept.name}>{dept.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="shift">Shift</Label>
+          <Select 
+            value={formData.shift} 
+            onValueChange={(value) => handleSelectChange("shift", value)}
+            disabled={isLoadingShifts}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder={isLoadingShifts ? "Loading..." : "Select shift"} />
+            </SelectTrigger>
+            <SelectContent>
+              {shifts.map(shift => (
+                <SelectItem key={shift.id} value={shift.name}>{shift.name}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -217,59 +329,60 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="address">Address</Label>
-          <Input 
-            id="address" 
-            name="address" 
-            value={formData.address}
-            onChange={handleInputChange} 
-          />
+          <Label htmlFor="worker_type">Worker Type</Label>
+          <Select 
+            value={formData.worker_type} 
+            onValueChange={(value) => handleSelectChange("worker_type", value)}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Select worker type" />
+            </SelectTrigger>
+            <SelectContent>
+              {workerTypes.map(type => (
+                <SelectItem key={type} value={type}>{type}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="hireDate">Hire Date</Label>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                className={cn(
-                  "w-full justify-start text-left font-normal",
-                  !formData.hireDate && "text-muted-foreground"
-                )}
-              >
-                <CalendarIcon className="mr-2 h-4 w-4" />
-                {formData.hireDate ? (
-                  formatDate(formData.hireDate, "PPP")
-                ) : (
-                  <span>Pick a date</span>
-                )}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar
-                mode="single"
-                selected={formData.hireDate}
-                onSelect={handleDateChange}
-                initialFocus
-                className="pointer-events-auto"
-              />
-            </PopoverContent>
-          </Popover>
-        </div>
-
-        <div className="space-y-2 md:col-span-2">
-          <Label htmlFor="bio">Bio</Label>
-          <Textarea 
-            id="bio" 
-            name="bio" 
-            value={formData.bio}
-            onChange={handleInputChange} 
-            rows={4}
-          />
+          <Label htmlFor="role">Role</Label>
+          <Select 
+            value={formData.role} 
+            onValueChange={(value) => handleSelectChange("role", value as UserRole)}
+            disabled={!(currentUser?.role === 'super_admin' || currentUser?.role === 'app_owner' || currentUser?.role === 'hr')} 
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Select role" />
+            </SelectTrigger>
+            <SelectContent>
+              {assignableRoles
+                .filter(role => {
+                  if (!currentUser) return false;
+                  if (currentUser.role === 'super_admin' || currentUser.role === 'app_owner') {
+                    return true; 
+                  }
+                  if (currentUser.role === 'hr') {
+                    return role !== 'hr';
+                  }
+                  return false; 
+                })
+                .map(role => (
+                  <SelectItem key={role} value={role}>
+                    {role.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                  </SelectItem>
+              ))}
+              {!(currentUser?.role === 'super_admin' || currentUser?.role === 'app_owner' || currentUser?.role === 'hr') && (
+                 <SelectItem value={formData.role} disabled>
+                   {formData.role.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())} (Locked)
+                 </SelectItem>
+              )}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
-      <div className="flex justify-end gap-2 mt-6">
+      <div className="flex justify-end gap-2">
         <Button variant="outline" onClick={onCancel}>Cancel</Button>
         <Button onClick={handleSubmit}>Save Changes</Button>
       </div>

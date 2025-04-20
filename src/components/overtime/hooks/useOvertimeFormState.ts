@@ -1,4 +1,3 @@
-
 import { useState } from "react"
 import { User, Shift } from "@/types"
 
@@ -18,6 +17,21 @@ export function useOvertimeFormState() {
   const [vpApprovalMessage, setVpApprovalMessage] = useState("")
   const [requiresSuperAdminApproval, setRequiresSuperAdminApproval] = useState(false)
   
+  const resetForm = () => {
+    setIsLoading(false);
+    setSelectedEmployeeId("");
+    setSelectedEmployeeName("");
+    setDate("");
+    setSelectedShift("");
+    setHours("");
+    setStartTime("09:00");
+    setEndTime("17:00");
+    setJustification("");
+    setShowVpApprovalDialog(false);
+    setVpApprovalMessage("");
+    setRequiresSuperAdminApproval(false);
+  };
+
   return {
     isLoading,
     setIsLoading,
@@ -47,5 +61,6 @@ export function useOvertimeFormState() {
     setVpApprovalMessage,
     requiresSuperAdminApproval,
     setRequiresSuperAdminApproval,
+    resetForm,
   }
 }

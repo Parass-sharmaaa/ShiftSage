@@ -1,11 +1,9 @@
-
 import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
-  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -16,11 +14,22 @@ import { toast } from "sonner";
 import { Loader2, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
+type ProfileUser = {
+  id: string;
+  email: string;
+  name?: string;
+  first_name?: string;
+  last_name?: string;
+  role?: string;
+  department?: string;
+  position?: string;
+};
+
 const ImpersonateUsersPage = () => {
   const [searchTerm, setSearchTerm] = useState("");
-  const [users, setUsers] = useState<any[]>([]);
+  const [users, setUsers] = useState<ProfileUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const { user, impersonateUser } = useAuth();
+  const { impersonateUser } = useAuth();
 
   useEffect(() => {
     fetchUsers();
@@ -36,16 +45,13 @@ const ImpersonateUsersPage = () => {
         .select('id, email, name, first_name, last_name, role, department, position');
       
       if (error) {
-        console.error('Error fetching profiles:', error);
         toast.error('Failed to load user profiles');
         return;
       }
       
       setUsers(data || []);
-      console.log(`Loaded ${data?.length || 0} users from profiles table`);
 
     } catch (error) {
-      console.error('Error loading user data:', error);
       toast.error('Failed to load users');
     } finally {
       setIsLoading(false);
@@ -87,7 +93,6 @@ const ImpersonateUsersPage = () => {
         </div>
       ) : (
         <Table>
-          <TableCaption>A list of users you can impersonate.</TableCaption>
           <TableHeader>
             <TableRow>
               <TableHead className="w-[200px]">Name</TableHead>

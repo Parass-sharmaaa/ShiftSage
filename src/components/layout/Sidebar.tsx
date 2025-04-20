@@ -21,9 +21,7 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
-interface SidebarProps extends React.HTMLAttributes<HTMLDivElement> {}
-
-export function Sidebar({ className }: SidebarProps) {
+export function Sidebar({ className }: React.HTMLAttributes<HTMLDivElement>) {
   const { user } = useAuth()
   const location = useLocation()
   const [collapsed, setCollapsed] = useState(false)
@@ -66,7 +64,6 @@ export function Sidebar({ className }: SidebarProps) {
   // HR links
   const hrLinks = [
     { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
-    { path: "/users", icon: <UsersIcon className="h-4 w-4" />, label: "User Management" },
     { path: "/analytics", icon: <PieChartIcon className="h-4 w-4" />, label: "Analytics" },
     { path: "/reports", icon: <FileTextIcon className="h-4 w-4" />, label: "Reports" },
     { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Company Settings" },
@@ -76,7 +73,6 @@ export function Sidebar({ className }: SidebarProps) {
   const superAdminLinks = [
     { path: "/pending-requests", icon: <ShieldCheck className="h-4 w-4" />, label: "Approvals" },
     { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
-    { path: "/users", icon: <UsersIcon className="h-4 w-4" />, label: "User Management" },
     { path: "/analytics", icon: <PieChartIcon className="h-4 w-4" />, label: "Analytics" },
     { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Settings" },
   ]

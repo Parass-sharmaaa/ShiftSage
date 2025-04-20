@@ -1,4 +1,3 @@
-
 import {
   Table,
   TableBody,
@@ -15,64 +14,61 @@ interface OvertimeRecord {
   date: string;
   hours: number;
   status: string;
-  justification?: string;
-  reason?: string;
-  approver_name?: string;
-  approver_comment?: string;
+  justification: string;
+  startTime?: string | null;
+  endTime?: string | null;
+  approverName?: string | null;
+  approverComment?: string | null;
+  submittedAt: string;
+  updatedAt?: string | null;
 }
 
 interface OvertimeTableProps {
-  data: OvertimeRecord[];
+  records: OvertimeRecord[];
 }
 
-export function OvertimeTable({ data }: OvertimeTableProps) {
+export function OvertimeTable({ records }: OvertimeTableProps) {
   // Format date from ISO to readable format
   const formatDate = (dateString: string) => {
-    try {
-      return format(new Date(dateString), 'MMM d, yyyy');
-    } catch (error) {
-      return dateString;
-    }
+    return format(new Date(dateString), 'MMM d, yyyy');
   };
 
   // Get status badge
   const getStatusBadge = (status: string) => {
     switch (status.toLowerCase()) {
       case 'approved':
-        return <Badge className="bg-green-500 hover:bg-green-600 text-white">Approved</Badge>;
+        return <Badge className="bg-green-100 text-green-800">Approved</Badge>;
       case 'rejected':
-        return <Badge variant="destructive">Rejected</Badge>;
+        return <Badge className="bg-red-100 text-red-800">Rejected</Badge>;
       case 'pending':
-        return <Badge variant="outline">Pending</Badge>;
+        return <Badge className="bg-yellow-100 text-yellow-800">Pending</Badge>;
       default:
-        return <Badge>{status}</Badge>;
+        return <Badge className="bg-gray-100 text-gray-800">{status}</Badge>;
     }
   };
 
   return (
-    <div className="border rounded-md">
+    <div className="rounded-md border">
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead>Date</TableHead>
             <TableHead>Hours</TableHead>
-            <TableHead>Reason</TableHead>
+            <TableHead>Justification</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Approver</TableHead>
+            <TableHead>Comments</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {data.map((record) => (
+          {records.map((record) => (
             <TableRow key={record.id}>
-              <TableCell className="font-medium">
-                {formatDate(record.date)}
-              </TableCell>
+              <TableCell>{formatDate(record.date)}</TableCell>
               <TableCell>{record.hours}</TableCell>
-              <TableCell className="max-w-[200px] truncate" title={record.justification || record.reason}>
-                {record.justification || record.reason || "—"}
-              </TableCell>
+              <TableCell>{record.justification}</TableCell>
               <TableCell>{getStatusBadge(record.status)}</TableCell>
-              <TableCell>{record.approver_name || "—"}</TableCell>
+              <TableCell>{record.approverName || '-'}</TableCell>
+              <TableCell>{record.approverComment || '-'}</TableCell>
             </TableRow>
           ))}
         </TableBody>

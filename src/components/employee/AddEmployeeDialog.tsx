@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { 
   Dialog, 
@@ -26,6 +25,21 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 
+// Define standard residency types
+const residencyTypes = [
+  'Resident',
+  'Non-resident',
+  'Contract'
+];
+
+// Define assignable roles, excluding super_admin and app_owner
+const assignableRoles: UserRole[] = [
+  'department_head',
+  'plant_manager',
+  'hr',
+  'employee'
+];
+
 interface Employee {
   id: string;
   name: string;
@@ -37,6 +51,7 @@ interface Employee {
   status: string;
   residency: string;
   password?: string;
+  worker_type: string;
 }
 
 interface Department {
@@ -66,7 +81,8 @@ export const AddEmployeeDialog = ({
     position: '',
     password: '',
     status: 'Active',
-    residency: 'Resident'
+    residency: 'Resident',
+    worker_type: 'Full-time'
   });
   
   const [acceptedDomains, setAcceptedDomains] = useState<string[]>([]);
@@ -199,7 +215,8 @@ export const AddEmployeeDialog = ({
       position: '',
       password: '',
       status: 'Active',
-      residency: 'Resident'
+      residency: 'Resident',
+      worker_type: 'Full-time'
     });
     
     setEmailError(null);
@@ -274,7 +291,7 @@ export const AddEmployeeDialog = ({
       <DialogTrigger asChild>
         <Button>Add New Employee</Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add New Employee</DialogTitle>
           <DialogDescription>
@@ -282,7 +299,7 @@ export const AddEmployeeDialog = ({
           </DialogDescription>
         </DialogHeader>
         
-        <div className="grid gap-4 py-4">
+        <div className="grid gap-4 pt-4">
           <div className="grid gap-2">
             <Label htmlFor="name">Full Name *</Label>
             <Input 
@@ -345,11 +362,45 @@ export const AddEmployeeDialog = ({
                 <SelectValue placeholder="Select role" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="department_head">Department Head</SelectItem>
-                <SelectItem value="plant_manager">Plant Manager</SelectItem>
-                <SelectItem value="hr">HR</SelectItem>
-                <SelectItem value="super_admin">Super Admin</SelectItem>
-                <SelectItem value="employee">Employee</SelectItem>
+                {/* Filter assignable roles based on current user's permissions */}
+                {assignableRoles
+                  .filter(role => {
+                    if (!user) return false;
+                    // Super Admin/App Owner can assign any role from the assignable list
+                    if (user.role === 'super_admin' || user.role === 'app_owner') {
+                      return true;
+                    }
+                    // HR can assign any role from the list except HR itself
+                    if (user.role === 'hr') {
+                      return role !== 'hr';
+                    }
+                    // Other roles likely cannot add users
+                    return false;
+                  })
+                  .map(role => (
+                    <SelectItem key={role} value={role}>
+                      {/* Simple formatting for display */}
+                      {role.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                    </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="grid gap-2">
+            <Label htmlFor="worker_type">Worker Type</Label>
+            <Select 
+              value={newEmployee.worker_type}
+              onValueChange={(value: string) => setNewEmployee({...newEmployee, worker_type: value})}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select worker type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Full-time">Full-time</SelectItem>
+                <SelectItem value="Part-time">Part-time</SelectItem>
+                <SelectItem value="Contractor">Contractor</SelectItem>
+                <SelectItem value="Temporary">Temporary</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -359,19 +410,21 @@ export const AddEmployeeDialog = ({
             <Select 
               value={newEmployee.department}
               onValueChange={(value: string) => setNewEmployee({...newEmployee, department: value})}
-              disabled={isLoadingDepartments}
+              disabled={isLoadingDepartments || departments.length === 0}
             >
               <SelectTrigger>
-                <SelectValue placeholder={isLoadingDepartments ? "Loading departments..." : "Select department"} />
+                <SelectValue 
+                  placeholder={
+                    isLoadingDepartments ? "Loading departments..." : 
+                    departments.length === 0 ? "No departments available" : 
+                    "Select department"
+                  } 
+                />
               </SelectTrigger>
               <SelectContent>
-                {departments.length > 0 ? (
-                  departments.map(dept => (
-                    <SelectItem key={dept.id} value={dept.name}>{dept.name}</SelectItem>
-                  ))
-                ) : (
-                  <SelectItem value="" disabled>No departments found</SelectItem>
-                )}
+                {departments.map(dept => (
+                  <SelectItem key={dept.id} value={dept.name}>{dept.name}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
             {departments.length === 0 && !isLoadingDepartments && (
@@ -408,9 +461,26 @@ export const AddEmployeeDialog = ({
               </SelectContent>
             </Select>
           </div>
+          
+          <div className="grid gap-2">
+            <Label htmlFor="residency">Residency</Label>
+            <Select 
+              value={newEmployee.residency}
+              onValueChange={(value: string) => setNewEmployee({...newEmployee, residency: value})}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select residency type" />
+              </SelectTrigger>
+              <SelectContent>
+                {residencyTypes.map(type => (
+                  <SelectItem key={type} value={type}>{type}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
         
-        <DialogFooter>
+        <DialogFooter className="pt-4">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
             Cancel
           </Button>

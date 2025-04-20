@@ -1,4 +1,3 @@
-
 import { ReactNode, useEffect } from "react"
 import { useAuth } from "@/contexts/auth"
 import { Navigate, useLocation } from "react-router-dom"
@@ -16,7 +15,7 @@ export function AuthGuard({
   requireAuth = true,
   allowedRoles
 }: AuthGuardProps) {
-  const { isAuthenticated, user, isLoadingAuth } = useAuth()
+  const { isAuthenticated, user, isLoadingAuth, isLoggingOut } = useAuth()
   const location = useLocation()
 
   useEffect(() => {
@@ -42,9 +41,12 @@ export function AuthGuard({
   if (requireAuth && !isAuthenticated) {
     console.log("Auth Guard: Redirecting to login - not authenticated");
     
-    // Don't show error toast when initially loading the app
-    if (location.pathname !== "/") {
-      toast.error("You must be logged in to access this page");
+    // Only show the toast if not redirected, not on login page, not on logout page, AND not currently logging out
+    const wasRedirected = location.state && location.state.from;
+    if (!isLoggingOut && !wasRedirected && location.pathname !== "/login" && location.pathname !== "/logout") { 
+      toast.error("You must be logged in to access this page", {
+        id: 'auth-required-toast' // Add unique ID
+      }); 
     }
     return <Navigate to="/login" state={{ from: location }} replace />
   }

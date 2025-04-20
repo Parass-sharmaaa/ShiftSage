@@ -1,5 +1,3 @@
-
-import { useState } from 'react'
 import { supabase } from '@/integrations/supabase/client'
 import { OvertimeRequest } from '@/types'
 import { safeErrorLog } from '@/utils/logging'

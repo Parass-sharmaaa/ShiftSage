@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import ErrorBoundary from "@/components/common/ErrorBoundary"
@@ -35,55 +34,45 @@ export function EmployeeProfile({ employee, onClose }: EmployeeProfileProps) {
   
   // Remove detailed logging for component lifecycle and error tracking
   useEffect(() => {
-    try {
-      // Employee profile mounted
-    } catch (error) {
-      console.error('Error in EmployeeProfile mount');
-    }
-    
-    return () => {
-      try {
-        // Employee profile unmounting
-      } catch (error) {
-        console.error('Error in EmployeeProfile unmount');
-      }
-    };
+    // Employee profile mounted
   }, [employee]);
 
   // Safely handle tab changes
   const handleTabChange = (value: string) => {
-    try {
-      setActiveTab(value);
-    } catch (error) {
-      console.error('Error changing tab');
-      toast.error('Failed to change tab');
-    }
+    setActiveTab(value);
   };
 
   // Handle close action properly - simplified to avoid timing issues
   const handleClose = () => {
-    try {
-      // Reset state immediately
-      setActiveTab("overview");
-      // Call onClose directly without setTimeout which can cause issues
-      onClose();
-    } catch (error) {
-      console.error('Error in profile close handler');
-      toast.error('Failed to close profile properly');
-      onClose();
-    }
+    setActiveTab("overview");
+    onClose();
   };
 
   // Safety check in case employee is null
   if (!employee) {
-    console.error('Employee profile rendered with null employee');
     return <div className="p-4">Employee data not available</div>;
   }
+
+  // Prepare the correct prop shapes for tab content
+  const overviewEmployee = {
+    id: employee.id,
+    email: employee.email,
+    created_at: employee.hireDate || ""
+  };
+  const nameParts = (employee.name || '').split(' ');
+  const normalizedEmployee = {
+    ...employee,
+    first_name: nameParts[0] || '',
+    last_name: nameParts.length > 1 ? nameParts.slice(1).join(' ') : '',
+    status: employee.status || 'Active',
+    residency: employee.residency || 'Resident',
+    worker_type: (employee as any).worker_type || '',
+  };
 
   return (
     <ErrorBoundary>
       <div className="space-y-6">
-        <ProfileHeader employee={employee} />
+        <ProfileHeader employee={normalizedEmployee} />
 
         <Tabs defaultValue="overview" value={activeTab} onValueChange={handleTabChange}>
           <TabsList className="grid w-full grid-cols-3">
@@ -93,15 +82,15 @@ export function EmployeeProfile({ employee, onClose }: EmployeeProfileProps) {
           </TabsList>
           
           <TabsContent value="overview" className="space-y-6">
-            <OverviewTabContent employee={employee} />
+            <OverviewTabContent employee={overviewEmployee} />
           </TabsContent>
           
           <TabsContent value="personal">
-            <PersonalTabContent employee={employee} />
+            <PersonalTabContent employee={normalizedEmployee} />
           </TabsContent>
           
           <TabsContent value="overtime">
-            <OvertimeTabContent />
+            <OvertimeTabContent employeeId={employee.id} />
           </TabsContent>
         </Tabs>
         

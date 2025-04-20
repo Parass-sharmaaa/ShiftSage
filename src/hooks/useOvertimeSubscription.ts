@@ -1,9 +1,7 @@
-
 import { useEffect, useState, useRef } from 'react'
 import { supabase } from "@/integrations/supabase/client"
 import { User } from "@/types"
 import { toast } from "sonner"
-import { safeLog } from "@/utils/logging"
 
 interface UseOvertimeSubscriptionProps {
   user: User | null;

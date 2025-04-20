@@ -1,17 +1,19 @@
+import { Database } from '@/types/supabase-types';
 
 interface PersonalTabContentProps {
-  employee: {
-    name: string;
-    email: string;
-    phone?: string;
-    position: string;
-    department: string;
-    status?: string;
-    residency?: string;
-    address?: string;
-    hireDate?: string;
-    bio?: string;
-  }
+  employee: Pick<
+    Database['public']['Tables']['employees']['Row'],
+    |
+    'first_name' |
+    'last_name' |
+    'email' |
+    'position' |
+    'department' |
+    'status' |
+    'residency' |
+    'shift' |
+    'worker_type'
+  >;
 }
 
 export function PersonalTabContent({ employee }: PersonalTabContentProps) {
@@ -19,17 +21,12 @@ export function PersonalTabContent({ employee }: PersonalTabContentProps) {
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
       <div className="space-y-1">
         <p className="text-sm text-muted-foreground">Full Name</p>
-        <p className="font-medium">{employee.name}</p>
+        <p className="font-medium">{`${employee.first_name} ${employee.last_name}`}</p>
       </div>
       
       <div className="space-y-1">
         <p className="text-sm text-muted-foreground">Email</p>
         <p className="font-medium">{employee.email}</p>
-      </div>
-      
-      <div className="space-y-1">
-        <p className="text-sm text-muted-foreground">Phone</p>
-        <p className="font-medium">{employee.phone || "(555) 123-4567"}</p>
       </div>
       
       <div className="space-y-1">
@@ -39,7 +36,17 @@ export function PersonalTabContent({ employee }: PersonalTabContentProps) {
       
       <div className="space-y-1">
         <p className="text-sm text-muted-foreground">Department</p>
-        <p className="font-medium">{employee.department}</p>
+        <p className="font-medium">{employee.department || 'N/A'}</p>
+      </div>
+
+      <div className="space-y-1">
+        <p className="text-sm text-muted-foreground">Shift</p>
+        <p className="font-medium">{employee.shift || 'N/A'}</p>
+      </div>
+
+      <div className="space-y-1">
+        <p className="text-sm text-muted-foreground">Worker Type</p>
+        <p className="font-medium">{employee.worker_type || 'N/A'}</p>
       </div>
       
       <div className="space-y-1">
@@ -50,21 +57,6 @@ export function PersonalTabContent({ employee }: PersonalTabContentProps) {
       <div className="space-y-1">
         <p className="text-sm text-muted-foreground">Residency</p>
         <p className="font-medium">{employee.residency || "Resident"}</p>
-      </div>
-      
-      <div className="space-y-1">
-        <p className="text-sm text-muted-foreground">Address</p>
-        <p className="font-medium">{employee.address || "123 Main St, Springfield, IL"}</p>
-      </div>
-      
-      <div className="space-y-1">
-        <p className="text-sm text-muted-foreground">Hire Date</p>
-        <p className="font-medium">{employee.hireDate || "2022-03-15"}</p>
-      </div>
-      
-      <div className="space-y-1 md:col-span-2">
-        <p className="text-sm text-muted-foreground">Bio</p>
-        <p className="font-medium">{employee.bio || "Experienced team lead with 5+ years in manufacturing assembly operations."}</p>
       </div>
     </div>
   )

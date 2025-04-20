@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext } from 'react';
 import { AuthContextType } from './types';
 import { useAuthState } from './useAuthState';
@@ -14,9 +13,11 @@ export const AuthContext = createContext<AuthContextType>({
   notifications: [],
   unreadNotificationsCount: 0,
   markNotificationAsRead: () => {},
+  deleteNotification: () => {},
   switchRole: () => {},
-  impersonateUser: () => {},
+  impersonateUser: async (_userId: string) => {},
   isLoadingAuth: true,
+  isLoggingOut: false,
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -43,9 +44,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     notifications: state.notifications,
     unreadNotificationsCount,
     markNotificationAsRead: actions.markNotificationAsRead,
+    deleteNotification: actions.deleteNotification,
     switchRole: actions.switchRole,
     impersonateUser: actions.impersonateUser,
     isLoadingAuth: state.isLoadingAuth,
+    isLoggingOut: state.isLoggingOut ?? false,
   };
   
   return (

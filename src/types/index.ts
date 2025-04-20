@@ -86,6 +86,8 @@ export interface OvertimeRequest {
   vp_approval_required: boolean | null;
   vpApprovalRequired?: boolean | null; // Camel case alias
   submittedById?: string; // Additional field used in code
+  created_by_name?: string;
+  created_by_role?: string;
 }
 
 export type OvertimeStatus = "pending" | "approved" | "rejected" | "pending_vp_approval";

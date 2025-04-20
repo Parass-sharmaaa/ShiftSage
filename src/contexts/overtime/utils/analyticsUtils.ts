@@ -1,5 +1,4 @@
-
-import { OvertimeRequest, OvertimeAnalytics, ProductivityMetric, AnalyticsSummary, DepartmentComparison, ShiftOvertimeTrend, ResidencyData } from "@/types";
+import { OvertimeAnalytics, ProductivityMetric, AnalyticsSummary, DepartmentComparison, ShiftOvertimeTrend, ResidencyData } from "@/types";
 
 // Generate mock analytics data for demo purposes
 export function generateMockAnalytics(): OvertimeAnalytics {

@@ -1,10 +1,7 @@
-
 import { supabase } from "@/integrations/supabase/client";
 
 export async function initializeDefaultData() {
   try {
-    console.log("Checking if default data needs to be initialized...");
-    
     // Check if companies exist
     const { data: companies, error: companiesError } = await supabase
       .from('companies')
@@ -12,14 +9,12 @@ export async function initializeDefaultData() {
       .limit(1);
       
     if (companiesError) {
-      console.error("Error checking companies:", companiesError);
       return false;
     }
     
     // If no companies, create a default one
     if (companies && companies.length === 0) {
-      console.log("No companies found. Creating default company...");
-      
+      // Create default company
       const { data: newCompany, error: companyError } = await supabase
         .from('companies')
         .insert({
@@ -31,11 +26,8 @@ export async function initializeDefaultData() {
         .select();
         
       if (companyError) {
-        console.error("Error creating default company:", companyError);
         return false;
       }
-      
-      console.log("Default company created successfully:", newCompany);
       
       // Create default company settings
       if (newCompany && newCompany.length > 0) {
@@ -51,9 +43,7 @@ export async function initializeDefaultData() {
           });
           
         if (settingsError) {
-          console.error("Error creating default company settings:", settingsError);
-        } else {
-          console.log("Default company settings created successfully");
+          // intentionally empty
         }
         
         // Create default departments
@@ -69,9 +59,7 @@ export async function initializeDefaultData() {
           .insert(departmentsToCreate);
           
         if (departmentsError) {
-          console.error("Error creating default departments:", departmentsError);
-        } else {
-          console.log("Default departments created successfully");
+          // intentionally empty
         }
         
         // Create default shifts
@@ -86,19 +74,15 @@ export async function initializeDefaultData() {
           .insert(shiftsToCreate);
           
         if (shiftsError) {
-          console.error("Error creating default shifts:", shiftsError);
-        } else {
-          console.log("Default shifts created successfully");
+          // intentionally empty
         }
       }
       
       return true;
     } else {
-      console.log("Default data already exists. Skipping initialization.");
       return true;
     }
   } catch (error) {
-    console.error("Error initializing default data:", error);
     return false;
   }
 }

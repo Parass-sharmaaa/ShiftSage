@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react"
 import { toast } from "sonner"
 import { CompanySettings } from "@/types"
@@ -25,26 +24,18 @@ export function useCompanySettings() {
     fetchCompanySettings()
   }, [user?.companyId])
 
-  async function fetchCompanySettings() {
+  const fetchCompanySettings = async () => {
     try {
-      safeLog("Fetching company settings")
       setIsLoading(true)
       setError(null)
-      
-      console.log("DEBUG: fetchCompanySettings - User:", user ? {
-        id: user.id,
-        email: user.email,
-        companyId: user.companyId,
-        companyName: user.companyName
-      } : "no user");
+      if (!user?.companyId) {
+        throw new Error("User does not have a companyId")
+      }
       
       let userCompanyId = user?.companyId;
       
       if (!userCompanyId) {
-        console.log("DEBUG: No company ID in user object, checking profiles table directly");
-        
         if (!user || !user.id) {
-          console.error("DEBUG: No user ID found");
           setError("No user ID found");
           toast.error("Unable to load user information");
           setIsLoading(false);
@@ -59,7 +50,6 @@ export function useCompanySettings() {
             .single();
             
           if (profileError) {
-            console.error("Error fetching user profile:", profileError);
             setError("Failed to load user profile");
             toast.error("Unable to load user information");
             setIsLoading(false);
@@ -67,16 +57,15 @@ export function useCompanySettings() {
           }
           
           userCompanyId = profileData.company_id;
-        } catch (error: any) {
-          setError(error.message);
-          toast.error(error.message);
+        } catch (error: unknown) {
+          setError(error instanceof Error ? error.message : "Failed to load user profile");
+          toast.error(error instanceof Error ? error.message : "Failed to load user profile");
           setIsLoading(false);
           return;
         }
       }
       
       if (!userCompanyId) {
-        console.error("DEBUG: No company ID found after all checks");
         setError("No company ID found for the current user");
         toast.error("Unable to load company settings. No company assigned to your account.");
         setIsLoading(false);
@@ -93,7 +82,6 @@ export function useCompanySettings() {
           .single();
         
         if (companyError) {
-          console.error("Error fetching company:", companyError);
           setError(`Failed to load company information: ${companyError.message}`);
           toast.error("Failed to load company information");
           setIsLoading(false);
@@ -101,17 +89,12 @@ export function useCompanySettings() {
         }
         
         if (!companyData) {
-          console.error("DEBUG: No company found with ID", userCompanyId);
           setError(`No company found with ID ${userCompanyId}`);
           toast.error("Company not found");
           setIsLoading(false);
           return;
         }
         
-        console.log("DEBUG: Found company data:", companyData);
-        safeLog(`Found company data:`, companyData);
-        
-        // Create settings object from company data
         const settingsData: CompanySettings = {
           id: companyData.id,
           company_name: companyData.name,
@@ -124,28 +107,23 @@ export function useCompanySettings() {
         
         setSettings(settingsData);
         
-      } catch (error: any) {
-        setError(error.message);
-        toast.error(error.message);
+      } catch (error: unknown) {
+        setError(error instanceof Error ? error.message : "Failed to load company information");
+        toast.error(error instanceof Error ? error.message : "Failed to load company information");
+      } finally {
+        setIsLoading(false);
       }
-    } catch (error: any) {
-      console.error("DEBUG: Exception in fetchCompanySettings", error);
-      safeErrorLog("CompanySettings", error, "Error in fetchCompanySettings");
-      setError(`Error loading settings: ${error.message || "Unknown error"}`);
+    } catch (error: unknown) {
+      setError(error instanceof Error ? error.message : "Failed to load company settings");
       toast.error("An error occurred while loading settings");
-    } finally {
-      setIsLoading(false);
     }
   }
 
   const handleSaveSettings = async (data: CompanyFormValues) => {
     try {
-      console.log("DEBUG: Saving company settings:", data)
-      safeLog("Saving company settings:", data)
       setIsLoading(true)
       
       if (!companyId) {
-        console.error("DEBUG: Cannot save settings - no company ID")
         setError("Cannot save settings: No company ID")
         toast.error("Failed to save: No company ID found")
         setIsLoading(false)
@@ -156,7 +134,6 @@ export function useCompanySettings() {
         ? parseFloat(data.maxOvertimeHours) 
         : data.maxOvertimeHours;
       
-      // Update company table with all settings
       const { error: updateError } = await supabase
         .from('companies')
         .update({ 
@@ -167,14 +144,12 @@ export function useCompanySettings() {
         .eq('id', companyId);
       
       if (updateError) {
-        console.error("DEBUG: Error updating company settings:", updateError);
         setError(`Failed to save settings: ${updateError.message}`);
         toast.error("Failed to save company settings");
         setIsLoading(false);
         return;
       }
       
-      // Update user profile if available
       if (user && user.id) {
         try {
           await supabase
@@ -185,18 +160,14 @@ export function useCompanySettings() {
             })
             .eq('id', user.id);
         } catch (error) {
-          // Non-critical error, just log it
-          console.error("Failed to update user profile:", error);
+          // intentionally empty
         }
       }
       
-      console.log("DEBUG: Successfully saved company settings");
       toast.success("Company settings saved successfully");
       await fetchCompanySettings();
       
     } catch (error: any) {
-      console.error("DEBUG: Exception in saveSettings:", error);
-      safeErrorLog("CompanySettings", error, "Exception in saveSettings");
       toast.error("An error occurred while saving settings");
     } finally {
       setIsLoading(false);

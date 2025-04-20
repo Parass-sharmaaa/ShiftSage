@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { CompanyInfoSection } from "./form/CompanyInfoSection";
 import { ContactInfoSection } from "./form/ContactInfoSection";
@@ -68,6 +67,8 @@ export const CompanyForm = ({
           contactEmail={formData.contact_email}
           contactRole={formData.contact_role}
           contactPassword={formData.contact_password}
+          contactPhone={formData.contact_phone}
+          address={formData.address}
           onChange={handleChange}
         />
         

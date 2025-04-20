@@ -1,8 +1,6 @@
-
 import { useOvertime } from "@/contexts/overtime"
 import { useMemo } from "react"
 import { toast } from "sonner"
-import { safeErrorLog } from "@/utils/logging"
 
 /**
  * Hook to fetch and prepare overtime chart data
@@ -12,16 +10,14 @@ export const useOvertimeChartData = () => {
   const { 
     getOvertimeByDepartment,
     getOvertimeTrend,
-    loading,
-    error
+    loading
   } = useOvertime()
   
   // Memoize expensive calculations
   const departmentData = useMemo(() => {
     try {
       return getOvertimeByDepartment();
-    } catch (error) {
-      safeErrorLog("OvertimeChartData", error, "Error getting overtime by department");
+    } catch {
       toast.error("Failed to load department data");
       return [];
     }
@@ -50,8 +46,7 @@ export const useOvertimeChartData = () => {
       });
       
       return formattedData;
-    } catch (error) {
-      safeErrorLog("OvertimeChartData", error, "Error getting overtime trends");
+    } catch {
       toast.error("Failed to load overtime trend data");
       return [];
     }
@@ -59,7 +54,6 @@ export const useOvertimeChartData = () => {
   
   return {
     loading,
-    error,
     departmentData,
     trendData
   }

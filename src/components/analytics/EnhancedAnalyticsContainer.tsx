@@ -1,4 +1,3 @@
-
 import { useState } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { 
@@ -17,11 +16,19 @@ import ResidencyPieChart from "./ResidencyPieChart"
 import EmployeeOvertimeAnalytics from "./EmployeeOvertimeAnalytics"
 import { useAuth } from "@/contexts/auth"
 
-// Use a more flexible interface that doesn't enforce the strict AnalyticsSummary type
+interface AnalyticsSummary {
+  avgOvertimeHoursPerEmployee: number;
+  avgOvertimeHoursTrend: number;
+  productivityIndex: number;
+  productivityIndexTrend: number;
+  overtimeApprovalRate: number;
+  overtimeApprovalRateTrend: number;
+}
+
 interface EnhancedAnalyticsContainerProps {
   productivityMetrics: ProductivityMetric[]
   overtimeTrendData: OvertimeTrend[]
-  analyticsSummary: any // Using any to avoid type constraints
+  analyticsSummary: AnalyticsSummary
   departmentComparison: DepartmentComparison[]
   shiftOvertimeTrends: ShiftOvertimeTrend[]
   residencyData: ResidencyData[]

@@ -1,10 +1,8 @@
-
 import { useAuth } from "@/contexts/auth"
 import { useUserDashboardData } from "./dashboard/useUserDashboardData"
 import { useOvertimeChartData } from "./dashboard/useOvertimeChartData"
 import { useAnalyticsData } from "./dashboard/useAnalyticsData"
 import { useDashboardRefresh } from "./dashboard/useDashboardRefresh"
-import { useCallback } from "react"
 
 /**
  * Composing hook to fetch and prepare all dashboard-related data
@@ -17,7 +15,6 @@ export const useDashboardData = () => {
   // User dashboard data (requests, stats)
   const {
     loading,
-    error,
     userRequests,
     pendingRequests,
     departmentRequests,
@@ -49,7 +46,6 @@ export const useDashboardData = () => {
   return {
     user,
     loading,
-    error,
     refreshing,
     stats,
     departmentData,

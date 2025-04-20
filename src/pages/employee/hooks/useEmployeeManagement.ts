@@ -1,4 +1,3 @@
-
 import { useState, useCallback, useEffect } from "react";
 import { toast } from "sonner";
 import { UserRole } from "@/types";
@@ -15,6 +14,7 @@ export interface Employee {
   status: string;
   shift: string;
   residency: string;
+  worker_type: string;
 }
 
 export function useEmployeeManagement() {
@@ -53,13 +53,14 @@ export function useEmployeeManagement() {
           position: emp.position || '',
           status: emp.status || 'Active',
           shift: emp.shift || '',
-          residency: emp.residency || 'Resident'
+          residency: emp.residency || 'Resident',
+          worker_type: emp.worker_type || 'Full-time'
         })) || [];
         
         setUsers(employees);
-        console.log('Loaded employees from Supabase:', employees.length);
-      } catch (error) {
-        console.error('Error loading employees:', error);
+        // console.log('Loaded employees from Supabase:', employees.length);
+      } catch {
+        // console.error('Error loading employees:', _error);
         toast.error('Failed to load employees');
       } finally {
         setIsLoading(false);
@@ -71,31 +72,31 @@ export function useEmployeeManagement() {
 
   // Employee action handlers
   const viewEmployeeProfile = useCallback((employee: Employee) => {
-    console.log('Opening employee profile dialog:', employee);
+    // console.log('Opening employee profile dialog:', employee);
     setSelectedEmployee(employee);
     setIsProfileDialogOpen(true);
   }, []);
 
   const handleEditUser = useCallback((employee: Employee) => {
-    console.log('Opening edit employee dialog:', employee);
+    // console.log('Opening edit employee dialog:', employee);
     setSelectedEmployee(employee);
     setIsEditDialogOpen(true);
   }, []);
 
   const viewOvertimeHistory = useCallback((employee: Employee) => {
-    console.log('Opening overtime history dialog:', employee);
+    // console.log('Opening overtime history dialog:', employee);
     setSelectedEmployee(employee);
     setIsOvertimeDialogOpen(true);
   }, []);
 
   const openChangeDepartmentDialog = useCallback((employee: Employee) => {
-    console.log('Opening change department dialog:', employee);
+    // console.log('Opening change department dialog:', employee);
     setSelectedEmployee(employee);
     setIsChangeDeptDialogOpen(true);
   }, []);
 
   const openChangeStatusDialog = useCallback((employee: Employee) => {
-    console.log('Opening change status dialog:', employee);
+    // console.log('Opening change status dialog:', employee);
     setSelectedEmployee(employee);
     setIsChangeStatusDialogOpen(true);
   }, []);
@@ -103,13 +104,11 @@ export function useEmployeeManagement() {
   // Data update handlers
   const saveEditedUser = async (updatedEmployee: Employee) => {
     try {
-      console.log('Saving edited employee:', updatedEmployee);
-      
+      // console.log('Saving edited employee:', updatedEmployee);
       // Split the name into first and last name
       const nameParts = updatedEmployee.name.split(' ');
       const firstName = nameParts[0];
       const lastName = nameParts.slice(1).join(' ');
-      
       const { error } = await supabase
         .from('employees')
         .update({
@@ -120,69 +119,60 @@ export function useEmployeeManagement() {
           department: updatedEmployee.department,
           position: updatedEmployee.position,
           shift: updatedEmployee.shift,
-          status: updatedEmployee.status
+          status: updatedEmployee.status,
+          residency: updatedEmployee.residency,
+          worker_type: updatedEmployee.worker_type
         })
         .eq('id', updatedEmployee.id);
-      
       if (error) throw error;
-      
       // Update local state
       setUsers(users.map(user => 
         user.id === updatedEmployee.id ? updatedEmployee : user
       ));
-      
       setIsEditDialogOpen(false);
       toast.success("Employee information updated successfully");
-    } catch (error) {
-      console.error('Error updating employee:', error);
+    } catch {
+      // console.error('Error updating employee:', _error);
       toast.error('Failed to update employee information');
     }
   };
 
-  const saveDepartmentChange = async (userId: string, newDepartment: string, reason: string) => {
+  const saveDepartmentChange = async (userId: string, newDepartment: string) => {
     try {
-      console.log('Saving department change:', { userId, newDepartment, reason });
-      
+      // console.log('Saving department change:', { userId, newDepartment });
       const { error } = await supabase
         .from('employees')
         .update({ department: newDepartment })
         .eq('id', userId);
-      
       if (error) throw error;
-      
       // Update local state
       setUsers(users.map(user => 
         user.id === userId ? { ...user, department: newDepartment } : user
       ));
-      
       setIsChangeDeptDialogOpen(false);
       toast.success(`Department changed to ${newDepartment} successfully`);
-    } catch (error) {
-      console.error('Error changing department:', error);
+    } catch {
+      // console.error('Error changing department:', _error);
       toast.error('Failed to change department');
     }
   };
 
-  const saveStatusChange = async (userId: string, newStatus: string, reason: string) => {
+  const saveStatusChange = async (userId: string, newStatus: string) => {
     try {
-      console.log('Saving status change:', { userId, newStatus, reason });
-      
+      // console.log('Saving status change:', { userId, newStatus });
       const { error } = await supabase
         .from('employees')
         .update({ status: newStatus })
         .eq('id', userId);
-      
       if (error) throw error;
-      
       // Update local state
       setUsers(users.map(user => 
         user.id === userId ? { ...user, status: newStatus } : user
       ));
-      
       setIsChangeStatusDialogOpen(false);
       toast.success(`Status changed to ${newStatus} successfully`);
-    } catch (error) {
-      console.error('Error changing status:', error);
+    } catch {
+      // console.error('Error changing status:', _error);
       toast.error('Failed to change status');
     }
   };
@@ -190,28 +180,25 @@ export function useEmployeeManagement() {
   const deleteUser = async (userId: string) => {
     try {
       if (confirm("Are you sure you want to delete this employee?")) {
-        console.log('Deleting user:', userId);
-        
+        // console.log('Deleting user:', userId);
         const { error } = await supabase
           .from('employees')
           .delete()
           .eq('id', userId);
-        
         if (error) throw error;
-        
         // Update local state
         setUsers(users.filter(user => user.id !== userId));
         toast.success("Employee deleted successfully");
       }
-    } catch (error) {
-      console.error('Error deleting employee:', error);
+    } catch {
+      // console.error('Error deleting employee:', _error);
       toast.error('Failed to delete employee');
     }
   };
 
   // Dialog state handlers
   const handleProfileDialogClose = (open: boolean) => {
-    console.log('Profile dialog state change:', open);
+    // console.log('Profile dialog state change:', open);
     if (!open) {
       setSelectedEmployee(null);
     }
@@ -219,7 +206,7 @@ export function useEmployeeManagement() {
   };
 
   const handleEditDialogClose = (open: boolean) => {
-    console.log('Edit dialog state change:', open);
+    // console.log('Edit dialog state change:', open);
     if (!open) {
       setSelectedEmployee(null);
     }
@@ -227,7 +214,7 @@ export function useEmployeeManagement() {
   };
 
   const handleOvertimeDialogClose = (open: boolean) => {
-    console.log('Overtime dialog state change:', open);
+    // console.log('Overtime dialog state change:', open);
     if (!open) {
       setSelectedEmployee(null);
     }
@@ -235,7 +222,7 @@ export function useEmployeeManagement() {
   };
 
   const handleChangeDeptDialogClose = (open: boolean) => {
-    console.log('Change department dialog state change:', open);
+    // console.log('Change department dialog state change:', open);
     if (!open) {
       setSelectedEmployee(null);
     }
@@ -243,7 +230,7 @@ export function useEmployeeManagement() {
   };
 
   const handleChangeStatusDialogClose = (open: boolean) => {
-    console.log('Change status dialog state change:', open);
+    // console.log('Change status dialog state change:', open);
     if (!open) {
       setSelectedEmployee(null);
     }

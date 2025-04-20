@@ -1,0 +1,87 @@
+{
+    "rules": [
+        {
+            "description": "Do not overwrite existing components or logic unless explicitly asked or justified in functionality-breakdowns.md.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Before implementing anything, check functionality-breakdowns.md. If the feature exists, reuse it. If not, add a new entry before starting.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Every new feature must be listed in functionality-breakdowns.md with status 'Not Started', core components, implementation steps, and progress tracking.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Only begin coding once all subtasks are documented in functionality-breakdowns.md.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "After each implementation step, immediately update the functionality-breakdowns.md progress section.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Reuse existing logic/components whenever possible. Search by exact match and semantic variations.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Do not delete or restructure core tables, layouts, or files unless explicitly asked.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Preserve database relationships, constraints, and cascade rules at all times.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Link each implemented feature to at least 2–3 entries in shiftsage_test_cases.md for QA verification.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Keep all tracking files (.cursorrules, functionality-breakdowns.md, shiftsage_test_cases.md) in project root. Do not move them under folders.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Document all known errors and their fixes in the breakdown file or dedicated notes.",
+            "pattern": "**/*"
+        }
+    ],
+    "lint_cleanup_strategy": [
+        {
+            "description": "Do not change important logics and functionalities during lint cleanup.",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "1️⃣ AUTO-FIX ON FILE SAVE",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "2️⃣ STEP-BY-STEP FULL LINT CLEANUP PER FILE",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "3️⃣ ADDITIONAL PASS TO REMOVE UNUSED CODE BLOCKS",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "4️⃣ ENSURE HOOK COMPLIANCE",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "5️⃣ GLOBAL BATCH FIX FOR INITIAL REDUCTION (optional manual run)",
+            "pattern": "src/**/*"
+        },
+        {
+            "description": "6️⃣ FINAL SWEEP",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "match": "src/**/*.ts?(x)",
+            "goal": "Run global lint fix across all .ts/.tsx files using flat config",
+            "strategy": "safe",
+            "priority": "highest",
+            "run": "npx eslint \"src/**/*.{ts,tsx}\" --fix",
+            "when": "manual"
+        }
+    ]
+}
+

@@ -1,85 +1,24 @@
-
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, TooltipProps } from 'recharts'
 import { ValueType, NameType } from 'recharts/types/component/DefaultTooltipContent'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Download } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { exportReportAsPDF } from '@/utils/reportUtils'
 import { format as formatDate } from 'date-fns'
+import { supabase } from '@/integrations/supabase/client'
 
-const mockDailyData = [
-  {
-    date: '2025-03-25',
-    Assembly: 18.5,
-    Packaging: 12,
-    Logistics: 8.5,
-    Quality: 6,
-    Maintenance: 5,
-    Admin: 3,
-    total: 53
-  },
-  {
-    date: '2025-03-26',
-    Assembly: 20,
-    Packaging: 14.5,
-    Logistics: 10,
-    Quality: 7.5,
-    Maintenance: 6.5,
-    Admin: 4,
-    total: 62.5
-  },
-  {
-    date: '2025-03-27',
-    Assembly: 22.5,
-    Packaging: 16,
-    Logistics: 12.5,
-    Quality: 9,
-    Maintenance: 7,
-    Admin: 5.5,
-    total: 72.5
-  },
-  {
-    date: '2025-03-28',
-    Assembly: 25,
-    Packaging: 18.5,
-    Logistics: 15,
-    Quality: 12.5,
-    Maintenance: 8.5,
-    Admin: 6,
-    total: 85.5
-  },
-  {
-    date: '2025-03-29',
-    Assembly: 28,
-    Packaging: 20,
-    Logistics: 16.5,
-    Quality: 14,
-    Maintenance: 10,
-    Admin: 7.5,
-    total: 96
-  },
-  {
-    date: '2025-03-30',
-    Assembly: 18.5,
-    Packaging: 17.2,
-    Logistics: 14.3,
-    Quality: 16.2,
-    Maintenance: 9.7,
-    Admin: 14,
-    total: 89.9
-  }
+const COLOR_PALETTE = [
+  '#4F46E5', '#38BDF8', '#8B5CF6', '#EC4899', '#F97316', '#A3E635',
+  '#F59E42', '#F43F5E', '#10B981', '#6366F1', '#FBBF24', '#3B82F6',
 ]
 
-// Department colors
-const colors = {
-  Assembly: '#4F46E5',
-  Packaging: '#38BDF8',
-  Logistics: '#8B5CF6',
-  Quality: '#EC4899',
-  Maintenance: '#F97316',
-  Admin: '#A3E635'
+interface DailyOvertimeReportProps {
+  exportMode?: boolean;
+  startDate?: Date;
+  endDate?: Date;
+  department?: string;
 }
 
 const CustomTooltip = ({ active, payload, label }: TooltipProps<ValueType, NameType>) => {
@@ -89,7 +28,6 @@ const CustomTooltip = ({ active, payload, label }: TooltipProps<ValueType, NameT
       month: '2-digit',
       day: '2-digit'
     })
-
     return (
       <div className="bg-white p-4 border rounded-md shadow-md">
         <p className="font-bold mb-2">Date: {dateLabel}</p>
@@ -110,12 +48,85 @@ const CustomTooltip = ({ active, payload, label }: TooltipProps<ValueType, NameT
       </div>
     )
   }
-
   return null
 }
 
-const DailyOvertimeReport = () => {
+const DailyOvertimeReport = ({ exportMode = false, startDate, endDate, department }: DailyOvertimeReportProps) => {
+  const [data, setData] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
   const [hoveredDay, setHoveredDay] = useState<string | null>(null)
+  const [departmentList, setDepartmentList] = useState<string[]>([])
+  const [colors, setColors] = useState<Record<string, string>>({})
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true)
+      let query = supabase
+        .from('overtime_requests')
+        .select('department, date, hours')
+        .neq('status', 'rejected')
+      if (department && department !== 'all') {
+        query = query.eq('department', department)
+      }
+      if (startDate) {
+        query = query.gte('date', formatDate(startDate, 'yyyy-MM-dd'))
+      }
+      if (endDate) {
+        query = query.lte('date', formatDate(endDate, 'yyyy-MM-dd'))
+      }
+      const { data: overtimeRequests, error: overtimeError } = await query
+      if (overtimeError || !overtimeRequests) {
+        setLoading(false)
+        setData([])
+        setDepartmentList([])
+        setColors({})
+        return
+      }
+      // Fetch all departments
+      const { data: departments, error: deptError } = await supabase
+        .from('departments')
+        .select('name')
+      if (deptError || !departments) {
+        setLoading(false)
+        setData([])
+        setDepartmentList([])
+        setColors({})
+        return
+      }
+      // Build department list from DB
+      const deptNames = Array.from(new Set(departments.map((d: any) => d.name))).sort()
+      setDepartmentList(deptNames)
+      // Assign colors
+      const colorMap: Record<string, string> = {}
+      deptNames.forEach((dept, idx) => {
+        colorMap[dept] = COLOR_PALETTE[idx % COLOR_PALETTE.length]
+      })
+      setColors(colorMap)
+      // Get unique dates
+      const dateSet = new Set<string>()
+      overtimeRequests.forEach(req => {
+        if (req.date) dateSet.add(req.date)
+      })
+      const sortedDates = Array.from(dateSet).sort()
+      // Build data rows per date
+      const rows = sortedDates.map(date => {
+        const row: any = { date, total: 0 }
+        deptNames.forEach(dept => {
+          row[dept] = 0
+        })
+        overtimeRequests.forEach(req => {
+          if (req.date === date && deptNames.includes(req.department)) {
+            row[req.department] += Number(req.hours) || 0
+            row.total += Number(req.hours) || 0
+          }
+        })
+        return row
+      })
+      setData(rows)
+      setLoading(false)
+    }
+    fetchData()
+  }, [startDate, endDate, department])
 
   const handleExport = () => {
     exportReportAsPDF('daily-overtime-report', 'Daily Overtime Summary')
@@ -130,74 +141,66 @@ const DailyOvertimeReport = () => {
     setHoveredDay(null)
   }
 
+  if (loading) return <div className="p-8 text-center">Loading...</div>
+  if (!data.length) return <div className="p-8 text-center text-muted-foreground">No overtime data available.</div>
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" id={exportMode ? 'daily-overtime-report-gen' : 'daily-overtime-report'}>
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight">Daily Overtime Summary</h2>
           <p className="text-muted-foreground">Overtime hours by day for the selected period</p>
         </div>
-        <Button onClick={handleExport} variant="outline" className="flex items-center gap-2">
-          <Download className="h-4 w-4" />
-          Export
-        </Button>
+        {!exportMode && (
+          <Button onClick={handleExport} variant="outline" className="flex items-center gap-2">
+            <Download className="h-4 w-4" />
+            Export
+          </Button>
+        )}
       </div>
-
-      <div id="daily-overtime-report" className="space-y-6">
-        <div className="h-[400px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={mockDailyData}
-              margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-              stackOffset="sign"
-              onMouseMove={handleMouseOver}
-              onMouseLeave={handleMouseLeave}
-            >
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="date" />
-              <YAxis unit="h" />
-              <Tooltip content={<CustomTooltip />} />
-              <Legend />
-              <Bar dataKey="Assembly" stackId="a" fill={colors.Assembly} />
-              <Bar dataKey="Packaging" stackId="a" fill={colors.Packaging} />
-              <Bar dataKey="Logistics" stackId="a" fill={colors.Logistics} />
-              <Bar dataKey="Quality" stackId="a" fill={colors.Quality} />
-              <Bar dataKey="Maintenance" stackId="a" fill={colors.Maintenance} />
-              <Bar dataKey="Admin" stackId="a" fill={colors.Admin} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr className="bg-muted">
-                <th className="border p-2 text-left">Date</th>
-                <th className="border p-2 text-left">Assembly</th>
-                <th className="border p-2 text-left">Packaging</th>
-                <th className="border p-2 text-left">Logistics</th>
-                <th className="border p-2 text-left">Quality</th>
-                <th className="border p-2 text-left">Maintenance</th>
-                <th className="border p-2 text-left">Admin</th>
-                <th className="border p-2 text-left">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {mockDailyData.map((row, index) => (
-                <tr key={index} className={hoveredDay === row.date ? "bg-muted/50" : ""}>
-                  <td className="border p-2">{row.date}</td>
-                  <td className="border p-2">{row.Assembly}h</td>
-                  <td className="border p-2">{row.Packaging}h</td>
-                  <td className="border p-2">{row.Logistics}h</td>
-                  <td className="border p-2">{row.Quality}h</td>
-                  <td className="border p-2">{row.Maintenance}h</td>
-                  <td className="border p-2">{row.Admin}h</td>
-                  <td className="border p-2 font-medium">{row.total}h</td>
-                </tr>
+      <div className="h-[400px] w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={data}
+            margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+            stackOffset="sign"
+            onMouseMove={handleMouseOver}
+            onMouseLeave={handleMouseLeave}
+          >
+            <CartesianGrid strokeDasharray="3 3" />
+            <XAxis dataKey="date" />
+            <YAxis unit="h" />
+            <Tooltip content={<CustomTooltip />} />
+            <Legend />
+            {departmentList.map(dept => (
+              <Bar key={dept} dataKey={dept} stackId="a" fill={colors[dept]} />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="bg-muted">
+              <th className="border p-2 text-left">Date</th>
+              {departmentList.map(dept => (
+                <th key={dept} className="border p-2 text-left">{dept}</th>
               ))}
-            </tbody>
-          </table>
-        </div>
+              <th className="border p-2 text-left">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((row, index) => (
+              <tr key={index} className={hoveredDay === row.date ? "bg-muted/50" : ""}>
+                <td className="border p-2">{row.date}</td>
+                {departmentList.map(dept => (
+                  <td key={dept} className="border p-2">{row[dept]}h</td>
+                ))}
+                <td className="border p-2 font-medium">{row.total}h</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   )

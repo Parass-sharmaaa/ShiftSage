@@ -1,8 +1,7 @@
-
 import { useOvertime } from "@/contexts/overtime"
-import { useState } from "react"
 import { toast } from "sonner"
 import { useOvertimeSubscriptions } from "./useOvertimeSubscriptions"
+import { useState } from "react"
 
 /**
  * Hook to handle dashboard refresh operations
@@ -17,8 +16,7 @@ export const useDashboardRefresh = () => {
       setRefreshing(true)
       await refreshRequests()
       toast.success("Dashboard data refreshed")
-    } catch (error) {
-      console.error("Error refreshing requests")
+    } catch {
       toast.error("Failed to refresh dashboard data")
     } finally {
       setRefreshing(false)

@@ -1,4 +1,3 @@
-
 import { useState } from "react"
 import {
   Line,
@@ -20,6 +19,7 @@ import { Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ProductivityMetric } from "@/types"
 import { toast } from "sonner"
+import { TooltipProps } from "recharts"
 
 interface ProductivityTrendsChartProps {
   data: ProductivityMetric[]
@@ -27,7 +27,7 @@ interface ProductivityTrendsChartProps {
 }
 
 // Custom tooltip component for consistent styling
-const CustomTooltip = ({ active, payload, label }: any) => {
+const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
   if (active && payload && payload.length) {
     return (
       <div className="rounded-lg border border-border bg-background p-4 shadow-lg z-50">

@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 
 export const createVipinProfile = async () => {
@@ -8,7 +7,6 @@ export const createVipinProfile = async () => {
     const { data: usersData, error: usersError } = await supabase.auth.admin.listUsers();
     
     if (usersError) {
-      console.error('Error listing users:', usersError);
       return { success: false, message: 'Error listing users: ' + usersError.message };
     }
     
@@ -17,7 +15,6 @@ export const createVipinProfile = async () => {
     const authUser = users.find(user => user.email === 'vipin@metasage.ai');
     
     if (!authUser) {
-      console.log('User does not exist in auth.users. They need to sign up first.');
       return { success: false, message: 'User does not exist. They need to sign up first.' };
     }
     
@@ -48,15 +45,12 @@ export const createVipinProfile = async () => {
         .single();
         
       if (createError) {
-        console.error('Error creating company:', createError);
         return { success: false, message: 'Error creating company: ' + createError.message };
       }
       
       companyId = newCompany.id;
-      console.log('Created company MetaSage.ai with ID:', companyId);
     } else {
       companyId = companyData?.id || null;
-      console.log('Found existing company MetaSage.ai with ID:', companyId);
     }
     
     // Check if profile already exists
@@ -77,16 +71,14 @@ export const createVipinProfile = async () => {
         .eq('id', userId);
         
       if (updateError) {
-        console.error('Error updating profile with company ID:', updateError);
         return { success: false, message: 'Error updating profile: ' + updateError.message };
       }
       
-      console.log('Updated existing profile for vipin@metasage.ai with company ID');
       return { success: true, message: 'Profile updated with company association for vipin@metasage.ai' };
     }
     
     // Create the profile
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('profiles')
       .upsert({
         id: userId,
@@ -105,14 +97,11 @@ export const createVipinProfile = async () => {
       });
       
     if (error) {
-      console.error('Error creating profile:', error);
       return { success: false, message: 'Error creating profile: ' + error.message };
     }
     
-    console.log('Profile created successfully for vipin@metasage.ai with company association');
     return { success: true, message: 'Profile created successfully for vipin@metasage.ai with company association' };
   } catch (error) {
-    console.error('Exception creating profile:', error);
     return { success: false, message: 'Exception creating profile: ' + String(error) };
   }
 };

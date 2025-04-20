@@ -27,8 +27,6 @@ export function useDepartmentSettings() {
         throw new Error("User is not authenticated");
       }
 
-      console.log("Fetching departments for user role:", user.role);
-      
       // Get departments
       const { data: departmentData, error: departmentsError } = await supabase
         .from('departments')
@@ -58,9 +56,8 @@ export function useDepartmentSettings() {
       if (!companyError && companyData && companyData.length > 0) {
         setCompanyId(companyData[0].id);
       }
-    } catch (error: any) {
-      console.error('Error fetching departments:', error);
-      setError(error.message || 'Failed to load departments');
+    } catch (error: unknown) {
+      setError(error instanceof Error ? error.message : 'Failed to load departments');
     } finally {
       setIsLoading(false);
     }
@@ -78,12 +75,6 @@ export function useDepartmentSettings() {
         return false;
       }
       
-      console.log('Adding department with data:', {
-        name: newDepartment.name,
-        description: newDepartment.description,
-        company_id: companyId || newDepartment.company_id
-      });
-      
       const { data, error } = await supabase
         .from('departments')
         .insert({
@@ -94,13 +85,11 @@ export function useDepartmentSettings() {
         .select();
       
       if (error) {
-        console.error('Supabase error:', error);
         toast.error(`Failed to add department: ${error.message}`);
         return false;
       }
       
       if (!data || data.length === 0) {
-        console.error('No data returned after insert');
         toast.error('Failed to add department: No data returned');
         return false;
       }
@@ -114,13 +103,11 @@ export function useDepartmentSettings() {
         companyId: data[0].company_id,
       };
       
-      console.log('Department added successfully:', newDept);
       setDepartments([...departments, newDept]);
       toast.success('Department added successfully');
       return true;
-    } catch (error: any) {
-      console.error('Error adding department:', error);
-      toast.error(error.message || 'Failed to add department');
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : 'Failed to add department');
       return false;
     }
   };
@@ -150,9 +137,8 @@ export function useDepartmentSettings() {
       ));
       toast.success('Department updated successfully');
       return true;
-    } catch (error: any) {
-      console.error('Error updating department:', error);
-      toast.error(error.message || 'Failed to update department');
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : 'Failed to update department');
       return false;
     }
   };
@@ -164,8 +150,6 @@ export function useDepartmentSettings() {
         return false;
       }
       
-      console.log(`Attempting to delete department with ID: ${id}`);
-      
       // First check if the department exists
       const { data: checkData, error: checkError } = await supabase
         .from('departments')
@@ -174,18 +158,14 @@ export function useDepartmentSettings() {
         .single();
       
       if (checkError) {
-        console.error('Error checking department:', checkError);
         toast.error('Department not found or cannot be accessed');
         return false;
       }
       
       if (!checkData) {
-        console.error('Department not found');
         toast.error('Department not found');
         return false;
       }
-      
-      console.log(`Confirmed department exists: ${checkData.name}`);
       
       // Proceed with deletion
       const { error } = await supabase
@@ -194,20 +174,16 @@ export function useDepartmentSettings() {
         .eq('id', id);
       
       if (error) {
-        console.error('Error deleting department:', error);
         toast.error(error.message || 'Failed to delete department');
         return false;
       }
-      
-      console.log(`Department deleted successfully: ${id}`);
       
       // Update state to remove the deleted department
       setDepartments(prev => prev.filter(dept => dept.id !== id));
       toast.success('Department deleted successfully');
       return true;
-    } catch (error: any) {
-      console.error('Error deleting department:', error);
-      toast.error(error.message || 'An unexpected error occurred');
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : 'An unexpected error occurred');
       return false;
     }
   };

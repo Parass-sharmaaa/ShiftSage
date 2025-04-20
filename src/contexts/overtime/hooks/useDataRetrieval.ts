@@ -1,34 +1,66 @@
-
-import { User, OvertimeRequest, Shift } from "@/types";
+import { User, OvertimeRequest } from "@/types";
 import { supabase } from "@/integrations/supabase/client";
 import { safeErrorLog } from "@/utils/logging";
 
-export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[], employees: User[], shifts: Shift[]) => {
+/**
+ * Hook for overtime data retrieval functionality
+ */
+export const useDataRetrieval = (
+  user: { id: string; name?: string; role?: string; department?: string } | null,
+  overtimeRequests: OvertimeRequest[],
+) => {
   const getOvertimeRequestById = (id: string) => {
     return overtimeRequests.find(request => request.id === id) || null;
   };
   
   const getUserRequests = () => {
-    if (!user) return [];
-    return overtimeRequests.filter(request => request.employeeId === user.id);
+    if (!user || !user.id) {
+      return [];
+    }
+    const userRole = user.role?.toLowerCase();
+    // For department_head and plant_manager, show all requests created by their role
+    if (userRole === 'department_head' || userRole === 'plant_manager') {
+      return overtimeRequests.filter(request =>
+        (request.created_by_role?.toLowerCase() === userRole) ||
+        request.employee_id === user.id ||
+        request.employeeId === user.id ||
+        request.submittedById === user.id
+      );
+    }
+    // Default: only requests where the user is the creator
+    return overtimeRequests.filter(request =>
+      request.employee_id === user.id ||
+      request.employeeId === user.id ||
+      request.submittedById === user.id
+    );
   };
   
   const getPendingRequests = () => {
     if (!user) return [];
     
     if (user?.role === 'super_admin') {
-      return overtimeRequests.filter(request => 
-        request.status === 'pending' || 
-        request.status === 'pending_vp_approval' || 
-        request.vpApprovalRequired
-      );
+      // Show only requests from department head with status pending_vp_approval, or plant manager with status pending
+      return overtimeRequests.filter(request => {
+        const creatorRole = request.created_by_role?.toLowerCase();
+        return (
+          (creatorRole === 'department_head' && request.status === 'pending_vp_approval') ||
+          (creatorRole === 'plant_manager' && request.status === 'pending')
+        );
+      });
     }
     
     if (user?.department && (user?.role === 'plant_manager' || user?.role === 'hr')) {
       return overtimeRequests.filter(request => 
-        request.status === 'pending' && 
+        request.status?.toLowerCase() === 'pending' && 
         request.department === user.department &&
         !request.vpApprovalRequired
+      );
+    }
+    
+    if (user?.role === 'department_head') {
+      return overtimeRequests.filter(request => 
+        request.status?.toLowerCase() === 'pending' && 
+        request.department === user.department
       );
     }
     
@@ -36,12 +68,8 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
   };
   
   const getDepartmentRequests = () => {
-    if (!user) return [];
-    
-    if (user.role === 'super_admin') {
-      return overtimeRequests;
-    }
-    
+    if (!user || !user.department) return [];
+    // Include all requests from the department, regardless of status or threshold
     return overtimeRequests.filter(request => request.department === user.department);
   };
   
@@ -66,11 +94,6 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
   };
   
   const getDepartmentEmployees = async (departmentId: string): Promise<User[]> => {
-    if (employees && employees.length > 0) {
-      const filteredEmployees = employees.filter(emp => emp.department === departmentId);
-      return filteredEmployees;
-    }
-    
     try {
       const { data, error } = await supabase
         .from('employees')
@@ -87,13 +110,21 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
         const mappedEmployees = data.map(emp => ({
           id: emp.id,
           name: `${emp.first_name} ${emp.last_name}`,
+          firstName: emp.first_name,
+          lastName: emp.last_name,
           email: emp.email,
           role: emp.role,
           department: emp.department,
-          position: emp.position
+          position: emp.position,
+          shift: emp.shift,
+          status: emp.status,
+          residency: emp.residency,
+          isActive: emp.status === 'Active'
         }));
+        // console.log(`Found ${mappedEmployees.length} employees in department ${departmentId}`);
         return mappedEmployees;
       } else {
+        // console.log(`No employees found in department ${departmentId}`);
         return [];
       }
     } catch (error) {
@@ -103,10 +134,6 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
   };
   
   const getAllEmployees = async (): Promise<User[]> => {
-    if (employees && employees.length > 0) {
-      return employees;
-    }
-    
     try {
       const { data, error } = await supabase
         .from('employees')
@@ -122,13 +149,21 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
         const mappedEmployees = data.map(emp => ({
           id: emp.id,
           name: `${emp.first_name} ${emp.last_name}`,
+          firstName: emp.first_name,
+          lastName: emp.last_name,
           email: emp.email,
           role: emp.role,
           department: emp.department,
-          position: emp.position
+          position: emp.position,
+          shift: emp.shift,
+          status: emp.status,
+          residency: emp.residency,
+          isActive: emp.status === 'Active'
         }));
+        // console.log(`Found ${mappedEmployees.length} total employees`);
         return mappedEmployees;
       } else {
+        // console.log('No employees found');
         return [];
       }
     } catch (error) {
@@ -136,27 +171,7 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
       return [];
     }
   };
-  
-  const getShifts = (): Shift[] => {
-    if (!shifts || shifts.length === 0) {
-      return [];
-    }
-    
-    return shifts;
-  };
-  
-  const getAllRequests = () => {
-    if (user?.role === 'super_admin') {
-      return overtimeRequests;
-    }
-    
-    if (user?.department) {
-      return overtimeRequests.filter(request => request.department === user.department);
-    }
-    
-    return [];
-  };
-  
+
   return {
     getOvertimeRequestById,
     getUserRequests,
@@ -164,8 +179,6 @@ export const useDataRetrieval = (user: any, overtimeRequests: OvertimeRequest[],
     getDepartmentRequests,
     getDashboardStats,
     getDepartmentEmployees,
-    getAllEmployees,
-    getShifts,
-    getAllRequests
+    getAllEmployees
   };
-};
+}

@@ -1,4 +1,3 @@
-
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { EmployeeProfile } from "@/components/employee/EmployeeProfile";
 import { EditEmployeeForm } from "@/components/employee/EditEmployeeForm";
@@ -45,7 +44,7 @@ export function EmployeeDialogs({
     <>
       {/* Employee Profile Dialog */}
       <Dialog open={isProfileDialogOpen} onOpenChange={handleProfileDialogClose}>
-        <DialogContent className="sm:max-w-[900px]">
+        <DialogContent className="sm:max-w-[900px] max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Employee Profile</DialogTitle>
             <DialogDescription className="sr-only">View employee details and information</DialogDescription>
@@ -61,7 +60,7 @@ export function EmployeeDialogs({
       
       {/* Edit Employee Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={handleEditDialogClose}>
-        <DialogContent className="sm:max-w-[700px]">
+        <DialogContent className="sm:max-w-[700px] max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit Employee</DialogTitle>
             <DialogDescription className="sr-only">Edit employee information</DialogDescription>
@@ -78,7 +77,7 @@ export function EmployeeDialogs({
       
       {/* Overtime History Dialog */}
       <Dialog open={isOvertimeDialogOpen} onOpenChange={handleOvertimeDialogClose}>
-        <DialogContent className="sm:max-w-[900px]">
+        <DialogContent className="sm:max-w-[900px] max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Overtime History</DialogTitle>
             <DialogDescription className="sr-only">View employee's overtime history</DialogDescription>
@@ -94,7 +93,7 @@ export function EmployeeDialogs({
       
       {/* Change Department Dialog */}
       <Dialog open={isChangeDeptDialogOpen} onOpenChange={handleChangeDeptDialogClose}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="sm:max-w-[500px] max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Change Department</DialogTitle>
             <DialogDescription className="sr-only">Change employee's department</DialogDescription>
@@ -111,7 +110,7 @@ export function EmployeeDialogs({
       
       {/* Change Status Dialog */}
       <Dialog open={isChangeStatusDialogOpen} onOpenChange={handleChangeStatusDialogClose}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="sm:max-w-[500px] max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Change Status</DialogTitle>
             <DialogDescription className="sr-only">Change employee's status</DialogDescription>

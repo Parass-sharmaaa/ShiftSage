@@ -1,4 +1,3 @@
-
 import { Routes, Route } from "react-router-dom";
 import { Toaster } from "sonner";
 
@@ -23,6 +22,8 @@ import MySchedule from "./pages/MySchedule";
 import Index from "./pages/Index";
 import SubmitRequest from "./pages/SubmitRequest";
 import Department from "./pages/Department";
+import UserManagement from "./pages/UserManagement";
+import DashboardReports from "./components/dashboard/sections/DashboardReports";
 
 // Auth components
 import Login from "./pages/auth/Login";
@@ -39,7 +40,7 @@ function App() {
   return (
     <AuthProvider>
       <OvertimeProvider>
-        <Toaster position="top-right" richColors />
+        <Toaster position="bottom-right" richColors />
         <Routes>
           {/* Public routes - no auth required */}
           <Route path="/login" element={
@@ -77,9 +78,21 @@ function App() {
             <Route path="request/:requestId" element={<RequestDetails />} />
             <Route path="approve/:requestId" element={<ApproveRequest />} />
             <Route path="reject/:requestId" element={<RejectRequest />} />
-            <Route path="overtime" element={<Overtime />} />
-            <Route path="submit-request" element={<SubmitRequest />} />
-            <Route path="my-requests" element={<MyRequests />} />
+            <Route path="overtime" element={
+              <AuthGuard allowedRoles={['plant_manager', 'department_head', 'super_admin']}>
+                <Overtime />
+              </AuthGuard>
+            } />
+            <Route path="submit-request" element={
+              <AuthGuard allowedRoles={['employee', 'department_head', 'plant_manager', 'hr']}>
+                <SubmitRequest />
+              </AuthGuard>
+            } />
+            <Route path="my-requests" element={
+              <AuthGuard allowedRoles={['employee', 'department_head', 'plant_manager', 'hr']}>
+                <MyRequests />
+              </AuthGuard>
+            } />
             <Route path="pending-requests" element={<PendingRequests />} />
             <Route path="schedule" element={<MySchedule />} />
             <Route path="department" element={<Department />} />
@@ -103,6 +116,16 @@ function App() {
             <Route path="impersonate" element={
               <AuthGuard allowedRoles={['app_owner']}>
                 <ImpersonateUsers />
+              </AuthGuard>
+            } />
+            <Route path="users" element={
+              <AuthGuard allowedRoles={['hr', 'super_admin']}>
+                <UserManagement />
+              </AuthGuard>
+            } />
+            <Route path="reports" element={
+              <AuthGuard allowedRoles={['hr', 'super_admin']}>
+                <DashboardReports />
               </AuthGuard>
             } />
           </Route>

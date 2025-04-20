@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import {
@@ -25,7 +24,10 @@ const DEFAULT_COMPANY_DATA: CompanyFormData = {
   contact_person: "",
   contact_email: "",
   contact_role: "app_owner",
+  contact_phone: "",
+  address: "",
   domains: [],
+  contact_password: ""
 };
 
 export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
@@ -130,6 +132,8 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
           contact_person: formData.contact_person || null,
           contact_email: formData.contact_email,
           contact_role: formData.contact_role,
+          contact_phone: formData.contact_phone || null,
+          address: formData.address || null,
           domains: formData.domains || []
         })
         .select();

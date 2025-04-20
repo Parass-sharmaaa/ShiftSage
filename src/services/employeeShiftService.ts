@@ -1,6 +1,5 @@
-
 import { supabase } from "@/integrations/supabase/client";
-import { EmployeeShift, ShiftMapping } from "@/types/supabase";
+import { EmployeeShift } from "@/types/supabase";
 
 interface EmployeeShiftRecord {
   id?: string;
@@ -29,7 +28,7 @@ export async function fetchEmployeeShifts(employeeId: string) {
         )
       `)
       .eq('employee_id', employeeId)
-      .order('start_date', { ascending: false }) as { data: EmployeeShift[] | null, error: any };
+      .order('start_date', { ascending: false }) as { data: EmployeeShift[] | null, error: unknown };
       
     if (error) throw error;
     
@@ -58,7 +57,7 @@ export async function fetchActiveEmployeeShift(employeeId: string) {
       `)
       .eq('employee_id', employeeId)
       .eq('is_active', true)
-      .maybeSingle() as { data: EmployeeShift | null, error: any };
+      .maybeSingle() as { data: EmployeeShift | null, error: unknown };
       
     if (error) throw error;
     
@@ -75,7 +74,7 @@ export async function assignEmployeeToShift(shift: EmployeeShiftRecord) {
     if (shift.is_active) {
       await supabase
         .from('employee_shifts')
-        .update({ is_active: false } as any)
+        .update({ is_active: false } as unknown)
         .eq('employee_id', shift.employee_id)
         .eq('is_active', true);
     }
@@ -83,8 +82,8 @@ export async function assignEmployeeToShift(shift: EmployeeShiftRecord) {
     // Insert the new shift assignment
     const { data, error } = await supabase
       .from('employee_shifts')
-      .insert(shift as any)
-      .select() as { data: EmployeeShift[] | null, error: any };
+      .insert(shift as unknown)
+      .select() as { data: EmployeeShift[] | null, error: unknown };
       
     if (error) throw error;
     
@@ -103,12 +102,12 @@ export async function updateEmployeeShift(id: string, updates: Partial<EmployeeS
         .from('employee_shifts')
         .select('employee_id')
         .eq('id', id)
-        .single() as { data: {employee_id: string} | null, error: any };
+        .single() as { data: {employee_id: string} | null, error: unknown };
         
       if (shiftData) {
         await supabase
           .from('employee_shifts')
-          .update({ is_active: false } as any)
+          .update({ is_active: false } as unknown)
           .eq('employee_id', shiftData.employee_id)
           .eq('is_active', true)
           .neq('id', id);
@@ -118,9 +117,9 @@ export async function updateEmployeeShift(id: string, updates: Partial<EmployeeS
     // Update the shift
     const { data, error } = await supabase
       .from('employee_shifts')
-      .update(updates as any)
+      .update(updates as unknown)
       .eq('id', id)
-      .select() as { data: EmployeeShift[] | null, error: any };
+      .select() as { data: EmployeeShift[] | null, error: unknown };
       
     if (error) throw error;
     
@@ -138,9 +137,9 @@ export async function endEmployeeShift(id: string, endDate: string) {
       .update({ 
         end_date: endDate,
         is_active: false 
-      } as any)
+      } as unknown)
       .eq('id', id)
-      .select() as { data: EmployeeShift[] | null, error: any };
+      .select() as { data: EmployeeShift[] | null, error: unknown };
       
     if (error) throw error;
     

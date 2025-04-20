@@ -31,7 +31,7 @@ export function formatDate(dateString?: string): string {
   if (!dateString) return 'N/A';
   try {
     return format(new Date(dateString), 'MMM d, yyyy');
-  } catch (e) {
+  } catch {
     return dateString;
   }
 }
@@ -45,7 +45,7 @@ export function formatTime(timeString?: string): string {
       : new Date(`1970-01-01T${timeString}`);
     
     return format(date, 'h:mm a');
-  } catch (e) {
+  } catch {
     return timeString;
   }
 }
@@ -54,7 +54,7 @@ export function formatDatetime(datetimeString?: string): string {
   if (!datetimeString) return 'N/A';
   try {
     return format(new Date(datetimeString), 'MMM d, yyyy h:mm a');
-  } catch (e) {
+  } catch {
     return datetimeString;
   }
 }

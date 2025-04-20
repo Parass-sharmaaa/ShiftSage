@@ -1,5 +1,5 @@
 import { useAuth } from "@/contexts/auth";
-import { BellIcon, CheckIcon } from "lucide-react";
+import { BellIcon, CheckIcon, TrashIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { 
   Popover,
@@ -10,7 +10,7 @@ import { formatDistanceToNow } from "date-fns";
 import { Notification } from "@/types";
 
 export function NotificationsDropdown() {
-  const { notifications, markNotificationAsRead, unreadNotificationsCount } = useAuth();
+  const { notifications, markNotificationAsRead, deleteNotification, unreadNotificationsCount } = useAuth();
 
   return (
     <Popover>
@@ -42,21 +42,32 @@ export function NotificationsDropdown() {
               >
                 <div className="flex justify-between items-start mb-1">
                   <h5 className="font-medium">{notification.title}</h5>
-                  {notification.read ? (
-                    <span className="text-xs text-muted-foreground">Read</span>
-                  ) : (
+                  <div className="flex space-x-1">
+                    {!notification.read && (
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-5 w-5"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          markNotificationAsRead(notification.id);
+                        }}
+                      >
+                        <CheckIcon className="h-3 w-3" />
+                      </Button>
+                    )}
                     <Button 
                       variant="ghost" 
                       size="icon" 
-                      className="h-5 w-5"
+                      className="h-5 w-5 text-destructive"
                       onClick={(e) => {
                         e.stopPropagation();
-                        markNotificationAsRead(notification.id);
+                        deleteNotification(notification.id);
                       }}
                     >
-                      <CheckIcon className="h-3 w-3" />
+                      <TrashIcon className="h-3 w-3" />
                     </Button>
-                  )}
+                  </div>
                 </div>
                 <p className="text-sm text-muted-foreground">{notification.message}</p>
                 <p className="text-xs text-muted-foreground mt-1">

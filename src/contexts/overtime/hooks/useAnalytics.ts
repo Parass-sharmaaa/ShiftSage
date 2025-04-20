@@ -1,5 +1,3 @@
-
-import { useState } from 'react'
 import { OvertimeRequest, AnalyticsSummary, User } from '@/types'
 
 /**
@@ -65,14 +63,14 @@ export const useAnalytics = (overtimeRequests: OvertimeRequest[], user: User | n
   /**
    * Get an employee's monthly overtime hours
    */
-  const getEmployeeMonthlyOvertimeHours = (employeeId?: string): number => {
+  const getEmployeeMonthlyOvertimeHours = (employeeId?: string, month?: number, year?: number): number => {
     try {
       // If no employeeId is provided, use a hardcoded value for demo purposes
       if (!employeeId) return 24;
       
       const now = new Date();
-      const currentMonth = now.getMonth();
-      const currentYear = now.getFullYear();
+      const currentMonth = month !== undefined ? month : now.getMonth();
+      const currentYear = year !== undefined ? year : now.getFullYear();
       
       const employeeRequests = overtimeRequests.filter(req => 
         req.employeeId === employeeId && 

@@ -1,7 +1,5 @@
-
-import { useAuth } from "@/contexts/auth"
-import { useEffect } from "react"
 import { useOvertimeSubscription } from "@/hooks/useOvertimeSubscription"
+import { useAuth } from "@/contexts/auth"
 
 /**
  * Hook to set up and manage overtime data subscriptions
@@ -10,7 +8,6 @@ import { useOvertimeSubscription } from "@/hooks/useOvertimeSubscription"
  */
 export const useOvertimeSubscriptions = (onDataChange: () => void) => {
   const { user } = useAuth()
-  
   // Set up subscription for real-time updates
   const { isConnected } = useOvertimeSubscription({
     user,

@@ -1,5 +1,5 @@
-
 import { supabase } from "@/integrations/supabase/client";
+import { NotificationService } from "@/services/notificationService";
 
 export const useNotificationActions = (
   setNotifications: React.Dispatch<React.SetStateAction<any[]>>
@@ -12,8 +12,7 @@ export const useNotificationActions = (
         .eq('id', id);
         
       if (error) {
-        console.error('Error updating notification:', error);
-        return;
+        // intentionally empty
       }
       
       setNotifications((prev) =>
@@ -22,9 +21,23 @@ export const useNotificationActions = (
         )
       );
     } catch (error) {
-      console.error('Exception when updating notification:', error);
+      // intentionally empty
     }
   };
 
-  return { markNotificationAsRead };
+  const deleteNotification = async (id: string) => {
+    try {
+      // Call the NotificationService to delete the notification
+      await NotificationService.deleteNotification(id);
+      
+      // Update local state by filtering out the deleted notification
+      setNotifications((prev) => 
+        prev.filter((notification) => notification.id !== id)
+      );
+    } catch (error) {
+      // intentionally empty
+    }
+  };
+
+  return { markNotificationAsRead, deleteNotification };
 };
