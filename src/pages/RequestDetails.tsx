@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { useOvertime } from "@/contexts/overtime";
+import { useOvertime } from "@/contexts/overtime/useOvertime";
 import RequestDetail from "@/components/overtime/RequestDetail";
 import { Spinner } from "@/components/ui/spinner";
 import { useOvertimeSubscription } from "@/hooks/useOvertimeSubscription";

@@ -39,16 +39,12 @@ export async function calculateMonthlyOvertimeHours(
     const endDate = `${nextYear}-${nextMonth}-01`;
     
     // Query all overtime requests for this employee in the specified month
-    const { data, error } = await supabase
+    const { data } = await supabase
       .from('overtime_requests')
       .select('hours')
       .eq('employee_id', employeeId)
       .gte('date', startDate)
       .lt('date', endDate);
-    
-    if (error) {
-      throw error;
-    }
     
     // Calculate the total hours
     let totalHours = data?.reduce((sum, request) => sum + parseFloat(String(request.hours)), 0) || 0;
@@ -60,7 +56,7 @@ export async function calculateMonthlyOvertimeHours(
     
     return totalHours;
     
-  } catch (error) {
+  } catch {
     return 0; // Return 0 as a fallback
   }
 }
@@ -72,18 +68,14 @@ export async function calculateMonthlyOvertimeHours(
  */
 export async function getCompanyOvertimeThreshold(companyId: string): Promise<number> {
   try {
-    const { data, error } = await supabase
+    const { data } = await supabase
       .from('companies')
       .select('max_overtime_hours')
       .eq('id', companyId)
       .single();
     
-    if (error) {
-      return 104; // Default threshold
-    }
-    
     return data?.max_overtime_hours || 104; // Return company threshold or default
-  } catch (error) {
+  } catch {
     return 104; // Default threshold as fallback
   }
 }

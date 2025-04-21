@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { useOvertime } from "@/contexts/overtime"
+import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { CalendarClock, TrendingUp } from "lucide-react"

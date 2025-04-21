@@ -13,33 +13,26 @@ import { format as formatDate } from 'date-fns'
  * Hook for handling overtime request submission logic.
  * Provides functions for submitting, preparing, and managing overtime requests.
  */
+
+export interface OvertimeRequestFormData {
+  date: string;
+  hours: string;
+  startTime?: string;
+  endTime?: string;
+  justification?: string;
+}
+
 export function useSubmissionHandlers(
   user: User | null,
   employees: User[],
   _overtimeRequests: OvertimeRequest[],
   setOvertimeRequests: React.Dispatch<React.SetStateAction<OvertimeRequest[]>>
 ) {
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const prepareOvertimeRequest = async () => {
-    // Original logic for preparing an overtime request
-  }
-
-  const submitPendingRequest = async () => {
-    // Original logic for submitting a pending request
-  }
-
-  const submitDepartmentOvertimeRequest = async () => {
-    // Original logic for department submission
-  }
-
-  const uploadWorkerTypeMetadata = async () => {
-    // Original logic for uploading worker type metadata
-  }
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const submitOvertimeRequest = async (
     employeeId: string,
-    requestData: Record<string, unknown>
+    requestData: OvertimeRequestFormData
   ): Promise<boolean> => {
     if (!user) {
       // Critical error: user must be logged in
@@ -58,7 +51,7 @@ export function useSubmissionHandlers(
         return false;
       }
       const threshold = await getCompanyOvertimeThreshold(companyId)
-      const { date, hours } = requestData as any;
+      const { date, hours } = requestData;
       const requestHours = parseFloat(hours || '0')
       const totalMonthlyHours = await calculateMonthlyOvertimeHours(
         employeeId,
@@ -70,7 +63,7 @@ export function useSubmissionHandlers(
       const requiresVpApproval = totalMonthlyHours > threshold;
       const requestStatus = requiresVpApproval ? 'pending_vp_approval' : 'pending'
       const formattedDate = date ? formatDate(new Date(date), 'yyyy-MM-dd') : formatDate(new Date(), 'yyyy-MM-dd');
-      const { startTime, endTime, justification } = requestData as any;
+      const { startTime, endTime, justification } = requestData;
       const newRequest: OvertimeRequest = {
         id: uuidv4(),
         employee_id: employeeId,
@@ -129,14 +122,15 @@ export function useSubmissionHandlers(
     } finally {
       setIsSubmitting(false);
     }
-  }
+  };
+
+  // You may restore other handlers here as needed
 
   return {
     submitOvertimeRequest,
     isSubmitting,
-    prepareOvertimeRequest,
-    submitPendingRequest,
-    submitDepartmentOvertimeRequest,
-    uploadWorkerTypeMetadata
-  }
+    // ...other handlers
+  };
 }
+
+

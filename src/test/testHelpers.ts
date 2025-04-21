@@ -10,6 +10,8 @@ export const createMockUser = (overrides?: Partial<User>): User => ({
   role: 'employee',
   department: 'Engineering',
   isActive: true,
+  companyId: 'company-1',
+  companyName: 'Test Company',
   ...overrides
 });
 

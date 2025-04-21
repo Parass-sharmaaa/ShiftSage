@@ -60,9 +60,9 @@ export function AddDepartmentDialog({
         setDescription("");
         onOpenChange(false);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error adding department:", err);
-      setError(err.message || "Failed to add department");
+      setError(typeof err === 'object' && err && 'message' in err ? (err as { message: string }).message : "Failed to add department");
     } finally {
       setIsSubmitting(false);
     }

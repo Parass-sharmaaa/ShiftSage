@@ -4,8 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useOvertime } from "@/contexts/overtime";
-import { useAuth } from "@/contexts/auth";
+import { useOvertime } from "@/contexts/overtime/useOvertime";
+
 
 interface DepartmentScheduleTabProps {
   department: string;
@@ -30,7 +30,7 @@ const DepartmentScheduleTab = ({ department }: DepartmentScheduleTabProps) => {
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const { getDepartmentEmployees } = useOvertime();
-  const { user } = useAuth();
+
   const currentWeekDates = getCurrentWeekDates();
 
   useEffect(() => {

@@ -1,4 +1,3 @@
-import { useState } from "react"
 import {
   Line,
   LineChart,
@@ -23,7 +22,6 @@ import { TooltipProps } from "recharts"
 
 interface ProductivityTrendsChartProps {
   data: ProductivityMetric[]
-  isLoading?: boolean
 }
 
 // Custom tooltip component for consistent styling
@@ -32,7 +30,7 @@ const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>)
     return (
       <div className="rounded-lg border border-border bg-background p-4 shadow-lg z-50">
         <p className="font-semibold text-base mb-2 border-b pb-1">{label}</p>
-        {payload.map((entry: any, index: number) => {
+        {payload.map((entry: TooltipProps<number, string>["payload"][number], index: number) => {
           const name = entry.dataKey === "productivityIndex" 
             ? "Productivity Index" 
             : "Units Produced";
@@ -54,7 +52,7 @@ const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>)
   return null;
 };
 
-const ProductivityTrendsChart = ({ data, isLoading = false }: ProductivityTrendsChartProps) => {
+const ProductivityTrendsChart = ({ data }: ProductivityTrendsChartProps) => {
   const handleDownload = () => {
     try {
       console.log("Downloading productivity chart data")

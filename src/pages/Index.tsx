@@ -3,16 +3,9 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { CheckCircle, Clock, FileSpreadsheet, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/auth";
-import { OvertimeRequestsTable } from "@/components/overtime/OvertimeRequestsTable";
 
 const Index = () => {
   const { user } = useAuth();
-
-  // Assuming overtimeRequests is fetched or passed as a prop
-  // const { overtimeRequests } = useOvertimeContext(); // Example of fetching from context or state
-
-  // Ensure overtimeRequests is defined or fetched appropriately
-  const overtimeRequests = []; // Placeholder, replace with actual data fetching logic
 
   return (
     <div className="container mx-auto p-6">

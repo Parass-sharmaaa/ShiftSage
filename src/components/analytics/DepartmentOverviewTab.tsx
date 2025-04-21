@@ -45,7 +45,7 @@ const DepartmentOverviewTab = ({ departmentRequests }: DepartmentOverviewTabProp
         </Card>
       </div>
       
-      <RequestStatusPieChart departmentRequests={departmentRequests} />
+      <RequestStatusPieChart />
     </div>
   )
 }
@@ -53,11 +53,8 @@ const DepartmentOverviewTab = ({ departmentRequests }: DepartmentOverviewTabProp
 export default DepartmentOverviewTab
 
 // Subcomponent for the request status pie chart
-const RequestStatusPieChart = ({ departmentRequests }: { departmentRequests: OvertimeRequest[] }) => {
-  const approvedRequests = departmentRequests.filter(req => req.status === 'approved')
-  const rejectedRequests = departmentRequests.filter(req => req.status === 'rejected')
-  const pendingRequests = departmentRequests.filter(req => req.status === 'pending')
-  
+// Chart rendering will use departmentRequests directly when implemented in the future
+const RequestStatusPieChart = () => {
   return (
     <Card className="overflow-hidden">
       <CardHeader>

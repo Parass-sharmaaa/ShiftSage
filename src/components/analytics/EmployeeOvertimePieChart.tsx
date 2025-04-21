@@ -1,4 +1,3 @@
-import { useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Button } from "@/components/ui/button"
@@ -45,7 +44,7 @@ const EmployeeOvertimePieChart = ({
   }
 
   // Create chart config object for applying colors
-  const chartConfig = createChartConfig(employeeOvertimeData)
+  const chartConfig = createChartConfig(employeeOvertimeData) as Record<string, { label: string; color?: string; theme: { light: string; dark: string } }>
   
   return (
     <Card className="flex flex-col overflow-hidden">
@@ -79,7 +78,7 @@ const EmployeeOvertimePieChart = ({
                     isAnimationActive={true}
                     activeIndex={employeeOvertimeData.findIndex(d => d.name === selectedEmployee)}
                     activeShape={(props) => {
-                      const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill } = props;
+                      const { fill } = props;
                       return (
                         <g>
                           <path
@@ -119,8 +118,20 @@ const EmployeeOvertimePieChart = ({
                   </Pie>
                   <ChartTooltip
                     content={
-                      <PieChartTooltipContent 
-                        totalOvertimeHours={totalOvertimeHours} 
+                      <ChartTooltipContent
+                        formatter={(value, name, entry) => {
+                          if (typeof value === 'number' && entry && entry.payload) {
+                            const percentage = totalOvertimeHours > 0 
+                              ? `${((value / totalOvertimeHours) * 100).toFixed(1)}%` 
+                              : '0%';
+                            const requests = entry.payload.requests || 0;
+                            return [
+                              `${value} hours (${percentage})`, 
+                              `${requests} request${requests !== 1 ? 's' : ''}`
+                            ];
+                          }
+                          return [`${value} hours`, 'Overtime'];
+                        }}
                       />
                     }
                   />
@@ -138,30 +149,6 @@ const EmployeeOvertimePieChart = ({
   )
 }
 
-// Extracted tooltip content component
-const PieChartTooltipContent = ({ 
-  totalOvertimeHours 
-}: { 
-  totalOvertimeHours: number 
-}) => {
-  return (
-    <ChartTooltipContent
-      formatter={(value, name, entry) => {
-        if (typeof value === 'number' && entry && entry.payload) {
-          const percentage = totalOvertimeHours > 0 
-            ? `${((value / totalOvertimeHours) * 100).toFixed(1)}%` 
-            : '0%';
-          const requests = entry.payload.requests || 0;
-          return [
-            `${value} hours (${percentage})`, 
-            `${requests} request${requests !== 1 ? 's' : ''}`
-          ];
-        }
-        return [`${value} hours`, 'Overtime'];
-      }}
-    />
-  )
-}
 
 // Extracted footer component
 const ChartFooter = ({ 

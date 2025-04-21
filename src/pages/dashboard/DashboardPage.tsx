@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/auth";
-import { useOvertime } from "@/contexts/overtime";
+import { useOvertime } from "@/contexts/overtime/useOvertime";
 import DashboardHeader from "@/components/dashboard/sections/DashboardHeader";
 import DashboardContent from "@/components/dashboard/sections/DashboardContent";
 import { useDashboardRefresh } from "@/hooks/dashboard/useDashboardRefresh";
@@ -65,13 +65,36 @@ export default function DashboardPage() {
       setUserRequests(getUserRequests());
       setPendingRequests(getPendingRequests());
       setRecentRequests(getDepartmentRequests());
-      setDepartmentData(getOvertimeByDepartment());
-      setTrendData(getOvertimeTrend());
-      setStats(getDashboardStats());
-      setProductivityMetrics(getProductivityMetrics());
-      setDepartmentComparison(getDepartmentComparison());
-      setShiftOvertimeTrends(getShiftOvertimeTrends());
-      setResidencyData(getResidencyData());
+      const departmentData = getOvertimeByDepartment();
+      setDepartmentData(Array.isArray(departmentData) ? departmentData : []);
+      const trendData = getOvertimeTrend();
+      setTrendData(Array.isArray(trendData) ? trendData : []);
+      const stats = getDashboardStats();
+      const isValidStats = (val: unknown): val is { totalRequests: number; pendingRequests: number; approvedRequests: number; rejectedRequests: number; totalHours: number; approvedHours: number } => {
+        return val !== null && typeof val === 'object' && !Array.isArray(val)
+          && 'totalRequests' in val && typeof (val as Record<string, unknown>).totalRequests === 'number'
+          && 'pendingRequests' in val && typeof (val as Record<string, unknown>).pendingRequests === 'number'
+          && 'approvedRequests' in val && typeof (val as Record<string, unknown>).approvedRequests === 'number'
+          && 'rejectedRequests' in val && typeof (val as Record<string, unknown>).rejectedRequests === 'number'
+          && 'totalHours' in val && typeof (val as Record<string, unknown>).totalHours === 'number'
+          && 'approvedHours' in val && typeof (val as Record<string, unknown>).approvedHours === 'number';
+      };
+      setStats(isValidStats(stats) ? stats : {
+        totalRequests: 0,
+        pendingRequests: 0,
+        approvedRequests: 0,
+        rejectedRequests: 0,
+        totalHours: 0,
+        approvedHours: 0
+      });
+      const prodMetrics = getProductivityMetrics();
+      setProductivityMetrics(Array.isArray(prodMetrics) ? prodMetrics : []);
+      const deptComp = getDepartmentComparison();
+      setDepartmentComparison(Array.isArray(deptComp) ? deptComp : []);
+      const shiftTrends = getShiftOvertimeTrends();
+      setShiftOvertimeTrends(Array.isArray(shiftTrends) ? shiftTrends : []);
+      const residency = getResidencyData();
+      setResidencyData(Array.isArray(residency) ? residency : []);
     }
   }, [
     user,

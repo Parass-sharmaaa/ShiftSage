@@ -1,12 +1,11 @@
 
 import { Card, CardContent } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
-import { LucideIcon } from "lucide-react"
+
 
 interface StatCardProps {
   title: string
   value: string | number
-  description?: string
   icon?: React.ReactNode
   trend?: {
     value: number
@@ -21,7 +20,6 @@ interface StatCardProps {
 export function StatCard({
   title,
   value,
-  description,
   icon,
   trend,
   className,

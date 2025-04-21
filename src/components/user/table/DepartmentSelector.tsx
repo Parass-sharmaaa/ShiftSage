@@ -6,7 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
@@ -23,12 +23,8 @@ export const DepartmentSelector = ({ department, onChange }: DepartmentSelectorP
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const { user } = useAuth();
-  
-  useEffect(() => {
-    fetchDepartments();
-  }, []);
 
-  const fetchDepartments = async () => {
+  const fetchDepartments = useCallback(async () => {
     try {
       setIsLoading(true);
       setHasError(false);
@@ -56,7 +52,11 @@ export const DepartmentSelector = ({ department, onChange }: DepartmentSelectorP
       setIsLoading(false);
       setHasError(true);
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    fetchDepartments();
+  }, [fetchDepartments]);
 
   const effectiveDepartment = department === "" ? "no-department" : department;
 

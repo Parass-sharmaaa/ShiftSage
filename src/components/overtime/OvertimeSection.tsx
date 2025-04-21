@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 import { OvertimeRequestsTable } from "./OvertimeRequestsTable"
-import { useOvertime } from "@/contexts/overtime"
+import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { useAuth } from "@/contexts/auth"
 import { Link } from "react-router-dom"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -17,8 +17,6 @@ export function OvertimeSection() {
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [departmentFilter, setDepartmentFilter] = useState<string>("all")
   const [selectedRequests, setSelectedRequests] = useState<string[]>([])
-  const [sortField, setSortField] = useState<string>("date")
-  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc")
   
   const { user } = useAuth()
   const { overtimeRequests, loading, getAllRequests, getEmployeeMonthlyOvertimeHours } = useOvertime()
@@ -85,24 +83,12 @@ export function OvertimeSection() {
       
       return matchesSearch && matchesStatus && matchesDepartment
     }).sort((a, b) => {
-      if (sortField === "employee") {
-        return sortDirection === "asc" 
-          ? (a.employeeName || '').localeCompare(b.employeeName || '')
-          : (b.employeeName || '').localeCompare(a.employeeName || '')
-      }
-      if (sortField === "department") {
-        return sortDirection === "asc" 
-          ? (a.department || '').localeCompare(b.department || '')
-          : (b.department || '').localeCompare(a.department || '')
-      }
-      // Default sort by date
+      // Default sort by date descending
       const dateA = a.date ? new Date(a.date) : new Date(0);
       const dateB = b.date ? new Date(b.date) : new Date(0);
-      return sortDirection === "asc" 
-        ? dateA.getTime() - dateB.getTime()
-        : dateB.getTime() - dateA.getTime()
+      return dateB.getTime() - dateA.getTime();
     });
-  }, [baseRequests, searchQuery, statusFilter, departmentFilter, sortField, sortDirection, isDepartmentHead]);
+  }, [baseRequests, searchQuery, statusFilter, departmentFilter, isDepartmentHead]);
   
   // Memoize unique departments - for department heads, this should only show their department
   const departments = useMemo(() => {
@@ -118,17 +104,6 @@ export function OvertimeSection() {
     });
     return Array.from(deptSet);
   }, [baseRequests, isDepartmentHead, user?.department]);
-
-  // Memoize unique submitters
-  const submitters = useMemo(() => {
-    const submitterSet = new Set<string>();
-    baseRequests.forEach(req => {
-      if (req.created_by_name) {
-        submitterSet.add(req.created_by_name);
-      }
-    });
-    return Array.from(submitterSet);
-  }, [baseRequests]);
 
   // Event handlers using useCallback
   const toggleSelectRequest = useCallback((requestId: string) => {
@@ -146,18 +121,6 @@ export function OvertimeSection() {
       setSelectedRequests(filteredRequests.map(req => req.id))
     }
   }, [selectedRequests.length, filteredRequests]);
-  
-  const toggleSort = useCallback((field: string) => {
-    setSortField(prevField => {
-      if (prevField === field) {
-        setSortDirection(prev => prev === "asc" ? "desc" : "asc");
-        return field;
-      } else {
-        setSortDirection("asc");
-        return field;
-      }
-    });
-  }, []);
 
   // Only render the requests table and filters for non-super_admin roles
   if (isSuperAdmin) {

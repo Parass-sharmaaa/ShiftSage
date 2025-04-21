@@ -10,7 +10,7 @@ import {
   CardHeader, 
   CardTitle 
 } from "@/components/ui/card"
-import { useOvertime } from "@/contexts/overtime"
+import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { OvertimeRequest } from "@/types"
 import { formatDate, formatHours } from "@/lib/utils"
 import { toast } from "sonner"
@@ -78,7 +78,7 @@ export function ApprovalForm({ request, type }: ApprovalFormProps) {
       } else {
         toast.error("Failed to process the request", { duration: 1500 });
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred while processing the request", { duration: 1500 });
     } finally {
       setIsLoading(false);

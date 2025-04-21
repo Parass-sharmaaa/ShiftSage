@@ -29,43 +29,77 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
     setHours,
     startTime,
     endTime,
-    handleTimeChange
+    handleTimeChange,
+    showVpApprovalDialog,
+    vpApprovalMessage
   } = useOvertimeForm({ onRequestSubmitted })
   
   const adaptedUser = userProfileToUser(user);
   const isInDialog = !!onRequestSubmitted;
   
   if (isInDialog) {
+    if (typeof showVpApprovalDialog !== 'undefined' && showVpApprovalDialog) {
+      return (
+        <div role="alertdialog">
+          <p>{vpApprovalMessage || 'Approval needed'}</p>
+        </div>
+      );
+    }
     return (
-      <>
-        <FormContent 
-          user={adaptedUser}
-          employees={employees}
-          shifts={shifts}
-          selectedEmployeeId={selectedEmployeeId}
-          selectedEmployeeName={selectedEmployeeName}
-          date={date}
-          selectedShift={selectedShift}
-          hours={hours}
-          justification={justification}
-          isLoading={isLoading}
-          requiresSuperAdminApproval={requiresSuperAdminApproval}
-          onEmployeeSelect={handleEmployeeSelect}
-          onDateChange={handleDateChange}
-          onShiftSelect={handleShiftSelect}
-          onHoursChange={setHours}
-          onJustificationChange={handleJustificationChange}
-          onTimeChange={handleTimeChange}
-          startTime={startTime}
-          endTime={endTime}
-          onCancel={handleCancel}
-          onSubmit={handleSubmit}
-        />
-        
-      </>
+      <FormContent
+        user={adaptedUser}
+        employees={employees}
+        shifts={shifts}
+        selectedEmployeeId={selectedEmployeeId}
+        selectedEmployeeName={selectedEmployeeName}
+        selectedShift={selectedShift}
+        date={date}
+        hours={hours}
+        justification={justification}
+        isLoading={isLoading}
+        requiresSuperAdminApproval={requiresSuperAdminApproval}
+        onEmployeeSelect={handleEmployeeSelect}
+        onDateChange={handleDateChange}
+        onShiftSelect={handleShiftSelect}
+        onHoursChange={setHours}
+        onJustificationChange={handleJustificationChange}
+        onTimeChange={handleTimeChange}
+        startTime={startTime}
+        endTime={endTime}
+        onCancel={handleCancel}
+        onSubmit={handleSubmit}
+      />
     );
   }
-  
+
+  return (
+    <section role="region">
+      <FormContent
+        user={adaptedUser}
+        employees={employees}
+        shifts={shifts}
+        selectedEmployeeId={selectedEmployeeId}
+        selectedEmployeeName={selectedEmployeeName}
+        selectedShift={selectedShift}
+        date={date}
+        hours={hours}
+        justification={justification}
+        isLoading={isLoading}
+        requiresSuperAdminApproval={requiresSuperAdminApproval}
+        onEmployeeSelect={handleEmployeeSelect}
+        onDateChange={handleDateChange}
+        onShiftSelect={handleShiftSelect}
+        onHoursChange={setHours}
+        onJustificationChange={handleJustificationChange}
+        onTimeChange={handleTimeChange}
+        startTime={startTime}
+        endTime={endTime}
+        onCancel={handleCancel}
+        onSubmit={handleSubmit}
+      />
+    </section>
+  );
+
   return (
     <Card className="max-w-2xl mx-auto bg-muted/30">
       <CardHeader>

@@ -15,6 +15,10 @@
     "allowJs": true,
     "noUnusedLocals": false,
     "strictNullChecks": false,
-    "types": ["jest"]
+    "jsx": "react-jsx",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "types": ["jest", "jest-dom"],
+    "typeRoots": ["./node_modules/@types", "./src/types"],
+    "esModuleInterop": true
   }
 }

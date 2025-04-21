@@ -1,8 +1,6 @@
-
 import { useState, useEffect } from 'react'
 import { Shift } from '@/types'
 import { supabase } from '@/integrations/supabase/client'
-import { safeErrorLog } from '@/utils/logging'
 
 /**
  * Hook to fetch and manage shift data
@@ -22,7 +20,6 @@ export const useShifts = (defaultShifts: Shift[] = []) => {
         .order('name')
         
       if (error) {
-        safeErrorLog("OvertimeProvider", error, "Error fetching shifts")
         return
       }
       
@@ -38,8 +35,8 @@ export const useShifts = (defaultShifts: Shift[] = []) => {
         }))
         setDbShifts(formattedShifts)
       }
-    } catch (error) {
-      safeErrorLog("OvertimeProvider", error, "Error in fetchShifts")
+    } catch {
+      // Error in fetchShifts; optionally handle/log
     }
   }
   

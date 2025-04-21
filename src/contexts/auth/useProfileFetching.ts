@@ -2,7 +2,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { UserProfile, UserRole } from "@/types";
 import { User as SupabaseUser } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { safeErrorLog } from "@/utils/logging";
 
 export const useProfileFetching = (logout: () => Promise<void>) => {
   const fetchUserProfile = async (supabaseUser: SupabaseUser) => {
@@ -13,7 +12,6 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
       });
       
       if (rpcError || !rpcData || rpcData.length === 0) {
-        safeErrorLog("ProfileFetching", rpcError, "Error fetching user profile with RPC");
         toast.error('Profile not found. Please contact support.');
         await logout();
         return null;
@@ -28,29 +26,27 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
       
       try {
         // Use the get_user_company_id function to get company ID
-        const { data: companyIdData, error: companyIdError } = await supabase.rpc('get_user_company_id', {
+        const { data: companyIdData } = await supabase.rpc('get_user_company_id', {
           user_id: supabaseUser.id
         });
         
-        if (!companyIdError && companyIdData) {
+        if (companyIdData) {
           companyId = companyIdData;
           
           // If we got a company ID, fetch the company name
           if (companyId) {
-            const { data: companyData, error: companyError } = await supabase
+            const { data: companyData } = await supabase
               .from('companies')
               .select('name')
               .eq('id', companyId)
               .single();
               
-            if (!companyError && companyData) {
+            if (companyData) {
               companyName = companyData.name;
             }
           }
         }
-      } catch (companyError) {
-        safeErrorLog("ProfileFetching", companyError, "Error fetching company info");
-      }
+      } catch { /* no-op */ }
       
       // Now fetch additional profile data - this works because we have our own profile in RLS
       const { data: profileDetails, error: profileDetailsError } = await supabase
@@ -95,8 +91,7 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
       }
       
       return userProfile;
-    } catch (err) {
-      safeErrorLog("ProfileFetching", err, "Exception when fetching profile");
+    } catch {
       toast.error('An unexpected error occurred. Please try again.');
       await logout();
       return null;
@@ -112,13 +107,11 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         .order('created_at', { ascending: false });
         
       if (error) {
-        safeErrorLog("ProfileFetching", error, "Error fetching notifications");
         return [];
       }
       
       return data || [];
-    } catch (error) {
-      safeErrorLog("ProfileFetching", error, "Error fetching notifications");
+    } catch {
       return [];
     }
   };

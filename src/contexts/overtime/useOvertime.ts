@@ -3,7 +3,7 @@
  * Throws an error if used outside the OvertimeProvider.
  */
 import { useContext } from 'react'
-import { OvertimeContext } from './OvertimeProvider'
+import { OvertimeContext } from './OvertimeContext'
 import { OvertimeContextType } from './OvertimeContextTypes'
 
 export function useOvertime(): OvertimeContextType {

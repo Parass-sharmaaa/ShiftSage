@@ -1,5 +1,5 @@
 
-import { useState, useEffect, useMemo } from "react"
+import { useMemo } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from "recharts"
 import { OvertimeByDepartment } from "@/types"
@@ -12,7 +12,8 @@ interface DepartmentOverviewProps {
 }
 
 // Custom tooltip component for consistent styling
-const CustomTooltip = ({ active, payload, label }: any) => {
+import { TooltipProps } from "recharts";
+const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
   if (active && payload && payload.length) {
     return (
       <div className="rounded-lg border border-border bg-background p-4 shadow-lg z-50">

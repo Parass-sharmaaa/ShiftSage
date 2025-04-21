@@ -1,14 +1,15 @@
-// If you see type errors below, install @types/next: npm install --save-dev @types/next
-// Fallback to 'any' if NextApiRequest/NextApiResponse are not available
-// @ts-expect-error - Next.js types may be missing in some environments
-import type { NextApiRequest, NextApiResponse } from 'next'
+// Use 'unknown' for req and res for compatibility. If Next.js types are available, use NextApiRequest/NextApiResponse.
 import { supabase } from '@/integrations/supabase/client'
 import { NotificationService } from '@/services/notificationService'
 
+// If Next.js types are available, use: (req: NextApiRequest, res: NextApiResponse)
 export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
+  req: unknown,
+  res: unknown // Use 'unknown' for compatibility; if types are available, use NextApiResponse.
 ) {
+  // Type assertion for req
+  const request = req as { method?: string; query?: unknown; body?: unknown };
+
   // TODO: Replace with real session logic
   const session: unknown = null;
   if (!session) {
@@ -18,10 +19,10 @@ export default async function handler(
   const userId = session as string; // Assuming session is a string user ID
 
   try {
-    // Get user's company and role
+    // Get user's compunknown and role
     const { data: profile } = await supabase
       .from('profiles')
-      .select('company_id, role')
+      .select('compunknown_id, role')
       .eq('id', userId)
       .single()
 
@@ -29,10 +30,10 @@ export default async function handler(
       return res.status(403).json({ error: 'Forbidden' })
     }
 
-    switch (req.method) {
+    switch (request.method) {
       case 'GET': {
         if (typeof NotificationService.getNotificationConfig === 'function') {
-          const config = await NotificationService.getNotificationConfig(req.query.companyId as string)
+          const config = await NotificationService.getNotificationConfig(request.query.compunknownId as string)
           return res.status(200).json(config)
         } else {
           return res.status(500).json({ error: 'Notification config method not implemented' })
@@ -43,10 +44,10 @@ export default async function handler(
       }
       default: {
         res.setHeader('Allow', ['GET', 'POST'])
-        return res.status(405).json({ error: `Method ${req.method} Not Allowed` })
+        return res.status(405).json({ error: `Method ${request.method} Not Allowed` })
       }
     }
-  } catch (err) {
+  } catch {
     return res.status(500).json({ error: 'Internal Server Error' })
   }
 } 

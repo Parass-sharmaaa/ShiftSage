@@ -1,5 +1,5 @@
 import { memo } from "react"
-import { Shift, User } from "@/types"
+import type { User } from "@/types";
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { AlertCircle, Clock } from "lucide-react"
 import { EmployeeSelect } from "./EmployeeSelect"
@@ -10,11 +10,11 @@ import { OvertimeFormActions } from "./OvertimeFormActions"
 interface FormContentProps {
   user: User | null
   employees: User[]
-  shifts: Shift[]
+  shifts: { id: string; name: string; startTime: string; endTime: string }[] // Properly typed shifts
   selectedEmployeeId: string
   selectedEmployeeName: string
-  date: string
   selectedShift: string
+  date: string
   hours: string
   justification: string
   isLoading: boolean
@@ -44,8 +44,8 @@ export const FormContent = memo(function FormContent({
   shifts,
   selectedEmployeeId,
   selectedEmployeeName,
-  date,
   selectedShift,
+  date,
   hours,
   justification,
   isLoading,
@@ -62,11 +62,15 @@ export const FormContent = memo(function FormContent({
   onSubmit
 }: FormContentProps) {
   return (
-    <form onSubmit={onSubmit}>
+    <form onSubmit={onSubmit} data-testid="overtime-form">
       <div className="space-y-4">
         <EmployeeSelect 
           employees={employees}
+          shifts={shifts}
           selectedEmployeeId={selectedEmployeeId}
+          selectedEmployeeName={selectedEmployeeName}
+          selectedShift={selectedShift}
+          onShiftSelect={onShiftSelect}
           onEmployeeSelect={onEmployeeSelect}
           isManager={user?.role === 'department_head'}
         />

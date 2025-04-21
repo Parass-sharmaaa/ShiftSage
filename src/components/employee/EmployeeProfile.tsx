@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import ErrorBoundary from "@/components/common/ErrorBoundary"
-import { toast } from "sonner"
 
 // Import the refactored components
 import { ProfileHeader } from "./profile/ProfileHeader"
@@ -66,7 +65,9 @@ export function EmployeeProfile({ employee, onClose }: EmployeeProfileProps) {
     last_name: nameParts.length > 1 ? nameParts.slice(1).join(' ') : '',
     status: employee.status || 'Active',
     residency: employee.residency || 'Resident',
-    worker_type: (employee as any).worker_type || '',
+    worker_type: 'worker_type' in employee && typeof (employee as Record<string, unknown>).worker_type === 'string'
+      ? (employee as Record<string, string>).worker_type
+      : '',
   };
 
   return (

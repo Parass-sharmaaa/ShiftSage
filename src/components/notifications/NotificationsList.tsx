@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/auth/AuthContext';
 import { NotificationService } from '@/services/notificationService';
 import { NotificationItem } from './NotificationItem';
@@ -15,7 +15,7 @@ export const NotificationsList: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [showUnreadOnly, setShowUnreadOnly] = useState(false);
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     if (!user) return;
     
     setLoading(true);
@@ -30,11 +30,11 @@ export const NotificationsList: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, showUnreadOnly]);
 
   useEffect(() => {
     fetchNotifications();
-  }, [user, showUnreadOnly, fetchNotifications]);
+  }, [fetchNotifications]);
 
   const handleNotificationAction = () => {
     fetchNotifications();

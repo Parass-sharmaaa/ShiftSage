@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react"
-import { useOvertime } from "@/contexts/overtime"
-import { useAuth } from "@/contexts/auth"
+import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Table,

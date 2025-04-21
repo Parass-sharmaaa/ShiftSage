@@ -1,13 +1,13 @@
 import { useEffect, useCallback } from "react"
 import { User, Shift } from "@/types"
-import { useOvertime } from "@/contexts/overtime"
+import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { toast } from "sonner"
-import { safeErrorLog } from "@/utils/logging"
+
 
 interface UseOvertimeFormEffectsProps {
+  selectedShift?: string;
   user: User | null;
   selectedEmployeeId: string;
-  selectedShift: string;
   hours: string;
   shifts: Shift[];
   startTime: string;
@@ -21,9 +21,8 @@ interface UseOvertimeFormEffectsProps {
 export function useOvertimeFormEffects({
   user,
   selectedEmployeeId,
-  selectedShift,
   hours,
-  shifts,
+  
   startTime,
   endTime,
   setEmployees,
@@ -38,7 +37,7 @@ export function useOvertimeFormEffects({
     checkEmployeeOvertimeEligibility
   } = useOvertime()
 
-  // Load employees and shifts when component mounts
+  // Load employees and  when component mounts
   useEffect(() => {
     let mounted = true;
     
@@ -59,15 +58,14 @@ export function useOvertimeFormEffects({
             setEmployees(fetchedEmployees);
           }
           
-          // Load shifts only if component is still mounted
+          // Load  only if component is still mounted
           if (mounted) {
-            const availableShifts = getShifts();
+            const availableShifts = await getShifts();
             setShifts(availableShifts);
           }
         }
-      } catch (error) {
+      } catch {
         if (mounted) {
-          safeErrorLog("OvertimeFormEffects", error, "Error loading employees and shifts");
           toast.error("Failed to load form data");
         }
       }
@@ -78,7 +76,7 @@ export function useOvertimeFormEffects({
     return () => {
       mounted = false;
     };
-  }, [user?.id, user?.department, user?.role]); // Only re-run if user ID, department or role changes
+  }, [user, getDepartmentEmployees, getAllEmployees, getShifts, setEmployees, setShifts]); // Added all used dependencies for correctness
   
   // Calculate hours based on start and end time
   useEffect(() => {
@@ -92,7 +90,7 @@ export function useOvertimeFormEffects({
         let hourDiff = endHour - startHour;
         let minuteDiff = endMinute - startMinute;
         
-        // Handle overnight shifts
+        // Handle overnight 
         if (hourDiff < 0 || (hourDiff === 0 && minuteDiff < 0)) {
           hourDiff += 24;
         }
@@ -107,8 +105,7 @@ export function useOvertimeFormEffects({
         const totalHours = hourDiff + (minuteDiff / 60);
         setHours(totalHours.toFixed(1));
       }
-    } catch (error) {
-      safeErrorLog("OvertimeFormEffects", error, "Error calculating hours");
+    } catch {
       toast.error("Failed to calculate hours");
     }
   }, [startTime, endTime, setHours]);
@@ -121,8 +118,7 @@ export function useOvertimeFormEffects({
       const eligibilityCheck = await checkEmployeeOvertimeEligibility(selectedEmployeeId, parseFloat(hours || "0"));
       // Now we can safely access the properties of the resolved Promise
       setRequiresSuperAdminApproval(!!eligibilityCheck.requiresVPApproval);
-    } catch (error) {
-      safeErrorLog("OvertimeFormEffects", error, "Error checking eligibility");
+    } catch {
       toast.error("Failed to verify overtime eligibility");
     }
   }, [selectedEmployeeId, hours, checkEmployeeOvertimeEligibility, setRequiresSuperAdminApproval]);

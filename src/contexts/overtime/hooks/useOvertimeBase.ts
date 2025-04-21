@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react"
 import { useAuth } from "@/contexts/auth"
 import { OvertimeRequest, User } from "@/types"
 import { supabase } from "@/integrations/supabase/client"
-import { safeErrorLog } from "@/utils/logging"
+
 import { toast } from "sonner"
 import { getValidColumnName, formatEmployeeName } from '@/utils/supabaseHelpers'
 
@@ -49,8 +49,7 @@ export const useOvertimeBase = () => {
       
       setOvertimeRequests(formattedRequests)
       
-    } catch (err) {
-      safeErrorLog("OvertimeBase", err, "Error fetching overtime requests")
+    } catch {
       setError("Failed to fetch overtime requests")
     } finally {
       setLoading(false)
@@ -99,7 +98,7 @@ export const useOvertimeBase = () => {
         residency: emp.residency
       }));
       setEmployees(formattedEmployees);
-    } catch (err) {
+    } catch {
       toast.error("Failed to load employees. See console for details.");
       setError("Error loading employees");
       setEmployees([]);

@@ -35,8 +35,7 @@ export const useUsersData = (user: unknown) => {
 
   // Create create function that uses both dialog and operations hooks
   const onCreateNewUser = async (userData: Omit<User, 'id'>) => {
-    // TODO: Remove 'as any' once User types are aligned between local and global
-    const success = await createNewUser(userData as any, canCreateUsers);
+    const success = await createNewUser(userData, canCreateUsers);
     if (success) {
       setIsNewUserDialogOpen(false);
     }

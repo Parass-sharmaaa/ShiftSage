@@ -5,16 +5,14 @@ import {
   DepartmentComparison,
   ShiftOvertimeTrend,
   ResidencyData,
-  OvertimeTrend
 } from "@/types"
 import StatMetricCard from "./StatMetricCard"
-import AnalyticsTabs from "./AnalyticsTabs"
+
 import ProductivityTrendsChart from "./ProductivityTrendsChart"
 import DepartmentComparisonChart from "./DepartmentComparisonChart"
 import ShiftOvertimeChart from "./ShiftOvertimeChart"
 import ResidencyPieChart from "./ResidencyPieChart"
 import EmployeeOvertimeAnalytics from "./EmployeeOvertimeAnalytics"
-import { useAuth } from "@/contexts/auth"
 
 interface AnalyticsSummary {
   avgOvertimeHoursPerEmployee: number;
@@ -27,7 +25,6 @@ interface AnalyticsSummary {
 
 interface EnhancedAnalyticsContainerProps {
   productivityMetrics: ProductivityMetric[]
-  overtimeTrendData: OvertimeTrend[]
   analyticsSummary: AnalyticsSummary
   departmentComparison: DepartmentComparison[]
   shiftOvertimeTrends: ShiftOvertimeTrend[]
@@ -37,7 +34,6 @@ interface EnhancedAnalyticsContainerProps {
 
 const EnhancedAnalyticsContainer = ({
   productivityMetrics,
-  overtimeTrendData,
   analyticsSummary,
   departmentComparison,
   shiftOvertimeTrends,
@@ -45,11 +41,9 @@ const EnhancedAnalyticsContainer = ({
   chartsReady
 }: EnhancedAnalyticsContainerProps) => {
   const [activeSecondaryTab, setActiveSecondaryTab] = useState("overtime_trends")
-  const { user } = useAuth()
   
   // Check if user has access to full analytics - now including plant_manager and department_head
-  const hasFullAccess = user && ['super_admin', 'hr', 'plant_manager'].includes(user.role)
-  const hasDepartmentAccess = user && user.role === 'department_head'
+
   
   if (!chartsReady) {
     return <div className="h-96 w-full flex items-center justify-center">Loading analytics...</div>

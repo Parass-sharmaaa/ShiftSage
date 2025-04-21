@@ -8,7 +8,7 @@ type NotificationInsert = Database['public']['Tables']['notifications']['Insert'
 
 // Extended type that includes metadata
 interface NotificationWithMetadata extends Omit<NotificationInsert, 'id'> {
-  metadata?: Record<string, any>
+  metadata?: Record<string, unknown>
 }
 
 /**

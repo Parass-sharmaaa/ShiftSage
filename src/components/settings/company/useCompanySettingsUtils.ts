@@ -1,6 +1,6 @@
 import { CompanyFormValues } from "./companySettingsSchema"
 import { CompanySettings } from "@/types"
-import { safeLog, safeErrorLog } from "@/utils/logging"
+
 
 /**
  * Get form default values from company settings
@@ -14,18 +14,16 @@ export function getFormDefaultValues(settings: CompanySettings | null): Partial<
   
   try {
     if (!settings) {
-      return defaultValues
+      return defaultValues;
     }
-    
-    safeLog("Getting form values from settings", settings)
     
     return {
       companyName: settings.companyName || "",
       maxOvertimeHours: settings.maxOvertimeHours?.toString() || "",
       weekStartDay: settings.weekStartDay || "monday"
     }
-  } catch (error) {
-    safeErrorLog("CompanySettings", error, "Error preparing form values")
+  } catch {
+
     return defaultValues
   }
 }

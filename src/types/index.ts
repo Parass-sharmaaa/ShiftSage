@@ -198,7 +198,7 @@ export interface OvertimeAnalytics {
   shiftOvertimeTrends: ShiftOvertimeTrend[];
   residencyData: ResidencyData[];
   analyticsSummary: AnalyticsSummary;
-  dayWiseDistribution?: any; // Add missing field
+  dayWiseDistribution?: Record<string, unknown>; // Add missing field
 }
 
 export interface Notification {

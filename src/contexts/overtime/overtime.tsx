@@ -3,6 +3,5 @@
 // Add a doc comment explaining its purpose.
 
 // Re-export everything from the index file
-export { OvertimeProvider } from './OvertimeProvider'
-export { useOvertime } from './useOvertime'
-export type { OvertimeContextType } from './OvertimeContextTypes'
+export { OvertimeProvider } from './OvertimeProvider';
+// useOvertime and OvertimeContextType should be imported directly from their respective files.

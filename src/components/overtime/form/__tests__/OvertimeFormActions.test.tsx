@@ -18,8 +18,8 @@ describe('OvertimeFormActions', () => {
       />
     );
     
-    expect(screen.getByText('Cancel')).toBeInTheDocument();
-    expect(screen.getByText('Submit Request')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submit Request' })).toBeInTheDocument();
   });
   
   test('shows loading state when isLoading is true', () => {
@@ -30,7 +30,7 @@ describe('OvertimeFormActions', () => {
       />
     );
     
-    expect(screen.getByText('Submitting...')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submitting...' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Submitting...' })).toBeDisabled();
   });
   
@@ -42,7 +42,7 @@ describe('OvertimeFormActions', () => {
       />
     );
     
-    fireEvent.click(screen.getByText('Cancel'));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(mockOnCancel).toHaveBeenCalledTimes(1);
   });
 });

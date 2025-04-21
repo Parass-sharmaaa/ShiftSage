@@ -1,5 +1,8 @@
-import React, { createContext, ReactNode, useMemo, useState } from 'react'
-import { OvertimeContextType, PendingRequestType } from './OvertimeContextTypes'
+import React, { ReactNode, useMemo } from 'react'
+import type { OvertimeRequest } from '@/types/supabase-types'
+import { OvertimeContext, OVERTIME_CONTEXT_TEST } from './OvertimeContext'
+console.log('OVERTIME_CONTEXT_TEST', OVERTIME_CONTEXT_TEST);
+
 import { useOvertimeData } from './hooks/useOvertimeData'
 import { useApprovalHandlers } from './hooks/useApprovalHandlers'
 import { useSubmissionHandlers } from './hooks/useSubmissionHandlers'
@@ -9,15 +12,11 @@ import { useAnalytics } from './hooks/useAnalytics'
 import { useEligibilityCheck } from './hooks/useEligibilityCheck'
 import { useRequestsFetching } from './hooks/useRequestsFetching'
 import { userProfileToUser } from '@/utils/typeAdapters'
-import { User, OvertimeRequest } from '@/types'
 import { toast } from 'sonner'
 import { NotificationService } from '@/services/notificationService'
+import { submitDepartmentOvertimeRequest } from './utils/requestHandlers'
 
-// Original context type
-export type { OvertimeContextType };
-
-export function OvertimeProvider({ children }: { children: ReactNode }) {
-  // Import base overtime data
+export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Element {
   const { 
     overtimeRequests, 
     setOvertimeRequests, 
@@ -38,7 +37,6 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     getDepartmentComparison,
     getShiftOvertimeTrends,
     getResidencyData,
-    checkEmployeeOvertimeEligibility: baseCheckEligibility,
     getDepartmentEmployees,
     getAllEmployees,
     getAllRequests
@@ -48,7 +46,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
   const { shifts, getShifts } = useShifts(defaultShifts)
   const { getAnalyticsSummary, getEmployeeMonthlyOvertimeHours } = useAnalytics(overtimeRequests, user)
   const { checkEmployeeOvertimeEligibility } = useEligibilityCheck(overtimeRequests)
-  const { fetchRequestsFromDB, refreshRequests } = useRequestsFetching(setOvertimeRequests, baseRefreshRequests)
+  const { refreshRequests } = useRequestsFetching(setOvertimeRequests, baseRefreshRequests)
   
   // Setup real-time subscriptions
   const { realTimeEnabled } = useRealtimeSubscriptions(refreshRequests)
@@ -56,10 +54,11 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
   // Prepare user for submission and approval handlers
   const adaptedUser = userProfileToUser(user)
   
-  // Import submission handlers 
+  // Import submission handlers and assign to local variable
   const {
-    submitOvertimeRequest: hookSubmitOvertimeRequest,
-  } = useSubmissionHandlers(adaptedUser, employees, overtimeRequests, setOvertimeRequests)
+    submitOvertimeRequest,
+    // TODO: If prepareOvertimeRequest and submitPendingRequest are provided by this hook, destructure them here.
+  } = useSubmissionHandlers(adaptedUser, employees, overtimeRequests, setOvertimeRequests);
   
   // Import approval handlers
   const {
@@ -68,111 +67,82 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     approveOvertimeRequestAsVP: hookApproveOvertimeRequestAsVP
   } = useApprovalHandlers(adaptedUser, setOvertimeRequests)
   
-  // Create the submitOvertimeRequest function
-  const submitOvertimeRequest = async (employeeId: string, request: any): Promise<boolean> => {
-    return hookSubmitOvertimeRequest(employeeId, request)
-  }
+  // Use the destructured handler directly
 
   /**
    * Delete a notification
    */
-  const deleteNotification = async (id: string): Promise<void> => {
-    try {
-      await NotificationService.deleteNotification(id);
-      toast.success('Notification deleted successfully');
-      // Refresh notifications handled by refresh of data
-      refreshRequests();
-    } catch (error) {
-      console.error('Error deleting notification:', error);
-      toast.error('Failed to delete notification');
-    }
-  };
-
-  // Placeholder notification functions
-  const fetchUserNotifications = async (): Promise<any[]> => {
-    return [];
-  }
-
-  const markNotificationAsRead = async (id: string): Promise<void> => {
-    try {
-      await NotificationService.markAsRead(id);
-      toast.success('Notification marked as read');
-      refreshRequests();
-    } catch (error) {
-      console.error('Error marking notification as read:', error);
-      toast.error('Failed to mark notification as read');
-    }
-  }
-
-  // Stub for direct overtime hours submission
-  const submitDirectOvertimeHours = async (props: any): Promise<any> => {
-    console.log('Submitting direct overtime hours:', props);
-    return { success: true };
-  }
-
-  // Stub for delete overtime request
-  const deleteOvertimeRequest = async (id: string): Promise<void> => {
-    console.log('Deleting overtime request:', id);
-  }
-
-  // Use analytics handlers for fetching analytics data
-  const fetchAnalytics = async (timeframe: string, department?: string): Promise<any[]> => {
-    // This would be implemented with real analytics fetching logic
-    return [];
-  };
-  
-  const fetchOvertimeTrends = async (timeframe: string): Promise<any> => {
-    // Implementation would come from a real analytics handler
-    return {};
-  };
-  
-  const fetchDepartmentComparison = async (): Promise<any> => {
-    // Implementation would come from a real analytics handler
-    return {};
-  };
-  
-  const fetchThresholdAlerts = async (): Promise<any> => {
-    // Implementation would come from a real analytics handler
-    return {};
-  };
-  
-  const fetchEmployeeShifts = async (
-    employeeId: string, 
-    startDate: string, 
-    endDate: string
-  ): Promise<any[]> => {
-    // Implementation would fetch employee shift data
-    return [];
-  };
-
-  // Stubs for approval handlers
-  const fetchOvertimeApprovals = async (params?: { page?: number; pageSize?: number }): Promise<any> => {
-    return { data: [], total: 0 };
-  };
-  
-  const fetchPendingApprovals = async (managerId: string): Promise<any[]> => {
-    return [];
-  };
-
-  const submitDepartmentOvertimeRequest = async (employeeId: string, requests: any[]): Promise<boolean> => {
-    // Placeholder implementation
-    return true;
-  };
-
-  const prepareOvertimeRequest = async (employeeId: string, requestData: any): Promise<boolean> => {
-    // Placeholder implementation
-    return true;
-  };
-
-  const submitPendingRequest = async (): Promise<boolean> => {
-    // Placeholder implementation
-    return true;
-  };
-
-  const isPendingApproval = false; // Placeholder value
+  // Removed unused local deleteNotification function as it is provided via context.
 
   // Create the context value with all our functions and values
-  const contextValue = useMemo(() => ({
+  const contextValue = useMemo(() => {
+    const isPendingApproval = false;
+    return {
+      // Notification handlers
+      deleteNotification: async (id: string): Promise<void> => {
+        try {
+          await NotificationService.deleteNotification(id);
+          toast.success('Notification deleted successfully');
+          refreshRequests();
+        } catch (error) {
+          console.error('Error deleting notification:', error);
+          toast.error('Failed to delete notification');
+        }
+      },
+      markNotificationAsRead: async (id: string): Promise<void> => {
+        try {
+          await NotificationService.markAsRead(id);
+          toast.success('Notification marked as read');
+          refreshRequests();
+        } catch (error) {
+          console.error('Error marking notification as read:', error);
+          toast.error('Failed to mark notification as read');
+        }
+      },
+      // Overtime request handlers
+      submitOvertimeRequest,
+      // Add submitDepartmentOvertimeRequest, prepareOvertimeRequest, submitPendingRequest to context
+      submitDepartmentOvertimeRequest: (
+  employeeId: string,
+  requests: Array<Omit<OvertimeRequest, 'id' | 'status' | 'submittedAt' | 'submittedById' | 'submittedByName'>>
+) => submitDepartmentOvertimeRequest(adaptedUser, employees, overtimeRequests, setOvertimeRequests, requests),
+      // TODO: Replace any with correct types. If prepareOvertimeRequest and submitPendingRequest are available, wire them similarly:
+      prepareOvertimeRequest: async () => { console.warn('prepareOvertimeRequest not implemented'); return false; },
+      submitPendingRequest: async () => { console.warn('submitPendingRequest not implemented'); return false; },
+      approveOvertimeRequest: hookApproveOvertimeRequest,
+      rejectOvertimeRequest: hookRejectOvertimeRequest,
+      approveOvertimeRequestAsVP: hookApproveOvertimeRequestAsVP,
+      refreshRequests,
+      // Data and state
+      overtimeRequests,
+      employees,
+      loading,
+      error,
+      user,
+      shifts,
+      getOvertimeRequestById,
+      getUserRequests,
+      getPendingRequests,
+      getDepartmentRequests,
+      getDashboardStats,
+      getOvertimeByDepartment,
+      getOvertimeTrend,
+      getProductivityMetrics,
+      getDepartmentComparison,
+      getShiftOvertimeTrends,
+      getResidencyData,
+      getAnalyticsSummary,
+      getEmployeeMonthlyOvertimeHours,
+      getDepartmentEmployees,
+      getAllEmployees,
+      getAllRequests,
+      getShifts,
+      checkEmployeeOvertimeEligibility,
+      realTimeEnabled,
+      isPendingApproval,
+      isLoading: loading,
+    };
+  }, [
     overtimeRequests,
     employees,
     loading,
@@ -180,52 +150,6 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     user,
     shifts,
     submitOvertimeRequest,
-    submitDepartmentOvertimeRequest,
-    prepareOvertimeRequest,
-    submitPendingRequest,
-    isPendingApproval,
-    approveOvertimeRequest: hookApproveOvertimeRequest,
-    rejectOvertimeRequest: hookRejectOvertimeRequest,
-    refreshRequests,
-    approveOvertimeRequestAsVP: hookApproveOvertimeRequestAsVP,
-    getOvertimeRequestById,
-    getUserRequests,
-    getPendingRequests,
-    getDepartmentRequests,
-    getDashboardStats,
-    getOvertimeByDepartment,
-    getOvertimeTrend,
-    getProductivityMetrics,
-    getDepartmentComparison,
-    getShiftOvertimeTrends,
-    getResidencyData,
-    getAnalyticsSummary,
-    getEmployeeMonthlyOvertimeHours,
-    getDepartmentEmployees,
-    getAllEmployees,
-    getShifts,
-    checkEmployeeOvertimeEligibility,
-    getAllRequests,
-    realTimeEnabled,
-    fetchOvertimeApprovals,
-    fetchPendingApprovals,
-    fetchUserNotifications,
-    markNotificationAsRead,
-    deleteNotification,
-    fetchAnalytics,
-    fetchOvertimeTrends,
-    fetchDepartmentComparison,
-    fetchThresholdAlerts,
-    fetchEmployeeShifts,
-    isLoading: loading,
-  }), [
-    overtimeRequests,
-    employees,
-    loading,
-    error,
-    user,
-    shifts,
-    hookSubmitOvertimeRequest,
     hookApproveOvertimeRequest,
     hookRejectOvertimeRequest,
     refreshRequests,
@@ -246,36 +170,16 @@ export function OvertimeProvider({ children }: { children: ReactNode }) {
     getAllRequests,
     realTimeEnabled,
     checkEmployeeOvertimeEligibility,
-    getEmployeeMonthlyOvertimeHours
-  ])
+    getEmployeeMonthlyOvertimeHours,
+    getAnalyticsSummary,
+    getShifts,
+    adaptedUser,
+    setOvertimeRequests
+  ]);
 
   return (
     <OvertimeContext.Provider value={contextValue}>
       {children}
     </OvertimeContext.Provider>
-  )
+  );
 }
-
-// Define the type for the context
-export interface OvertimeContextProps extends OvertimeContextType {
-  isLoading: boolean;
-  fetchOvertimeRequests?: () => Promise<void>;
-  fetchEmployees?: () => Promise<void>;
-  submitDirectOvertimeHours?: (props: any) => Promise<any>; 
-  deleteOvertimeRequest?: (id: string) => Promise<void>;
-  approveOvertimeRequest: (id: string, approverNotes: string) => Promise<boolean>;
-  rejectOvertimeRequest: (id: string, approverNotes: string) => Promise<boolean>;
-  fetchEmployeeShifts?: (employeeId: string, startDate: string, endDate: string) => Promise<any[]>;
-  fetchOvertimeApprovals?: (params?: { page?: number; pageSize?: number }) => Promise<any>;
-  fetchPendingApprovals?: (managerId: string) => Promise<any>;
-  fetchAnalytics?: (timeframe: string, department?: string) => Promise<any[]>;
-  fetchOvertimeTrends?: (timeframe: string) => Promise<any>;
-  fetchDepartmentComparison?: () => Promise<any>;
-  fetchThresholdAlerts?: () => Promise<any>;
-  fetchUserNotifications?: () => Promise<any[]>;
-  markNotificationAsRead?: (id: string) => Promise<void>;
-  deleteNotification?: (id: string) => Promise<void>;
-}
-
-// Use the existing context with updated type
-export const OvertimeContext = createContext<OvertimeContextProps>({} as OvertimeContextProps);

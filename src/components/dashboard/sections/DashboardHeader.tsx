@@ -1,7 +1,7 @@
 
 import { Button } from "@/components/ui/button";
 import { User } from "@/types";
-import { RefreshCw, Database, Clock, Signal } from "lucide-react";
+import { RefreshCw, Clock, Signal } from "lucide-react";
 import { Link } from "react-router-dom";
 
 interface DashboardHeaderProps {

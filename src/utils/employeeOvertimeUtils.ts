@@ -86,14 +86,15 @@ export const OVERTIME_CHART_COLORS = [
  */
 export const createChartConfig = (data: EmployeeOvertimeData[]) => {
   if (!data || data.length === 0) {
-    return { hours: { label: "Overtime Hours" } };
+    return { hours: { label: "Overtime Hours", color: OVERTIME_CHART_COLORS[0], theme: { light: OVERTIME_CHART_COLORS[0], dark: OVERTIME_CHART_COLORS[1] } } };
   }
   
   return data.reduce((config, employee, index) => {
     const key = employee.name.replace(/\s+/g, '_').toLowerCase()
     config[key] = {
       label: employee.name,
-      color: OVERTIME_CHART_COLORS[index % OVERTIME_CHART_COLORS.length]
+      color: OVERTIME_CHART_COLORS[index % OVERTIME_CHART_COLORS.length],
+      theme: { light: OVERTIME_CHART_COLORS[index % OVERTIME_CHART_COLORS.length], dark: OVERTIME_CHART_COLORS[(index + 1) % OVERTIME_CHART_COLORS.length] }
     }
     return config
   }, { hours: { label: "Overtime Hours" } })

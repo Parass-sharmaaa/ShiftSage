@@ -6,15 +6,21 @@ import { User as UserIcon, Search, Building2, ChevronDown } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 
 interface EmployeeSelectProps {
-  employees: User[]
-  selectedEmployeeId: string
-  onEmployeeSelect: (employeeId: string, employeeName: string) => void
-  isManager?: boolean
+  employees: User[];
+  shifts?: { id: string; name: string; startTime: string; endTime: string }[];
+  selectedEmployeeId: string;
+  selectedEmployeeName?: string;
+  selectedShift?: string;
+  onEmployeeSelect: (employeeId: string, employeeName: string) => void;
+  onShiftSelect?: (shiftId: string) => void;
+  isManager?: boolean;
 }
 
 export const EmployeeSelect = memo(function EmployeeSelect({
   employees,
   selectedEmployeeId,
+  selectedEmployeeName,
+  // selectedShift and onShiftSelect are available in props but not used in this component
   onEmployeeSelect,
   isManager = false
 }: EmployeeSelectProps) {
@@ -85,9 +91,10 @@ export const EmployeeSelect = memo(function EmployeeSelect({
 
   // Get selected employee name for display
   const selectedEmployee = employees.find(emp => emp.id === selectedEmployeeId);
-  const selectedEmployeeName = selectedEmployee
-    ? selectedEmployee.name || `${selectedEmployee.firstName || ''} ${selectedEmployee.lastName || ''}`.trim()
-    : '';
+  // Use prop selectedEmployeeName if provided, otherwise compute
+  const displayEmployeeName = typeof selectedEmployeeName !== 'undefined'
+    ? selectedEmployeeName
+    : (selectedEmployee ? selectedEmployee.name || `${selectedEmployee.firstName || ''} ${selectedEmployee.lastName || ''}`.trim() : '');
 
   return (
     <div className="space-y-2">
@@ -104,8 +111,8 @@ export const EmployeeSelect = memo(function EmployeeSelect({
             aria-expanded={open}
             id="employee"
           >
-            <span className={selectedEmployeeName ? '' : 'text-muted-foreground'}>
-              {selectedEmployeeName || 'Select employee'}
+            <span className={displayEmployeeName ? '' : 'text-muted-foreground'}>
+              {displayEmployeeName || 'Select employee'}
             </span>
             <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
           </button>

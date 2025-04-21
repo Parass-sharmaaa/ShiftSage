@@ -7,7 +7,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { formatDistanceToNow } from "date-fns";
-import { Notification } from "@/types";
+;
 
 export function NotificationsDropdown() {
   const { notifications, markNotificationAsRead, deleteNotification, unreadNotificationsCount } = useAuth();

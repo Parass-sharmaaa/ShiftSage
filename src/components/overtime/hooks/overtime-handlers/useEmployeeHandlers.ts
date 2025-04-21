@@ -16,24 +16,19 @@ export function useEmployeeHandlers(
     // If the employee name is not provided or empty, try to fetch it from Supabase
     if (!employeeName) {
       try {
-        const { data: employeeData, error } = await supabase
+        const { data: employeeData,  } = await supabase
           .from('employees')
           .select('employee_name')
           .eq('id', employeeId)
           .single();
           
-        if (error) {
-          toast.error("Could not validate employee");
-          return;
-        }
-        
         if (employeeData) {
           employeeName = employeeData.employee_name;
         } else {
           toast.error("Selected employee not found");
           return;
         }
-      } catch (error) {
+      } catch {
         toast.error("Failed to validate employee");
         return;
       }
@@ -52,7 +47,7 @@ export function useEmployeeHandlers(
         setStartTime(start_time);
         setEndTime(end_time);
       }
-    } catch (error) {
+    } catch {
       // Error intentionally ignored; no action needed
     }
   };

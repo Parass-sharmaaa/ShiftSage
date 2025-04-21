@@ -2,12 +2,11 @@
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import DashboardTabs from "@/components/dashboard/DashboardTabs"
 import EmployeeView from "./EmployeeView"
-import ManagerView from "./ManagerView"
 import DashboardOverview from "./DashboardOverview"
 import DashboardAnalytics from "./DashboardAnalytics"
 import DashboardReports from "./DashboardReports"
 import { useState } from "react"
-import { User, DashboardStats, OvertimeByDepartment, OvertimeTrend, OvertimeRequest } from "@/types"
+import { User, DashboardStats, OvertimeByDepartment, OvertimeTrend, OvertimeRequest, ProductivityMetric, DepartmentComparison, ShiftOvertimeTrend, ResidencyData } from "@/types"
 
 interface DashboardContentProps {
   user: User
@@ -18,10 +17,10 @@ interface DashboardContentProps {
   pendingRequests: OvertimeRequest[]
   userRequests: OvertimeRequest[]
   recentRequests: OvertimeRequest[]
-  productivityMetrics: any[]
-  departmentComparison: any[]
-  shiftOvertimeTrends: any[]
-  residencyData: any[]
+  productivityMetrics: ProductivityMetric[]
+  departmentComparison: DepartmentComparison[]
+  shiftOvertimeTrends: ShiftOvertimeTrend[]
+  residencyData: ResidencyData[]
 }
 
 const DashboardContent = ({
@@ -38,7 +37,6 @@ const DashboardContent = ({
   shiftOvertimeTrends,
   residencyData
 }: DashboardContentProps) => {
-  const isManager = user.role === 'plant_manager' || user.role === 'department_head'
   const isEmployee = user.role === 'employee'
   
   // Define available tabs
@@ -69,7 +67,6 @@ const DashboardContent = ({
           <EmployeeView 
             loading={loading}
             stats={stats}
-            departmentData={departmentData}
             trendData={trendData}
             userRequests={userRequests}
             recentRequests={recentRequests}

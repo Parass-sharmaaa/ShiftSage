@@ -15,7 +15,8 @@ export const useRoleActions = (
         });
         
         toast.success(`Switched to ${role} role`);
-      } catch (error) {
+      } catch {
+
         console.error('Error switching role');
         toast.error('Failed to switch role');
       }
@@ -111,8 +112,8 @@ export const useRoleActions = (
           window.location.reload();
         }, 500);
 
-      } catch (error) {
-        console.error('Exception when impersonating user:', error);
+      } catch {
+        console.error('Exception when impersonating user');
         toast.error('Failed to impersonate user');
       }
     } else {

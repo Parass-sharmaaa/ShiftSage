@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client'
 import { NotificationService } from '@/services/notificationService'
 import { OvertimeRequest } from '@/types'
 import { toast } from "sonner";
-import { safeErrorLog } from '@/utils/logging';
+
 import { calculateMonthlyOvertimeHours, getCompanyOvertimeThreshold } from '@/utils/overtimeUtils';
 
 export interface DirectSubmissionProps {
@@ -40,30 +40,24 @@ export async function submitDirectOvertimeHours({
   // });
   
   // safeLog("Attempting direct overtime submission", { employeeId });
-  
   // If employee name is empty, try to get it from Supabase
   if (!employeeName || employeeName === "Unknown Employee") {
     try {
       // console.log("DIRECT SUBMISSION: Employee name missing, fetching from Supabase");
       
-      const { data: employeeData, error } = await supabase
+      const { data: employeeData } = await supabase
         .from('employees')
         .select('first_name, last_name, department, company_id')
         .eq('id', employeeId)
         .single();
         
-      if (!error && employeeData) {
+      if (employeeData) {
         employeeName = `${employeeData.first_name} ${employeeData.last_name}`.trim();
         if (!department && employeeData.department) {
           department = employeeData.department;
         }
-        // console.log("DIRECT SUBMISSION: Employee data fetched from Supabase:", employeeData);
-      } else {
-        // console.error("DIRECT SUBMISSION: Failed to fetch employee data:", error);
-      }
-    } catch (error) {
-      // console.error("DIRECT SUBMISSION: Error fetching employee details:", error);
-    }
+      } 
+    } catch { /* no-op */ }
   }
   
   // Get company information and check monthly overtime hours
@@ -72,15 +66,13 @@ export async function submitDirectOvertimeHours({
   
   try {
     // Get employee's company ID
-    const { data: employeeData, error: employeeError } = await supabase
+    const { data: employeeData } = await supabase
       .from('employees')
       .select('company_id')
       .eq('id', employeeId)
       .single();
     
-    if (employeeError) {
-      // console.error("DIRECT SUBMISSION: Failed to fetch employee company:", employeeError);
-    } else if (employeeData?.company_id) {
+    if (employeeData?.company_id) {
       // Get company threshold
       const companyThreshold = await getCompanyOvertimeThreshold(employeeData.company_id);
       // console.log(`DIRECT SUBMISSION: Company threshold is ${companyThreshold} hours`);
@@ -101,13 +93,9 @@ export async function submitDirectOvertimeHours({
       if (vpApprovalRequired) {
         // console.log("DIRECT SUBMISSION: VP approval required as hours exceed threshold");
         requestStatus = 'pending_vp_approval';
-      } else {
-        // console.log("DIRECT SUBMISSION: Plant manager approval is sufficient");
-      }
+      } 
     }
-  } catch (thresholdError) {
-    // console.error("DIRECT SUBMISSION: Error checking threshold, defaulting to normal approval:", thresholdError);
-  }
+  } catch { /* no-op */ }
   
   // First try the RPC function
   try {
@@ -126,11 +114,10 @@ export async function submitDirectOvertimeHours({
     
     // console.log("DIRECT SUBMISSION: Calling RPC with params:", JSON.stringify(rpcParams, null, 2));
     
-    const { data, error } = await supabase.rpc('add_employee_overtime', rpcParams);
+    const { error } = await supabase.rpc('add_employee_overtime', rpcParams);
     
     if (!error) {
-      // console.log("DIRECT SUBMISSION: RPC call success:", data);
-      // safeLog("Direct overtime submission successful via RPC", data);
+      // console.log("DIRECT SUBMISSION: RPC call success");
       
       const message = vpApprovalRequired 
         ? 'Overtime request submitted for VP approval due to exceeding monthly threshold'
@@ -139,14 +126,6 @@ export async function submitDirectOvertimeHours({
       toast.success(message);
       return { success: true };
     }
-    
-    // Log RPC error details
-    // console.error("DIRECT SUBMISSION: RPC call failed:", {
-    //   message: error.message,
-    //   code: error.code,
-    //   details: error.details,
-    //   hint: error.hint
-    // });
     
     // Fallback to direct table insert
     // console.log("DIRECT SUBMISSION: Falling back to direct insert");
@@ -167,24 +146,16 @@ export async function submitDirectOvertimeHours({
     
     // console.log("DIRECT SUBMISSION: Attempting insert with data:", JSON.stringify(insertData, null, 2));
     
-    const { data: insertResult, error: insertError } = await supabase
+    const { error: insertError } = await supabase
       .from('overtime_requests')
       .insert(insertData)
       .select();
       
     if (insertError) {
-      // console.error("DIRECT SUBMISSION: Insert failed:", {
-      //   message: insertError.message,
-      //   code: insertError.code,
-      //   details: insertError.details,
-      //   hint: insertError.hint
-      // });
-      
       throw insertError;
     }
     
-    // console.log("DIRECT SUBMISSION: Insert successful:", insertResult);
-    // safeLog("Direct overtime submission successful via table insert");
+    // console.log("DIRECT SUBMISSION: Insert successful");
     
     const message = vpApprovalRequired 
       ? 'Overtime request submitted for VP approval due to exceeding monthly threshold'
@@ -193,11 +164,9 @@ export async function submitDirectOvertimeHours({
     toast.success(message);
     return { success: true };
     
-  } catch (error) {
-    // console.error("DIRECT SUBMISSION: All submission attempts failed:", error);
-    // safeErrorLog("DirectApiSubmission", error, "Error submitting overtime hours");
+  } catch {
     toast.error('Failed to submit overtime hours');
-    return { success: false, error };
+    return { success: false };
   }
 }
 
@@ -210,19 +179,18 @@ export function useDirectApiSubmission() {
     setError(null)
 
     try {
-      // Check if request needs VP approval based on monthly overtime
       let vpApprovalRequired = false;
       let requestStatus = 'pending';
       
       try {
         // Get employee's company ID
-        const { data: employeeData, error: employeeError } = await supabase
+        const { data: employeeData } = await supabase
           .from('employees')
           .select('company_id')
           .eq('id', request.employee_id)
           .single();
         
-        if (!employeeError && employeeData?.company_id) {
+        if (employeeData?.company_id) {
           // Get company threshold
           const companyThreshold = await getCompanyOvertimeThreshold(employeeData.company_id);
           
@@ -241,10 +209,8 @@ export function useDirectApiSubmission() {
             requestStatus = 'pending_vp_approval';
           }
         }
-      } catch (thresholdError) {
-        // console.error("Error checking threshold, defaulting to normal approval:", thresholdError);
-      }
-
+      } catch { /* no-op */ }
+      
       // Only proceed with notification if we have a company ID
       try {
         const { data: profile } = await supabase
@@ -270,16 +236,12 @@ export function useDirectApiSubmission() {
                 threshold: config.threshold_hours
               })
             }
-          } catch (notificationError) {
-            safeErrorLog("DirectApiSubmission", notificationError, "Error with notification, continuing with submission");
-          }
+          } catch { /* no-op */ }
         }
-      } catch (profileError) {
-        safeErrorLog("DirectApiSubmission", profileError, "Error fetching profile, continuing with submission");
-      }
-
+      } catch { /* no-op */ }
+      
       // Proceed with submission using the overtime_requests table
-      const { data, error: submissionError } = await supabase
+      const { error: submissionError } = await supabase
         .from('overtime_requests')
         .insert({
           employee_id: request.employee_id,
@@ -297,11 +259,10 @@ export function useDirectApiSubmission() {
         .select()
 
       if (submissionError) {
-        // console.error("Error inserting overtime request:", submissionError);
         throw submissionError;
       }
       
-      // console.log("Successfully submitted overtime request:", data);
+      // console.log("Successfully submitted overtime request");
       
       const message = vpApprovalRequired 
         ? 'Overtime request submitted for VP approval due to exceeding monthly threshold'
@@ -310,9 +271,11 @@ export function useDirectApiSubmission() {
       toast.success(message);
       return true;
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'An error occurred';
-      safeErrorLog("DirectApiSubmission", err, errorMessage);
-      setError(errorMessage);
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError('An error occurred');
+      }
       return false
     } finally {
       setLoading(false)

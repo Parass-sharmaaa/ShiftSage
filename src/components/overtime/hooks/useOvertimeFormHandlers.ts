@@ -2,7 +2,7 @@ import { User, Shift } from "@/types";
 import { useEmployeeHandlers } from "./overtime-handlers/useEmployeeHandlers";
 import { useFormInputHandlers } from "./overtime-handlers/useFormInputHandlers";
 import { useNavigationHandlers } from "./overtime-handlers/useNavigationHandlers";
-import { useOvertime } from "@/contexts/overtime";
+import { useOvertime } from "@/contexts/overtime/useOvertime";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 
@@ -34,14 +34,11 @@ export function useOvertimeFormHandlers({
   user,
   selectedEmployeeId,
   setSelectedEmployeeId,
-  selectedEmployeeName,
   setSelectedEmployeeName,
-  selectedShift,
   setSelectedShift,
   date,
   setDate,
   hours,
-  setHours,
   startTime,
   setStartTime,
   endTime,

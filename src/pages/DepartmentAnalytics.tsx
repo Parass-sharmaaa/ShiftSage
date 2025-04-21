@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { useOvertime } from "@/contexts/overtime"
+import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { useAuth } from "@/contexts/auth"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import ErrorDisplay from "@/components/analytics/ErrorDisplay"
@@ -76,7 +76,7 @@ const DepartmentAnalytics = () => {
         
         <TabsContent value="trends" className="space-y-6">
           <DepartmentTrendsTab 
-            overtimeTrend={getOvertimeTrend()} 
+            overtimeTrend={Array.isArray(getOvertimeTrend()) ? getOvertimeTrend() : []} 
             chartsReady={chartsReady} 
           />
         </TabsContent>

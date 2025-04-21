@@ -69,20 +69,17 @@ export async function initializeDefaultData() {
           { name: 'Night', start_time: '22:00', end_time: '06:00' }
         ];
         
-        const { error: shiftsError } = await supabase
+        await supabase
           .from('shifts')
           .insert(shiftsToCreate);
           
-        if (shiftsError) {
-          // intentionally empty
-        }
       }
       
       return true;
     } else {
       return true;
     }
-  } catch (error) {
+  } catch {
     return false;
   }
 }

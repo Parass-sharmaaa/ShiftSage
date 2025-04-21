@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { UserRole } from "@/types";
 import { Employee } from "@/pages/employee/hooks/useEmployeeManagement";
+// Employee: { id, name, email, role, department, position, status, shift, residency, worker_type }
 import { useAuth } from "@/contexts/auth";
 
 export function useEmployeesList() {
@@ -13,49 +14,46 @@ export function useEmployeesList() {
 
   const canCreateEmployees = user && ['app_owner', 'super_admin', 'hr'].includes(user.role);
 
-  useEffect(() => {
-    fetchEmployees();
-  }, [user]);
-  
-  async function fetchEmployees() {
-    try {
-      setIsLoading(true);
-      console.log('Fetching employee data from Supabase');
-      
-      let query = supabase.from('employees').select('*');
-      
-      if (user && user.role !== 'app_owner' && user.role !== 'super_admin') {
-        if (user.role === 'hr' && user.department) {
-          query = query.eq('department', user.department);
-        }
+  const fetchEmployees = useCallback(async () => {
+  try {
+    setIsLoading(true);
+    let employees: unknown[] = [];
+    let query = supabase.from('employees').select('*');
+    // Add unknown filters based on user/role here if needed
+    if (user && user.role !== 'app_owner' && user.role !== 'super_admin') {
+      if (user.role === 'hr' && user.department) {
+        query = query.eq('department', user.department);
       }
-      
-      const { data, error } = await query;
-        
-      if (error) throw error;
-      
-      const employees = data?.map(emp => ({
+    }
+    const { data, error } = await query;
+    if (error) throw error;
+    if (data) {
+      employees = (data as Employee[]).map((emp: Employee) => ({
         id: emp.id,
-        name: `${emp.first_name} ${emp.last_name}`,
+        name: emp.name,
         email: emp.email,
-        role: emp.role as UserRole,
+        role: emp.role,
         department: emp.department || '',
         position: emp.position || '',
         status: emp.status || 'Active',
         shift: emp.shift || '',
         residency: emp.residency || 'Resident',
-        worker_type: emp.worker_type || 'Full-time'
-      })) || [];
-      
-      setUsers(employees);
-      console.log(`Loaded ${employees.length} employees from Supabase`);
-    } catch (error) {
-      console.error('Error loading employee data:', error);
-      toast.error('Failed to load employees');
-    } finally {
-      setIsLoading(false);
+        worker_type: emp.worker_type || 'Full-time',
+      }));
+      setUsers(employees as Employee[]);
     }
+    console.log(`Loaded ${employees.length} employees from Supabase`);
+  } catch (error) {
+    console.error('Error loading employee data:', error);
+    toast.error('Failed to load employees');
+  } finally {
+    setIsLoading(false);
   }
+}, [user]);
+
+  useEffect(() => {
+    fetchEmployees();
+  }, [fetchEmployees]);
 
   const handleRoleChange = async (userId: string, newRole: UserRole) => {
     try {
@@ -149,28 +147,31 @@ export function useEmployeesList() {
       if (data && data[0]) {
         const newEmployee: Employee = {
           id: data[0].id,
-          name: employee.name,
-          email: employee.email,
-          role: employee.role,
-          department: employee.department,
-          position: employee.position,
-          status: employee.status || 'Active',
-          shift: employee.shift,
-          residency: employee.residency || 'Resident',
-          worker_type: employee.worker_type || 'Full-time'
+          name: `${data[0].first_name ?? ''} ${data[0].last_name ?? ''}`.trim(),
+          email: data[0].email,
+          role: data[0].role,
+          department: data[0].department || '',
+          position: data[0].position || '',
+          status: data[0].status || 'Active',
+          shift: data[0].shift || '',
+          residency: data[0].residency || 'Resident',
+          worker_type: data[0].worker_type || 'Full-time',
         };
-        
         setUsers(prev => [...prev, newEmployee]);
         toast.success("Employee added successfully");
         setIsNewUserDialogOpen(false);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error adding employee:", error);
-      
-      if (error?.message?.includes("row-level security policy")) {
-        toast.error("Security permissions error: Unable to add employee. Please contact your administrator.");
+      if (typeof error === "object" && error !== null && "message" in error && typeof (error as { message?: string }).message === "string") {
+        const errMsg = (error as { message?: string }).message;
+        if (errMsg.includes("row-level security policy")) {
+          toast.error("Security permissions error: Unable to add employee. Please contact your administrator.");
+        } else {
+          toast.error(`Failed to add employee: ${errMsg}`);
+        }
       } else {
-        toast.error(`Failed to add employee: ${error?.message || "Unknown error"}`);
+        toast.error("Failed to add employee: Unknown error");
       }
     }
   };

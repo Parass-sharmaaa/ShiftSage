@@ -5,7 +5,7 @@ interface UsersSectionHeaderProps {
   canCreateUsers: boolean;
   isNewUserDialogOpen: boolean;
   setIsNewUserDialogOpen: (open: boolean) => void;
-  onAddUser: (userData: any) => void;
+  onAddUser: (userData: Record<string, unknown>) => void;
 }
 
 export const UsersSectionHeader = ({ 

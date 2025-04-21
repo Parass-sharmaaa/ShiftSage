@@ -26,13 +26,13 @@ export const exportReportAsPDF = (elementId: string, fileName: string = 'report'
       .then(() => {
         toast.success("Report exported successfully")
       })
-      .catch((err: unknown) => {
+      .catch(() => {
         toast.error("Export failed", {
           description: "There was an error exporting the report"
         })
       })
     return true
-  } catch (error) {
+  } catch {
     toast.error("Export failed", {
       description: "There was an error exporting the report"
     })
