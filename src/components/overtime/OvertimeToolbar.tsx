@@ -1,4 +1,3 @@
-
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
 import { 
@@ -17,10 +16,10 @@ interface OvertimeToolbarProps {
 
 export function OvertimeToolbar({ searchTerm, onSearchChange }: OvertimeToolbarProps) {
   return (
-    <div className="flex justify-between items-center mb-4">
-      <div className="relative flex-grow max-w-md">
+    <div className="flex flex-col md:flex-row gap-4 mb-4 items-end md:items-center">
+      <div className="flex-1 min-w-[200px]">
         <Input
-          placeholder="Filter employees..."
+          placeholder="Search by name, department, or reason"
           value={searchTerm}
           onChange={(e) => onSearchChange(e.target.value)}
           className="w-full"

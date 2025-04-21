@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/auth";
@@ -14,18 +13,14 @@ const Department = () => {
   const { user } = useAuth();
   const { 
     getDepartmentRequests, 
-    getOvertimeByDepartment, 
     getOvertimeTrend,
-    loading, 
     error 
   } = useOvertime();
   const [activeTab, setActiveTab] = useState("overview");
-  const [chartsReady, setChartsReady] = useState(true);
   
   if (!user) return null;
   
   const departmentRequests = getDepartmentRequests();
-  const overtimeByDepartment = getOvertimeByDepartment();
   const overtimeTrend = getOvertimeTrend();
   
   const approvedRequests = departmentRequests.filter(req => req.status === 'approved');
@@ -61,20 +56,20 @@ const Department = () => {
         
         <TabsContent value="overview" className="space-y-6">
           <DepartmentOverviewTab departmentRequests={departmentRequests} />
-          <RequestStatusChart statusData={statusData} isLoading={!chartsReady} />
+          <RequestStatusChart statusData={statusData} isLoading={false} />
         </TabsContent>
         
         <TabsContent value="employees" className="space-y-6">
           <DepartmentEmployeesTab 
             departmentRequests={departmentRequests} 
-            chartsReady={chartsReady} 
+            chartsReady={true}
           />
         </TabsContent>
         
         <TabsContent value="trends" className="space-y-6">
           <DepartmentTrendsTab 
             overtimeTrend={overtimeTrend} 
-            chartsReady={chartsReady} 
+            chartsReady={true}
           />
         </TabsContent>
         

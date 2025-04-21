@@ -1,9 +1,10 @@
-
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { useAuth } from "@/contexts/auth"
-import { OvertimeRequest, User, Shift } from "@/types"
+import { OvertimeRequest, User } from "@/types"
 import { supabase } from "@/integrations/supabase/client"
-import { safeLog, safeErrorLog } from "@/utils/logging"
+import { safeErrorLog } from "@/utils/logging"
+import { toast } from "sonner"
+import { getValidColumnName, formatEmployeeName } from '@/utils/supabaseHelpers'
 
 /**
  * Base hook for overtime data fetching and state management
@@ -11,18 +12,11 @@ import { safeLog, safeErrorLog } from "@/utils/logging"
 export const useOvertimeBase = () => {
   const [overtimeRequests, setOvertimeRequests] = useState<OvertimeRequest[]>([])
   const [employees, setEmployees] = useState<User[]>([])
-  const [shifts, setShifts] = useState<Shift[]>([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const { user } = useAuth()
   
-  useEffect(() => {
-    fetchOvertimeRequests()
-    fetchEmployees()
-    fetchShifts()
-  }, [user?.id])
-  
-  const fetchOvertimeRequests = async () => {
+  const fetchOvertimeRequests = useCallback(async () => {
     setLoading(true)
     setError(null)
     
@@ -61,78 +55,89 @@ export const useOvertimeBase = () => {
     } finally {
       setLoading(false)
     }
-  }
+  }, [user?.id])
   
-  const fetchEmployees = async () => {
+  const fetchEmployees = useCallback(async () => {
     try {
+      // Skip fetching if no user is authenticated
+      if (!user) {
+        setEmployees([]);
+        return;
+      }
+      setLoading(true);
       const { data, error } = await supabase
-        .from('employees')
-        .select('*')
-        .order('first_name')
-      
-      if (error) throw error
-      
-      const formattedEmployees = data.map(emp => ({
+        .from("employees")
+        .select("*")
+        .order(getValidColumnName('employees', 'first_name'));
+      if (error) {
+        toast.error(`Failed to load employees: ${error.message}`);
+        setError("Failed to fetch employees");
+        setEmployees([]);
+        return;
+      }
+      if (!data || data.length === 0) {
+        setEmployees([]);
+        return;
+      }
+      // Format employee data for the dropdown
+      const formattedEmployees = data.map((emp) => ({
         id: emp.id,
-        name: `${emp.first_name} ${emp.last_name}`,
+        value: emp.id,
+        label: formatEmployeeName(emp),
+        name: formatEmployeeName(emp),
+        email: emp.email,
         firstName: emp.first_name,
         lastName: emp.last_name,
-        email: emp.email,
-        role: emp.role as any,
         department: emp.department,
+        role: emp.role || "employee",
         position: emp.position,
+        workerType: emp.worker_type,
         shift: emp.shift,
+        companyId: emp.company_id,
+        companyName: emp.company_name,
         status: emp.status,
-        residency: emp.residency,
-        isActive: emp.status === 'Active'
-      }))
-      
-      setEmployees(formattedEmployees)
-      
+        residency: emp.residency
+      }));
+      setEmployees(formattedEmployees);
     } catch (err) {
-      safeErrorLog("OvertimeBase", err, "Error fetching employees")
+      toast.error("Failed to load employees. See console for details.");
+      setError("Error loading employees");
+      setEmployees([]);
+    } finally {
+      setLoading(false);
     }
+  }, [user])
+  
+  const getAllEmployees = async () => {
+    await fetchEmployees();
+    return employees;
   }
   
-  const fetchShifts = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('shifts')
-        .select('*')
-        .order('name')
-      
-      if (error) throw error
-      
-      if (data) {
-        const formattedShifts: Shift[] = data.map(shift => ({
-          id: shift.id,
-          name: shift.name,
-          start_time: shift.start_time,
-          end_time: shift.end_time,
-          startTime: shift.start_time, // Add the camelCase aliases
-          endTime: shift.end_time,     // Add the camelCase aliases
-          company_id: shift.company_id
-        }))
-        setShifts(formattedShifts)
-      }
-      
-    } catch (err) {
-      safeErrorLog("OvertimeBase", err, "Error fetching shifts")
-    }
+  const getDepartmentEmployees = async (department: string) => {
+    await fetchEmployees();
+    const departmentEmployees = employees.filter(emp => emp.department === department);
+    return departmentEmployees;
   }
-
+  
   const refreshRequests = async () => {
     await fetchOvertimeRequests()
   }
+  
+  useEffect(() => {
+    fetchEmployees()
+    fetchOvertimeRequests()
+  }, [fetchEmployees, fetchOvertimeRequests])
   
   return {
     overtimeRequests,
     setOvertimeRequests,
     employees,
-    shifts,
     loading,
     error,
     refreshRequests,
     user,
+    getAllEmployees,
+    getDepartmentEmployees,
+    fetchEmployees,
   }
 }

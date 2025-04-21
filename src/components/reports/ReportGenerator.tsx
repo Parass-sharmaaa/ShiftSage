@@ -1,4 +1,3 @@
-
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
@@ -9,6 +8,9 @@ import { cn } from "@/lib/utils"
 import { format as formatDate } from "date-fns"
 import { CalendarIcon, Check, Download, FileText, PieChart, Clock, Calendar as CalendarIcon2, Users } from "lucide-react"
 import { toast } from "sonner"
+import { exportReportAsPDF } from '@/utils/reportUtils';
+import DailyOvertimeReport from './DailyOvertimeReport';
+import DepartmentAllocationReport from './DepartmentAllocationReport';
 
 interface ReportType {
   id: string
@@ -39,22 +41,63 @@ const ReportGenerator = () => {
     )
   }
 
-  const handleGenerateReport = () => {
+  const handleGenerateReport = async () => {
     if (selectedReports.length === 0) {
-      toast.error("Please select at least one report type")
-      return
+      toast.error("Please select at least one report type");
+      return;
     }
+    if (reportFormat !== 'pdf') {
+      toast.error('Only PDF export is supported at this time.');
+      return;
+    }
+    toast.info("Generating reports...", { description: "Your reports will be downloaded automatically." });
 
-    toast.success("Generating reports", {
-      description: "Your reports will be ready in a few moments"
-    })
+    // Helper to render and export a report
+    const renderAndExport = async (reportId: string) => {
+      // Create a hidden div to render the report
+      const container = document.createElement('div');
+      container.style.position = 'fixed';
+      container.style.left = '-9999px';
+      container.style.top = '0';
+      container.style.width = '210mm'; // A4 width
+      container.style.background = 'white';
+      let elementId = '';
+      let fileName = '';
+      if (reportId === 'daily-overtime') {
+        elementId = 'daily-overtime-report-gen';
+        fileName = 'Daily Overtime Summary';
+        container.id = elementId;
+        document.body.appendChild(container);
+        // Render the report into the container
+        // @ts-expect-error - see linter error for details
+        window.ReactDOM.render(
+          <DailyOvertimeReport exportMode startDate={startDate} endDate={endDate} department={department} />, 
+          container
+        );
+        await new Promise(res => setTimeout(res, 1000)); // Wait for render
+        exportReportAsPDF(elementId, fileName);
+        document.body.removeChild(container);
+      } else if (reportId === 'department-allocation') {
+        elementId = 'department-allocation-report-gen';
+        fileName = 'Department Allocation Report';
+        container.id = elementId;
+        document.body.appendChild(container);
+        // Render the report into the container
+        // @ts-expect-error - see linter error for details
+        window.ReactDOM.render(
+          <DepartmentAllocationReport exportMode startDate={startDate} endDate={endDate} department={department} />, 
+          container
+        );
+        await new Promise(res => setTimeout(res, 1000)); // Wait for render
+        exportReportAsPDF(elementId, fileName);
+        document.body.removeChild(container);
+      }
+    };
 
-    // In a real app, this would call a backend API to generate reports
-    setTimeout(() => {
-      toast.success("Reports ready", {
-        description: "Your reports have been generated and are ready to download"
-      })
-    }, 1500)
+    for (const reportId of selectedReports) {
+      await renderAndExport(reportId);
+    }
+    toast.success('Reports generated and downloaded.');
   }
 
   const handleSaveTemplate = () => {

@@ -12,7 +12,6 @@ const DepartmentAnalytics = () => {
   const { user } = useAuth()
   const { 
     getDepartmentRequests, 
-    getOvertimeByDepartment, 
     getOvertimeTrend,
     loading, 
     error 
@@ -20,11 +19,7 @@ const DepartmentAnalytics = () => {
   const [activeTab, setActiveTab] = useState("overview")
   const [chartsReady, setChartsReady] = useState(false)
   
-  if (!user) return null
-  
   const departmentRequests = getDepartmentRequests()
-  const overtimeByDepartment = getOvertimeByDepartment()
-  const overtimeTrend = getOvertimeTrend()
   
   const approvedRequests = departmentRequests.filter(req => req.status === 'approved')
   const rejectedRequests = departmentRequests.filter(req => req.status === 'rejected')
@@ -44,6 +39,8 @@ const DepartmentAnalytics = () => {
       return () => clearTimeout(timer)
     }
   }, [loading])
+  
+  if (!user) return null
   
   if (error) {
     return <ErrorDisplay message={error} />
@@ -79,7 +76,7 @@ const DepartmentAnalytics = () => {
         
         <TabsContent value="trends" className="space-y-6">
           <DepartmentTrendsTab 
-            overtimeTrend={overtimeTrend} 
+            overtimeTrend={getOvertimeTrend()} 
             chartsReady={chartsReady} 
           />
         </TabsContent>

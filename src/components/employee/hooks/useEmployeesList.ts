@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -44,7 +43,8 @@ export function useEmployeesList() {
         position: emp.position || '',
         status: emp.status || 'Active',
         shift: emp.shift || '',
-        residency: emp.residency || 'Resident'
+        residency: emp.residency || 'Resident',
+        worker_type: emp.worker_type || 'Full-time'
       })) || [];
       
       setUsers(employees);
@@ -110,6 +110,12 @@ export function useEmployeesList() {
         return;
       }
       
+      if (!user?.companyId) {
+        toast.error("Cannot add employee: Your user profile is missing a company association.");
+        console.error('Error adding employee: Logged-in user does not have a companyId.');
+        return;
+      }
+
       const nameParts = employee.name.split(' ');
       const firstName = nameParts[0];
       const lastName = nameParts.slice(1).join(' ');
@@ -123,7 +129,9 @@ export function useEmployeesList() {
         position: employee.position,
         shift: employee.shift,
         status: employee.status || 'Active',
-        residency: employee.residency || 'Resident'
+        residency: employee.residency || 'Resident',
+        worker_type: employee.worker_type || 'Full-time',
+        company_id: user.companyId
       };
       
       console.log('Inserting employee data:', employeeData);
@@ -148,7 +156,8 @@ export function useEmployeesList() {
           position: employee.position,
           status: employee.status || 'Active',
           shift: employee.shift,
-          residency: employee.residency || 'Resident'
+          residency: employee.residency || 'Resident',
+          worker_type: employee.worker_type || 'Full-time'
         };
         
         setUsers(prev => [...prev, newEmployee]);

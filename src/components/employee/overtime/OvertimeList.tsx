@@ -1,4 +1,3 @@
-
 import { Badge } from "@/components/ui/badge";
 import { 
   Table, 
@@ -11,135 +10,173 @@ import {
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
-import { EmployeeOvertimeHour } from "@/types/supabase";
+import { OvertimeRequest } from "@/types/supabase-types";
 
 interface OvertimeRecord {
   id: string;
   date: string;
   hours: number;
-  reason: string;
+  justification: string;
   status: string;
-  approvedBy?: string;
-  approvedDate?: string;
+  startTime?: string | null;
+  endTime?: string | null;
+  approverName?: string | null;
+  approverComment?: string | null;
+  submittedAt: string;
+  updatedAt?: string | null;
 }
 
-export function OvertimeList({ employeeId }: { employeeId?: string }) {
+// Define props for OvertimeList
+interface OvertimeListProps {
+  employeeId?: string;
+  startDate?: Date;
+  endDate?: Date;
+  searchQuery?: string;
+}
+
+export function OvertimeList({ employeeId, startDate, endDate, searchQuery }: OvertimeListProps) {
   const [overtimeHistory, setOvertimeHistory] = useState<OvertimeRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [filteredHistory, setFilteredHistory] = useState<OvertimeRecord[]>([]);
 
   useEffect(() => {
     async function fetchOvertimeData() {
       try {
         setIsLoading(true);
         
-        const query = supabase
-          .from('employee_overtime_hours')
+        let query = supabase
+          .from('overtime_requests')
           .select(`
             id,
             employee_id,
+            employee_name,
+            department,
             date,
             hours,
-            reason,
+            justification,
+            start_time,
+            end_time,
             status,
-            created_at,
-            updated_at
-          `) as any;
+            submitted_at,
+            updated_at,
+            approver_name,
+            approver_comment
+          `);
           
         // If employeeId is provided, filter by that employee
         if (employeeId) {
-          query.eq('employee_id', employeeId);
+          query = query.eq('employee_id', employeeId);
+        }
+
+        // Filter by date range if provided
+        if (startDate) {
+          query = query.gte('date', format(startDate, 'yyyy-MM-dd'));
+        }
+        if (endDate) {
+          query = query.lte('date', format(endDate, 'yyyy-MM-dd'));
         }
         
+        // Order by date
+        query = query.order('date', { ascending: false });
+
         const { data, error } = await query;
         
         if (error) throw error;
         
-        // Format the data for display
-        const formattedData = (data as EmployeeOvertimeHour[]).map(record => ({
+        const mappedData = data?.map((record: OvertimeRequest) => ({
           id: record.id,
           date: record.date,
           hours: record.hours,
-          reason: record.reason || "Not specified",
-          status: record.status || "Submitted", // Use new status field
-          approvedBy: record.approver_id || "Not approved yet",
-          approvedDate: record.updated_at
-        }));
-        
-        setOvertimeHistory(formattedData);
+          justification: record.justification,
+          status: record.status,
+          startTime: record.start_time,
+          endTime: record.end_time,
+          approverName: record.approver_name,
+          approverComment: record.approver_comment,
+          submittedAt: record.submitted_at,
+          updatedAt: record.updated_at
+        })) || [];
+        setOvertimeHistory(mappedData);
+        setFilteredHistory(mappedData);
       } catch (error) {
-        console.error('Error fetching overtime data:', error);
+        console.error('Error fetching overtime history:', error);
       } finally {
         setIsLoading(false);
       }
     }
-    
+
     fetchOvertimeData();
-  }, [employeeId]);
+  }, [employeeId, startDate, endDate]);
+
+  // Apply search filter when searchQuery or fetched data changes
+  useEffect(() => {
+    if (!searchQuery) {
+      setFilteredHistory(overtimeHistory); // If no search query, show all
+      return; // Ensure nothing is returned from this branch
+    }
+
+    const lowerCaseQuery = searchQuery.toLowerCase();
+    const filtered = overtimeHistory.filter(record => 
+      record.justification.toLowerCase().includes(lowerCaseQuery) ||
+      record.status.toLowerCase().includes(lowerCaseQuery) ||
+      (record.approverName || '').toLowerCase().includes(lowerCaseQuery) ||
+      (record.approverComment || '').toLowerCase().includes(lowerCaseQuery)
+    );
+    setFilteredHistory(filtered);
+    // No return statement here either
+  }, [searchQuery, overtimeHistory]);
 
   const formatDate = (dateString: string) => {
-    try {
-      return format(new Date(dateString), 'yyyy-MM-dd');
-    } catch {
-      return dateString;
-    }
+    return format(new Date(dateString), 'MMM d, yyyy');
   };
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
       case 'approved':
-        return 'bg-green-500 text-white';
+        return 'bg-green-100 text-green-800';
       case 'rejected':
-        return 'bg-red-500 text-white';
-      case 'submitted':
-        return 'bg-yellow-500 text-white';
+        return 'bg-red-100 text-red-800';
+      case 'pending':
+        return 'bg-yellow-100 text-yellow-800';
       default:
-        return 'bg-blue-500 text-white';
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
-  // Show loading or empty state if needed
   if (isLoading) {
-    return <div className="p-4 text-center">Loading overtime records...</div>;
-  }
-  
-  if (overtimeHistory.length === 0) {
-    return <div className="p-4 text-center">No overtime records found.</div>;
+    return <div>Loading overtime history...</div>;
   }
 
   return (
-    <div className="border rounded-md">
-      <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Record ID</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead>Hours</TableHead>
-              <TableHead>Reason</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Approved By</TableHead>
-              <TableHead>Approved Date</TableHead>
+    <div className="space-y-4">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Date</TableHead>
+            <TableHead>Hours</TableHead>
+            <TableHead>Justification</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Approver</TableHead>
+            <TableHead>Comments</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {filteredHistory.map((record) => (
+            <TableRow key={record.id}>
+              <TableCell>{formatDate(record.date)}</TableCell>
+              <TableCell>{record.hours}</TableCell>
+              <TableCell>{record.justification}</TableCell>
+              <TableCell>
+                <Badge className={getStatusColor(record.status)}>
+                  {record.status}
+                </Badge>
+              </TableCell>
+              <TableCell>{record.approverName || '-'}</TableCell>
+              <TableCell>{record.approverComment || '-'}</TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {overtimeHistory.map((record) => (
-              <TableRow key={record.id}>
-                <TableCell>{record.id.substring(0, 8)}...</TableCell>
-                <TableCell>{formatDate(record.date)}</TableCell>
-                <TableCell>{record.hours}</TableCell>
-                <TableCell>{record.reason}</TableCell>
-                <TableCell>
-                  <Badge className={getStatusColor(record.status)}>
-                    {record.status}
-                  </Badge>
-                </TableCell>
-                <TableCell>{record.status === 'Approved' ? record.approvedBy : "—"}</TableCell>
-                <TableCell>{record.status === 'Approved' && record.approvedDate ? formatDate(record.approvedDate) : "—"}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   );
 }

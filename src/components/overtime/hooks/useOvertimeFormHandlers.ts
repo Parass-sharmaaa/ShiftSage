@@ -1,9 +1,10 @@
-
-import { User } from "@/types";
+import { User, Shift } from "@/types";
 import { useEmployeeHandlers } from "./overtime-handlers/useEmployeeHandlers";
 import { useFormInputHandlers } from "./overtime-handlers/useFormInputHandlers";
 import { useNavigationHandlers } from "./overtime-handlers/useNavigationHandlers";
-import { useSubmissionHandlers } from "./overtime-handlers/useSubmissionHandlers";
+import { useOvertime } from "@/contexts/overtime";
+import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
 
 interface UseOvertimeFormHandlersProps {
   user: User | null;
@@ -24,10 +25,9 @@ interface UseOvertimeFormHandlersProps {
   justification: string;
   setJustification: (justification: string) => void;
   setIsLoading: (loading: boolean) => void;
-  shifts: any[];
-  setShowVpApprovalDialog: (show: boolean) => void;
-  setVpApprovalMessage: (message: string) => void;
+  shifts: Shift[];
   onRequestSubmitted?: () => void;
+  resetForm: () => void;
 }
 
 export function useOvertimeFormHandlers({
@@ -50,10 +50,13 @@ export function useOvertimeFormHandlers({
   setJustification,
   setIsLoading,
   shifts,
-  setShowVpApprovalDialog,
-  setVpApprovalMessage,
-  onRequestSubmitted
+  onRequestSubmitted,
+  resetForm
 }: UseOvertimeFormHandlersProps) {
+  // Get submit function from context
+  const { submitOvertimeRequest } = useOvertime();
+  const navigate = useNavigate();
+
   // Use employee and shift handlers
   const { 
     handleEmployeeSelect,
@@ -83,22 +86,63 @@ export function useOvertimeFormHandlers({
   const { handleCancel } = useNavigationHandlers(onRequestSubmitted);
   
   // Use submission handlers
-  const { 
-    handleSubmit,
-    handleVpApprovalContinue 
-  } = useSubmissionHandlers({
-    user,
-    selectedEmployeeId,
-    date,
-    hours,
-    startTime,
-    endTime,
-    justification,
-    setIsLoading,
-    setShowVpApprovalDialog,
-    setVpApprovalMessage,
-    onRequestSubmitted
-  });
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!selectedEmployeeId) {
+      toast.error("Please select an employee");
+      return;
+    }
+    
+    if (!justification.trim()) {
+      toast.error("Please provide a justification");
+      return;
+    }
+    
+    if (!date) {
+      toast.error("Please select a date");
+      return;
+    }
+
+    if (!startTime || !endTime) {
+      toast.error("Please enter both start and end times");
+      return;
+    }
+    
+    setIsLoading(true);
+    
+    const requestData = {
+      date,
+      hours: hours, // Ensure hours state is correctly calculated/updated
+      startTime,
+      endTime,
+      justification,
+    };
+    
+    // Directly call the unified submit function from the context
+    try {
+      // Ensure submitOvertimeRequest exists before calling
+      if (!submitOvertimeRequest) {
+        toast.error("Submission function not available. Please try again.");
+        throw new Error("submitOvertimeRequest is not available in context");
+      }
+      const success = await submitOvertimeRequest(selectedEmployeeId, requestData);
+      if (success) {
+        if (user?.role === 'plant_manager' || user?.role === 'department_head') {
+          resetForm();
+          navigate(-1);
+        }
+        if (onRequestSubmitted) {
+          onRequestSubmitted(); // Call callback if provided (e.g., close dialog)
+        }
+      }
+    } catch (error) {
+      // Error is likely already handled/toasted in submitOvertimeRequest
+      console.error("Error caught in handleSubmit:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
   
   return {
     handleEmployeeSelect,
@@ -107,7 +151,6 @@ export function useOvertimeFormHandlers({
     handleTimeChange,
     handleJustificationChange,
     handleSubmit,
-    handleCancel,
-    handleVpApprovalContinue
+    handleCancel
   };
 }

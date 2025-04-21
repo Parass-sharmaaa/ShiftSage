@@ -1,7 +1,5 @@
-
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { FormContent } from "./form/FormContent"
-import { ApprovalDialog } from "./form/ApprovalDialog"
 import { useOvertimeForm } from "./hooks/useOvertimeForm"
 import { userProfileToUser } from "@/utils/typeAdapters"
 
@@ -22,16 +20,12 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
     justification,
     isLoading,
     requiresSuperAdminApproval,
-    showVpApprovalDialog,
-    vpApprovalMessage,
     handleEmployeeSelect,
     handleShiftSelect,
     handleDateChange,
     handleJustificationChange,
     handleSubmit,
     handleCancel,
-    handleVpApprovalContinue,
-    setShowVpApprovalDialog,
     setHours,
     startTime,
     endTime,
@@ -68,12 +62,6 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
           onSubmit={handleSubmit}
         />
         
-        <ApprovalDialog
-          isOpen={showVpApprovalDialog}
-          message={vpApprovalMessage}
-          onOpenChange={setShowVpApprovalDialog}
-          onContinue={handleVpApprovalContinue}
-        />
       </>
     );
   }
@@ -112,13 +100,6 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
           endTime={endTime}
           onCancel={handleCancel}
           onSubmit={handleSubmit}
-        />
-        
-        <ApprovalDialog
-          isOpen={showVpApprovalDialog}
-          message={vpApprovalMessage}
-          onOpenChange={setShowVpApprovalDialog}
-          onContinue={handleVpApprovalContinue}
         />
       </CardContent>
     </Card>

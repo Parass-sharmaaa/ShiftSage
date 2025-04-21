@@ -1,7 +1,5 @@
-
 import { useState, useEffect } from 'react'
 import { supabase } from '@/integrations/supabase/client'
-import { safeLog, safeErrorLog } from '@/utils/logging'
 
 type RefreshFunction = () => Promise<void>
 
@@ -22,7 +20,8 @@ export const useRealtimeSubscriptions = (refreshCallback: RefreshFunction) => {
         cleanup()
       }
     }
-  }, [refreshCallback])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []) // Run only once on mount
   
   const setupRealtimeSubscription = () => {
     try {
@@ -31,21 +30,19 @@ export const useRealtimeSubscriptions = (refreshCallback: RefreshFunction) => {
           event: '*',
           schema: 'public',
           table: 'overtime_requests'
-        }, (payload) => {
-          safeLog("OvertimeContext", "Received real-time update, refreshing data")
+        }, () => {
           refreshCallback()
         })
         .subscribe((status) => {
-          safeLog("OvertimeContext", `Subscription status: ${status}`)
-          setRealTimeEnabled(status === 'SUBSCRIBED')
+          setRealTimeEnabled(status === 'SUBSCRIBED');
         })
-        
+      
       // Return the cleanup function
       return () => {
         supabase.removeChannel(channel)
       }
-    } catch (error) {
-      safeErrorLog("OvertimeProvider", error, "Error setting up real-time subscription")
+    } catch {
+      setRealTimeEnabled(false); // Ensure state reflects failure
       // Return a no-op function instead of undefined
       return () => {}
     }

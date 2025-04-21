@@ -1,8 +1,5 @@
-
-import { useAuth } from "@/contexts/auth"
 import { useOvertime } from "@/contexts/overtime"
-import { useState } from "react"
-import { toast } from "sonner"
+import { useAuth } from "@/contexts/auth"
 
 /**
  * Hook to fetch and prepare user-specific dashboard data
@@ -16,14 +13,12 @@ export const useUserDashboardData = () => {
     getDepartmentRequests,
     getDashboardStats,
     loading,
-    error
   } = useOvertime()
   
   if (!user) {
     return { 
       user: null,
       loading, 
-      error,
       userRequests: [],
       pendingRequests: [],
       departmentRequests: [],
@@ -70,22 +65,18 @@ export const useUserDashboardData = () => {
           try {
             dateA = typeof a.submittedAt === 'string' ? new Date(a.submittedAt) : a.submittedAt;
             if (isNaN(dateA.getTime())) {
-              console.error('Invalid date A');
               dateA = new Date(0); // Default to epoch
             }
-          } catch (error) {
-            console.error('Error parsing date A');
+          } catch {
             dateA = new Date(0);
           }
           
           try {
             dateB = typeof b.submittedAt === 'string' ? new Date(b.submittedAt) : b.submittedAt;
             if (isNaN(dateB.getTime())) {
-              console.error('Invalid date B');
               dateB = new Date(0);
             }
-          } catch (error) {
-            console.error('Error parsing date B');
+          } catch {
             dateB = new Date(0);
           }
           
@@ -93,8 +84,7 @@ export const useUserDashboardData = () => {
         });
       }
       return userRequests;
-    } catch (error) {
-      console.error("Error calculating recent requests");
+    } catch {
       return [];
     }
   })();
@@ -102,7 +92,6 @@ export const useUserDashboardData = () => {
   return {
     user,
     loading,
-    error,
     userRequests,
     pendingRequests,
     departmentRequests,

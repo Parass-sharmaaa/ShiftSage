@@ -1,4 +1,3 @@
-
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { OvertimeRequest } from "@/types"
 
@@ -58,14 +57,6 @@ const RequestStatusPieChart = ({ departmentRequests }: { departmentRequests: Ove
   const approvedRequests = departmentRequests.filter(req => req.status === 'approved')
   const rejectedRequests = departmentRequests.filter(req => req.status === 'rejected')
   const pendingRequests = departmentRequests.filter(req => req.status === 'pending')
-  
-  const statusData = [
-    { name: 'Approved', value: approvedRequests.length },
-    { name: 'Rejected', value: rejectedRequests.length },
-    { name: 'Pending', value: pendingRequests.length }
-  ]
-  
-  const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#A569BD', '#5DADE2', '#58D68D'];
   
   return (
     <Card className="overflow-hidden">

@@ -1,5 +1,4 @@
-
-import { useEffect } from "react"
+import { useEffect, useCallback } from "react"
 import { User, Shift } from "@/types"
 import { useOvertime } from "@/contexts/overtime"
 import { toast } from "sonner"
@@ -41,36 +40,45 @@ export function useOvertimeFormEffects({
 
   // Load employees and shifts when component mounts
   useEffect(() => {
+    let mounted = true;
+    
     const loadEmployeesAndShifts = async () => {
       try {
-        if (user) {
+        if (user && mounted) {
           // Get employees based on user role or department
           let fetchedEmployees: User[] = [];
           if (user.role === 'department_head' && user.department) {
             fetchedEmployees = await getDepartmentEmployees(user.department);
             
-            // If no employees found in the department, fall back to getting all employees
-            if (fetchedEmployees.length === 0) {
-              fetchedEmployees = await getAllEmployees();
+            if (mounted) {
+              setEmployees(fetchedEmployees);
             }
-          } else {
+          } else if (user.role === 'plant_manager' || user.role === 'super_admin') {
+            // Plant Manager and Super Admin: All employees
             fetchedEmployees = await getAllEmployees();
+            setEmployees(fetchedEmployees);
           }
           
-          setEmployees(fetchedEmployees);
-          
-          // Load shifts
-          const availableShifts = getShifts();
-          setShifts(availableShifts);
+          // Load shifts only if component is still mounted
+          if (mounted) {
+            const availableShifts = getShifts();
+            setShifts(availableShifts);
+          }
         }
       } catch (error) {
-        safeErrorLog("OvertimeFormEffects", error, "Error loading employees and shifts");
-        toast.error("Failed to load form data");
+        if (mounted) {
+          safeErrorLog("OvertimeFormEffects", error, "Error loading employees and shifts");
+          toast.error("Failed to load form data");
+        }
       }
     };
     
     loadEmployeesAndShifts();
-  }, [user, getDepartmentEmployees, getAllEmployees, getShifts, setEmployees, setShifts]);
+    
+    return () => {
+      mounted = false;
+    };
+  }, [user?.id, user?.department, user?.role]); // Only re-run if user ID, department or role changes
   
   // Calculate hours based on start and end time
   useEffect(() => {
@@ -106,24 +114,22 @@ export function useOvertimeFormEffects({
   }, [startTime, endTime, setHours]);
   
   // Check eligibility when employee or hours change
-  useEffect(() => {
-    if (selectedEmployeeId && hours) {
-      checkEligibility();
-    }
-  }, [selectedEmployeeId, hours]);
-  
-  const checkEligibility = async () => {
+  const checkEligibility = useCallback(async () => {
     try {
       if (!selectedEmployeeId || !hours) return;
-      
       // Properly await the Promise returned by checkEmployeeOvertimeEligibility
       const eligibilityCheck = await checkEmployeeOvertimeEligibility(selectedEmployeeId, parseFloat(hours || "0"));
-      
       // Now we can safely access the properties of the resolved Promise
       setRequiresSuperAdminApproval(!!eligibilityCheck.requiresVPApproval);
     } catch (error) {
       safeErrorLog("OvertimeFormEffects", error, "Error checking eligibility");
       toast.error("Failed to verify overtime eligibility");
     }
-  };
+  }, [selectedEmployeeId, hours, checkEmployeeOvertimeEligibility, setRequiresSuperAdminApproval]);
+
+  useEffect(() => {
+    if (selectedEmployeeId && hours) {
+      checkEligibility();
+    }
+  }, [selectedEmployeeId, hours, checkEligibility]);
 }

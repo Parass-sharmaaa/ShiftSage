@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { UserProfile } from "@/types";
@@ -16,7 +15,8 @@ export const useAuthState = (): [
     user: null,
     session: null,
     notifications: [],
-    isLoadingAuth: true
+    isLoadingAuth: true,
+    isLoggingOut: false
   });
 
   // Create setters for individual state properties
@@ -43,11 +43,16 @@ export const useAuthState = (): [
   const setIsLoadingAuth = (isLoadingAuth: boolean) =>
     setState(prev => ({ ...prev, isLoadingAuth }));
 
+  // Add setter for isLoggingOut
+  const setIsLoggingOut = (isLoggingOut: boolean) =>
+    setState(prev => ({ ...prev, isLoggingOut }));
+
   // Create actions with the state setters
   const authActions = useAuthActions(
     setUser,
     setIsAuthenticated,
-    setNotifications
+    setNotifications,
+    setIsLoggingOut
   );
 
   const { fetchUserProfile, fetchNotifications } = authActions;
@@ -112,7 +117,9 @@ export const useAuthState = (): [
                 
                 // Show success toast for login events (not initial load)
                 if (!isInitialAuthCheck && event === 'SIGNED_IN') {
-                  toast.success('Logged in successfully');
+                  toast.success('Logged in successfully', {
+                    id: 'login-success'
+                  });
                 }
               }
             }, 0);

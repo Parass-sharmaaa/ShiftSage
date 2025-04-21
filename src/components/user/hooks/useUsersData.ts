@@ -1,10 +1,10 @@
-
 import { useUsersFetching } from "./useUsersFetching";
 import { useUserDialogs } from "./useUserDialogs";
 import { useUserPermissions } from "./useUserPermissions";
 import { useUserOperations } from "./useUserOperations";
+import { User } from "@/types";
 
-export const useUsersData = (user: any) => {
+export const useUsersData = (user: unknown) => {
   // Compose the smaller hooks
   const { users, setUsers, isLoading } = useUsersFetching(user);
   const { 
@@ -34,8 +34,9 @@ export const useUsersData = (user: any) => {
   };
 
   // Create create function that uses both dialog and operations hooks
-  const onCreateNewUser = async (userData: any) => {
-    const success = await createNewUser(userData, canCreateUsers);
+  const onCreateNewUser = async (userData: Omit<User, 'id'>) => {
+    // TODO: Remove 'as any' once User types are aligned between local and global
+    const success = await createNewUser(userData as any, canCreateUsers);
     if (success) {
       setIsNewUserDialogOpen(false);
     }

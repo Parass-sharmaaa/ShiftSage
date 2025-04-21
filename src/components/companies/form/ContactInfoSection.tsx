@@ -1,13 +1,15 @@
-
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { UserRole } from "@/types";
+import { Textarea } from "@/components/ui/textarea";
 
 interface ContactInfoProps {
   contactPerson: string;
   contactEmail: string;
   contactRole: string;
+  contactPhone?: string;
+  address?: string;
   contactPassword?: string;
   onChange: (key: string, value: string) => void;
 }
@@ -22,6 +24,8 @@ export const ContactInfoSection = ({
   contactPerson,
   contactEmail,
   contactRole,
+  contactPhone,
+  address,
   contactPassword,
   onChange
 }: ContactInfoProps) => {
@@ -95,6 +99,33 @@ export const ContactInfoSection = ({
           <p className="text-xs text-muted-foreground mt-1">
             Optional. Creates a user account that will require email verification.
           </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+        <div>
+          <Label htmlFor="address" className="text-sm">
+            Address
+          </Label>
+          <Textarea 
+            id="address"
+            value={address || ""} 
+            onChange={(e) => onChange("address", e.target.value)}
+            className="mt-1"
+            rows={3}
+          />
+        </div>
+        <div>
+          <Label htmlFor="contact-phone" className="text-sm">
+            Contact Phone
+          </Label>
+          <Input 
+            id="contact-phone"
+            type="tel" 
+            value={contactPhone || ""}
+            onChange={(e) => onChange("contact_phone", e.target.value)}
+            className="mt-1"
+          />
         </div>
       </div>
     </div>

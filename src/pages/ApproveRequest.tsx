@@ -1,9 +1,7 @@
-
 import { useParams, useNavigate } from "react-router-dom"
 import { useOvertime } from "@/contexts/overtime"
 import ApprovalForm from "@/components/overtime/ApprovalForm"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ArrowLeft } from "lucide-react"
 import { Skeleton } from "@/components/ui/skeleton"
 

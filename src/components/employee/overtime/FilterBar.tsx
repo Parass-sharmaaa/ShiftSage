@@ -1,4 +1,3 @@
-
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -17,13 +16,17 @@ interface FilterBarProps {
   setStartDate: (date: Date | undefined) => void
   endDate: Date | undefined
   setEndDate: (date: Date | undefined) => void
+  searchQuery: string
+  setSearchQuery: (query: string) => void
 }
 
 export function FilterBar({ 
   startDate, 
   setStartDate,
   endDate,
-  setEndDate
+  setEndDate,
+  searchQuery,
+  setSearchQuery
 }: FilterBarProps) {
   return (
     <div className="flex flex-col md:flex-row gap-4 items-start">
@@ -85,10 +88,12 @@ export function FilterBar({
         </Popover>
       </div>
 
-      <div className="relative flex-grow">
+      <div className="relative flex-grow w-full md:w-auto">
         <Input
-          placeholder="Filter records..."
+          placeholder="Filter by justification, status..."
           className="w-full pl-3 pr-10"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
         />
         <Filter className="absolute right-3 top-2.5 h-4 w-4 text-muted-foreground" />
       </div>

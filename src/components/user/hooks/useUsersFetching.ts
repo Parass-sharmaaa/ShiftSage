@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -16,7 +15,7 @@ interface User {
   residency: string;
 }
 
-export const useUsersFetching = (user: any) => {
+export const useUsersFetching = (user: unknown) => {
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   

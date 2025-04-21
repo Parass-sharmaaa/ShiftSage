@@ -1,11 +1,11 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { UserProfile } from "@/types";
 
 export const useAuthBasicActions = (
   setUser: React.Dispatch<React.SetStateAction<any>>,
-  setIsAuthenticated: React.Dispatch<React.SetStateAction<boolean>>
+  setIsAuthenticated: React.Dispatch<React.SetStateAction<boolean>>,
+  setIsLoggingOut: React.Dispatch<React.SetStateAction<boolean>>
 ) => {
   // Track the current user data
   let currentUser: UserProfile | null = null;
@@ -20,6 +20,7 @@ export const useAuthBasicActions = (
   };
 
   const logout = async (): Promise<void> => {
+    setIsLoggingOut(true);
     try {
       // Clear local state first to ensure UI updates immediately
       setCurrentUser(null);
@@ -34,15 +35,25 @@ export const useAuthBasicActions = (
         
         // Only show error toast if it's not a "session not found" error
         if (!error.message.includes('session not found')) {
-          toast.error('Failed to log out');
+          toast.error('Failed to log out', {
+            id: 'logout-error'
+          });
           return;
         }
       }
       
-      toast.success('Logged out successfully');
+      // Navigate to login with state indicating logout
+      toast.success('Logged out successfully', {
+        id: 'logout-success'
+      });
+
+      // Add history.replaceState to set isLogout state
+      window.history.replaceState({ isLogout: true }, document.title, window.location.pathname);
     } catch (error) {
       console.error('Logout exception:', error);
       // Don't show error toast since we've already cleared local state
+    } finally {
+      setIsLoggingOut(false);
     }
   };
 
@@ -56,7 +67,9 @@ export const useAuthBasicActions = (
       
       if (error) {
         console.error('Login error:', error);
-        toast.error(error.message);
+        toast.error(error.message, {
+          id: `login-error-${email}`
+        });
         return false;
       }
       
@@ -65,7 +78,9 @@ export const useAuthBasicActions = (
       return true;
     } catch (error) {
       console.error('Login exception:', error);
-      toast.error('An unexpected error occurred during login');
+      toast.error('An unexpected error occurred during login', {
+        id: `login-exception-${email}`
+      });
       return false;
     }
   };
@@ -86,14 +101,20 @@ export const useAuthBasicActions = (
       
       if (error) {
         console.error('Registration error:', error);
-        toast.error(error.message);
+        toast.error(error.message, {
+          id: `register-error-${email}`
+        });
         throw error;
       }
       
-      toast.success('Registration successful! Please log in.');
+      toast.success('Registration successful! Please log in.', {
+        id: `register-success-${email}`
+      });
     } catch (error) {
       console.error('Registration exception:', error);
-      toast.error('An unexpected error occurred during registration');
+      toast.error('An unexpected error occurred during registration', {
+        id: `register-exception-${email}`
+      });
       throw error;
     }
   };

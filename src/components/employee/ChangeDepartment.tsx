@@ -1,5 +1,4 @@
-
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
@@ -10,21 +9,13 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select"
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
-const departments = [
-  'Production',
-  'Operations',
-  'IT',
-  'HR',
-  'Finance',
-  'Logistics',
-  'Customer Service',
-  'Warehouse',
-  'Assembly',
-  'Packaging',
-  'Quality',
-  'Research'
-]
+interface Department {
+  id: string;
+  name: string;
+}
 
 interface ChangeDepartmentProps {
   employee: {
@@ -39,10 +30,38 @@ interface ChangeDepartmentProps {
 export function ChangeDepartment({ employee, onSave, onCancel }: ChangeDepartmentProps) {
   const [newDepartment, setNewDepartment] = useState(employee.department)
   const [reason, setReason] = useState("")
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [isLoadingDepartments, setIsLoadingDepartments] = useState(false);
+
+  useEffect(() => {
+    const fetchDepartments = async () => {
+      setIsLoadingDepartments(true);
+      try {
+        const { data, error } = await supabase
+          .from('departments')
+          .select('id, name')
+          .order('name');
+          
+        if (error) throw error;
+        setDepartments(data || []);
+      } catch (error) {
+        console.error('Error fetching departments:', error);
+        toast.error('Failed to load departments');
+      } finally {
+        setIsLoadingDepartments(false);
+      }
+    };
+    fetchDepartments();
+  }, []);
   
   const handleSubmit = () => {
     if (newDepartment === employee.department) {
-      return
+      toast.info("Please select a different department.");
+      return;
+    }
+    if (!reason.trim()) {
+      toast.error("Please provide a reason for the change.");
+      return;
     }
     
     onSave(employee.id, newDepartment, reason)
@@ -65,20 +84,24 @@ export function ChangeDepartment({ employee, onSave, onCancel }: ChangeDepartmen
         
         <div className="space-y-2">
           <Label htmlFor="new-department">New Department</Label>
-          <Select value={newDepartment} onValueChange={setNewDepartment}>
+          <Select 
+            value={newDepartment} 
+            onValueChange={setNewDepartment}
+            disabled={isLoadingDepartments}
+          >
             <SelectTrigger>
-              <SelectValue placeholder="Select department" />
+              <SelectValue placeholder={isLoadingDepartments ? "Loading..." : "Select department"} />
             </SelectTrigger>
             <SelectContent>
               {departments.map(dept => (
-                <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+                <SelectItem key={dept.id} value={dept.name}>{dept.name}</SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         
         <div className="space-y-2">
-          <Label htmlFor="reason">Reason for Change</Label>
+          <Label htmlFor="reason">Reason for Change *</Label>
           <Textarea 
             id="reason"
             placeholder="Provide a reason for this department change"

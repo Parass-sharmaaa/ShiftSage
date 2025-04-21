@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { useOvertime } from "@/contexts/overtime";
-import { OvertimeRequest } from "@/types";
 import { TrendingUp, Calendar } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 

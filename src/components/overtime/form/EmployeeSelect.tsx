@@ -1,15 +1,9 @@
-
-import { memo } from "react"
+import { memo, useState, useMemo, useEffect, useRef } from "react"
 import { Label } from "@/components/ui/label"
-import { 
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Input } from "@/components/ui/input"
 import { User } from "@/types"
-import { User as UserIcon } from "lucide-react"
+import { User as UserIcon, Search, Building2, ChevronDown } from "lucide-react"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 
 interface EmployeeSelectProps {
   employees: User[]
@@ -24,39 +18,157 @@ export const EmployeeSelect = memo(function EmployeeSelect({
   onEmployeeSelect,
   isManager = false
 }: EmployeeSelectProps) {
-  
-  const handleEmployeeSelect = (employeeId: string) => {
-    // Find the employee's name from the employees array
-    const employee = employees.find(emp => emp.id === employeeId)
-    if (employee) {
-      onEmployeeSelect(employeeId, employee.name)
+  const [searchQuery, setSearchQuery] = useState("")
+  const [open, setOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const [dropdownWidth, setDropdownWidth] = useState<number | undefined>(undefined);
+
+  useEffect(() => {
+    if (open && triggerRef.current) {
+      setDropdownWidth(triggerRef.current.offsetWidth);
     }
-  }
-  
+  }, [open]);
+
+  // Group employees by department
+  const groupedEmployees = useMemo(() => {
+    const groups: Record<string, User[]> = {}
+    employees.forEach(employee => {
+      const department = employee.department || "Other"
+      if (!groups[department]) {
+        groups[department] = []
+      }
+      groups[department].push(employee)
+    })
+    return groups
+  }, [employees])
+
+  // Filter employees based on search query
+  const filteredGroups = useMemo(() => {
+    const filtered: Record<string, User[]> = {}
+    Object.entries(groupedEmployees).forEach(([department, deptEmployees]) => {
+      const filteredEmployees = deptEmployees.filter(employee => {
+        const employeeName = employee.name || `${employee.firstName || ''} ${employee.lastName || ''}`.trim();
+        return (
+          employeeName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          employee.position?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          employee.department?.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+      })
+      if (filteredEmployees.length > 0) {
+        filtered[department] = filteredEmployees
+      }
+    })
+    return filtered
+  }, [groupedEmployees, searchQuery])
+
+  // Check if the selected employee exists in the current employees list
+  useEffect(() => {
+    if (selectedEmployeeId && employees.length > 0) {
+      const employeeExists = employees.some(emp => emp.id === selectedEmployeeId);
+      if (!employeeExists) {
+        onEmployeeSelect(selectedEmployeeId, '');
+      }
+    }
+  }, [employees, selectedEmployeeId, onEmployeeSelect]);
+
+  // Handle employee selection
+  const handleEmployeeSelect = (employeeId: string) => {
+    const employee = employees.find(emp => emp.id === employeeId);
+    if (employee) {
+      const employeeName = employee.name || `${employee.firstName || ''} ${employee.lastName || ''}`.trim();
+      onEmployeeSelect(employeeId, employeeName);
+    } else {
+      onEmployeeSelect(employeeId, '');
+    }
+    setOpen(false);
+  };
+
+  // Get selected employee name for display
+  const selectedEmployee = employees.find(emp => emp.id === selectedEmployeeId);
+  const selectedEmployeeName = selectedEmployee
+    ? selectedEmployee.name || `${selectedEmployee.firstName || ''} ${selectedEmployee.lastName || ''}`.trim()
+    : '';
+
   return (
     <div className="space-y-2">
       <Label htmlFor="employee">
         {isManager ? "Select Employee" : "Employee"}
       </Label>
-      <Select 
-        value={selectedEmployeeId} 
-        onValueChange={handleEmployeeSelect}
-        required
-      >
-        <SelectTrigger id="employee">
-          <SelectValue placeholder="Select employee" />
-        </SelectTrigger>
-        <SelectContent>
-          {employees.map((employee) => (
-            <SelectItem key={employee.id} value={employee.id}>
-              <div className="flex items-center gap-2">
-                <UserIcon className="h-4 w-4 text-muted-foreground" />
-                <span>{employee.name} - {employee.position || employee.department || ''}</span>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button
+            ref={triggerRef}
+            type="button"
+            className="w-full flex items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+            aria-haspopup="listbox"
+            aria-expanded={open}
+            id="employee"
+          >
+            <span className={selectedEmployeeName ? '' : 'text-muted-foreground'}>
+              {selectedEmployeeName || 'Select employee'}
+            </span>
+            <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          style={dropdownWidth ? { width: dropdownWidth } : {}}
+          className="p-0 mt-2 border bg-background rounded-md shadow-lg max-h-[400px] overflow-y-auto z-50"
+        >
+          <div className="sticky top-0 z-10 bg-background p-2 border-b">
+            <div className="relative">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search employees..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-8"
+                autoFocus
+              />
+            </div>
+          </div>
+          <div className="max-h-[340px] overflow-y-auto pr-1">
+            {Object.entries(filteredGroups).length > 0 ? (
+              Object.entries(filteredGroups).map(([department, deptEmployees]) => (
+                <div key={department}>
+                  <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground flex items-center gap-2 bg-muted/40">
+                    <Building2 className="h-4 w-4" />
+                    {department}
+                  </div>
+                  {deptEmployees.map((employee) => {
+                    const employeeName = employee.name || `${employee.firstName || ''} ${employee.lastName || ''}`.trim();
+                    return (
+                      <button
+                        key={employee.id}
+                        type="button"
+                        className={`w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-accent focus:bg-accent rounded transition-colors ${selectedEmployeeId === employee.id ? 'bg-accent font-semibold' : ''}`}
+                        onClick={() => handleEmployeeSelect(employee.id)}
+                        tabIndex={0}
+                        role="option"
+                        aria-selected={selectedEmployeeId === employee.id}
+                      >
+                        <UserIcon className="h-4 w-4 text-muted-foreground" />
+                        <span>
+                          {employeeName}
+                          {employee.position ? ` - ${employee.position}` : ''}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))
+            ) : (
+              <div className="p-2 text-sm text-muted-foreground text-center">
+                {employees.length === 0 ? (
+                  "No employees available"
+                ) : (
+                  "No employees match your search"
+                )}
               </div>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
     </div>
   )
 });

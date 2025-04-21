@@ -1,4 +1,3 @@
-
 import { OvertimeRequest, User } from "@/types"
 import { useAuth } from "@/contexts/auth";
 
@@ -25,8 +24,6 @@ export const useAnalyticsData = (
           })
         : overtimeRequests;
       
-      console.log(`Processing ${filteredRequests.length} requests for overtime by department`);
-      
       filteredRequests.forEach(request => {
         if (request.department) {
           if (departmentData[request.department]) {
@@ -43,8 +40,7 @@ export const useAnalyticsData = (
         hours,
         percentage: totalHours > 0 ? (hours / totalHours) * 100 : 0
       }))
-    } catch (error) {
-      console.error("Error in getOvertimeByDepartment:", error);
+    } catch {
       return [];
     }
   }
@@ -59,10 +55,7 @@ export const useAnalyticsData = (
           })
         : overtimeRequests;
       
-      console.log("getOvertimeTrend - Processing requests:", filteredRequests.length);
-      
       if (!filteredRequests || filteredRequests.length === 0) {
-        console.log("No overtime requests to process for trends");
         return [];
       }
       
@@ -98,20 +91,16 @@ export const useAnalyticsData = (
               month = 'Unknown';
             }
             
-            console.log(`Processed request date: ${request.date}, Month: ${month}, Hours: ${request.hours}`);
-            
             if (monthlyData[month]) {
               monthlyData[month] += request.hours;
             } else {
               monthlyData[month] = request.hours;
             }
-          } catch (dateError) {
-            console.error(`Error processing date ${request.date}:`, dateError);
+          } catch {
+            // removed empty block
           }
         }
       });
-      
-      console.log("Monthly data aggregation:", monthlyData);
       
       // Convert the aggregated data to the expected format
       const result = Object.entries(monthlyData).map(([month, hours]) => ({
@@ -121,10 +110,8 @@ export const useAnalyticsData = (
         hours: hours
       }));
       
-      console.log("Final overtime trend result:", result);
       return result;
-    } catch (error) {
-      console.error("Error in getOvertimeTrend:", error);
+    } catch {
       return [];
     }
   }
@@ -136,8 +123,7 @@ export const useAnalyticsData = (
         { name: 'Accuracy', value: 92 },
         { name: 'On-Time Delivery', value: 98 },
       ];
-    } catch (error) {
-      console.error("Error in getProductivityMetrics:", error);
+    } catch {
       return [];
     }
   }
@@ -157,8 +143,6 @@ export const useAnalyticsData = (
           })
         : overtimeRequests;
       
-      console.log(`Processing ${filteredEmployees.length} employees and ${filteredRequests.length} requests for department comparison`);
-
       const deptData: { [key: string]: { hours: number, employees: number } } = {}
       
       filteredEmployees.forEach(emp => {
@@ -186,8 +170,7 @@ export const useAnalyticsData = (
         hours: data.hours,
         perEmployee: data.employees > 0 ? data.hours / data.employees : 0
       }))
-    } catch (error) {
-      console.error("Error in getDepartmentComparison:", error);
+    } catch {
       return [];
     }
   }
@@ -206,8 +189,6 @@ export const useAnalyticsData = (
           })
         : overtimeRequests;
 
-      console.log(`Processing ${filteredRequests.length} requests for shift overtime trends`);
-      
       // Create a map for months to ensure consistent data format
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       const shiftMonthData: Record<string, { morningShift: number, afternoonShift: number, nightShift: number }> = {};
@@ -251,14 +232,12 @@ export const useAnalyticsData = (
           } else {
             month = 'Unknown';
           }
-        } catch (error) {
-          console.error("Error extracting month from date:", req.date, error);
+        } catch {
           month = 'Unknown';
         }
         
         // Skip if month is invalid
         if (!months.includes(month)) {
-          console.log(`Skipping invalid month: ${month} from date ${req.date}`);
           return;
         }
         
@@ -275,8 +254,6 @@ export const useAnalyticsData = (
         }
       });
       
-      console.log("Shift month data:", shiftMonthData);
-      
       // Convert to array format needed for chart
       const result = Object.entries(shiftMonthData)
         .filter(([_, data]) => data.morningShift > 0 || data.afternoonShift > 0 || data.nightShift > 0)
@@ -287,10 +264,8 @@ export const useAnalyticsData = (
           nightShift: data.nightShift
         }));
         
-      console.log("Final shift overtime trends:", result);
       return result;
-    } catch (error) {
-      console.error("Error in getShiftOvertimeTrends:", error);
+    } catch {
       return [];
     }
   }
@@ -309,8 +284,6 @@ export const useAnalyticsData = (
           })
         : overtimeRequests;
 
-      console.log(`Processing ${filteredRequests.length} requests for residency data`);
-      
       let residentHours = 0;
       let nonResidentHours = 0;
       let totalHours = 0;
@@ -328,8 +301,6 @@ export const useAnalyticsData = (
         totalHours += req.hours;
       });
       
-      console.log(`Residency data: resident=${residentHours}, non-resident=${nonResidentHours}, total=${totalHours}`);
-      
       return [
         { 
           category: 'Resident', 
@@ -344,8 +315,7 @@ export const useAnalyticsData = (
           color: '#2196F3' 
         },
       ];
-    } catch (error) {
-      console.error("Error in getResidencyData:", error);
+    } catch {
       return [
         { category: 'Resident', value: 0, percentage: 50, color: '#4CAF50' },
         { category: 'Non-Resident', value: 0, percentage: 50, color: '#2196F3' }

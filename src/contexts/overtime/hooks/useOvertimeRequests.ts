@@ -1,4 +1,3 @@
-
 import { OvertimeRequest } from "@/types"
 import { toast } from "sonner"
 import { supabase } from "@/integrations/supabase/client"
@@ -7,13 +6,13 @@ import { supabase } from "@/integrations/supabase/client"
  * Hook for overtime request submission functionality
  */
 export const useOvertimeRequests = (
-  user: any, 
+  user: { id: string; companyId?: string; email?: string; name?: string; department?: string } | null,
   setOvertimeRequests: React.Dispatch<React.SetStateAction<OvertimeRequest[]>>,
   setLoading: React.Dispatch<React.SetStateAction<boolean>>,
   setError: React.Dispatch<React.SetStateAction<string | null>>
 ) => {
   
-  const submitOvertimeRequest = async (employeeId: string, request: any): Promise<boolean> => {
+  const submitOvertimeRequest = async (employeeId: string, request: { date: string; hours: number; startTime?: string; endTime?: string; justification?: string }): Promise<boolean> => {
     setLoading(true)
     setError(null)
     
@@ -22,13 +21,6 @@ export const useOvertimeRequests = (
         setError("User ID is missing")
         return false
       }
-      
-      console.log("DEBUG: Submitting overtime request with user:", {
-        userId: user.id,
-        companyId: user.companyId,
-        email: user.email,
-        employeeId
-      })
       
       // Get company settings for max overtime - try to use user.companyId if available
       let maxOvertime = 104 // Default value
@@ -39,8 +31,6 @@ export const useOvertimeRequests = (
           .select('max_overtime_hours')
           .eq('id', user.companyId)
           .maybeSingle()
-        
-        console.log("DEBUG: Company query result:", { companyData, companyError })
         
         if (!companyError && companyData && companyData.max_overtime_hours) {
           maxOvertime = companyData.max_overtime_hours
@@ -53,14 +43,10 @@ export const useOvertimeRequests = (
           .limit(1)
           .maybeSingle()
         
-        console.log("DEBUG: Default company query result:", { companyData, companyError })
-        
         if (!companyError && companyData && companyData.max_overtime_hours) {
           maxOvertime = companyData.max_overtime_hours
         }
       }
-      
-      console.log("DEBUG: Max overtime hours:", maxOvertime)
       
       // Check if this request requires VP approval
       let vpApprovalRequired = false
@@ -76,34 +62,24 @@ export const useOvertimeRequests = (
         .eq('employee_id', employeeId)
         .eq('status', 'approved')
       
-      console.log("DEBUG: Approved overtime requests query result:", { 
-        approvedRequests, 
-        requestsError,
-        employeeId
-      })
-      
       if (requestsError) {
-        console.error("DEBUG: Error fetching approved requests:", requestsError)
         setError("Could not check existing overtime hours")
         return false
       }
       
       if (!approvedRequests) {
-        console.error("DEBUG: No approved requests data returned")
         setError("Could not retrieve overtime history")
         return false
       }
       
       // Calculate total hours for this month
-      const monthlyHours = approvedRequests.reduce((total, req) => {
+      const monthlyHours = approvedRequests.reduce((total: number, req: { hours: number; date: string }) => {
         const reqDate = new Date(req.date)
         if (reqDate.getMonth() === currentMonth && reqDate.getFullYear() === currentYear) {
           return total + req.hours
         }
         return total
       }, 0)
-      
-      console.log(`DEBUG: Current monthly hours: ${monthlyHours}, requested hours: ${request.hours}, max allowed: ${maxOvertime}`)
       
       // Check if this request would exceed the max overtime
       vpApprovalRequired = (monthlyHours + request.hours) > maxOvertime
@@ -123,23 +99,17 @@ export const useOvertimeRequests = (
         vp_approval_required: vpApprovalRequired
       }
       
-      console.log("DEBUG: Submitting overtime request:", requestData)
-      
       const { data, error } = await supabase
         .from('overtime_requests')
         .insert(requestData)
         .select()
       
-      console.log("DEBUG: Insert result:", { data, error })
-      
       if (error) {
-        console.error("DEBUG: Error submitting request:", error)
         setError(`Failed to submit request: ${error.message}`)
         return false
       }
       
       if (!data || data.length === 0) {
-        console.error("DEBUG: No data returned after submission")
         setError("No data returned after submission")
         return false
       }
@@ -159,9 +129,8 @@ export const useOvertimeRequests = (
       toast.success("Request submitted successfully!")
       return true
       
-    } catch (err: any) {
-      console.error("DEBUG: Error submitting overtime request:", err)
-      setError(`Failed to submit overtime request: ${err.message}`)
+    } catch (err: unknown) {
+      setError(`Failed to submit overtime request: ${err instanceof Error ? err.message : ''}`)
       return false
     } finally {
       setLoading(false)
@@ -170,8 +139,6 @@ export const useOvertimeRequests = (
   
   const checkEmployeeOvertimeEligibility = async (employeeId: string, hours: number) => {
     try {
-      console.log("DEBUG: Checking employee overtime eligibility for employeeId:", employeeId)
-      
       // Get max overtime hours from the companies table
       let maxOvertime = 104 // Default value
       
@@ -181,8 +148,6 @@ export const useOvertimeRequests = (
           .select('max_overtime_hours')
           .eq('id', user.companyId)
           .maybeSingle()
-        
-        console.log("DEBUG: Company data for eligibility check:", { companyData, companyError })
         
         if (!companyError && companyData && companyData.max_overtime_hours) {
           maxOvertime = companyData.max_overtime_hours
@@ -195,14 +160,10 @@ export const useOvertimeRequests = (
           .limit(1)
           .maybeSingle()
         
-        console.log("DEBUG: Default company for eligibility check:", { companyData, companyError })
-        
         if (!companyError && companyData && companyData.max_overtime_hours) {
           maxOvertime = companyData.max_overtime_hours
         }
       }
-      
-      console.log("DEBUG: Max overtime hours for eligibility check:", maxOvertime)
       
       // Get approved requests for this employee in the current month
       const now = new Date()
@@ -215,10 +176,7 @@ export const useOvertimeRequests = (
         .eq('employee_id', employeeId)
         .eq('status', 'approved')
       
-      console.log("DEBUG: Approved requests for eligibility:", { approvedRequests, requestsError })
-      
       if (requestsError) {
-        console.error("DEBUG: Error checking overtime history:", requestsError)
         throw new Error("Could not check existing overtime hours")
       }
       
@@ -231,7 +189,7 @@ export const useOvertimeRequests = (
       }
       
       // Calculate total hours for this month
-      const monthlyHours = approvedRequests.reduce((total, req) => {
+      const monthlyHours = approvedRequests.reduce((total: number, req: { hours: number; date: string }) => {
         const reqDate = new Date(req.date)
         if (reqDate.getMonth() === currentMonth && reqDate.getFullYear() === currentYear) {
           return total + req.hours
@@ -239,20 +197,17 @@ export const useOvertimeRequests = (
         return total
       }, 0)
       
-      console.log(`DEBUG: Eligibility check - Current monthly: ${monthlyHours}, requested: ${hours}, max: ${maxOvertime}`)
-      
       // Check if this request would exceed the max overtime
       return { 
         requiresVPApproval: (monthlyHours + hours) > maxOvertime,
         currentMonthlyHours: monthlyHours,
         maxAllowedHours: maxOvertime
       }
-    } catch (error: any) {
-      console.error("DEBUG: Error checking overtime eligibility:", error)
+    } catch (error: unknown) {
       toast.error("Error checking overtime eligibility")
       return { 
         requiresVPApproval: true, // Conservative approach if we can't check
-        error: error.message
+        error: error instanceof Error ? error.message : undefined
       };
     }
   }

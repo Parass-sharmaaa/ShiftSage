@@ -1,9 +1,7 @@
-
 import { useState } from "react"
 import {
   Bar,
   BarChart,
-  CartesianGrid,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -25,10 +23,9 @@ import { toast } from "sonner"
 
 interface CostAnalysisChartProps {
   data: CostAnalysisData[]
-  isLoading?: boolean
 }
 
-const CostAnalysisChart = ({ data, isLoading = false }: CostAnalysisChartProps) => {
+const CostAnalysisChart = ({ data }: CostAnalysisChartProps) => {
   const [activeTab, setActiveTab] = useState("monthly_trends")
   
   const tabs = [

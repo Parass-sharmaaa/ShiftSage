@@ -1,13 +1,7 @@
-
-import { User } from "@/types"
 import { Link } from "react-router-dom"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card"
-import { Building, Crown, UserCog, SettingsIcon } from "lucide-react"
+import { Building, Crown, SettingsIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-
-interface RoleSpecificDashboardProps {
-  user: User
-}
 
 export const AppOwnerDashboard = () => {
   return (

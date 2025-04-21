@@ -23,6 +23,7 @@ interface RequestTableProps {
   showActions?: boolean
   isLoading?: boolean
   hideTitle?: boolean
+  hideSubmittedByColumn?: boolean
 }
 
 export function RequestTable({ 
@@ -30,7 +31,8 @@ export function RequestTable({
   title = "Overtime Requests",
   showActions = false, 
   isLoading = false,
-  hideTitle = false
+  hideTitle = false,
+  hideSubmittedByColumn
 }: RequestTableProps) {
   const { user } = useAuth();
   const isSuperAdmin = user?.role === 'super_admin';
@@ -110,6 +112,9 @@ export function RequestTable({
                 <th className="p-3 text-sm font-medium text-muted-foreground">Department</th>
                 <th className="p-3 text-sm font-medium text-muted-foreground">Date</th>
                 <th className="p-3 text-sm font-medium text-muted-foreground">Hours</th>
+                {(!hideSubmittedByColumn && (user?.role === 'plant_manager' || user?.role === 'super_admin')) && (
+                  <th className="p-3 text-sm font-medium text-muted-foreground whitespace-nowrap">Submitted By</th>
+                )}
                 <th className="p-3 text-sm font-medium text-muted-foreground">Status</th>
                 {isSuperAdmin && <th className="p-3 text-sm font-medium text-muted-foreground">Requires VP</th>}
                 {showActions && <th className="p-3 text-sm font-medium text-muted-foreground text-right">Actions</th>}
@@ -122,6 +127,11 @@ export function RequestTable({
                   <td className="p-3 text-sm">{request.department}</td>
                   <td className="p-3 text-sm">{formatDate(request.date)}</td>
                   <td className="p-3 text-sm">{formatHours(request.hours)}</td>
+                  {(!hideSubmittedByColumn && (user?.role === 'plant_manager' || user?.role === 'super_admin')) && (
+                    <td className="p-3 text-sm">
+                      {request.created_by_name || '-'}
+                    </td>
+                  )}
                   <td className="p-3 text-sm">
                     <StatusBadge status={request.status} />
                   </td>
@@ -155,13 +165,13 @@ export function RequestTable({
                           {(request.status === 'pending' || request.status === 'pending_vp_approval') && (
                             <>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem asChild className="cursor-pointer">
+                              <DropdownMenuItem asChild className="cursor-pointer text-green-600">
                                 <Link to={`/approve/${request.id}`} className="flex items-center">
                                   <CheckIcon className="mr-2 h-4 w-4" />
                                   <span>Approve</span>
                                 </Link>
                               </DropdownMenuItem>
-                              <DropdownMenuItem asChild className="cursor-pointer">
+                              <DropdownMenuItem asChild className="cursor-pointer text-red-600">
                                 <Link to={`/reject/${request.id}`} className="flex items-center">
                                   <XIcon className="mr-2 h-4 w-4" />
                                   <span>Reject</span>
@@ -192,7 +202,7 @@ const StatusBadge = ({ status }: { status: OvertimeRequest['status'] }) => {
     case 'pending':
       return <Badge variant="outline" className="text-orange-600 border-orange-600">Pending</Badge>
     case 'pending_vp_approval':
-      return <Badge variant="outline" className="text-purple-600 border-purple-600">Pending VP</Badge>
+      return <Badge variant="outline" className="text-purple-700 border-purple-700 bg-purple-50">Pending VP</Badge>
     default:
       return <Badge variant="outline">{status}</Badge>
   }

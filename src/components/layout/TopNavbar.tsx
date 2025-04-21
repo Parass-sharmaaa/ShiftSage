@@ -1,8 +1,6 @@
-
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/auth";
 import { 
-  BarChart2Icon, 
   ClockIcon, 
   LayoutDashboardIcon, 
   SettingsIcon, 
@@ -60,10 +58,11 @@ export function TopNavbar() {
     },
   ];
 
-  // Filter nav items based on user role
-  const filteredNavItems = navItems.filter(item => 
-    item.roles.includes(user.role)
-  );
+  // Filter nav items based on user role, and remove Overtime for super_admin
+  const filteredNavItems = navItems.filter(item => {
+    if (user.role === 'super_admin' && item.label === 'Overtime') return false;
+    return item.roles.includes(user.role);
+  });
 
   return (
     <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">

@@ -1,12 +1,18 @@
-
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { CheckCircle, Clock, FileSpreadsheet, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/auth";
+import { OvertimeRequestsTable } from "@/components/overtime/OvertimeRequestsTable";
 
 const Index = () => {
   const { user } = useAuth();
+
+  // Assuming overtimeRequests is fetched or passed as a prop
+  // const { overtimeRequests } = useOvertimeContext(); // Example of fetching from context or state
+
+  // Ensure overtimeRequests is defined or fetched appropriately
+  const overtimeRequests = []; // Placeholder, replace with actual data fetching logic
 
   return (
     <div className="container mx-auto p-6">
@@ -22,35 +28,41 @@ const Index = () => {
 
         {user ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-8">
-            <Card>
-              <CardHeader className="pb-2">
-                <div className="bg-primary/10 p-2 rounded-full w-fit mb-2">
-                  <Clock className="h-6 w-6 text-primary" />
-                </div>
-                <CardTitle className="text-xl">My Requests</CardTitle>
-                <CardDescription>View your overtime requests</CardDescription>
-              </CardHeader>
-              <CardFooter className="pt-2">
-                <Button asChild variant="outline" className="w-full">
-                  <Link to="/my-requests">View Requests</Link>
-                </Button>
-              </CardFooter>
-            </Card>
+            {user && user.role !== 'hr' && user.role !== 'super_admin' && (
+              <>
+                <Card>
+                  <CardHeader className="pb-2">
+                    <div className="bg-primary/10 p-2 rounded-full w-fit mb-2">
+                      <Clock className="h-6 w-6 text-primary" />
+                    </div>
+                    <CardTitle className="text-xl">My Requests</CardTitle>
+                    <CardDescription>View your overtime requests</CardDescription>
+                  </CardHeader>
+                  <CardFooter className="pt-2">
+                    <Button asChild variant="outline" className="w-full">
+                      <Link to="/my-requests">View Requests</Link>
+                    </Button>
+                  </CardFooter>
+                </Card>
 
-            <Card>
-              <CardHeader className="pb-2">
-                <div className="bg-status-approved/10 p-2 rounded-full w-fit mb-2">
-                  <FileSpreadsheet className="h-6 w-6 text-status-approved" />
-                </div>
-                <CardTitle className="text-xl">Submit Request</CardTitle>
-                <CardDescription>Create a new overtime request</CardDescription>
-              </CardHeader>
-              <CardFooter className="pt-2">
-                <Button asChild variant="outline" className="w-full">
-                  <Link to="/overtime">New Request</Link>
-                </Button>
-              </CardFooter>
-            </Card>
+                {user.role !== 'super_admin' && (
+                  <Card>
+                    <CardHeader className="pb-2">
+                      <div className="bg-status-approved/10 p-2 rounded-full w-fit mb-2">
+                        <FileSpreadsheet className="h-6 w-6 text-status-approved" />
+                      </div>
+                      <CardTitle className="text-xl">Submit Request</CardTitle>
+                      <CardDescription>Create a new overtime request</CardDescription>
+                    </CardHeader>
+                    <CardFooter className="pt-2">
+                      <Button asChild variant="outline" className="w-full">
+                        <Link to="/overtime">New Request</Link>
+                      </Button>
+                    </CardFooter>
+                  </Card>
+                )}
+              </>
+            )}
 
             {(user.role === 'plant_manager' || user.role === 'super_admin') && (
               <Card>
@@ -63,7 +75,7 @@ const Index = () => {
                 </CardHeader>
                 <CardFooter className="pt-2">
                   <Button asChild variant="outline" className="w-full">
-                    <Link to="/pending-requests">Review</Link>
+                    <Link to="/pending-requests">View Requests</Link>
                   </Button>
                 </CardFooter>
               </Card>

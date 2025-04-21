@@ -1,7 +1,5 @@
-
 import { useOvertime } from "@/contexts/overtime"
 import { useMemo } from "react"
-import { toast } from "sonner"
 
 /**
  * Hook to fetch and prepare analytics-specific data
@@ -13,15 +11,13 @@ export const useAnalyticsData = () => {
     getDepartmentComparison,
     getShiftOvertimeTrends,
     getResidencyData,
-    loading,
-    error
+    loading
   } = useOvertime()
   
   const productivityMetrics = useMemo(() => {
     try {
       return getProductivityMetrics()
-    } catch (error) {
-      console.error("Error getting productivity metrics")
+    } catch {
       return []
     }
   }, [getProductivityMetrics]);
@@ -29,8 +25,7 @@ export const useAnalyticsData = () => {
   const departmentComparison = useMemo(() => {
     try {
       return getDepartmentComparison()
-    } catch (error) {
-      console.error("Error getting department comparison")
+    } catch {
       return []
     }
   }, [getDepartmentComparison]);
@@ -38,8 +33,7 @@ export const useAnalyticsData = () => {
   const shiftOvertimeTrends = useMemo(() => {
     try {
       return getShiftOvertimeTrends()
-    } catch (error) {
-      console.error("Error getting shift overtime trends")
+    } catch {
       return []
     }
   }, [getShiftOvertimeTrends]);
@@ -47,15 +41,13 @@ export const useAnalyticsData = () => {
   const residencyData = useMemo(() => {
     try {
       return getResidencyData()
-    } catch (error) {
-      console.error("Error getting residency data")
+    } catch {
       return []
     }
   }, [getResidencyData]);
   
   return {
     loading,
-    error,
     productivityMetrics,
     departmentComparison,
     shiftOvertimeTrends,

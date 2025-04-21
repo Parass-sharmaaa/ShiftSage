@@ -1,4 +1,3 @@
-
 import { Notification, UserProfile, UserRole } from "@/types";
 import { Session } from "@supabase/supabase-js";
 
@@ -13,9 +12,11 @@ export interface AuthContextType {
   notifications: Notification[];
   unreadNotificationsCount: number;
   markNotificationAsRead: (id: string) => void;
+  deleteNotification: (id: string) => void;
   switchRole: (role: UserRole) => void;
-  impersonateUser: (userId: string) => void;
+  impersonateUser: (userId: string) => Promise<void>;
   isLoadingAuth: boolean;
+  isLoggingOut?: boolean;
 }
 
 export interface AuthState {
@@ -24,4 +25,5 @@ export interface AuthState {
   session: Session | null;
   notifications: Notification[];
   isLoadingAuth: boolean;
+  isLoggingOut?: boolean;
 }

@@ -1,9 +1,8 @@
-
 /// <reference types="vite/client" />
 
 // Performance observability API
 interface Window {
-  performance: any;
+  performance: Performance;
 }
 
 interface Performance {

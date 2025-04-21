@@ -1,4 +1,3 @@
-
 import { useState } from "react"
 import { useOvertime } from "@/contexts/overtime"
 import { Button } from "@/components/ui/button"
@@ -12,8 +11,10 @@ import {
   TabsTrigger 
 } from "@/components/ui/tabs"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { useAuth } from "@/contexts/auth"
 
 const MyRequests = () => {
+  const { user } = useAuth()
   const [activeTab, setActiveTab] = useState("all")
   const [refreshing, setRefreshing] = useState(false)
   const { getUserRequests, refreshRequests, loading } = useOvertime()
@@ -22,15 +23,7 @@ const MyRequests = () => {
   const pendingRequests = allRequests.filter(request => request.status === 'pending')
   const approvedRequests = allRequests.filter(request => request.status === 'approved')
   const rejectedRequests = allRequests.filter(request => request.status === 'rejected')
-  
-  let requests = allRequests
-  if (activeTab === "pending") {
-    requests = pendingRequests
-  } else if (activeTab === "approved") {
-    requests = approvedRequests
-  } else if (activeTab === "rejected") {
-    requests = rejectedRequests
-  }
+  const pendingVpRequests = allRequests.filter(request => request.status === 'pending_vp_approval')
   
   const handleRefresh = async () => {
     setRefreshing(true)
@@ -57,12 +50,15 @@ const MyRequests = () => {
             <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
-          <Button asChild>
-            <Link to="/submit-request">
-              <PlusIcon className="h-4 w-4 mr-2" />
-              New Request
-            </Link>
-          </Button>
+          {/* Hide New Request button for Super Admin/App Owner */}
+          {user?.role !== 'super_admin' && user?.role !== 'app_owner' && (
+            <Button asChild>
+              <Link to="/submit-request">
+                <PlusIcon className="h-4 w-4 mr-2" />
+                New Request
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
       
@@ -85,6 +81,14 @@ const MyRequests = () => {
                   {pendingRequests.length}
                 </span>
               </TabsTrigger>
+              {user?.role === 'department_head' && (
+                <TabsTrigger value="pending_vp">
+                  Pending by VP
+                  <span className="ml-2 rounded-full bg-purple-100 text-purple-700 px-2 py-0.5 text-xs">
+                    {pendingVpRequests.length}
+                  </span>
+                </TabsTrigger>
+              )}
               <TabsTrigger value="approved">
                 Approved
                 <span className="ml-2 rounded-full bg-status-approved/10 text-status-approved px-2 py-0.5 text-xs">
@@ -115,6 +119,16 @@ const MyRequests = () => {
                 isLoading={loading} 
               />
             </TabsContent>
+            {user?.role === 'department_head' && (
+              <TabsContent value="pending_vp">
+                <RequestTable 
+                  requests={pendingVpRequests} 
+                  title="My Requests Pending by VP" 
+                  hideTitle 
+                  isLoading={loading} 
+                />
+              </TabsContent>
+            )}
             <TabsContent value="approved">
               <RequestTable 
                 requests={approvedRequests} 

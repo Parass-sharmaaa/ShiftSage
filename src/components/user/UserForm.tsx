@@ -1,4 +1,3 @@
-
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { 
@@ -9,6 +8,7 @@ import {
   SelectValue 
 } from "@/components/ui/select";
 import { UserRole } from "@/types";
+import { useAuth } from "@/contexts/auth";
 
 interface User {
   id: string;
@@ -31,6 +31,14 @@ interface UserFormProps {
   dbResidencyOptions: string[];
 }
 
+// Define assignable roles, excluding super_admin and app_owner
+const assignableRoles: UserRole[] = [
+  'department_head',
+  'plant_manager',
+  'hr',
+  'employee'
+];
+
 export const UserForm = ({
   user,
   onUserChange,
@@ -39,6 +47,8 @@ export const UserForm = ({
   dbStatuses,
   dbResidencyOptions
 }: UserFormProps) => {
+  const { user: currentUser } = useAuth(); // Get current user
+
   // Ensure we never use empty strings for select values
   const effectiveDepartment = user.department || "no-department";
   const effectiveShift = user.shift || "default-shift";
@@ -76,10 +86,27 @@ export const UserForm = ({
             <SelectValue placeholder="Select role" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="department_head">Department Head</SelectItem>
-            <SelectItem value="plant_manager">Plant Manager</SelectItem>
-            <SelectItem value="hr">HR</SelectItem>
-            <SelectItem value="super_admin">Super Admin</SelectItem>
+            {/* Filter assignable roles based on current user's permissions */}
+            {assignableRoles
+              .filter(role => {
+                if (!currentUser) return false;
+                // Super Admin/App Owner can assign any role from the assignable list
+                if (currentUser.role === 'super_admin' || currentUser.role === 'app_owner') {
+                  return true;
+                }
+                // HR can assign any role from the list except HR itself
+                if (currentUser.role === 'hr') {
+                  return role !== 'hr';
+                }
+                // Other roles cannot change roles
+                return false;
+              })
+              .map(role => (
+                <SelectItem key={role} value={role}>
+                  {/* Simple formatting for display */}
+                  {role.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                </SelectItem>
+              ))}
           </SelectContent>
         </Select>
       </div>

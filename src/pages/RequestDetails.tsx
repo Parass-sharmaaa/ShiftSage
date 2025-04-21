@@ -1,12 +1,11 @@
-
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useOvertime } from "@/contexts/overtime";
 import RequestDetail from "@/components/overtime/RequestDetail";
 import { Spinner } from "@/components/ui/spinner";
-import { OvertimeRequest } from "@/types";
 import { useOvertimeSubscription } from "@/hooks/useOvertimeSubscription";
 import { useAuth } from "@/contexts/auth";
+import { OvertimeRequest } from "@/types";
 
 export function RequestDetails() {
   const { requestId } = useParams<{ requestId: string }>();
@@ -15,12 +14,12 @@ export function RequestDetails() {
   const { user } = useAuth();
   
   // Function to fetch the request details
-  const fetchRequestDetails = () => {
+  const fetchRequestDetails = useCallback(async () => {
     if (requestId) {
       const overtimeRequest = getOvertimeRequestById(requestId);
       setRequest(overtimeRequest);
     }
-  };
+  }, [requestId, getOvertimeRequestById]);
   
   // Set up real-time subscription
   useOvertimeSubscription({
@@ -30,7 +29,7 @@ export function RequestDetails() {
 
   useEffect(() => {
     fetchRequestDetails();
-  }, [requestId, getOvertimeRequestById]);
+  }, [fetchRequestDetails]);
 
   if (loading) {
     return (

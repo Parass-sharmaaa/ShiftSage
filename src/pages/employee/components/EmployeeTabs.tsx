@@ -1,8 +1,6 @@
-
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users, Clock } from "lucide-react";
+import { Users } from "lucide-react";
 import { EmployeesSection } from "@/components/employee/EmployeesSection";
-import { OvertimeSection } from "@/components/overtime/OvertimeSection";
 import { Employee } from "../hooks/useEmployeeManagement";
 
 interface EmployeeTabsProps {
@@ -26,14 +24,10 @@ export function EmployeeTabs({
 }: EmployeeTabsProps) {
   return (
     <Tabs defaultValue="employees" value={activeTab} onValueChange={setActiveTab}>
-      <TabsList className="grid w-full md:w-auto grid-cols-2">
+      <TabsList className="grid w-full md:w-auto grid-cols-1">
         <TabsTrigger value="employees" className="flex items-center gap-2">
           <Users className="h-4 w-4" />
           <span>Employees</span>
-        </TabsTrigger>
-        <TabsTrigger value="overtime" className="flex items-center gap-2">
-          <Clock className="h-4 w-4" />
-          <span>Overtime</span>
         </TabsTrigger>
       </TabsList>
       
@@ -45,10 +39,6 @@ export function EmployeeTabs({
           onChangeDepartment={onChangeDepartment}
           onChangeStatus={onChangeStatus}
         />
-      </TabsContent>
-      
-      <TabsContent value="overtime" className="mt-6">
-        <OvertimeSection />
       </TabsContent>
     </Tabs>
   );

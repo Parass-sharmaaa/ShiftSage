@@ -1,4 +1,3 @@
-
 #!/bin/bash
 
 # This is a script to update all remaining files with the import error

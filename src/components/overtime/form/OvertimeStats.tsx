@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react"
 import { useOvertime } from "@/contexts/overtime"
 import { Card, CardContent } from "@/components/ui/card"
@@ -26,13 +25,16 @@ export function OvertimeStats({ employeeId }: OvertimeStatsProps) {
       const prevMonth = currentMonth === 0 ? 11 : currentMonth - 1
       const prevYear = currentMonth === 0 ? currentYear - 1 : currentYear
       
-      // Since our implementation only accepts 0 args, we'll use the basic implementation
-      // In a real app, we would update the context method to accept these params
-      const currentHours = getEmployeeMonthlyOvertimeHours()
-      const prevHours = getEmployeeMonthlyOvertimeHours()
+      // Fetch current and previous month hours
+      const fetchOvertimeHours = async () => {
+        const currentHours = await getEmployeeMonthlyOvertimeHours(employeeId, currentMonth, currentYear)
+        const prevHours = await getEmployeeMonthlyOvertimeHours(employeeId, prevMonth, prevYear)
+        
+        setCurrentMonthHours(currentHours)
+        setPreviousMonthHours(prevHours)
+      }
       
-      setCurrentMonthHours(currentHours)
-      setPreviousMonthHours(prevHours)
+      fetchOvertimeHours()
     }
   }, [employeeId, getEmployeeMonthlyOvertimeHours])
   

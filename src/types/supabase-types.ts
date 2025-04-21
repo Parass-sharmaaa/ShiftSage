@@ -1,4 +1,3 @@
-
 // Define Database schema types for Supabase
 export type Database = {
   public: {
@@ -166,35 +165,6 @@ export type Database = {
           updated_at?: string;
         };
       };
-      employee_overtime_hours: {
-        Row: {
-          id: string;
-          employee_id: string;
-          date: string;
-          hours: number;
-          reason: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          employee_id: string;
-          date: string;
-          hours: number;
-          reason?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          employee_id?: string;
-          date?: string;
-          hours?: number;
-          reason?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-      };
       overtime_requests: {
         Row: {
           id: string;
@@ -285,6 +255,7 @@ export type Database = {
           message: string;
           read: boolean;
           created_at: string;
+          metadata: Record<string, any> | null;
         };
         Insert: {
           id?: string;
@@ -293,6 +264,7 @@ export type Database = {
           message: string;
           read?: boolean;
           created_at?: string;
+          metadata?: Record<string, any> | null;
         };
         Update: {
           id?: string;
@@ -301,6 +273,7 @@ export type Database = {
           message?: string;
           read?: boolean;
           created_at?: string;
+          metadata?: Record<string, any> | null;
         };
       };
     };
@@ -318,3 +291,8 @@ export type Database = {
     };
   };
 };
+
+// Export individual types for easier use
+export type OvertimeRequest = Database['public']['Tables']['overtime_requests']['Row'];
+export type OvertimeRequestInsert = Database['public']['Tables']['overtime_requests']['Insert'];
+export type OvertimeRequestUpdate = Database['public']['Tables']['overtime_requests']['Update'];

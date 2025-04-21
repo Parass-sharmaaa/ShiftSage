@@ -86,47 +86,6 @@ export type Database = {
           },
         ]
       }
-      employee_overtime_hours: {
-        Row: {
-          created_at: string
-          date: string
-          employee_id: string
-          hours: number
-          id: string
-          reason: string | null
-          status: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          date: string
-          employee_id: string
-          hours: number
-          id?: string
-          reason?: string | null
-          status?: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          date?: string
-          employee_id?: string
-          hours?: number
-          id?: string
-          reason?: string | null
-          status?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "employee_overtime_hours_employee_id_fkey"
-            columns: ["employee_id"]
-            isOneToOne: false
-            referencedRelation: "employees"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       employee_shifts: {
         Row: {
           created_at: string
@@ -273,87 +232,185 @@ export type Database = {
       }
       notifications: {
         Row: {
-          created_at: string
           id: string
+          user_id: string
+          title: string
           message: string
           read: boolean | null
-          title: string
-          user_id: string
+          created_at: string
         }
         Insert: {
-          created_at?: string
           id?: string
+          user_id: string
+          title: string
           message: string
           read?: boolean | null
-          title: string
-          user_id: string
+          created_at?: string
         }
         Update: {
-          created_at?: string
           id?: string
+          user_id?: string
+          title?: string
           message?: string
           read?: boolean | null
-          title?: string
-          user_id?: string
+          created_at?: string
         }
         Relationships: []
       }
       overtime_requests: {
         Row: {
-          approver_comment: string | null
-          approver_id: string | null
-          approver_name: string | null
-          date: string
-          department: string
+          id: string
           employee_id: string
           employee_name: string
-          end_time: string | null
+          department: string
+          date: string
           hours: number
-          id: string
-          justification: string
           start_time: string | null
+          end_time: string | null
+          justification: string
           status: string
           submitted_at: string
           updated_at: string | null
+          approver_id: string | null
+          approver_name: string | null
+          approver_comment: string | null
           vp_approval_required: boolean | null
         }
         Insert: {
-          approver_comment?: string | null
-          approver_id?: string | null
-          approver_name?: string | null
-          date: string
-          department: string
+          id?: string
           employee_id: string
           employee_name: string
-          end_time?: string | null
+          department: string
+          date: string
           hours: number
-          id?: string
-          justification: string
           start_time?: string | null
+          end_time?: string | null
+          justification: string
           status: string
           submitted_at?: string
           updated_at?: string | null
+          approver_id?: string | null
+          approver_name?: string | null
+          approver_comment?: string | null
           vp_approval_required?: boolean | null
         }
         Update: {
-          approver_comment?: string | null
-          approver_id?: string | null
-          approver_name?: string | null
-          date?: string
-          department?: string
+          id?: string
           employee_id?: string
           employee_name?: string
-          end_time?: string | null
+          department?: string
+          date?: string
           hours?: number
-          id?: string
-          justification?: string
           start_time?: string | null
+          end_time?: string | null
+          justification?: string
           status?: string
           submitted_at?: string
           updated_at?: string | null
+          approver_id?: string | null
+          approver_name?: string | null
+          approver_comment?: string | null
           vp_approval_required?: boolean | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "overtime_requests_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      notification_configurations: {
+        Row: {
+          id: string
+          company_id: string
+          threshold_hours: number
+          is_active: boolean
+          created_at: string
+          updated_at: string
+          created_by: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: string
+          company_id: string
+          threshold_hours: number
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          created_by: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: string
+          company_id?: string
+          threshold_hours?: number
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          created_by?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_configurations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_configurations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_configurations_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      notification_recipients: {
+        Row: {
+          id: string
+          configuration_id: string
+          recipient_type: string
+          recipient_id: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          configuration_id: string
+          recipient_type: string
+          recipient_id: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          configuration_id?: string
+          recipient_type?: string
+          recipient_id?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_recipients_configuration_id_fkey"
+            columns: ["configuration_id"]
+            isOneToOne: false
+            referencedRelation: "notification_configurations"
+            referencedColumns: ["id"]
+          }
+        ]
       }
       profiles: {
         Row: {
@@ -703,3 +760,23 @@ export const Constants = {
     Enums: {},
   },
 } as const
+
+export interface NotificationConfiguration {
+  id: string
+  company_id: string
+  threshold_hours: number
+  is_active: boolean
+  created_at: string
+  updated_at: string
+  created_by: string
+  updated_by: string | null
+}
+
+export interface NotificationRecipient {
+  id: string
+  configuration_id: string
+  recipient_type: 'role' | 'user'
+  recipient_id: string
+  created_at: string
+  updated_at: string
+}

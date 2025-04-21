@@ -1,4 +1,3 @@
-
 import {
   Line,
   LineChart,
@@ -6,7 +5,8 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-  Legend
+  Legend,
+  TooltipProps
 } from "recharts"
 import { 
   Card, 
@@ -26,12 +26,12 @@ interface ShiftOvertimeChartProps {
 }
 
 // Custom tooltip component for consistent styling
-const CustomTooltip = ({ active, payload, label }: any) => {
+const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
   if (active && payload && payload.length) {
     return (
       <div className="rounded-lg border border-border bg-background p-4 shadow-lg z-50">
         <p className="font-semibold text-base mb-2 border-b pb-1">{label}</p>
-        {payload.map((entry: any, index: number) => {
+        {payload.map((entry, index) => {
           let name = "";
           if (entry.dataKey === "morningShift") name = "Morning Shift";
           else if (entry.dataKey === "afternoonShift") name = "Afternoon Shift";

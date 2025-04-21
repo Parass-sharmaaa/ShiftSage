@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/auth";
@@ -32,12 +31,12 @@ const getNextWeekDates = () => {
 };
 
 // Format date to YYYY-MM-DD
-const formatDate = (date) => {
+const formatDate = (date: Date) => {
   return date.toISOString().split('T')[0];
 };
 
 // Day name
-const getDayName = (date) => {
+const getDayName = (date: Date) => {
   return date.toLocaleDateString('en-US', { weekday: 'long' });
 };
 

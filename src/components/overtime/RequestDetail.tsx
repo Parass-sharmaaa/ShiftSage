@@ -1,4 +1,3 @@
-
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertCircle, Clock, FileText, User } from "lucide-react";
@@ -7,7 +6,6 @@ import { format } from "date-fns";
 import { OvertimeRequest, OvertimeStatus } from "@/types";
 import { getStatusColor } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Link } from "react-router-dom";
 
 interface RequestDetailProps {
   request: OvertimeRequest | null;
@@ -107,16 +105,6 @@ export function RequestDetail({ request }: RequestDetailProps) {
         <Button variant="outline" onClick={() => window.history.back()}>
           Go Back
         </Button>
-        {(request.status === 'pending' || request.status === 'pending_vp_approval') && (
-          <div className="space-x-2">
-            <Button asChild variant="default" className="bg-green-600 hover:bg-green-700">
-              <Link to={`/approve/${request.id}`}>Approve</Link>
-            </Button>
-            <Button asChild variant="destructive">
-              <Link to={`/reject/${request.id}`}>Reject</Link>
-            </Button>
-          </div>
-        )}
       </CardFooter>
     </Card>
   );

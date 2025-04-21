@@ -1,4 +1,3 @@
-
 import { memo } from "react"
 import { Shift, User } from "@/types"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -30,6 +29,13 @@ interface FormContentProps {
   endTime: string
   onCancel: () => void
   onSubmit: (e: React.FormEvent) => void
+}
+
+// Helper function to generate time input class name
+const getTimeInputClassName = (hasValue: boolean) => {
+  const baseClass = "flex h-10 w-full rounded-md border bg-background pl-10 pr-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 [color-scheme:light] dark:[color-scheme:dark]"
+  const borderClass = hasValue ? 'border-green-400 dark:border-green-600' : 'border-input'
+  return `${baseClass} ${borderClass}`
 }
 
 export const FormContent = memo(function FormContent({
@@ -91,10 +97,11 @@ export const FormContent = memo(function FormContent({
                 type="time"
                 value={startTime}
                 onChange={(e) => onTimeChange('startTime', e.target.value)}
-                className="flex h-10 w-full rounded-md border border-input bg-background pl-10 pr-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 [color-scheme:light] dark:[color-scheme:dark]"
+                className={getTimeInputClassName(!!startTime)}
                 required
               />
             </div>
+            {startTime && <p className="text-xs text-muted-foreground mt-1">Using employee's shift time</p>}
           </div>
           
           <div className="space-y-2 flex-1">
@@ -105,10 +112,11 @@ export const FormContent = memo(function FormContent({
                 type="time"
                 value={endTime}
                 onChange={(e) => onTimeChange('endTime', e.target.value)}
-                className="flex h-10 w-full rounded-md border border-input bg-background pl-10 pr-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 [color-scheme:light] dark:[color-scheme:dark]"
+                className={getTimeInputClassName(!!endTime)}
                 required
               />
             </div>
+            {endTime && <p className="text-xs text-muted-foreground mt-1">Using employee's shift time</p>}
           </div>
         </div>
         
@@ -136,6 +144,30 @@ export const FormContent = memo(function FormContent({
             </AlertDescription>
           </Alert>
         )}
+        
+        {/* Creator Info (auto-filled, not editable) */}
+        <div className="flex gap-4">
+          <div className="flex-1">
+            <label className="text-sm font-medium">Creator Name</label>
+            <input
+              type="text"
+              value={user?.name || ''}
+              className="flex h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground"
+              readOnly
+              tabIndex={-1}
+            />
+          </div>
+          <div className="flex-1">
+            <label className="text-sm font-medium">Creator Role</label>
+            <input
+              type="text"
+              value={user?.role || ''}
+              className="flex h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground"
+              readOnly
+              tabIndex={-1}
+            />
+          </div>
+        </div>
       </div>
       
       <div className="mt-6 flex justify-end gap-2">

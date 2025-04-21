@@ -90,6 +90,49 @@ const invalidateCache = () => {
   }
 }
 
+// Function to fetch active shift times for an employee
+export const fetchEmployeeActiveShiftTimes = async (employeeId: string): Promise<{ start_time: string | null, end_time: string | null }> => {
+  try {
+    // First check if the employee has an active shift assignment
+    const { data: employeeShift, error: shiftError } = await supabase
+      .from('employee_shifts')
+      .select(`
+        shift_id,
+        shifts (
+          id,
+          start_time,
+          end_time
+        )
+      `)
+      .eq('employee_id', employeeId)
+      .eq('is_active', true)
+      .maybeSingle();
+    
+    if (shiftError) {
+      console.error('Error fetching employee shift:', shiftError);
+      return { start_time: null, end_time: null };
+    }
+    
+    if (employeeShift && employeeShift.shifts) {
+      // Properly access the shift data from the nested object
+      // The shifts property is likely an array or a nested object
+      const shiftData = Array.isArray(employeeShift.shifts) 
+        ? employeeShift.shifts[0] 
+        : employeeShift.shifts;
+        
+      return {
+        start_time: shiftData?.start_time || null,
+        end_time: shiftData?.end_time || null
+      };
+    }
+    
+    return { start_time: null, end_time: null };
+  } catch (error) {
+    console.error('Unexpected error fetching employee shift times:', error);
+    return { start_time: null, end_time: null };
+  }
+};
+
 // Function to submit a new overtime request
 export const submitOvertimeRequest = async (
   userId: string,
@@ -104,7 +147,19 @@ export const submitOvertimeRequest = async (
   }
 ) => {
   try {
-    console.log("Submitting overtime request:", { userId, userName, request })
+    console.log("Submitting overtime request:", { userId, userName, request });
+    
+    // Get shift times if not provided or override with shift times if requested
+    let start_time = request.startTime;
+    let end_time = request.endTime;
+    
+    // If no times provided, try to fetch from employee's active shift
+    if (!start_time || !end_time) {
+      const shiftTimes = await fetchEmployeeActiveShiftTimes(userId);
+      start_time = start_time || shiftTimes.start_time || null;
+      end_time = end_time || shiftTimes.end_time || null;
+    }
+    
     const { data, error } = await supabase
       .from('overtime_requests')
       .insert({
@@ -113,34 +168,34 @@ export const submitOvertimeRequest = async (
         department: request.department,
         date: request.date,
         hours: request.hours,
-        start_time: request.startTime,
-        end_time: request.endTime,
+        start_time: start_time,
+        end_time: end_time,
         justification: request.justification,
         status: 'pending'
       })
-      .select()
+      .select();
     
     if (error) {
-      console.error('Error submitting request:', error)
+      console.error('Error submitting request:', error);
       toast.error('Failed to submit request', {
         description: error.message || 'Please try again',
-      })
-      throw error
+      });
+      throw error;
     }
     
     // Invalidate cache after successful submission
     invalidateCache();
-    console.log("Request submitted successfully:", data)
+    console.log("Request submitted successfully:", data);
     
-    return data
+    return data;
   } catch (error) {
-    console.error('Unexpected error submitting request:', error)
+    console.error('Unexpected error submitting request:', error);
     toast.error('Failed to submit request', {
       description: 'Please try again or contact support',
-    })
-    throw error
+    });
+    throw error;
   }
-}
+};
 
 // Function to update request status
 export const updateRequestStatus = async (

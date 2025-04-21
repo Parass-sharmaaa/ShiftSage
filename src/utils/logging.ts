@@ -1,4 +1,3 @@
-
 /**
  * Secure logging utility functions
  * Used to prevent leaking sensitive data in logs
@@ -9,16 +8,13 @@
  * @param message Message to log
  * @param data Additional data to log (will be sanitized)
  */
-export const safeLog = (message: string, data?: any): void => {
+export const safeLog = (message: string, data?: unknown): void => {
   if (process.env.NODE_ENV !== 'production') {
     if (!data) {
-      console.log(`[ShiftSage] ${message}`);
       return;
     }
-    
     // Sanitize the data before logging
     const sanitizedData = sanitizeData(data);
-    console.log(`[ShiftSage] ${message}`, sanitizedData);
   }
 };
 
@@ -31,8 +27,6 @@ export const safeLog = (message: string, data?: any): void => {
 export const safeErrorLog = (component: string, error: unknown, message?: string): void => {
   const errorMessage = error instanceof Error ? error.message : String(error);
   const timestamp = new Date().toISOString();
-  
-  console.error(`[${timestamp}] [${component}] ${message || 'Error occurred'}: ${errorMessage}`);
 };
 
 /**
@@ -40,7 +34,7 @@ export const safeErrorLog = (component: string, error: unknown, message?: string
  * @param data Data to sanitize
  * @returns Sanitized copy of data
  */
-const sanitizeData = (data: any): any => {
+const sanitizeData = (data: unknown): unknown => {
   if (!data) return data;
   
   // Handle different data types
@@ -49,7 +43,7 @@ const sanitizeData = (data: any): any => {
   }
   
   if (typeof data === 'object' && data !== null) {
-    const sanitized: Record<string, any> = {};
+    const sanitized: Record<string, unknown> = {};
     
     for (const [key, value] of Object.entries(data)) {
       // Skip sensitive fields

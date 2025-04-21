@@ -1,7 +1,8 @@
-
+/// <reference types="jest" />
+import '@testing-library/jest-dom';
+// @jest-environment jsdom
 import React from 'react';
-import { render, screen } from '@/test/test-utils';
-import userEvent from '@testing-library/user-event';
+import { render, screen } from '@testing-library/react';
 import { OvertimeForm } from '../OvertimeForm';
 import { useOvertimeForm } from '../hooks/useOvertimeForm';
 import { createMockUser } from '@/test/testHelpers';

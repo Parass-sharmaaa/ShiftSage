@@ -1,4 +1,3 @@
-
 import { CompanyFormValues } from "./companySettingsSchema"
 import { CompanySettings } from "@/types"
 import { safeLog, safeErrorLog } from "@/utils/logging"
@@ -15,11 +14,9 @@ export function getFormDefaultValues(settings: CompanySettings | null): Partial<
   
   try {
     if (!settings) {
-      console.log("DEBUG: No settings found, returning default values")
       return defaultValues
     }
     
-    console.log("DEBUG: Getting form values from settings:", settings)
     safeLog("Getting form values from settings", settings)
     
     return {
@@ -28,7 +25,6 @@ export function getFormDefaultValues(settings: CompanySettings | null): Partial<
       weekStartDay: settings.weekStartDay || "monday"
     }
   } catch (error) {
-    console.error("DEBUG: Error preparing form values:", error)
     safeErrorLog("CompanySettings", error, "Error preparing form values")
     return defaultValues
   }

@@ -1,4 +1,3 @@
-
 import { useState } from "react"
 import {
   Bar,
@@ -8,7 +7,6 @@ import {
   TooltipProps,
   XAxis,
   YAxis,
-  Legend
 } from "recharts"
 import { 
   Card, 
@@ -24,7 +22,6 @@ import AnalyticsTabs from "./AnalyticsTabs"
 
 interface DepartmentComparisonChartProps {
   data: DepartmentComparison[]
-  isLoading?: boolean
 }
 
 // Custom tooltip component for consistent styling
@@ -46,7 +43,7 @@ const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>)
   return null;
 };
 
-const DepartmentComparisonChart = ({ data, isLoading = false }: DepartmentComparisonChartProps) => {
+const DepartmentComparisonChart = ({ data }: DepartmentComparisonChartProps) => {
   const [activeTab, setActiveTab] = useState("hours")
   
   const tabs = [
