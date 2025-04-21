@@ -1,5 +1,4 @@
 
 // Re-export everything from the overtime directory
-export { OvertimeProvider, useOvertime } from './overtime/index'
-export type { OvertimeContextType } from './overtime/OvertimeContextTypes'
-
+export { OvertimeProvider } from './overtime/index';
+// useOvertime should be imported from './overtime/useOvertime'

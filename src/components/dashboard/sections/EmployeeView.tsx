@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics"
 import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList"
 import RecentActivity from "@/components/dashboard/RecentActivity"
-import { OvertimeRequest, OvertimeTrend, DashboardStats, OvertimeByDepartment } from "@/types"
+import { OvertimeRequest, OvertimeTrend, DashboardStats } from "@/types"
 
 interface EmployeeViewProps {
   loading: boolean
@@ -12,7 +12,6 @@ interface EmployeeViewProps {
   trendData: OvertimeTrend[]
   recentRequests: OvertimeRequest[]
   stats: DashboardStats
-  departmentData: OvertimeByDepartment[]
 }
 
 const EmployeeView = ({ 
@@ -20,8 +19,7 @@ const EmployeeView = ({
   userRequests, 
   trendData,
   recentRequests,
-  stats,
-  departmentData
+  stats
 }: EmployeeViewProps) => {
   const navigate = useNavigate();
   

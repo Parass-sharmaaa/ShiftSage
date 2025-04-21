@@ -1,7 +1,7 @@
-
-import { useState, useEffect } from "react"
-import { useOvertime } from "@/contexts/overtime"
+import React, { useEffect, useState, useMemo } from 'react'
+import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { useAuth } from "@/contexts/auth"
+import type { ProductivityMetric } from "@/types";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { AlertCircle } from "lucide-react"
 import EnhancedAnalyticsContainer from "@/components/analytics/EnhancedAnalyticsContainer"
@@ -44,30 +44,49 @@ const Analytics = () => {
   }, [refreshRequests, dataLoaded]) // Only depend on these two dependencies
   
   // Fetch data only once (outside any effects)
-  const productivityMetrics = getProductivityMetrics()
-  
+  // Type all analytics data for safety
+  const rawProductivityMetrics = getProductivityMetrics();
+  const productivityMetrics: ProductivityMetric[] = Array.isArray(rawProductivityMetrics) ? rawProductivityMetrics : [];
+
   // Get data from each method separately instead of relying on AnalyticsSummary type
   const summaryData = getAnalyticsSummary ? getAnalyticsSummary() : {
     totalHours: 0,
     averageHours: 0,
     changePercent: 0
   }
-  
+
   // Add the missing properties with default values
   const analyticsData = {
-    ...summaryData,
-    avgOvertimeHoursPerEmployee: summaryData.averageHours || 0,
+    ...(typeof summaryData === 'object' && summaryData !== null ? summaryData : {}),
+    avgOvertimeHoursPerEmployee: (summaryData as { averageHours?: number }).averageHours || 0,
     avgOvertimeHoursTrend: 0,
     productivityIndex: 85,
     productivityIndexTrend: 3,
     overtimeApprovalRate: 92,
     overtimeApprovalRateTrend: -1
   }
-  
-  const departmentComparison = getDepartmentComparison()
-  const shiftOvertimeTrends = getShiftOvertimeTrends()
-  const residencyData = getResidencyData()
-  const overtimeTrendData = getOvertimeTrend()
+
+  // Wrap computed values in useMemo to avoid re-computation on every render
+  const departmentComparison = useMemo(() => {
+    const rawData = getDepartmentComparison();
+    return Array.isArray(rawData) ? rawData : [];
+  }, [getDepartmentComparison]);
+
+  const shiftOvertimeTrends = useMemo(() => {
+    const rawData = getShiftOvertimeTrends();
+    return Array.isArray(rawData) ? rawData : [];
+  }, [getShiftOvertimeTrends]);
+
+  const residencyData = useMemo(() => {
+    const rawData = getResidencyData();
+    return Array.isArray(rawData) ? rawData : [];
+  }, [getResidencyData]);
+
+  const overtimeTrendData = useMemo(() => {
+    const rawData = getOvertimeTrend();
+    return Array.isArray(rawData) ? rawData : [];
+  }, [getOvertimeTrend]);
+
   
   // Debug information - removed from effect to prevent loop
   useEffect(() => {
@@ -129,7 +148,6 @@ const Analytics = () => {
       
       <EnhancedAnalyticsContainer 
         productivityMetrics={productivityMetrics}
-        overtimeTrendData={overtimeTrendData}
         analyticsSummary={analyticsData}
         departmentComparison={departmentComparison}
         shiftOvertimeTrends={shiftOvertimeTrends}

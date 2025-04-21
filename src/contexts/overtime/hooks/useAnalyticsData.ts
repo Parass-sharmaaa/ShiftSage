@@ -16,7 +16,7 @@ export const useAnalyticsData = (
       let totalHours = 0;
       
       // Filter by company if superadmin
-      const filteredRequests = user?.role === 'super_admin' && user?.companyId
+      const filteredRequests = user?.role === 'superadmin' && user?.companyId
         ? overtimeRequests.filter(req => {
             // For superadmins, we want to filter by their current company
             const employee = employees.find(emp => emp.id === req.employeeId);
@@ -48,7 +48,7 @@ export const useAnalyticsData = (
   const getOvertimeTrend = () => {
     try {
       // Filter requests based on user context
-      const filteredRequests = user?.role === 'super_admin' && user?.companyId
+      const filteredRequests = user?.role === 'superadmin' && user?.companyId
         ? overtimeRequests.filter(req => {
             const employee = employees.find(emp => emp.id === req.employeeId);
             return employee && employee.companyId === user.companyId;
@@ -131,12 +131,12 @@ export const useAnalyticsData = (
   const getDepartmentComparison = () => {
     try {
       // Filter employees based on user context
-      const filteredEmployees = user?.role === 'super_admin' && user?.companyId
+      const filteredEmployees = user?.role === 'superadmin' && user?.companyId
         ? employees.filter(emp => emp.companyId === user.companyId)
         : employees;
       
       // Filter requests based on user context
-      const filteredRequests = user?.role === 'super_admin' && user?.companyId
+      const filteredRequests = user?.role === 'superadmin' && user?.companyId
         ? overtimeRequests.filter(req => {
             const employee = employees.find(emp => emp.id === req.employeeId);
             return employee && employee.companyId === user.companyId;
@@ -178,11 +178,11 @@ export const useAnalyticsData = (
   const getShiftOvertimeTrends = () => {
     try {
       // Filter employees and requests based on user context
-      const filteredEmployees = user?.role === 'super_admin' && user?.companyId
+      const filteredEmployees = user?.role === 'superadmin' && user?.companyId
         ? employees.filter(emp => emp.companyId === user.companyId)
         : employees;
         
-      const filteredRequests = user?.role === 'super_admin' && user?.companyId
+      const filteredRequests = user?.role === 'superadmin' && user?.companyId
         ? overtimeRequests.filter(req => {
             const employee = employees.find(emp => emp.id === req.employeeId);
             return employee && employee.companyId === user.companyId;
@@ -256,7 +256,7 @@ export const useAnalyticsData = (
       
       // Convert to array format needed for chart
       const result = Object.entries(shiftMonthData)
-        .filter(([_, data]) => data.morningShift > 0 || data.afternoonShift > 0 || data.nightShift > 0)
+        .filter(([, data]) => data.morningShift > 0 || data.afternoonShift > 0 || data.nightShift > 0)
         .map(([month, data]) => ({
           month,
           morningShift: data.morningShift,
@@ -273,11 +273,11 @@ export const useAnalyticsData = (
   const getResidencyData = () => {
     try {
       // Filter employees and requests based on user context
-      const filteredEmployees = user?.role === 'super_admin' && user?.companyId
+      const filteredEmployees = user?.role === 'superadmin' && user?.companyId
         ? employees.filter(emp => emp.companyId === user.companyId)
         : employees;
         
-      const filteredRequests = user?.role === 'super_admin' && user?.companyId
+      const filteredRequests = user?.role === 'superadmin' && user?.companyId
         ? overtimeRequests.filter(req => {
             const employee = employees.find(emp => emp.id === req.employeeId);
             return employee && employee.companyId === user.companyId;

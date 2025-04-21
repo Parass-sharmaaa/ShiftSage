@@ -1,4 +1,4 @@
-import { useOvertime } from "@/contexts/overtime"
+import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { useAuth } from "@/contexts/auth"
 
 /**

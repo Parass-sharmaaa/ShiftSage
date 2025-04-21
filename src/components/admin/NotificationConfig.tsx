@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { useForm } from 'react-hook-form'
 import { supabase } from '@/integrations/supabase/client'
 
@@ -29,18 +29,25 @@ export function NotificationConfig() {
     }
   })
 
-  const loadUsers = async () => {
-    const { data } = await supabase
-      .from('profiles')
-      .select('id, name, role')
-      .order('name')
+  const companyId = 'your_company_id'; // Replace with actual company ID
 
-    if (data) {
-      setUsers(data.map(user => ({ ...user, selected: false })))
+  const loadUsers = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, name, email, role, department')
+        .eq('company_id', companyId);
+      if (error) throw error;
+      setUsers(data || []);
+    } catch {
+      setUsers([]);
+    } finally {
+      setLoading(false);
     }
-  }
+  }, [companyId]);
 
-  const loadConfig = async () => {
+  const loadConfig = useCallback(async () => {
     const { data } = await supabase
       .from('notification_configurations')
       .select('*')
@@ -62,12 +69,12 @@ export function NotificationConfig() {
         })))
       }
     }
-  }
+  }, [setValue]);
 
   useEffect(() => {
     loadUsers()
     loadConfig()
-  }, [loadConfig])
+  }, [loadUsers, loadConfig])
 
   const onSubmit = async (data: NotificationConfig) => {
     setLoading(true)

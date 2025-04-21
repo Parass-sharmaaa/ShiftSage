@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { 
   Select, 
@@ -11,15 +10,6 @@ import {
   SelectValue 
 } from "@/components/ui/select"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Calendar } from "@/components/ui/calendar"
-import { format as formatDate } from "date-fns"
-import { CalendarIcon } from "lucide-react"
-import { 
-  Popover, 
-  PopoverContent, 
-  PopoverTrigger 
-} from "@/components/ui/popover"
-import { cn } from "@/lib/utils"
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { UserRole } from "@/types";
@@ -68,7 +58,18 @@ interface EditEmployeeFormProps {
     residency?: string
     worker_type?: string
   }
-  onSave: (updatedEmployee: any) => void
+  onSave: (updatedEmployee: {
+    id: string
+    name: string
+    email: string
+    role: UserRole
+    department: string
+    shift: string
+    position: string
+    status?: string
+    residency?: string
+    worker_type?: string
+  }) => void
   onCancel: () => void
 }
 
@@ -181,11 +182,11 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
       worker_type: formData.worker_type,
     };
 
-    const changedData: Partial<typeof updateData> = {};
+    const changedData: Record<string, unknown> = {};
     for (const key in updateData) {
       const typedKey = key as keyof typeof updateData;
       const originalKey = key === 'first_name' || key === 'last_name' ? 'name' : typedKey;
-      let originalValue: any;
+      let originalValue: unknown;
 
       if (originalKey === 'name') {
          const originalFirstName = employee.name.split(' ')[0];
@@ -210,7 +211,19 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
 
     console.log("Submitting changed data:", changedData);
     if (Object.keys(changedData).length > 0) { 
-      onSave({ id: employee.id, ...changedData }); 
+      onSave({
+        id: employee.id,
+        name: formData.name,
+        email: formData.email,
+        role: formData.role,
+        department: formData.department,
+        shift: formData.shift,
+        position: formData.position,
+        status: formData.status,
+        residency: formData.residency,
+        worker_type: formData.worker_type,
+        ...changedData
+      }); 
     } else {
       toast.info("No changes detected.");
       onCancel();

@@ -12,7 +12,6 @@ interface DepartmentDialogsProps {
   onEditDialogOpenChange: (open: boolean) => void;
   selectedDepartment: Department | null;
   onUpdateDepartment: (department: Department) => Promise<boolean>;
-  isAppOwner: boolean;
   isSubmitting: boolean;
 }
 
@@ -25,7 +24,7 @@ export function DepartmentDialogs({
   onEditDialogOpenChange,
   selectedDepartment,
   onUpdateDepartment,
-  isAppOwner,
+
   isSubmitting
 }: DepartmentDialogsProps) {
   return (

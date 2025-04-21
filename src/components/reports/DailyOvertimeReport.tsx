@@ -1,6 +1,5 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, TooltipProps } from 'recharts'
 import { ValueType, NameType } from 'recharts/types/component/DefaultTooltipContent'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Download } from 'lucide-react'
 import { useState, useEffect } from 'react'
@@ -52,7 +51,7 @@ const CustomTooltip = ({ active, payload, label }: TooltipProps<ValueType, NameT
 }
 
 const DailyOvertimeReport = ({ exportMode = false, startDate, endDate, department }: DailyOvertimeReportProps) => {
-  const [data, setData] = useState<any[]>([])
+  const [data, setData] = useState<Record<string, unknown>[]>([])
   const [loading, setLoading] = useState(true)
   const [hoveredDay, setHoveredDay] = useState<string | null>(null)
   const [departmentList, setDepartmentList] = useState<string[]>([])
@@ -93,8 +92,10 @@ const DailyOvertimeReport = ({ exportMode = false, startDate, endDate, departmen
         setColors({})
         return
       }
+      // Type for department rows
+      type DepartmentRow = { name?: string; [key: string]: unknown };
       // Build department list from DB
-      const deptNames = Array.from(new Set(departments.map((d: any) => d.name))).sort()
+      const deptNames = Array.from(new Set((departments as DepartmentRow[]).map((row) => row.name))).sort()
       setDepartmentList(deptNames)
       // Assign colors
       const colorMap: Record<string, string> = {}
@@ -110,18 +111,18 @@ const DailyOvertimeReport = ({ exportMode = false, startDate, endDate, departmen
       const sortedDates = Array.from(dateSet).sort()
       // Build data rows per date
       const rows = sortedDates.map(date => {
-        const row: any = { date, total: 0 }
+        const row: DepartmentRow = { date, total: 0 };
         deptNames.forEach(dept => {
-          row[dept] = 0
-        })
+          row[dept] = 0;
+        });
         overtimeRequests.forEach(req => {
           if (req.date === date && deptNames.includes(req.department)) {
-            row[req.department] += Number(req.hours) || 0
-            row.total += Number(req.hours) || 0
+            row[req.department] = Number(row[req.department] || 0) + Number(req.hours) || 0;
+            row.total = Number(row.total || 0) + Number(req.hours) || 0;
           }
-        })
-        return row
-      })
+        });
+        return row;
+      });
       setData(rows)
       setLoading(false)
     }
@@ -133,8 +134,8 @@ const DailyOvertimeReport = ({ exportMode = false, startDate, endDate, departmen
     toast.success('Report exported successfully')
   }
 
-  const handleMouseOver = (data: any) => {
-    setHoveredDay(data.activeLabel)
+  const handleMouseOver = (data: Record<string, unknown>) => {
+    if (typeof data.activeLabel === 'string') setHoveredDay(data.activeLabel);
   }
 
   const handleMouseLeave = () => {
@@ -193,8 +194,8 @@ const DailyOvertimeReport = ({ exportMode = false, startDate, endDate, departmen
             {data.map((row, index) => (
               <tr key={index} className={hoveredDay === row.date ? "bg-muted/50" : ""}>
                 <td className="border p-2">{row.date}</td>
-                {departmentList.map(dept => (
-                  <td key={dept} className="border p-2">{row[dept]}h</td>
+                {Object.entries(row).map(([key, value]) => (
+                  <td key={key} className="border p-2">{typeof value === 'string' || typeof value === 'number' ? value : ''}</td>
                 ))}
                 <td className="border p-2 font-medium">{row.total}h</td>
               </tr>

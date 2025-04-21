@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import { useAuth } from "@/contexts/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { safeLog } from "@/utils/logging";
+
 
 interface Holiday {
   id: string;
@@ -32,10 +32,6 @@ export function HolidaySettings() {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchHolidays();
-  }, []);
-
   const fetchHolidays = async () => {
     if (!user?.companyId) {
       console.log("DEBUG: No company ID found in user object", user);
@@ -43,31 +39,24 @@ export function HolidaySettings() {
       setLoading(false);
       return;
     }
-
     try {
       setLoading(true);
       setFetchError(null);
-      
       const startDate = new Date();
       startDate.setFullYear(startDate.getFullYear() - 1); // 1 year ago
-      
       const endDate = new Date();
       endDate.setFullYear(endDate.getFullYear() + 1); // 1 year into future
-      
       console.log("DEBUG: Fetching holidays for company:", user.companyId);
       console.log("DEBUG: Date range:", format(startDate, 'yyyy-MM-dd'), "to", format(endDate, 'yyyy-MM-dd'));
-      
       const { data: rpcData, error: rpcError } = await supabase
         .rpc('get_company_holidays', { 
           company_id_param: user.companyId,
           start_date: format(startDate, 'yyyy-MM-dd'),
           end_date: format(endDate, 'yyyy-MM-dd')
         });
-      
       if (rpcError) {
         console.error('Error with RPC function:', rpcError);
         setFetchError(`RPC error: ${rpcError.message}`);
-        
         console.log("DEBUG: RPC failed, trying direct query with date range");
         const { data: directData, error: directError } = await supabase
           .from('holidays')
@@ -76,7 +65,6 @@ export function HolidaySettings() {
           .gte('date', format(startDate, 'yyyy-MM-dd'))
           .lte('date', format(endDate, 'yyyy-MM-dd'))
           .order('date');
-        
         if (directError) {
           console.error('Error with direct query:', directError);
           toast.error("Failed to load holidays");
@@ -84,21 +72,18 @@ export function HolidaySettings() {
           setLoading(false);
           return;
         }
-        
         console.log("DEBUG: Fetched holidays via direct query:", directData);
         setHolidays(directData || []);
       } else {
         console.log("DEBUG: Fetched holidays via RPC:", rpcData);
         setHolidays(rpcData || []);
       }
-      
       if (rpcData && rpcData.length > 0) {
         console.log("DEBUG: First holiday date:", rpcData[0].date, "Last holiday date:", rpcData[rpcData.length-1].date);
       } else {
         console.log("DEBUG: No holidays were returned from the database");
       }
       
-      safeLog(`Fetched holidays for company ${user.companyId}: ${holidays.length} records`);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       console.error('Exception in fetchHolidays:', errorMessage);

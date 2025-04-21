@@ -1,5 +1,5 @@
 import { OvertimeRequest } from "@/types"
-import { formatDate, formatHours, getStatusColor } from "@/lib/utils"
+import { formatDate, formatHours } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {

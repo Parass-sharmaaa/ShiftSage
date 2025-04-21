@@ -13,7 +13,8 @@ interface OvertimeStatisticsProps {
 }
 
 // Custom tooltip component for consistent styling
-const CustomTooltip = ({ active, payload, label }: any) => {
+import { TooltipProps } from "recharts";
+const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
   if (active && payload && payload.length) {
     return (
       <div className="rounded-lg border border-border bg-background p-4 shadow-lg z-50">

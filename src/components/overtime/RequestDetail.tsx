@@ -35,7 +35,7 @@ export function RequestDetail({ request }: RequestDetailProps) {
   const formatDate = (dateString: string) => {
     try {
       return format(new Date(dateString), 'MMM d, yyyy');
-    } catch (error) {
+    } catch {
       return dateString;
     }
   };
@@ -43,7 +43,7 @@ export function RequestDetail({ request }: RequestDetailProps) {
   const formatTime = (timeString: string) => {
     try {
       return format(new Date(`1970-01-01T${timeString}`), 'h:mm a');
-    } catch (error) {
+    } catch {
       return timeString;
     }
   };

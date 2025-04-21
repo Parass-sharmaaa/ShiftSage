@@ -1,8 +1,9 @@
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationService } from "@/services/notificationService";
+import { Notification } from "@/types";
 
 export const useNotificationActions = (
-  setNotifications: React.Dispatch<React.SetStateAction<any[]>>
+  setNotifications: React.Dispatch<React.SetStateAction<Notification[]>>
 ) => {
   const markNotificationAsRead = async (id: string) => {
     try {
@@ -15,12 +16,13 @@ export const useNotificationActions = (
         // intentionally empty
       }
       
-      setNotifications((prev) =>
+      setNotifications((prev: Notification[]) =>
         prev.map((notification) =>
           notification.id === id ? { ...notification, read: true } : notification
         )
       );
-    } catch (error) {
+    } catch {
+
       // intentionally empty
     }
   };
@@ -34,7 +36,8 @@ export const useNotificationActions = (
       setNotifications((prev) => 
         prev.filter((notification) => notification.id !== id)
       );
-    } catch (error) {
+    } catch {
+
       // intentionally empty
     }
   };

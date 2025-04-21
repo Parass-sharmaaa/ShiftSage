@@ -1,6 +1,6 @@
 import { User, OvertimeRequest } from "@/types";
 import { supabase } from "@/integrations/supabase/client";
-import { safeErrorLog } from "@/utils/logging";
+
 
 /**
  * Hook for overtime data retrieval functionality
@@ -102,7 +102,6 @@ export const useDataRetrieval = (
         .eq('status', 'Active');
       
       if (error) {
-        safeErrorLog("DataRetrieval", error, "Error fetching department employees");
         return [];
       }
       
@@ -127,8 +126,7 @@ export const useDataRetrieval = (
         // console.log(`No employees found in department ${departmentId}`);
         return [];
       }
-    } catch (error) {
-      safeErrorLog("DataRetrieval", error, "Error fetching department employees");
+    } catch {
       return [];
     }
   };
@@ -141,7 +139,6 @@ export const useDataRetrieval = (
         .eq('status', 'Active');
       
       if (error) {
-        safeErrorLog("DataRetrieval", error, "Error fetching all employees");
         return [];
       }
       
@@ -166,8 +163,7 @@ export const useDataRetrieval = (
         // console.log('No employees found');
         return [];
       }
-    } catch (error) {
-      safeErrorLog("DataRetrieval", error, "Error fetching all employees");
+    } catch {
       return [];
     }
   };

@@ -1,6 +1,5 @@
 import { supabase } from '@/integrations/supabase/client'
 import { OvertimeRequest } from '@/types'
-import { safeErrorLog } from '@/utils/logging'
 
 /**
  * Hook for fetching overtime requests
@@ -19,15 +18,14 @@ export const useRequestsFetching = (
         .order('submitted_at', { ascending: false })
       
       if (error) {
-        safeErrorLog("OvertimeProvider", error, "Error fetching overtime requests")
         return
       }
       
       if (data) {
         setOvertimeRequests(data)
       }
-    } catch (error) {
-      safeErrorLog("OvertimeProvider", error, "Error in fetchRequestsFromDB")
+    } catch {
+      // Error in fetchRequestsFromDB; optionally handle/log
     }
   }
   

@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { UserProfile } from "@/types";
 
 export const useAuthBasicActions = (
-  setUser: React.Dispatch<React.SetStateAction<any>>,
+  setUser: React.Dispatch<React.SetStateAction<unknown>>,
   setIsAuthenticated: React.Dispatch<React.SetStateAction<boolean>>,
   setIsLoggingOut: React.Dispatch<React.SetStateAction<boolean>>
 ) => {
@@ -60,7 +60,7 @@ export const useAuthBasicActions = (
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
       console.log('Attempting login for:', email);
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
@@ -87,7 +87,7 @@ export const useAuthBasicActions = (
   
   const register = async (email: string, password: string, name: string): Promise<void> => {
     try {
-      const { data, error } = await supabase.auth.signUp({
+      const { error } = await supabase.auth.signUp({
         email,
         password,
         options: {

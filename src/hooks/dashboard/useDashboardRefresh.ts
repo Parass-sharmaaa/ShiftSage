@@ -1,4 +1,4 @@
-import { useOvertime } from "@/contexts/overtime"
+import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { toast } from "sonner"
 import { useOvertimeSubscriptions } from "./useOvertimeSubscriptions"
 import { useState } from "react"

@@ -4,17 +4,14 @@ import { useAuth } from "@/contexts/auth"
 import { NavLink, useLocation } from "react-router-dom"
 import { 
   HomeIcon, 
-  ClockIcon, 
   CheckSquareIcon, 
   PieChartIcon, 
   UsersIcon, 
   SettingsIcon,
   BuildingIcon,
-  CalendarIcon,
   PanelLeftCloseIcon,
   PanelLeftIcon,
   FileTextIcon,
-  ListChecks,
   ShieldCheck,
   Crown,
   Building

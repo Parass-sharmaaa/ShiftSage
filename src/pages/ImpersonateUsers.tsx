@@ -40,18 +40,18 @@ const ImpersonateUsersPage = () => {
       setIsLoading(true);
 
       // We only want to fetch from profiles table
-      const { data, error } = await supabase
+      const { data } = await supabase
         .from('profiles')
         .select('id, email, name, first_name, last_name, role, department, position');
-      
-      if (error) {
+      if (!data) {
         toast.error('Failed to load user profiles');
+        setUsers([]);
         return;
       }
-      
       setUsers(data || []);
 
-    } catch (error) {
+    } catch {
+      toast.error('Failed to load users');
       toast.error('Failed to load users');
     } finally {
       setIsLoading(false);

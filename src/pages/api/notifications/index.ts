@@ -1,11 +1,12 @@
-// NOTE: Using 'any' for req and res to avoid type errors if Next.js types are not installed
-// Use dynamic import for NotificationService to avoid require() lint error
 import { NotificationService } from '@/services/notificationService';
 
+// NOTE: Use NextApiRequest/NextApiResponse if Next.js types are available
+// If Next.js types are available, use: (req: NextApiRequest, res: NextApiResponse)
 export default async function handler(
   req: unknown,
-  res: any
+  res: unknown // Use 'unknown' for compatibility; if types are available, use NextApiResponse.
 ) {
+  const request = req as { method?: string; body?: unknown };
   // TODO: Replace with real session logic
   const session: unknown = null;
   if (!session) {
@@ -13,20 +14,20 @@ export default async function handler(
   }
 
   try {
-    switch ((req as { method?: string }).method) {
+    switch (request.method) {
       case 'GET': {
         const notifications = await NotificationService.getAllNotifications('')
         return res.status(200).json(notifications)
       }
       case 'POST': {
-        const notification = await NotificationService.createNotification((req as { body: any }).body)
+        const notification = await NotificationService.createNotification(request.body)
         return res.status(201).json(notification)
       }
       default: {
         if (typeof res.setHeader === 'function') {
           res.setHeader('Allow', ['GET', 'POST'])
         }
-        return res.status(405).json({ error: `Method ${(req as { method?: string }).method} Not Allowed` })
+        return res.status(405).json({ error: `Method ${request.method} Not Allowed` })
       }
     }
   } catch {

@@ -1,17 +1,6 @@
 import { useState } from "react";
-import { UserRole } from "@/types";
 
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: UserRole;
-  department: string;
-  position: string;
-  shift: string;
-  status: string;
-  residency: string;
-}
+import { User } from "@/types";
 
 export const useUserDialogs = () => {
   const [editUser, setEditUser] = useState<null | User>(null);

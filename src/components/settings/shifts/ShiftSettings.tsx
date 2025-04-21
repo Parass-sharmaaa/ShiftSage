@@ -1,5 +1,4 @@
-
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { ShiftDialogForm } from "./ShiftDialogForm"
 import { ShiftsList } from "./ShiftsList"
@@ -17,33 +16,25 @@ export function ShiftSettings() {
   const [selectedShift, setSelectedShift] = useState<Shift | null>(null)
   const [isShiftDialogOpen, setIsShiftDialogOpen] = useState(false)
   const { user } = useAuth()
-  
+
   // Load shifts on mount
-  useEffect(() => {
-    fetchShifts()
-  }, [])
-  
-  const fetchShifts = async () => {
+  const fetchShifts = useCallback(async () => {
     if (!user?.companyId) {
       console.error("Missing company ID")
       toast.error("Unable to fetch shifts: No company ID found")
       setIsLoading(false)
       return
     }
-    
     try {
       setIsLoading(true)
-      
       const { data, error } = await supabase
         .from('shifts')
         .select('*')
         .eq('company_id', user.companyId)
         .order('name', { ascending: true })
-      
       if (error) throw error
-      
       // Map to our type format
-      const mappedShifts: Shift[] = data.map(shift => ({
+      const mappedShifts: Shift[] = (data || []).map(shift => ({
         id: shift.id,
         name: shift.name,
         start_time: shift.start_time,
@@ -54,7 +45,6 @@ export function ShiftSettings() {
         updated_at: shift.updated_at,
         company_id: shift.company_id
       }))
-      
       setShifts(mappedShifts)
     } catch (error) {
       console.error("Error fetching shifts:", error)
@@ -62,8 +52,12 @@ export function ShiftSettings() {
     } finally {
       setIsLoading(false)
     }
-  }
-  
+  }, [user]);
+
+  useEffect(() => {
+    fetchShifts();
+  }, [user, fetchShifts]);
+
   // Event handler for saving a shift (new or existing)
   const handleSaveShift = (shift: Shift, isNew: boolean) => {
     if (isNew) {

@@ -255,7 +255,7 @@ export type Database = {
           message: string;
           read: boolean;
           created_at: string;
-          metadata: Record<string, any> | null;
+          metadata: Record<string, unknown> | null;
         };
         Insert: {
           id?: string;
@@ -264,7 +264,7 @@ export type Database = {
           message: string;
           read?: boolean;
           created_at?: string;
-          metadata?: Record<string, any> | null;
+          metadata?: Record<string, unknown> | null;
         };
         Update: {
           id?: string;
@@ -273,7 +273,7 @@ export type Database = {
           message?: string;
           read?: boolean;
           created_at?: string;
-          metadata?: Record<string, any> | null;
+          metadata?: Record<string, unknown> | null;
         };
       };
     };

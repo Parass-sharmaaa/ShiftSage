@@ -1,26 +1,7 @@
-import React, { createContext, useContext } from 'react';
+import React from 'react';
+import { AuthContext } from './AuthContext.helpers';
 import { AuthContextType } from './types';
 import { useAuthState } from './useAuthState';
-
-export const AuthContext = createContext<AuthContextType>({
-  isAuthenticated: false,
-  user: null,
-  login: async () => false,
-  register: async () => {},
-  logout: async () => {},
-  resetPassword: async () => {},
-  confirmPasswordReset: async () => {},
-  notifications: [],
-  unreadNotificationsCount: 0,
-  markNotificationAsRead: () => {},
-  deleteNotification: () => {},
-  switchRole: () => {},
-  impersonateUser: async (_userId: string) => {},
-  isLoadingAuth: true,
-  isLoggingOut: false,
-});
-
-export const useAuth = () => useContext(AuthContext);
 
 interface AuthProviderProps {
   children: React.ReactNode;

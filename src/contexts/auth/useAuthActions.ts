@@ -1,5 +1,4 @@
 import { UserProfile, UserRole } from "@/types";
-import { User as SupabaseUser } from "@supabase/supabase-js";
 import { useProfileFetching } from "./useProfileFetching";
 import { useAuthBasicActions } from "./actions/authBasicActions";
 import { usePasswordActions } from "./actions/passwordActions";
@@ -9,7 +8,7 @@ import { useRoleActions } from "./actions/roleActions";
 export const useAuthActions = (
   setUser: React.Dispatch<React.SetStateAction<UserProfile | null>>,
   setIsAuthenticated: React.Dispatch<React.SetStateAction<boolean>>,
-  setNotifications: React.Dispatch<React.SetStateAction<any[]>>,
+  setNotifications: React.Dispatch<React.SetStateAction<unknown[]>>,
   setIsLoggingOut: React.Dispatch<React.SetStateAction<boolean>>
 ) => {
   // Create basic auth actions with logout function and isLoggingOut setter

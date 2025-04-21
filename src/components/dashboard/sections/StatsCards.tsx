@@ -1,5 +1,5 @@
 
-import { Clock, AlertCircle, Users, ClipboardList } from "lucide-react"
+import { Clock, Users, ClipboardList } from "lucide-react"
 import { Skeleton } from "@/components/ui/skeleton"
 import StatCard from "@/components/dashboard/StatCard"
 import { DashboardStats } from "@/types"

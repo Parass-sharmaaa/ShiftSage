@@ -1,4 +1,4 @@
-import { useAuth } from "@/contexts/AuthContext"
+import { useAuth } from "@/contexts/auth/useAuth"
 import { useOvertimeFormState } from "./useOvertimeFormState"
 import { useOvertimeFormHandlers } from "./useOvertimeFormHandlers"
 import { useOvertimeFormEffects } from "./useOvertimeFormEffects"
@@ -83,6 +83,8 @@ export function useOvertimeForm({ onRequestSubmitted }: UseOvertimeFormProps = {
       handleSubmit: handlers.handleSubmit,
       handleCancel: handlers.handleCancel,
       resetForm: state.resetForm,
+      showVpApprovalDialog: state.showVpApprovalDialog,
+      vpApprovalMessage: state.vpApprovalMessage,
     }
   } catch (error) {
     toast.error("Failed to initialize overtime form")

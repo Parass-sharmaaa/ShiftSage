@@ -1,25 +1,12 @@
-import React, { ReactElement } from 'react'
-import { render, RenderOptions } from '@testing-library/react'
-import { BrowserRouter } from 'react-router-dom'
-import { AuthProvider } from '@/contexts/auth'
-import { OvertimeProvider } from '@/contexts/overtime'
+import React from 'react'
+import { render } from '@testing-library/react'
 
-const AllProviders = ({ children }: { children: React.ReactNode }) => {
-  return (
-    <BrowserRouter>
-      <AuthProvider>
-        <OvertimeProvider>
-          {children}
-        </OvertimeProvider>
-      </AuthProvider>
-    </BrowserRouter>
-  )
-}
+import { AllProviders } from './test-utils-helpers';
 
 const customRender = (
-  ui: ReactElement,
-  options?: Omit<RenderOptions, 'wrapper'>
-) => render(ui, { wrapper: AllProviders, ...options })
+  ui: React.ReactElement,
+  options?: Omit<import('@testing-library/react').RenderOptions, 'wrapper'>
+) => render(ui, { wrapper: AllProviders, ...options });
 
-export { customRender as render }
+export { customRender as render };
 

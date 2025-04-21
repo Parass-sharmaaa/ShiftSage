@@ -27,13 +27,18 @@ interface DepartmentAllocationReportProps {
   department?: string;
 }
 
-const CustomTooltip = ({ active, payload }: any) => {
+interface CustomTooltipProps {
+  active?: boolean;
+  payload?: Record<string, unknown>[];
+}
+
+const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
   if (active && payload && payload.length) {
     return (
       <div className="bg-white p-2 border rounded shadow">
-        <span className="font-semibold">{payload[0].name}</span>
+        <span className="font-semibold">{(payload[0] as { name?: string }).name}</span>
         <br />
-        Hours: <span className="font-bold">{payload[0].value}</span>
+        Hours: <span className="font-bold">{(payload[0] as { value?: number }).value}</span>
       </div>
     );
   }
@@ -100,7 +105,7 @@ const DepartmentAllocationReport = ({ exportMode = false, startDate, endDate, de
       });
       // Prepare data for chart
       const total = Object.values(deptMap).reduce((sum, v) => sum + (typeof v === 'number' ? v : 0), 0);
-      const chartData: DepartmentData[] = (departments as { name: string }[]).map((dept, idx) => {
+      const chartData: DepartmentData[] = (departments as { name: string }[]).map(dept => {
         const value = deptMap[dept.name] || 0;
         const empCount = empCountMap[dept.name] || 0;
         return {

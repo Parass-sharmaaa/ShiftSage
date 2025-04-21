@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { toast } from "sonner"
 import { CompanySettings } from "@/types"
 import { CompanyFormValues } from "./companySettingsSchema"
-import { safeLog, safeErrorLog } from "@/utils/logging"
+
 import { useAuth } from "@/contexts/auth"
 import { getFormDefaultValues } from "./useCompanySettingsUtils"
 import { supabase } from "@/integrations/supabase/client"
@@ -10,19 +10,11 @@ import { supabase } from "@/integrations/supabase/client"
 export function useCompanySettings() {
   const [isLoading, setIsLoading] = useState(false)
   const [settings, setSettings] = useState<CompanySettings | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useState<string | null>(null)
   const [companyId, setCompanyId] = useState<string | null>(null)
   const { user } = useAuth()
   
-  const defaultValues: Partial<CompanyFormValues> = {
-    companyName: "",
-    maxOvertimeHours: "",
-    weekStartDay: "monday"
-  }
-
-  useEffect(() => {
-    fetchCompanySettings()
-  }, [user?.companyId])
+  
 
   const fetchCompanySettings = async () => {
     try {
@@ -57,9 +49,10 @@ export function useCompanySettings() {
           }
           
           userCompanyId = profileData.company_id;
-        } catch (error: unknown) {
-          setError(error instanceof Error ? error.message : "Failed to load user profile");
-          toast.error(error instanceof Error ? error.message : "Failed to load user profile");
+        } catch (err: unknown) {
+          const errMsg = err instanceof Error ? err.message : "Failed to load user profile";
+          setError(errMsg);
+          toast.error(errMsg);
           setIsLoading(false);
           return;
         }
@@ -107,14 +100,16 @@ export function useCompanySettings() {
         
         setSettings(settingsData);
         
-      } catch (error: unknown) {
-        setError(error instanceof Error ? error.message : "Failed to load company information");
-        toast.error(error instanceof Error ? error.message : "Failed to load company information");
+      } catch (err: unknown) {
+        const errMsg = err instanceof Error ? err.message : "Failed to load company information";
+        setError(errMsg);
+        toast.error(errMsg);
       } finally {
         setIsLoading(false);
       }
-    } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "Failed to load company settings");
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : "Failed to load company settings";
+      setError(errMsg);
       toast.error("An error occurred while loading settings");
     }
   }
@@ -159,7 +154,8 @@ export function useCompanySettings() {
               updated_at: new Date().toISOString()
             })
             .eq('id', user.id);
-        } catch (error) {
+        } catch {
+
           // intentionally empty
         }
       }
@@ -167,7 +163,8 @@ export function useCompanySettings() {
       toast.success("Company settings saved successfully");
       await fetchCompanySettings();
       
-    } catch (error: any) {
+    } catch {
+
       toast.error("An error occurred while saving settings");
     } finally {
       setIsLoading(false);
@@ -177,8 +174,7 @@ export function useCompanySettings() {
   return {
     isLoading,
     settings,
-    error,
-    defaultValues: getFormDefaultValues(settings),
+    getFormDefaultValues: () => getFormDefaultValues(settings),
     saveSettings: handleSaveSettings
   }
 }

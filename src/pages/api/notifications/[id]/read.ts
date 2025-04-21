@@ -2,13 +2,16 @@
 // NOTE: Using 'unknown' for req and res to avoid type errors if Next.js types are not installed
 import { NotificationService } from '@/services/notificationService'
 
+// If Next.js types are available, use: (req: NextApiRequest, res: NextApiResponse)
 export default async function handler(
   req: unknown,
-  res: any // Use 'any' to allow property access for status, setHeader, etc.
+  res: unknown // Use 'unknown' for compatibility; if types are available, use NextApiResponse.
 ) {
-  // Type assertions for type safety without importing types
-  const request = req as { method?: string; query?: { id?: string }; };
-  const response = res;
+import type { NextApiResponse } from 'next';
+
+// Type assertion for req/res
+  const request = req as { method?: string; query?: { id?: string } };
+const response = res as NextApiResponse;
 
   // TODO: Replace with real session logic
   const session: unknown = null;

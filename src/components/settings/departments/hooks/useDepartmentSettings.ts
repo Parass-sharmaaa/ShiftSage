@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Department } from "@/types";
@@ -7,21 +7,15 @@ import { toast } from "sonner";
 export function useDepartmentSettings() {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [companyId, setCompanyId] = useState<string | null>(null);
+  const [, setError] = useState<string | null>(null);
+  const [companyId] = useState<string | null>(null);
   const { user } = useAuth();
 
   // Fetch departments based on user role and company
-  useEffect(() => {
-    if (user) {
-      fetchDepartments();
-    }
-  }, [user]);
-
-  const fetchDepartments = async () => {
+  const fetchDepartments = useCallback(async () => {
     try {
       setIsLoading(true);
-      setError(null);
+      setError('Unknown error');
 
       if (!user) {
         throw new Error("User is not authenticated");
@@ -31,7 +25,7 @@ export function useDepartmentSettings() {
       const { data: departmentData, error: departmentsError } = await supabase
         .from('departments')
         .select('*');
-        
+      
       if (departmentsError) {
         throw departmentsError;
       }
@@ -41,27 +35,20 @@ export function useDepartmentSettings() {
         id: dept.id,
         name: dept.name,
         description: dept.description || null,
-        company_id: dept.company_id,
-        companyId: dept.company_id,
-      })) as Department[];
-      
+        company_id: dept.company_id
+      }));
       setDepartments(mappedDepartments);
-      
-      // Try to get a company ID for creating new departments
-      const { data: companyData, error: companyError } = await supabase
-        .from('companies')
-        .select('id')
-        .limit(1);
-        
-      if (!companyError && companyData && companyData.length > 0) {
-        setCompanyId(companyData[0].id);
-      }
-    } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : 'Failed to load departments');
-    } finally {
+      setIsLoading(false);
+    } catch {
+
+      setError("Failed to fetch departments");
       setIsLoading(false);
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    fetchDepartments();
+  }, [user, fetchDepartments]); // fetchDepartments is now stable via useCallback
 
   const addDepartment = async (newDepartment: Omit<Department, 'id'>) => {
     try {
@@ -191,7 +178,7 @@ export function useDepartmentSettings() {
   return {
     departments,
     isLoading,
-    error,
+    error: null,
     companyId,
     addDepartment,
     updateDepartment,

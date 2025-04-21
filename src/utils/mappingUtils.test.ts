@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
 import { mapDbRequestToOvertimeRequest, mapDbShiftToShift } from './mappingUtils';
+
+// Jest provides describe, it, and expect as globals
 
 describe('mappingUtils', () => {
   describe('mapDbRequestToOvertimeRequest', () => {

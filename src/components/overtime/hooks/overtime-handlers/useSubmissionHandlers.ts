@@ -1,11 +1,12 @@
-import { User } from "@/types";
 import { toast } from "sonner";
-import { useOvertime } from "@/contexts/overtime";
-import { getCompanyMaxOvertimeHours } from "./useCompanySettings";
+import { useOvertime } from "@/contexts/overtime/useOvertime";
+
 import { submitDirectOvertimeHours, DirectSubmissionProps } from "./useDirectApiSubmission";
 import { useNavigationHandlers } from "./useNavigationHandlers";
-import { safeErrorLog, safeLog } from "@/utils/logging";
+
 import { supabase } from "@/integrations/supabase/client";
+
+import { User } from '@/types';
 
 interface SubmissionHandlersProps {
   user: User | null;
@@ -17,7 +18,6 @@ interface SubmissionHandlersProps {
   justification: string;
   setIsLoading: (loading: boolean) => void;
   setShowVpApprovalDialog: (show: boolean) => void;
-  setVpApprovalMessage: (message: string) => void;
   onRequestSubmitted?: () => void;
 }
 
@@ -31,15 +31,12 @@ export function useSubmissionHandlers({
   justification,
   setIsLoading,
   setShowVpApprovalDialog,
-  setVpApprovalMessage,
   onRequestSubmitted
 }: SubmissionHandlersProps) {
   const { 
     submitOvertimeRequest, 
     submitDepartmentOvertimeRequest, 
     prepareOvertimeRequest,
-    checkEmployeeOvertimeEligibility, 
-    isPendingApproval,
     submitPendingRequest
   } = useOvertime();
   
@@ -56,8 +53,8 @@ export function useSubmissionHandlers({
     
     try {
       setIsLoading(true);
-      
-      // Simple validation to prevent errors
+
+      // Simple validation to prevent s
       const parsedHours = parseFloat(hours);
       if (isNaN(parsedHours) || parsedHours <= 0) {
         toast.error('Please enter a valid number of hours');
@@ -82,12 +79,11 @@ export function useSubmissionHandlers({
         handleSuccessNavigation();
       } else {
         // If prepare failed, try the legacy approach
-        safeLog("Prepare function failed, falling back to legacy submission");
+        console.log("Prepare function failed, falling back to legacy submission");
         await submitRequestToApi();
       }
       
-    } catch (error) {
-      safeErrorLog("SubmissionHandlers", error, "Error during form submission");
+    } catch {
       toast.error('Failed to submit request');
     } finally {
       setIsLoading(false);
@@ -107,8 +103,7 @@ export function useSubmissionHandlers({
       } else {
         toast.error('Failed to submit request');
       }
-    } catch (error) {
-      safeErrorLog("SubmissionHandlers", error, "Error submitting approved request");
+    } catch {
       toast.error('Failed to submit request');
     } finally {
       setIsLoading(false);
@@ -139,7 +134,7 @@ export function useSubmissionHandlers({
         //   request
         // });
         
-        // safeLog("Submitting department overtime request", { employeeId: selectedEmployeeId });
+        // "Submitting department overtime request", { employeeId: selectedEmployeeId });
         
         try {
           // console.log("SUBMISSION DEBUG: Calling submitDepartmentOvertimeRequest", {
@@ -159,21 +154,21 @@ export function useSubmissionHandlers({
             handleSuccessNavigation();
             return;
           }
-        } catch (deptError: unknown) {
-          // Log the error but don't show toast yet - we'll try the fallback
-          // console.error("SUBMISSION DEBUG: Department submission error details", {
+        } catch (deptError) {
+          // Log the  but don't show toast yet - we'll try the fallback
+          // console.("SUBMISSION DEBUG: Department submission  details", {
           //   message: deptError.message,
           //   code: deptError.code,
           //   details: typeof deptError === 'object' ? JSON.stringify(deptError) : String(deptError)
           // });
-          // safeErrorLog("SubmissionHandlers", deptError, "Error in department request submission");
+          // "SubmissionHandlers", deptError, "Error in department request submission");
           // Try fallback to direct API call
 
           // --- Begin fallback logic (was inside inner try) ---
           // First, try to get employee details from Supabase directly instead of relying on the employees array
           let employeeName = '';
           try {
-            const { data: employeeData, error: nameError } = await supabase
+            const { data: employeeData } = await supabase
               .from('employees')
               .select('name, department')
               .eq('id', selectedEmployeeId)
@@ -197,8 +192,8 @@ export function useSubmissionHandlers({
                 return;
               }
             }
-          } catch (directFetchError: unknown) {
-            // console.error("SUBMISSION DEBUG: Error fetching employee from Supabase:", directFetchError);
+          } catch {
+            // console.("SUBMISSION DEBUG: Error fetching employee from Supabase:", );
           }
           // Fallback to employee in local array if we couldn't get from Supabase
           if (!employeeName) {
@@ -211,8 +206,8 @@ export function useSubmissionHandlers({
               if (employeeData) {
                 employeeName = employeeData.name;
               }
-            } catch (nameError: unknown) {
-              // safeErrorLog("SubmissionHandlers", nameError, "Could not fetch employee name, continuing with blank");
+            } catch {
+              // "SubmissionHandlers", , "Could not fetch employee name, continuing with blank");
             }
           }
           const submissionProps: DirectSubmissionProps = {
@@ -232,16 +227,16 @@ export function useSubmissionHandlers({
             return;
           }
           // If both methods fail, log everything we know
-          // console.error("Both submission methods failed", { 
+          // console.("Both submission methods failed", { 
           //   originalError: deptError,
-          //   directApiError: result.error
+          //   directApiError: result.
           // });
-          // If both methods fail, throw the original error
+          // If both methods fail, throw the original 
           throw deptError;
         }
       } else {
         // Regular employee submission
-        // safeLog("Submitting employee overtime request", { employeeId: selectedEmployeeId });
+        // "Submitting employee overtime request", { employeeId: selectedEmployeeId });
         success = await submitOvertimeRequest(selectedEmployeeId, request);
         if (success) {
           toast.success('Request submitted successfully');
@@ -253,12 +248,12 @@ export function useSubmissionHandlers({
       // If we get here, submission failed but didn't throw
       toast.error('Failed to submit overtime request. Please try again.');
       
-    } catch (error: unknown) {
-      // safeErrorLog("SubmissionHandlers", error, "Error submitting request");
-      // Show a more specific error message based on the error type
-      if (error instanceof Error && error.message?.includes('not found')) {
+    } catch (err) {
+      // "SubmissionHandlers", , "Error submitting request");
+      // Show a more specific  message based on the  type
+      if (err instanceof Error && err.message?.includes('not found')) {
         toast.error('Error: Unable to find employee details. Please refresh and try again.');
-      } else if (error instanceof Error && error.message?.includes('permission')) {
+      } else if (err instanceof Error && err.message?.includes('permission')) {
         toast.error('Error: You do not have permission to submit this request.');
       } else {
         toast.error('Failed to submit overtime request. Please try again.');
@@ -267,9 +262,11 @@ export function useSubmissionHandlers({
       setIsLoading(false);
     }
   };
-  
+
   return {
     handleSubmit,
     handleVpApprovalContinue
   };
-}
+};
+
+export default useSubmissionHandlers;

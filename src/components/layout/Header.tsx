@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+
 import { useAuth } from "@/contexts/auth";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -20,16 +20,11 @@ import {
   LogOut,
   User as UserIcon,
   Users,
-  ListChecks,
-  ShieldCheck,
-  Crown,
-  UserCog,
   FileText,
   LucideIcon
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { UserRole } from "@/types";
-import RoleSwitch from "@/components/auth/RoleSwitch";
+
 
 interface NavItemProps {
   icon: LucideIcon;
@@ -52,20 +47,8 @@ const NavItem = ({ icon: Icon, label, href }: NavItemProps) => {
 };
 
 export function Header() {
-  const { user, logout, isLoadingAuth, switchRole } = useAuth();
+  const { user, logout, isLoadingAuth } = useAuth();
   const navigate = useNavigate();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-
-  useEffect(() => {
-    const handleRouteChange = () => {
-      setIsMenuOpen(false);
-    };
-
-    // Subscribe to route changes
-    return () => {
-      handleRouteChange();
-    };
-  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -97,7 +80,6 @@ export function Header() {
             <NavItem icon={Settings} label="Settings" href="/settings" />
             <NavItem icon={HelpCircle} label="Help" href="/help" />
           </nav>
-          <RoleSwitch />
           <UserDropdown onLogout={handleLogout} />
         </div>
       </div>
@@ -110,14 +92,8 @@ interface UserDropdownProps {
 }
 
 function UserDropdown({ onLogout }: UserDropdownProps) {
-  const { user, switchRole } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
-
-  const handleRoleChange = (role: UserRole) => {
-    if (role !== user?.role) {
-      switchRole(role as UserRole);
-    }
-  };
 
   return (
     <DropdownMenu>
@@ -159,28 +135,7 @@ function UserDropdown({ onLogout }: UserDropdownProps) {
         <DropdownMenuSeparator />
         {user?.role === 'app_owner' && (
           <>
-            <DropdownMenuLabel>Switch Role</DropdownMenuLabel>
-            <DropdownMenuItem onClick={() => handleRoleChange("department_head" as UserRole)}>
-              <Building2 className="mr-2 h-4 w-4" />
-              <span>Department Head</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleRoleChange("plant_manager" as UserRole)}>
-              <Users className="mr-2 h-4 w-4" />
-              <span>Plant Manager</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleRoleChange("hr" as UserRole)}>
-              <ListChecks className="mr-2 h-4 w-4" />
-              <span>HR</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleRoleChange("super_admin" as UserRole)}>
-              <ShieldCheck className="mr-2 h-4 w-4" />
-              <span>Super Admin</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleRoleChange("app_owner" as UserRole)}>
-              <Crown className="mr-2 h-4 w-4" />
-              <span>App Owner</span>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
+
           </>
         )}
         <DropdownMenuItem onClick={onLogout}>

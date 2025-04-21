@@ -46,9 +46,18 @@ const RequestStatusChart = ({ statusData, isLoading }: RequestStatusChartProps) 
           ) : (
             <ChartContainer
               config={{
-                approved: { color: statusColors.Approved },
-                pending: { color: statusColors.Pending },
-                rejected: { color: statusColors.Rejected }
+                approved: {
+  color: statusColors.Approved,
+  theme: { light: statusColors.Approved, dark: statusColors.Approved }
+},
+pending: {
+  color: statusColors.Pending,
+  theme: { light: statusColors.Pending, dark: statusColors.Pending }
+},
+rejected: {
+  color: statusColors.Rejected,
+  theme: { light: statusColors.Rejected, dark: statusColors.Rejected }
+}
               }}
             >
               <ResponsiveContainer width="100%" height="100%">
@@ -63,7 +72,6 @@ const RequestStatusChart = ({ statusData, isLoading }: RequestStatusChartProps) 
                     nameKey="name"
                     label={({ name, percent }) => {
                       const percentValue = typeof percent === 'number' ? (percent * 100).toFixed(0) : '0';
-                      const color = statusColors[name as keyof typeof statusColors] || 'hsl(var(--chart-blue))';
                       return (
                         <text 
                           x={0} 

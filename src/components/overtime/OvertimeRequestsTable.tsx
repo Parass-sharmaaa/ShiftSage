@@ -49,14 +49,10 @@ const RequestRow = memo(({
 }: RequestRowProps) => {
   const showActions = userRole !== 'hr';
 
-  // Helper: Is the current user the creator of this request?
-  const isRequestCreator = request.submittedById === request.employee_id;
   // Helper: Is this a threshold-exceeding request?
   const exceedsThreshold = request.vp_approval_required === true || request.status === 'pending_vp_approval';
   // Helper: Infer creator's role from employees list
-  const creator = (employees ?? []).find(emp => emp.id === request.submittedById);
-  const creatorRole = creator?.role;
-  const isDeptHeadRequest = (employees ?? []).some(emp => emp.id === request.submittedById && emp.role === 'department_head');
+  (employees ?? []).find(emp => emp.id === request.submittedById);
   const isPlantManagerRequest = (employees ?? []).some(emp => emp.id === request.submittedById && emp.role === 'plant_manager');
 
   return (

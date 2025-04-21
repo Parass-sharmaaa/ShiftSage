@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
+
 import { supabase } from "@/integrations/supabase/client";
-import { UserProfile } from "@/types";
+import { UserProfile, Notification } from "@/types";
 import { Session } from "@supabase/supabase-js";
 import { AuthState } from "./types";
 import { useAuthActions } from "./useAuthActions";
@@ -14,7 +15,7 @@ export const useAuthState = (): [
     isAuthenticated: false,
     user: null,
     session: null,
-    notifications: [],
+    notifications: [] as Notification[],
     isLoadingAuth: true,
     isLoggingOut: false
   });
@@ -37,8 +38,10 @@ export const useAuthState = (): [
   const setSession = (session: Session | null) =>
     setState(prev => ({ ...prev, session }));
   
-  const setNotifications = (notifications: any[]) =>
-    setState(prev => ({ ...prev, notifications }));
+  
+
+  const setNotifications = useCallback((notifications: Notification[]) =>
+    setState(prev => ({ ...prev, notifications })), []);
   
   const setIsLoadingAuth = (isLoadingAuth: boolean) =>
     setState(prev => ({ ...prev, isLoadingAuth }));
@@ -200,7 +203,7 @@ export const useAuthState = (): [
     return () => {
       subscription.unsubscribe();
     };
-  }, []);
+  }, [authActions, fetchNotifications, fetchUserProfile, fetchingProfileForId, isInitialAuthCheck, setNotifications]);
 
   return [state, authActions];
 };

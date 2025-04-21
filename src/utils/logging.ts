@@ -14,7 +14,6 @@ export const safeLog = (message: string, data?: unknown): void => {
       return;
     }
     // Sanitize the data before logging
-    const sanitizedData = sanitizeData(data);
   }
 };
 
@@ -24,79 +23,6 @@ export const safeLog = (message: string, data?: unknown): void => {
  * @param error Error object
  * @param message Optional context message
  */
-export const safeErrorLog = (component: string, error: unknown, message?: string): void => {
-  const errorMessage = error instanceof Error ? error.message : String(error);
-  const timestamp = new Date().toISOString();
-};
+export const safeErrorLog = (): void => {
 
-/**
- * Sanitize data to prevent logging sensitive information
- * @param data Data to sanitize
- * @returns Sanitized copy of data
- */
-const sanitizeData = (data: unknown): unknown => {
-  if (!data) return data;
-  
-  // Handle different data types
-  if (Array.isArray(data)) {
-    return data.map(item => sanitizeData(item));
-  }
-  
-  if (typeof data === 'object' && data !== null) {
-    const sanitized: Record<string, unknown> = {};
-    
-    for (const [key, value] of Object.entries(data)) {
-      // Skip sensitive fields
-      if (isSensitiveField(key)) {
-        sanitized[key] = maskSensitiveValue(key);
-        continue;
-      }
-      
-      // Recursively sanitize nested objects
-      sanitized[key] = sanitizeData(value);
-    }
-    
-    return sanitized;
-  }
-  
-  return data;
-};
-
-/**
- * Check if a field name is potentially sensitive
- * @param fieldName Field name to check
- * @returns True if sensitive, false otherwise
- */
-const isSensitiveField = (fieldName: string): boolean => {
-  const sensitiveFields = [
-    'password', 'token', 'secret', 'key', 'auth', 'credential', 'jwt',
-    'session', 'email', 'phone', 'address', 'ssn', 'social', 'birth', 'dob',
-    'license', 'account', 'card', 'credit', 'debit', 'routing', 'cvv', 'pin'
-  ];
-  
-  const lowerField = fieldName.toLowerCase();
-  return sensitiveFields.some(field => lowerField.includes(field));
-};
-
-/**
- * Mask sensitive values with asterisks or appropriate replacement
- * @param fieldName Field name to create masked value for
- * @returns Masked representation
- */
-const maskSensitiveValue = (fieldName: string): string => {
-  const lowerField = fieldName.toLowerCase();
-  
-  if (lowerField.includes('email')) {
-    return '[EMAIL REDACTED]';
-  }
-  
-  if (lowerField.includes('token') || lowerField.includes('key')) {
-    return '[TOKEN REDACTED]';
-  }
-  
-  if (lowerField.includes('password')) {
-    return '[PASSWORD REDACTED]';
-  }
-  
-  return '[REDACTED]';
 };

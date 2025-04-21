@@ -1,12 +1,11 @@
-
-import { renderHook, act } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { useOvertimeFormHandlers } from '../useOvertimeFormHandlers';
-import { useOvertime } from '@/contexts/OvertimeContext';
+import { useOvertime } from '@/contexts/overtime/useOvertime';
 import { useNavigate } from 'react-router-dom';
-import { createMockUser, createMockShifts } from '@/test/testHelpers';
+import { createMockUser,  } from '@/test/testHelpers';
 
 // Mock the useOvertime hook and useNavigate
-jest.mock('@/contexts/OvertimeContext', () => ({
+jest.mock('@/contexts/overtime/useOvertime', () => ({
   useOvertime: jest.fn()
 }));
 
@@ -82,9 +81,9 @@ describe('useOvertimeFormHandlers', () => {
       setJustification: jest.fn(),
       setIsLoading: jest.fn(),
       shifts: [],
-      setShowVpApprovalDialog: jest.fn(),
-      setVpApprovalMessage: jest.fn(),
-      onRequestSubmitted: undefined
+
+      onRequestSubmitted: undefined,
+      resetForm: jest.fn()
     }));
     
     // Verify all handler functions are present
@@ -95,6 +94,6 @@ describe('useOvertimeFormHandlers', () => {
     expect(result.current.handleJustificationChange).toBeDefined();
     expect(result.current.handleSubmit).toBeDefined();
     expect(result.current.handleCancel).toBeDefined();
-    expect(result.current.handleVpApprovalContinue).toBeDefined();
+
   });
 });

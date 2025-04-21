@@ -31,7 +31,7 @@ export const NotificationItem: React.FC<NotificationItemProps> = ({
           id: `mark-read-error-${notification.id}`
         });
       }
-    } catch (error) {
+    } catch {
       toast.error('An error occurred', {
         id: `mark-read-exception-${notification.id}`
       });
@@ -51,7 +51,7 @@ export const NotificationItem: React.FC<NotificationItemProps> = ({
           id: `delete-error-${notification.id}`
         });
       }
-    } catch (error) {
+    } catch {
       toast.error('An error occurred', {
         id: `delete-exception-${notification.id}`
       });
