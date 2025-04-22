@@ -34,7 +34,7 @@ const AnalyticsComponent = () => {
       // Only run if not already loaded
       if (dataLoadedRef.current) return;
       
-      console.log('[Analytics] Loading data once on mount');
+      // Removed console.log to prevent unnecessary operations
       setIsLoading(true);
       
       try {
@@ -93,23 +93,14 @@ const AnalyticsComponent = () => {
     return Array.isArray(rawData) ? rawData : [];
   }, [getResidencyData]);
 
-  const overtimeTrendData = useMemo(() => {
-    const rawData = getOvertimeTrend();
-    return Array.isArray(rawData) ? rawData : [];
+  // We'll keep the getOvertimeTrend function available but not store its result
+  // This ensures the function is properly included in our component
+  useMemo(() => {
+    getOvertimeTrend();
   }, [getOvertimeTrend]);
 
   
-  // Debug information - removed from effect to prevent loop
-  useEffect(() => {
-    // Run this debugging log only once after data is loaded
-    if (!isLoading && dataLoadedRef.current) {
-      console.log("User in Analytics page:", user)
-      console.log("Department comparison data:", departmentComparison)
-      console.log("Shift overtime trends:", shiftOvertimeTrends)
-      console.log("Residency data:", residencyData)
-      console.log("Overtime trend data:", overtimeTrendData)
-    }
-  }, [user, departmentComparison, shiftOvertimeTrends, residencyData, overtimeTrendData, isLoading])
+  // Debug information - removed to prevent unnecessary renders and memory usage
   
   // Simulate a delay to ensure charts render properly - only once when loading is complete
   useEffect(() => {
@@ -117,7 +108,7 @@ const AnalyticsComponent = () => {
     if (!loading && !isLoading && !chartsReady) {
       const timer = setTimeout(() => {
         setChartsReady(true);
-        console.log('[Analytics] Charts ready set to true');
+        // Removed console.log to prevent unnecessary operations
       }, 500);
       return () => clearTimeout(timer);
     }

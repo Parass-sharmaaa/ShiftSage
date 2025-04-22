@@ -1,3 +1,4 @@
+import React from "react";
 import {
   Bar,
   BarChart,
@@ -18,7 +19,6 @@ import { Button } from "@/components/ui/button"
 import { ShiftOvertimeTrend } from "@/types"
 import { toast } from "sonner"
 import {
-  ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent
@@ -29,98 +29,88 @@ interface ShiftOvertimeChartProps {
   isLoading?: boolean
 }
 
-// Define chart configuration for Shadcn UI styling
-const chartConfig: ChartConfig = {
-  morningShift: {
-    label: "Morning Shift",
-    color: "hsl(var(--chart-1))",
-  },
-  afternoonShift: {
-    label: "Afternoon Shift",
-    color: "hsl(var(--chart-2))",
-  },
-  nightShift: {
-    label: "Night Shift",
-    color: "hsl(var(--chart-3))",
-  },
-  hours: {
-    label: "Hours",
-    color: "hsl(var(--chart-1))",
-  },
-  requests: {
-    label: "Requests",
-    color: "hsl(var(--chart-2))",
-  }
-};
-
 const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps) => {
-  console.log("ShiftOvertimeChart rendering with data:", data);
   
   // Ensure data is formatted correctly
-  const formattedData = Array.isArray(data) ? data.map(item => ({
-    ...item,
-    month: item.month || 'Unknown',
-    morningShift: typeof item.morningShift === 'number' ? item.morningShift : 0,
-    afternoonShift: typeof item.afternoonShift === 'number' ? item.afternoonShift : 0,
-    nightShift: typeof item.nightShift === 'number' ? item.nightShift : 0
-  })) : [];
+  const formattedData = React.useMemo(() => (
+    Array.isArray(data) ? data.map(item => ({
+      ...item,
+      month: item.month || 'Unknown',
+      morningShift: typeof item.morningShift === 'number' ? item.morningShift : 0,
+      afternoonShift: typeof item.afternoonShift === 'number' ? item.afternoonShift : 0,
+      nightShift: typeof item.nightShift === 'number' ? item.nightShift : 0
+    })) : []
+  ), [data]);
   
-  // Add default data if no data is available
-  const chartData = formattedData.length ? formattedData : [
-    { month: 'Jan', morningShift: 0, afternoonShift: 0, nightShift: 0 },
-    { month: 'Feb', morningShift: 0, afternoonShift: 0, nightShift: 0 },
-    { month: 'Mar', morningShift: 0, afternoonShift: 0, nightShift: 0 }
-  ];
+  // Default data is used directly where needed instead of storing in a variable
   
-  // Create shift distribution data for bar chart
-  const shiftDistributionData = [
-    { shift: 'Night', hours: 10, requests: 2 },
-    { shift: 'Afternoon', hours: 15, requests: 5 },
-    { shift: 'Day', hours: 204.4, requests: 26 },
-    { shift: 'Morning', hours: 8, requests: 1 },
-    { shift: 'Evening', hours: 5, requests: 1 }
-  ];
-  
-  // Calculate total hours and requests for each shift from the actual data
-  if (formattedData.length > 0) {
-    const shiftTotals = {
+  // Compute shift distribution data immutably from formattedData
+  const shiftDistributionData = React.useMemo(() => {
+    const totals: Record<string, { hours: number; requests: number }> = {
       Morning: { hours: 0, requests: 0 },
       Afternoon: { hours: 0, requests: 0 },
       Night: { hours: 0, requests: 0 },
       Day: { hours: 0, requests: 0 },
-      Evening: { hours: 0, requests: 0 }
+      Evening: { hours: 0, requests: 0 },
     };
-    
-    formattedData.forEach(item => {
-      shiftTotals.Morning.hours += item.morningShift || 0;
-      shiftTotals.Morning.requests += item.morningShift > 0 ? 1 : 0;
-      
-      shiftTotals.Afternoon.hours += item.afternoonShift || 0;
-      shiftTotals.Afternoon.requests += item.afternoonShift > 0 ? 1 : 0;
-      
-      shiftTotals.Night.hours += item.nightShift || 0;
-      shiftTotals.Night.requests += item.nightShift > 0 ? 1 : 0;
-    });
-    
-    // Update the shift distribution data with actual values
-    shiftDistributionData.forEach((item, index) => {
-      const shift = item.shift;
-      if (shiftTotals[shift]) {
-        shiftDistributionData[index].hours = shiftTotals[shift].hours;
-        shiftDistributionData[index].requests = shiftTotals[shift].requests;
+    for (const item of formattedData) {
+      const morningShift = typeof item.morningShift === 'number' ? item.morningShift : 0;
+      totals.Morning.hours += morningShift;
+      totals.Morning.requests += morningShift > 0 ? 1 : 0;
+      const afternoonShift = typeof item.afternoonShift === 'number' ? item.afternoonShift : 0;
+      totals.Afternoon.hours += afternoonShift;
+      totals.Afternoon.requests += afternoonShift > 0 ? 1 : 0;
+      const nightShift = typeof item.nightShift === 'number' ? item.nightShift : 0;
+      totals.Night.hours += nightShift;
+      totals.Night.requests += nightShift > 0 ? 1 : 0;
+      // Add Day/Evening if present in data structure
+      if ('dayShift' in item && typeof item.dayShift === 'number') {
+        totals.Day.hours += item.dayShift;
+        totals.Day.requests += item.dayShift > 0 ? 1 : 0;
       }
-    });
-  }
+      if ('eveningShift' in item && typeof item.eveningShift === 'number') {
+        totals.Evening.hours += item.eveningShift;
+        totals.Evening.requests += item.eveningShift > 0 ? 1 : 0;
+      }
+    }
+    return Object.entries(totals).map(([shift, v]) => ({ shift, ...v }));
+  }, [formattedData]);
+
+  // Refactored chartConfig to use useMemo and avoid O(n^2) spread
+  const chartConfig = React.useMemo(() => {
+    return {
+      morningShift: {
+        label: "Morning Shift",
+        color: "hsl(var(--chart-1))",
+      },
+      afternoonShift: {
+        label: "Afternoon Shift",
+        color: "hsl(var(--chart-2))",
+      },
+      nightShift: {
+        label: "Night Shift",
+        color: "hsl(var(--chart-3))",
+      },
+      hours: {
+        label: "Hours",
+        color: "hsl(var(--chart-1))",
+      },
+      requests: {
+        label: "Requests",
+        color: "hsl(var(--chart-2))",
+      },
+    };
+  }, []);
   
-  const handleDownload = () => {
+  const handleDownload = React.useCallback(() => {
     try {
-      console.log("Downloading shift overtime chart data", chartData);
+      // Removed console.log to prevent unnecessary operations
       toast.success("Chart data downloaded successfully");
     } catch (error) {
       console.error("Failed to download chart data:", error);
       toast.error("Failed to download chart data");
     }
-  };
+  }, []);
   
   // Check if we have actual data to display
   const hasData = formattedData.length > 0 && 
@@ -128,7 +118,7 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
       (item.morningShift > 0 || item.afternoonShift > 0 || item.nightShift > 0)
     );
   
-  console.log("Has shift data:", hasData);
+  // Removed console.log to prevent unnecessary operations
   
   return (
     <Card>
@@ -189,7 +179,11 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
       </CardContent>
       <CardFooter className="flex-col items-start gap-2 text-sm">
         <div className="flex gap-2 font-medium leading-none">
-          Day shift accounts for {Math.round((shiftDistributionData.find(d => d.shift === 'Day')?.hours || 0) / shiftDistributionData.reduce((sum, item) => sum + item.hours, 0) * 100)}% of total overtime
+          {(() => {
+            const total = shiftDistributionData.reduce((sum, item) => sum + item.hours, 0);
+            const pct = total ? ((shiftDistributionData.find(d => d.shift === 'Day')?.hours ?? 0) / total) : 0;
+            return `Day shift accounts for ${Math.round(pct * 100)}% of total overtime`;
+          })()}
           <TrendingUp className="h-4 w-4" />
         </div>
         <div className="leading-none text-muted-foreground">
@@ -206,4 +200,5 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
   );
 };
 
-export default ShiftOvertimeChart;
+// Export with React.memo to prevent unnecessary re-renders
+export default React.memo(ShiftOvertimeChart);

@@ -17,7 +17,7 @@ const MyRequests = () => {
   const { user } = useAuth()
   const [activeTab, setActiveTab] = useState("all")
   
-  const { getUserRequests, refreshRequests, loading } = useOvertime()
+  const { getUserRequests, loading } = useOvertime()
   
   const allRequests = getUserRequests()
   const pendingRequests = allRequests.filter(request => request.status === 'pending')
@@ -35,17 +35,7 @@ const MyRequests = () => {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button 
-            variant="secondary" 
-            size="sm" 
-            className="flex items-center gap-1 shadow-sm px-4 py-2"
-            aria-label="Refresh requests"
-            onClick={refreshRequests}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356-2A9 9 0 116.582 9M4 4l5 5" /></svg>
-            Refresh
-          </Button>
-            <Button asChild>
+          <Button asChild>
               <Link to="/submit-request">
                 <PlusIcon className="h-4 w-4 mr-2" />
                 New Request

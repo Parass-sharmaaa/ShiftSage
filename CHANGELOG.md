@@ -1,7 +1,17 @@
 
 # Changelog
 
-## 2025-04-22
+## 2025-04-22 (Update 2)
+
+### Major Updates
+- Made Report Generator accessible to super_admin users in addition to HR users
+- Optimized Analytics page to prevent unnecessary re-renders and data pulls:
+  - Applied React.memo to chart components (ShiftOvertimeChart, RequestStatusChart)
+  - Removed excessive console logging that was causing memory issues
+  - Ensured all selectors are properly memoized for stability
+  - Fixed test for OvertimeTabContent to properly handle realtime updates
+
+## 2025-04-22 (Update 1)
 
 ### Major Updates
 - Completely refactored Analytics page charts to use Shadcn UI design system

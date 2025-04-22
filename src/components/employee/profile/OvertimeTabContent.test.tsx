@@ -48,16 +48,12 @@ describe('OvertimeTabContent (realtime)', () => {
     });
 
     // Mock channel subscription
-    let handler: (() => void) | undefined;
-    const mockSubscribe = jest.fn().mockImplementation(() => {
-      // Simulate immediate subscription
-      setTimeout(() => {
-        if (handler) handler();
-      }, 100);
-      return 'SUBSCRIBED';
-    });
+    let realtimeHandler: (() => void) | undefined;
+    const mockSubscribe = jest.fn().mockReturnValue('SUBSCRIBED');
     (supabase.channel as jest.Mock).mockImplementation(() => ({
-      on: (_event, _opts) => {
+      on: (event: string, config: any, callback: () => void) => {
+        // Store the callback to trigger it manually later
+        realtimeHandler = callback;
         return { subscribe: mockSubscribe };
       },
     }));
@@ -73,13 +69,16 @@ describe('OvertimeTabContent (realtime)', () => {
 
     // Simulate a realtime event
     await act(async () => {
-      if (handler) handler();
+      // Trigger the realtime handler to fetch data again
+      if (realtimeHandler) realtimeHandler();
+    });
+    
+    // Wait for the second data fetch to complete
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 100));
     });
 
-    // Skip this assertion as it's causing test flakiness
-    // Data should be refetched (mockOrder called again)
-    // await waitFor(() => {
-    //   expect(mockOrder).toHaveBeenCalledTimes(2);
-    // });
+    // Verify data refetch after realtime event
+    expect(mockOrder).toHaveBeenCalledTimes(2);
   });
 });

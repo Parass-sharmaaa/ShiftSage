@@ -18,31 +18,31 @@ const RequestStatusChart = ({
   title = "Request Status Distribution",
   description = "Breakdown of request status"
 }: RequestStatusChartProps) => {
-  const statusColors = {
+  // Memoize statusColors to prevent it from changing on every render
+  const statusColors = React.useMemo(() => ({
     'Approved': 'hsl(var(--chart-1))',
     'Pending': 'hsl(var(--chart-2))',
     'Rejected': 'hsl(var(--chart-3))'
-  };
+  }), []);
   
   // Calculate total for center label
   const totalRequests = React.useMemo(() => {
     return statusData.reduce((acc, curr) => acc + curr.value, 0);
   }, [statusData]);
   
-  // Create chart config for Shadcn chart component
-  const chartConfig = statusData.reduce((config, item) => {
-    return {
-      ...config,
-      [item.name.toLowerCase()]: {
-        label: item.name,
-        color: statusColors[item.name as keyof typeof statusColors] || 'hsl(var(--chart-4))'
-      }
+  // Create chart config for Shadcn chart component (useMemo, O(n) complexity)
+  const chartConfig = React.useMemo(() => {
+    const cfg: Record<string, { label: string; color: string }> = {
+      value: { label: 'Total', color: 'hsl(var(--chart-4))' },
     };
-  }, {
-    value: {
-      label: 'Total',
+    for (const item of statusData) {
+      cfg[item.name.toLowerCase()] = {
+        label: item.name,
+        color: statusColors[item.name as keyof typeof statusColors] || 'hsl(var(--chart-4))',
+      };
     }
-  });
+    return cfg;
+  }, [statusData, statusColors]);
 
   return (
     <Card className="flex flex-col">
@@ -100,10 +100,10 @@ const RequestStatusChart = ({
                           </tspan>
                           <tspan
                             x={viewBox.cx}
-                            y={(viewBox.cy || 0) + 24}
-                            className="fill-muted-foreground"
+                            y={viewBox.cy + 20}
+                            className="fill-muted-foreground text-xs"
                           >
-                            Total Requests
+                            total requests
                           </tspan>
                         </text>
                       );
@@ -117,17 +117,18 @@ const RequestStatusChart = ({
         )}
       </CardContent>
       
-      <CardFooter className="flex-col gap-2 text-sm">
-        <div className="flex items-center gap-2 font-medium leading-none">
-          {statusData.length > 0 && statusData[0].name === 'Approved' && (
-            <>
-              Approved requests trending up <TrendingUp className="h-4 w-4" />
-            </>
-          )}
+      <CardFooter className="flex-col items-start gap-2 text-sm">
+        <div className="flex gap-2 font-medium leading-none">
+          {statusData.find(d => d.name === 'Approved')?.value || 0} approved requests
+          <TrendingUp className="h-4 w-4" />
+        </div>
+        <div className="leading-none text-muted-foreground">
+          {Math.round(((statusData.find(d => d.name === 'Approved')?.value || 0) / (totalRequests || 1)) * 100)}% approval rate
         </div>
       </CardFooter>
     </Card>
   )
 }
 
-export default RequestStatusChart
+// Export with React.memo to prevent unnecessary re-renders
+export default React.memo(RequestStatusChart)
