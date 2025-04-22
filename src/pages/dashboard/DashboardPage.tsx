@@ -4,7 +4,8 @@ import { useOvertime } from "@/contexts/overtime/useOvertime";
 import DashboardHeader from "@/components/dashboard/sections/DashboardHeader";
 import DashboardContent from "@/components/dashboard/sections/DashboardContent";
 
-import { OvertimeByDepartment, OvertimeTrend, OvertimeRequest, ProductivityMetric, DepartmentComparison, ShiftOvertimeTrend, ResidencyData } from "@/types";
+import { OvertimeByDepartment, OvertimeTrend, OvertimeRequest, ProductivityMetric, DepartmentComparison, ShiftOvertimeTrend, ResidencyData } from "@/types"
+import { logger } from '@/utils/logger';;
 
 export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +53,7 @@ export default function DashboardPage() {
         await refreshRequests();
       } catch (err) {
         setError("Failed to load dashboard data");
-        console.error("Dashboard loading error:", err);
+        logger.error("Dashboard loading error:", err);
       }
     };
 

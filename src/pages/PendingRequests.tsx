@@ -1,14 +1,54 @@
-import { useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useOvertime } from "@/contexts/overtime/useOvertime";
 import RequestTable from "@/components/dashboard/RequestTable";
-import { AlertTriangle, InfoIcon } from "lucide-react";
+import { AlertTriangle, InfoIcon, RefreshCw } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { logger } from "@/utils/logger";
+import { toast } from "sonner";
 
 const PendingRequests = () => {
-  
-  const { overtimeRequests, refreshRequests, loading } = useOvertime();
+  const { overtimeRequests, refreshRequests } = useOvertime();
   const { user } = useAuth();
+  const [isLoading, setIsLoading] = useState(false);
+  const [isManualRefreshing, setIsManualRefreshing] = useState(false);
+  
+  // Use a simple effect to load data once when the component mounts
+  // or when the user changes
+  useEffect(() => {
+    const loadData = async () => {
+      if (!user) return;
+      
+      setIsLoading(true);
+      try {
+        logger.log('Loading pending requests on mount');
+        await refreshRequests();
+      } catch (error) {
+        logger.error('Error loading pending requests:', error);
+        toast.error('Failed to load pending requests');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    loadData();
+  }, [user, refreshRequests]);
+
+  
+  // Handle manual refresh with visual feedback
+  const handleManualRefresh = async () => {
+    setIsManualRefreshing(true);
+    try {
+      logger.log('Manually refreshing pending requests');
+      await refreshRequests();
+    } catch (error) {
+      logger.error('Error manually refreshing:', error);
+      toast.error('Failed to refresh. Please try again.');
+    } finally {
+      setIsManualRefreshing(false);
+    }
+  };
   
   const allRequests = overtimeRequests || [];
   let filteredRequests: typeof allRequests = [];
@@ -24,14 +64,6 @@ const PendingRequests = () => {
         (req.created_by_role?.toLowerCase() === 'department_head' && req.status === 'pending_vp_approval')
     );
   }
-  
-  // Refresh requests on mount (fix top-level await error)
-  useEffect(() => {
-    async function fetchData() {
-      await refreshRequests();
-    }
-    fetchData();
-  }, [refreshRequests]);
 
   return (
     <div className="space-y-6">
@@ -43,6 +75,16 @@ const PendingRequests = () => {
           </p>
         </div>
         
+        <Button
+          onClick={handleManualRefresh}
+          variant="outline"
+          size="sm"
+          className="flex items-center gap-2"
+          disabled={isLoading || isManualRefreshing}
+        >
+          <RefreshCw className={`h-4 w-4 ${isManualRefreshing ? 'animate-spin' : ''}`} />
+          {isManualRefreshing ? 'Refreshing...' : 'Refresh'}
+        </Button>
       </div>
       
       {user?.role === 'plant_manager' && (
@@ -60,11 +102,7 @@ const PendingRequests = () => {
       {user?.role === 'super_admin' && (
         <Alert variant="default" className="bg-amber-50 border-amber-200">
           <AlertTriangle className="h-4 w-4 text-amber-600" />
-          <AlertTitle>VP Approval Required</AlertTitle>
-          <AlertDescription className="text-sm mt-1">
-            The requests below require your approval because they exceed the company's monthly overtime threshold.
-            Plant managers don't have authority to approve requests that exceed the threshold.
-          </AlertDescription>
+          <AlertTitle>VP approval required - monthly overtime threshold breached</AlertTitle>
         </Alert>
       )}
       
@@ -73,7 +111,10 @@ const PendingRequests = () => {
           requests={filteredRequests} 
           title="Pending Overtime Requests" 
           showActions={true} 
-          isLoading={loading} 
+          isLoading={isLoading || isManualRefreshing}
+          // When an action (approve/reject) happens in the table, we should refresh
+          // This ensures the UI stays in sync with the database
+          onActionComplete={handleManualRefresh}
         />
       ) : (
         <Alert variant="destructive" className="bg-red-50 border-red-200">

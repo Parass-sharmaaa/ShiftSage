@@ -18,6 +18,7 @@ import { Download, TrendingUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ShiftOvertimeTrend } from "@/types"
 import { toast } from "sonner"
+import { logger } from '@/utils/logger';
 import {
   ChartContainer,
   ChartTooltip,
@@ -107,7 +108,7 @@ const ShiftOvertimeChart = ({ data, isLoading = false }: ShiftOvertimeChartProps
       // Removed console.log to prevent unnecessary operations
       toast.success("Chart data downloaded successfully");
     } catch (error) {
-      console.error("Failed to download chart data:", error);
+      logger.error("Failed to download chart data:", error);
       toast.error("Failed to download chart data");
     }
   }, []);

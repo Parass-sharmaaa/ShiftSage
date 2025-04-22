@@ -1,7 +1,8 @@
-import { useEffect, useCallback } from "react"
+import React, { useEffect, useCallback } from "react"
 import { User, Shift } from "@/types"
 import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { toast } from "sonner"
+import { logger } from '@/utils/logger';
 
 
 interface UseOvertimeFormEffectsProps {
@@ -37,46 +38,63 @@ export function useOvertimeFormEffects({
     checkEmployeeOvertimeEligibility
   } = useOvertime()
 
-  // Load employees and  when component mounts
-  // Memoize effect dependencies to prevent infinite loops
-  // Add debug logging for effect triggers
+  // Load employees and shifts when component mounts
+  // Using a ref to ensure this only runs once per user
+  const dataLoadedRef = React.useRef(false);
+  
+  // Memoize the dependencies to prevent unnecessary re-renders
+  const memoizedDeps = React.useMemo(() => ({
+    user,
+    getDepartmentEmployees,
+    getAllEmployees,
+    getShifts,
+    setEmployees,
+    setShifts
+  }), [user, getDepartmentEmployees, getAllEmployees, getShifts, setEmployees, setShifts]);
+  
   useEffect(() => {
     let mounted = true;
-    console.log('[useOvertimeFormEffects] useEffect triggered', { user });
+    
+    // Skip if we've already loaded data for this user
+    if (dataLoadedRef.current) return;
     
     const loadEmployeesAndShifts = async () => {
       try {
+        // Set the ref immediately to prevent duplicate calls
+        dataLoadedRef.current = true;
+        
+        const { user, getDepartmentEmployees, getAllEmployees, getShifts, setEmployees, setShifts } = memoizedDeps;
+        
         if (user && mounted) {
           let fetchedEmployees: User[] = [];
           if (user.role === 'department_head' && user.department) {
             fetchedEmployees = await getDepartmentEmployees(user.department);
             if (mounted) {
               setEmployees(fetchedEmployees);
-              console.log('[useOvertimeFormEffects] Set department employees:', fetchedEmployees);
             }
           } else if (user.role === 'plant_manager' || user.role === 'super_admin') {
             fetchedEmployees = await getAllEmployees();
             setEmployees(fetchedEmployees);
-            console.log('[useOvertimeFormEffects] Set all employees:', fetchedEmployees);
           }
           if (mounted) {
             const availableShifts = await getShifts();
             setShifts(availableShifts);
-            console.log('[useOvertimeFormEffects] Set shifts:', availableShifts);
           }
         }
       } catch (err) {
         if (mounted) {
           toast.error("Failed to load form data");
-          console.error('[useOvertimeFormEffects] Error loading form data:', err);
+          logger.error('[useOvertimeFormEffects] Error loading form data:', err);
         }
       }
     };
+    
     loadEmployeesAndShifts();
+    
     return () => {
       mounted = false;
     };
-  }, [user, getDepartmentEmployees, getAllEmployees, getShifts, setEmployees, setShifts]); // Ensure all dependencies are stable and memoized
+  }, [memoizedDeps]); // Only depend on memoized dependencies
   
   // Calculate hours based on start and end time
   useEffect(() => {
@@ -111,16 +129,15 @@ export function useOvertimeFormEffects({
   }, [startTime, endTime, setHours]);
   
   // Check eligibility when employee or hours change
-  // Memoize checkEligibility and add debug logging
+  // Memoize checkEligibility to prevent unnecessary reruns
   const checkEligibility = useCallback(async () => {
     try {
       if (!selectedEmployeeId || !hours) return;
       const eligibilityCheck = await checkEmployeeOvertimeEligibility(selectedEmployeeId, parseFloat(hours || "0"));
       setRequiresSuperAdminApproval(!!eligibilityCheck.requiresVPApproval);
-      console.log('[useOvertimeFormEffects] Eligibility check:', eligibilityCheck);
     } catch (err) {
       toast.error("Failed to verify overtime eligibility");
-      console.error('[useOvertimeFormEffects] Error checking eligibility:', err);
+      logger.error('[useOvertimeFormEffects] Error checking eligibility:', err);
     }
   }, [selectedEmployeeId, hours, checkEmployeeOvertimeEligibility, setRequiresSuperAdminApproval]);
 

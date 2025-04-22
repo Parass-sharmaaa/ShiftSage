@@ -9,7 +9,8 @@ import { DepartmentDialogs } from "./components/DepartmentDialogs";
 import { DeleteDepartmentDialog } from "./components/DeleteDepartmentDialog";
 import { Department } from "@/types";
 import { toast } from "sonner";
-import { useAuth } from "@/contexts/auth";
+import { useAuth } from "@/contexts/auth"
+import { logger } from '@/utils/logger';;
 
 export function DepartmentSettings() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -42,13 +43,13 @@ export function DepartmentSettings() {
 
   const handleConfirmDelete = async () => {
     if (!selectedDepartment) {
-      console.error("No department selected for deletion");
+      logger.error("No department selected for deletion");
       toast.error("Error: No department selected for deletion");
       return false;
     }
     
     setIsSubmitting(true);
-    console.log("Attempting to delete department:", selectedDepartment.id);
+    logger.log("Attempting to delete department:", selectedDepartment.id);
     
     try {
       const success = await deleteDepartment(selectedDepartment.id);
@@ -61,7 +62,7 @@ export function DepartmentSettings() {
         return false;
       }
     } catch (error) {
-      console.error("Error in handleConfirmDelete:", error);
+      logger.error("Error in handleConfirmDelete:", error);
       toast.error("An unexpected error occurred while deleting the department");
       return false;
     } finally {

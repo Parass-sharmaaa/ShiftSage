@@ -12,7 +12,8 @@ interface DepartmentOverviewProps {
 }
 
 // Custom tooltip component for consistent styling
-import { TooltipProps } from "recharts";
+import { TooltipProps } from "recharts"
+import { logger } from '@/utils/logger';;
 const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
   if (active && payload && payload.length) {
     return (
@@ -36,7 +37,7 @@ const DepartmentOverview = ({ data, isLoading = false }: DepartmentOverviewProps
       // Sort data by hours (descending)
       return [...data].sort((a, b) => b.hours - a.hours)
     } catch (error) {
-      console.error("Error processing department data:", error)
+      logger.error("Error processing department data:", error)
       toast.error("Failed to process department data")
       return []
     }

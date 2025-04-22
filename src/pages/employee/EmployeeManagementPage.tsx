@@ -1,12 +1,11 @@
-
 import { useEmployeeManagement } from "./hooks/useEmployeeManagement";
 import { EmployeeDialogs } from "./components/EmployeeDialogs";
 import { EmployeeTabs } from "./components/EmployeeTabs";
 
 const EmployeeManagementPage = () => {
+  // State variables commented out as they're not currently used
+  // const { activeTab, setActiveTab } = useEmployeeManagement();
   const {
-    activeTab,
-    setActiveTab,
     isProfileDialogOpen,
     isEditDialogOpen,
     isOvertimeDialogOpen,
@@ -31,8 +30,6 @@ const EmployeeManagementPage = () => {
   return (
     <div className="space-y-6">
       <EmployeeTabs
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
         onViewProfile={viewEmployeeProfile}
         onEdit={handleEditUser}
         onViewOvertimeHistory={viewOvertimeHistory}

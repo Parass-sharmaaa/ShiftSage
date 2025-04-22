@@ -9,6 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { ShieldAlert } from "lucide-react"
 import { useEffect, useState } from "react"
 import { supabase } from "@/integrations/supabase/client"
+import { logger } from '@/utils/logger';
 
 interface ManagerViewProps {
   loading: boolean
@@ -31,7 +32,7 @@ const ManagerView = ({ loading, pendingRequests, trendData }: ManagerViewProps) 
           .limit(1);
         
         if (error) {
-          console.error('Error fetching company settings:', error);
+          logger.error('Error fetching company settings:', error);
           return;
         }
         
@@ -39,7 +40,7 @@ const ManagerView = ({ loading, pendingRequests, trendData }: ManagerViewProps) 
           setMaxOvertimeHours(data[0].max_overtime_hours);
         }
       } catch (error) {
-        console.error('Error in fetchCompanySettings:', error);
+        logger.error('Error in fetchCompanySettings:', error);
       }
     };
     

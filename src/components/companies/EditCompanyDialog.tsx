@@ -10,7 +10,8 @@ import {
 } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { Company } from "@/types";
-import { CompanyForm, CompanyFormData } from "./CompanyForm";
+import { CompanyForm, CompanyFormData } from "./CompanyForm"
+import { logger } from '@/utils/logger';;
 
 interface EditCompanyDialogProps {
   company: Company | null;
@@ -59,7 +60,7 @@ export const EditCompanyDialog = ({
         .eq('id', company.id);
       
       if (error) {
-        console.error('Error updating company:', error);
+        logger.error('Error updating company:', error);
         toast.error('Failed to update company');
         return;
       }
@@ -78,7 +79,7 @@ export const EditCompanyDialog = ({
       toast.success("Company updated successfully");
       onClose();
     } catch (error) {
-      console.error('Exception when updating company:', error);
+      logger.error('Exception when updating company:', error);
       toast.error('An error occurred while updating company');
     } finally {
       setIsSubmitting(false);

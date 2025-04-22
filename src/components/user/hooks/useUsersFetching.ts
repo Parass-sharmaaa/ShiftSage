@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { UserRole } from "@/types";
+import { UserRole } from "@/types"
+import { logger } from '@/utils/logger';;
 
 interface User {
   id: string;
@@ -50,9 +51,9 @@ export const useUsersFetching = (user: unknown) => {
       })) || [];
       
       setUsers(formattedUsers);
-      console.log(`Loaded ${formattedUsers.length} users from Supabase`);
+      logger.log(`Loaded ${formattedUsers.length} users from Supabase`);
     } catch (error) {
-      console.error('Error loading user data:', error);
+      logger.error('Error loading user data:', error);
       toast.error('Failed to load users');
     } finally {
       setIsLoading(false);

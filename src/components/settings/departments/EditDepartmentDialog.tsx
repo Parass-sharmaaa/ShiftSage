@@ -5,7 +5,8 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2 } from "lucide-react";
-import { Department } from "@/types";
+import { Department } from "@/types"
+import { logger } from '@/utils/logger';;
 
 interface EditDepartmentDialogProps {
   open: boolean;
@@ -42,7 +43,7 @@ export function EditDepartmentDialog({
     });
     
     if (success) {
-      console.log('Department updated successfully');
+      logger.log('Department updated successfully');
     }
   };
 

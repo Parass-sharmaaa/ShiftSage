@@ -22,6 +22,8 @@ import AnalyticsTabs from "./AnalyticsTabs"
 
 interface DepartmentComparisonChartProps {
   data: DepartmentComparison[]
+  title?: string
+  description?: string
 }
 
 // Custom tooltip component for consistent styling
@@ -43,7 +45,11 @@ const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>)
   return null;
 };
 
-const DepartmentComparisonChart = ({ data }: DepartmentComparisonChartProps) => {
+const DepartmentComparisonChart = ({ 
+  data, 
+  title = "Department Comparison", 
+  description = "Overtime hours by department"
+}: DepartmentComparisonChartProps) => {
   const [activeTab, setActiveTab] = useState("hours")
   
   const tabs = [
@@ -73,9 +79,9 @@ const DepartmentComparisonChart = ({ data }: DepartmentComparisonChartProps) => 
       <CardHeader className="pb-0">
         <div className="flex items-start justify-between">
           <div>
-            <CardTitle className="text-2xl font-bold">Department Comparison</CardTitle>
+            <CardTitle className="text-2xl font-bold">{title}</CardTitle>
             <CardDescription className="text-base mt-1">
-              Overtime hours by department
+              {description}
             </CardDescription>
           </div>
           <Button variant="outline" size="icon">
@@ -129,7 +135,7 @@ const DepartmentComparisonChart = ({ data }: DepartmentComparisonChartProps) => 
                 dataKey={getDataKey()} 
                 name={activeTab === "hours" ? "Hours" : "Per Employee"} 
                 radius={[0, 4, 4, 0]}
-                fill="hsl(var(--chart-blue))"
+                fill="hsl(217.2 91.2% 59.8%)" // Consistent blue color
                 label={{ 
                   position: 'right', 
                   formatter: formatYAxisTick,

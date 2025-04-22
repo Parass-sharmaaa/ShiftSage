@@ -149,29 +149,7 @@ export const FormContent = memo(function FormContent({
           </Alert>
         )}
         
-        {/* Creator Info (auto-filled, not editable) */}
-        <div className="flex gap-4">
-          <div className="flex-1">
-            <label className="text-sm font-medium">Creator Name</label>
-            <input
-              type="text"
-              value={user?.name || ''}
-              className="flex h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground"
-              readOnly
-              tabIndex={-1}
-            />
-          </div>
-          <div className="flex-1">
-            <label className="text-sm font-medium">Creator Role</label>
-            <input
-              type="text"
-              value={user?.role || ''}
-              className="flex h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground"
-              readOnly
-              tabIndex={-1}
-            />
-          </div>
-        </div>
+        {/* Creator Info is now hidden from UI but still stored in the backend */}
       </div>
       
       <div className="mt-6 flex justify-end gap-2">

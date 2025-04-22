@@ -169,6 +169,8 @@ export interface AnalyticsSummary {
   productivityIndexTrend: number;
   overtimeApprovalRate: number;
   overtimeApprovalRateTrend: number;
+  approvedRequestsThisMonth: number;
+  employeesExceeding104Hours: number;
 }
 
 export interface DepartmentComparison {

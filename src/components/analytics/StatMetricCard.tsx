@@ -1,5 +1,5 @@
 
-import { Clock, BarChart, MousePointerClick } from "lucide-react"
+import { Clock, BarChart, MousePointerClick, CheckCircle, AlertTriangle } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
@@ -11,7 +11,7 @@ interface StatMetricCardProps {
     label: string
     isPositive?: boolean
   }
-  icon: 'hours' | 'productivity' | 'approval'
+  icon: 'hours' | 'productivity' | 'approval' | 'check' | 'alert'
   className?: string
 }
 
@@ -24,6 +24,10 @@ const StatMetricCard = ({ title, value, trend, icon, className }: StatMetricCard
         return <BarChart className="h-5 w-5 text-muted-foreground" />
       case 'approval':
         return <MousePointerClick className="h-5 w-5 text-muted-foreground" />
+      case 'check':
+        return <CheckCircle className="h-5 w-5 text-muted-foreground" />
+      case 'alert':
+        return <AlertTriangle className="h-5 w-5 text-muted-foreground" />
       default:
         return null
     }

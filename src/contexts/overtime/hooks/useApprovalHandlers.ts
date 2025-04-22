@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { User, OvertimeRequest, OvertimeStatus } from '@/types'
 import { supabase } from '@/integrations/supabase/client'
+import { logger } from '@/utils/logger';
 
 type SetOvertimeRequestsAction = React.Dispatch<React.SetStateAction<OvertimeRequest[]>>
 
@@ -44,7 +45,7 @@ export function useApprovalHandlers(
         .single()
       
       if (fetchError) {
-        console.error("Error fetching request details:", fetchError)
+        logger.error("Error fetching request details:", fetchError)
         throw fetchError
       }
 
@@ -85,7 +86,7 @@ export function useApprovalHandlers(
           .eq('id', requestId)
         
         if (error) {
-          console.error("Supabase error while approving request:", error)
+          logger.error("Supabase error while approving request:", error)
           throw error
         }
         
@@ -111,7 +112,7 @@ export function useApprovalHandlers(
       
       return false
     } catch (error: unknown) {
-      console.error('Error approving overtime request:', error)
+      logger.error('Error approving overtime request:', error)
       toast.error("Failed to approve request")
       return false
     } finally {
@@ -152,7 +153,7 @@ export function useApprovalHandlers(
         .eq('id', requestId)
       
       if (error) {
-        console.error("Supabase error while rejecting request:", error)
+        logger.error("Supabase error while rejecting request:", error)
         throw error
       }
       
@@ -175,7 +176,7 @@ export function useApprovalHandlers(
       toast.success("Request rejected successfully")
       return true
     } catch (error: unknown) {
-      console.error('Error rejecting overtime request:', error)
+      logger.error('Error rejecting overtime request:', error)
       toast.error("Failed to reject request")
       return false
     } finally {
@@ -217,7 +218,7 @@ export function useApprovalHandlers(
         .eq('id', requestId)
       
       if (error) {
-        console.error("Supabase error while VP approving request:", error)
+        logger.error("Supabase error while VP approving request:", error)
         throw error
       }
       
@@ -240,7 +241,7 @@ export function useApprovalHandlers(
       toast.success("Approval granted successfully") // Changed toast message slightly
       return true
     } catch (error: unknown) {
-      console.error('Error approving request as VP:', error)
+      logger.error('Error approving request as VP:', error)
       toast.error("Failed to approve request")
       return false
     } finally {

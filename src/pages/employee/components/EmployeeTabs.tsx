@@ -1,11 +1,7 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users } from "lucide-react";
 import { EmployeesSection } from "@/components/employee/EmployeesSection";
 import { Employee } from "../hooks/useEmployeeManagement";
 
 interface EmployeeTabsProps {
-  activeTab: string;
-  setActiveTab: (tab: string) => void;
   onViewProfile: (employee: Employee) => void;
   onEdit: (employee: Employee) => void;
   onViewOvertimeHistory: (employee: Employee) => void;
@@ -14,8 +10,6 @@ interface EmployeeTabsProps {
 }
 
 export function EmployeeTabs({
-  activeTab,
-  setActiveTab,
   onViewProfile,
   onEdit,
   onViewOvertimeHistory,
@@ -23,23 +17,12 @@ export function EmployeeTabs({
   onChangeStatus
 }: EmployeeTabsProps) {
   return (
-    <Tabs defaultValue="employees" value={activeTab} onValueChange={setActiveTab}>
-      <TabsList className="grid w-full md:w-auto grid-cols-1">
-        <TabsTrigger value="employees" className="flex items-center gap-2">
-          <Users className="h-4 w-4" />
-          <span>Employees</span>
-        </TabsTrigger>
-      </TabsList>
-      
-      <TabsContent value="employees" className="mt-6">
-        <EmployeesSection
-          onViewProfile={onViewProfile}
-          onEdit={onEdit}
-          onViewOvertimeHistory={onViewOvertimeHistory}
-          onChangeDepartment={onChangeDepartment}
-          onChangeStatus={onChangeStatus}
-        />
-      </TabsContent>
-    </Tabs>
+    <EmployeesSection
+      onViewProfile={onViewProfile}
+      onEdit={onEdit}
+      onViewOvertimeHistory={onViewOvertimeHistory}
+      onChangeDepartment={onChangeDepartment}
+      onChangeStatus={onChangeStatus}
+    />
   );
 }

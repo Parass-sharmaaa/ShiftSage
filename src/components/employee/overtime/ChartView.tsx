@@ -3,7 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { format, parseISO } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
-import { OvertimeRequest } from "@/types/supabase-types";
+import { OvertimeRequest } from "@/types/supabase-types"
+import { logger } from '@/utils/logger';;
 
 // Define props for ChartView
 interface ChartViewProps {
@@ -77,7 +78,7 @@ export function ChartView({ employeeId, startDate, endDate, searchQuery }: Chart
 
         setChartData(formattedData);
       } catch (error) {
-        console.error('Error fetching chart data:', error);
+        logger.error('Error fetching chart data:', error);
         // Handle error state appropriately, maybe show an error message
       } finally {
         setIsLoading(false);

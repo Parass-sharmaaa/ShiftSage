@@ -4,7 +4,8 @@ import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import TopNavbar from "../layout/TopNavbar";
 import Sidebar from "../layout/Sidebar";
 import { useAuth } from "@/contexts/auth";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react"
+import { logger } from '@/utils/logger';;
 
 export function AppLayout() {
   const { isAuthenticated, user, isLoadingAuth } = useAuth();
@@ -16,7 +17,7 @@ export function AppLayout() {
     setIsMounted(true);
     
     // Log auth state for debugging
-    console.log("AppLayout: Auth state:", { 
+    logger.log("AppLayout: Auth state:", { 
       isAuthenticated, 
       isLoadingAuth,
       userRole: user?.role,

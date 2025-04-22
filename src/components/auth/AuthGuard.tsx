@@ -3,6 +3,7 @@ import { useAuth } from "@/contexts/auth"
 import { Navigate, useLocation } from "react-router-dom"
 import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
+import { logger } from '@/utils/logger';
 
 interface AuthGuardProps {
   children: ReactNode
@@ -19,10 +20,10 @@ export function AuthGuard({
   const location = useLocation()
 
   useEffect(() => {
-    console.log("Auth Guard: Path:", location.pathname);
-    console.log("Auth Guard: User role:", user?.role);
-    console.log("Auth Guard: Allowed roles:", allowedRoles);
-    console.log("Auth Guard: Is authenticated:", isAuthenticated);
+    logger.log("Auth Guard: Path:", location.pathname);
+    logger.log("Auth Guard: User role:", user?.role);
+    logger.log("Auth Guard: Allowed roles:", allowedRoles);
+    logger.log("Auth Guard: Is authenticated:", isAuthenticated);
   }, [isAuthenticated, user, location.pathname, allowedRoles]);
 
   // Show loading state while authentication is being checked
@@ -39,7 +40,7 @@ export function AuthGuard({
 
   // Redirect to login if not authenticated and auth is required
   if (requireAuth && !isAuthenticated) {
-    console.log("Auth Guard: Redirecting to login - not authenticated");
+    logger.log("Auth Guard: Redirecting to login - not authenticated");
     
     // Only show the toast if not redirected, not on login page, not on logout page, AND not currently logging out
     const wasRedirected = location.state && location.state.from;
@@ -53,14 +54,14 @@ export function AuthGuard({
 
   // Redirect to dashboard if authenticated and trying to access auth pages
   if (!requireAuth && isAuthenticated) {
-    console.log("Auth Guard: Redirecting to dashboard - already authenticated");
+    logger.log("Auth Guard: Redirecting to dashboard - already authenticated");
     return <Navigate to="/" replace />
   }
 
   // For routes that require role-based access
   if (requireAuth && isAuthenticated && allowedRoles && user && !allowedRoles.includes(user.role)) {
-    console.log("Auth Guard: Access denied due to role restrictions");
-    console.log("User role:", user.role, "Allowed roles:", allowedRoles);
+    logger.log("Auth Guard: Access denied due to role restrictions");
+    logger.log("User role:", user.role, "Allowed roles:", allowedRoles);
     toast.error("You don't have permission to access this page");
     return <Navigate to="/" replace />
   }

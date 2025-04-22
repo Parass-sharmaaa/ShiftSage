@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useForm } from 'react-hook-form'
 import { supabase } from '@/integrations/supabase/client'
+import { logger } from '@/utils/logger';
 
 interface NotificationRecipient {
   type: 'role' | 'user'
@@ -88,7 +89,7 @@ export function NotificationConfig() {
       })
       // Show success message
     } catch (error) {
-      console.error('Error saving config:', error)
+      logger.error('Error saving config:', error)
       // Show error message
     } finally {
       setLoading(false)

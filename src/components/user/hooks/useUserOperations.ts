@@ -4,7 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { UserRole } from "@/types";
 
-import { User } from "@/types";
+import { User } from "@/types"
+import { logger } from '@/utils/logger';;
 
 export const useUserOperations = (users: User[], setUsers: React.Dispatch<React.SetStateAction<User[]>>) => {
   const handleRoleChange = async (userId: string, newRole: UserRole) => {
@@ -22,7 +23,7 @@ export const useUserOperations = (users: User[], setUsers: React.Dispatch<React.
       
       toast.success("User role updated successfully");
     } catch (error) {
-      console.error("Error updating role:", error);
+      logger.error("Error updating role:", error);
       toast.error("Failed to update user role");
     }
   };
@@ -42,7 +43,7 @@ export const useUserOperations = (users: User[], setUsers: React.Dispatch<React.
       
       toast.success("User department updated successfully");
     } catch (error) {
-      console.error("Error updating department:", error);
+      logger.error("Error updating department:", error);
       toast.error("Failed to update user department");
     }
   };
@@ -80,7 +81,7 @@ export const useUserOperations = (users: User[], setUsers: React.Dispatch<React.
       toast.success("User information updated successfully");
       return true;
     } catch (error) {
-      console.error("Error updating user:", error);
+      logger.error("Error updating user:", error);
       toast.error("Failed to update user information");
       return false;
     }
@@ -139,7 +140,7 @@ export const useUserOperations = (users: User[], setUsers: React.Dispatch<React.
       
       return false;
     } catch (error) {
-      console.error("Error creating user:", error);
+      logger.error("Error creating user:", error);
       toast.error("Failed to add new user");
       return false;
     }
@@ -158,7 +159,7 @@ export const useUserOperations = (users: User[], setUsers: React.Dispatch<React.
         setUsers(users.filter(user => user.id !== userId));
         toast.success("User deleted successfully");
       } catch (error) {
-        console.error("Error deleting user:", error);
+        logger.error("Error deleting user:", error);
         toast.error("Failed to delete user");
       }
     }

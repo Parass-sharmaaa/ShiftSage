@@ -1,21 +1,26 @@
-import React, { useState, useEffect } from 'react';
-interface Employee {
-  id: string;
-  name?: string;
-}
+import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOvertime } from "@/contexts/overtime/useOvertime";
+import { logger } from "@/utils/logger";
+
+interface Employee {
+  id: string;
+  name?: string;
+  first_name?: string;
+  last_name?: string;
+}
 
 
 interface DepartmentScheduleTabProps {
   department: string;
 }
 
-// Helper function to get current week dates
+// Helper function to get current week dates - memoized to prevent recalculation
 const getCurrentWeekDates = () => {
+  // This is outside the component, so it's only calculated once when the module loads
   const today = new Date();
   const currentDay = today.getDay();
   const diff = today.getDate() - currentDay + (currentDay === 0 ? -6 : 1);
@@ -29,7 +34,7 @@ const getCurrentWeekDates = () => {
   });
 };
 
-const DepartmentScheduleTab = ({ department }: DepartmentScheduleTabProps) => {
+const DepartmentScheduleTabComponent = ({ department }: DepartmentScheduleTabProps) => {
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const { getDepartmentEmployees } = useOvertime();
@@ -37,58 +42,64 @@ const DepartmentScheduleTab = ({ department }: DepartmentScheduleTabProps) => {
 
   const currentWeekDates = getCurrentWeekDates();
 
-  useEffect(() => {
-    let isMounted = true;
-    console.log("[DepartmentScheduleTab] useEffect triggered", { department, cache: employeeCache.current });
-    // Use cache if we've ever fetched for this department (even if empty)
+  // Memoize the fetchEmployees function to prevent unnecessary recreations
+  const fetchEmployees = useCallback(async () => {
+    // Skip if we've already fetched for this department (even if empty)
     if (department in employeeCache.current) {
-      console.log("[DepartmentScheduleTab] Using cached employees for", department, employeeCache.current[department]);
+      logger.log("[DepartmentScheduleTab] Using cached employees for", department);
+      setEmployees(employeeCache.current[department]);
       setLoading(false);
       return;
     }
+    
     setLoading(true);
-    console.log("[DepartmentScheduleTab] Fetching employees for", department);
-    const getDepartmentEmployees = async (departmentId: string) => {
-      if (typeof departmentId !== 'string') throw new Error('Invalid department id');
-      return getDepartmentEmployees(departmentId);
+    logger.log("[DepartmentScheduleTab] Fetching employees for", department);
+    
+    try {
+      if (typeof department !== 'string') {
+        throw new Error('Invalid department id');
+      }
+      
+      const deptEmployees = await getDepartmentEmployees(department);
+      employeeCache.current[department] = deptEmployees;
+      setEmployees(deptEmployees);
+    } catch (error) {
+      logger.error("[DepartmentScheduleTab] Error loading department employees:", error);
+      employeeCache.current[department] = [];
+      setEmployees([]);
+    } finally {
+      setLoading(false);
     }
-    getDepartmentEmployees(department)
-      .then((deptEmployees: Employee[]) => {
-        if (isMounted) {
-          console.log("[DepartmentScheduleTab] Fetched employees for", department, deptEmployees);
-          employeeCache.current[department] = deptEmployees;
-          employeeCache[department] = deptEmployees;
-          setEmployees(deptEmployees);
-          setLoading(false);
-        }
-      })
-      .catch((error) => {
-        if (isMounted) {
-          console.error("[DepartmentScheduleTab] Error loading department employees:", error);
-          employeeCache.current[department] = [];
-          setEmployees([]);
-          setLoading(false);
-        }
-      });
-    return () => { isMounted = false; };
-  }, [department, getDepartmentEmployees]); // Only depend on department and getDepartmentEmployees
-
-  // Format date as YYYY-MM-DD
-  const formatDate = (date: Date) => {
-    return date.toISOString().split('T')[0];
-  };
-
-  const getDayName = (date: Date) => {
-    return date.toLocaleDateString('en-US', { weekday: 'long' });
-  };
+  }, [department, getDepartmentEmployees]);
   
-  // Check if a date is today
-  const isToday = (date: Date) => {
+  // Load employees data when component mounts or department changes
+  useEffect(() => {
+    let isMounted = true;
+    
+    if (isMounted) {
+      fetchEmployees();
+    }
+    
+    return () => { isMounted = false; };
+  }, [fetchEmployees]); // Only depend on the memoized fetchEmployees function
+
+  // Format date as YYYY-MM-DD - memoized to prevent recreation
+  const formatDate = useCallback((date: Date) => {
+    return date.toISOString().split('T')[0];
+  }, []);
+
+  // Get day name - memoized to prevent recreation
+  const getDayName = useCallback((date: Date) => {
+    return date.toLocaleDateString('en-US', { weekday: 'long' });
+  }, []);
+  
+  // Check if a date is today - memoized to prevent recreation
+  const isToday = useCallback((date: Date) => {
     const today = new Date();
     return date.getDate() === today.getDate() &&
            date.getMonth() === today.getMonth() &&
            date.getFullYear() === today.getFullYear();
-  };
+  }, []);
 
   if (loading) {
     return (
@@ -196,4 +207,5 @@ const DepartmentScheduleTab = ({ department }: DepartmentScheduleTabProps) => {
   );
 };
 
-export default DepartmentScheduleTab;
+// Export with React.memo to prevent unnecessary re-renders
+export default React.memo(DepartmentScheduleTabComponent);

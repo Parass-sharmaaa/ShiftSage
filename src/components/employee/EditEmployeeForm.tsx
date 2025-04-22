@@ -13,7 +13,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { UserRole } from "@/types";
-import { useAuth } from "@/contexts/auth";
+import { useAuth } from "@/contexts/auth"
+import { logger } from '@/utils/logger';;
 
 const statuses = [
   'Active',
@@ -111,7 +112,7 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
         if (error) throw error;
         setDepartments(data || []);
       } catch (error) {
-        console.error('Error fetching departments:', error);
+        logger.error('Error fetching departments:', error);
         toast.error('Failed to load departments');
       } finally {
         setIsLoadingDepartments(false);
@@ -132,7 +133,7 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
         if (error) throw error;
         setShifts(data || []);
       } catch (error) {
-        console.error('Error fetching shifts:', error);
+        logger.error('Error fetching shifts:', error);
         toast.error('Failed to load shifts');
       } finally {
         setIsLoadingShifts(false);
@@ -209,7 +210,7 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
       }
     }
 
-    console.log("Submitting changed data:", changedData);
+    logger.log("Submitting changed data:", changedData);
     if (Object.keys(changedData).length > 0) { 
       onSave({
         id: employee.id,
