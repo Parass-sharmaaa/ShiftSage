@@ -23,7 +23,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, Loader2 } from "lucide-react";
-import { useAuth } from "@/contexts/auth";
+import { useAuth } from "@/contexts/auth"
+import { logger } from '@/utils/logger';;
 
 // Define standard residency types
 const residencyTypes = [
@@ -113,7 +114,7 @@ export const AddEmployeeDialog = ({
           .limit(1);
           
         if (error) {
-          console.error('Error fetching company ID:', error);
+          logger.error('Error fetching company ID:', error);
           return;
         }
         
@@ -121,7 +122,7 @@ export const AddEmployeeDialog = ({
           setCompanyId(data[0].id);
         }
       } catch (error) {
-        console.error('Error in fetchCompanyId:', error);
+        logger.error('Error in fetchCompanyId:', error);
       }
     };
     
@@ -135,7 +136,7 @@ export const AddEmployeeDialog = ({
     const fetchDepartments = async () => {
       setIsLoadingDepartments(true);
       try {
-        console.log('Fetching departments for company ID:', companyId);
+        logger.log('Fetching departments for company ID:', companyId);
         const { data, error } = await supabase
           .from('departments')
           .select('id, name, company_id')
@@ -146,7 +147,7 @@ export const AddEmployeeDialog = ({
         }
         
         setDepartments(data || []);
-        console.log('Fetched departments:', data?.length || 0);
+        logger.log('Fetched departments:', data?.length || 0);
         
         // Set default department if available
         if (data && data.length > 0) {
@@ -156,7 +157,7 @@ export const AddEmployeeDialog = ({
           }));
         }
       } catch (error) {
-        console.error('Error fetching departments:', error);
+        logger.error('Error fetching departments:', error);
         toast.error('Failed to load departments');
       } finally {
         setIsLoadingDepartments(false);
@@ -192,7 +193,7 @@ export const AddEmployeeDialog = ({
           }));
         }
       } catch (error) {
-        console.error('Error fetching shifts:', error);
+        logger.error('Error fetching shifts:', error);
         toast.error('Failed to load shifts');
       } finally {
         setIsLoadingShifts(false);
@@ -279,7 +280,7 @@ export const AddEmployeeDialog = ({
       onAddEmployee(newEmployee);
       
     } catch (error) {
-      console.error("Error in createNewEmployee:", error);
+      logger.error("Error in createNewEmployee:", error);
       toast.error("An unexpected error occurred");
     } finally {
       setIsSubmitting(false);

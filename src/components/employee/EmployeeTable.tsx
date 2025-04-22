@@ -1,4 +1,5 @@
 
+import { useState, useMemo } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { 
@@ -17,7 +18,8 @@ import {
 } from "@/components/ui/table";
 import { UserRole } from "@/types";
 import { getStatusBadge } from "@/utils/statusUtils";
-import { Edit, MoreHorizontal, Move, Clock, ToggleRight, User } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Edit, MoreHorizontal, Move, Clock, ToggleRight, User, ArrowUpDown } from "lucide-react";
 import { RoleSelector } from "@/components/user/table/RoleSelector";
 import { DepartmentSelector } from "@/components/user/table/DepartmentSelector";
 
@@ -32,6 +34,9 @@ interface Employee {
   shift?: string;
   residency?: string;
 }
+
+type SortField = 'name' | 'email' | 'role' | 'department' | 'position' | 'status' | 'residency';
+type SortDirection = 'asc' | 'desc';
 
 interface EmployeeTableProps {
   employees: Employee[];
@@ -54,21 +59,98 @@ export function EmployeeTable({
   openChangeDepartmentDialog,
   openChangeStatusDialog
 }: EmployeeTableProps) {
+  // Add sorting state
+  const [sortField, setSortField] = useState<SortField>('name');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  
+  // Handle sort toggle
+  const toggleSort = (field: SortField) => {
+    if (field === sortField) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+  
+  // Sort employees based on current sort field and direction
+  const sortedEmployees = useMemo(() => {
+    return [...employees].sort((a, b) => {
+      const aValue = a[sortField] || '';
+      const bValue = b[sortField] || '';
+      
+      const comparison = typeof aValue === 'string' && typeof bValue === 'string'
+        ? aValue.localeCompare(bValue)
+        : String(aValue).localeCompare(String(bValue));
+      
+      return sortDirection === 'asc' ? comparison : -comparison;
+    });
+  }, [employees, sortField, sortDirection]);
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Name</TableHead>
-          <TableHead>Email</TableHead>
-          <TableHead>Role</TableHead>
-          <TableHead>Department</TableHead>
-          <TableHead>Position</TableHead>
-          <TableHead>Status</TableHead>
+          <TableHead onClick={() => toggleSort('name')} className="cursor-pointer hover:bg-muted">
+            <div className="flex items-center">
+              Name
+              {sortField === 'name' && (
+                <ArrowUpDown className="ml-2 h-4 w-4" />
+              )}
+            </div>
+          </TableHead>
+          <TableHead onClick={() => toggleSort('email')} className="cursor-pointer hover:bg-muted">
+            <div className="flex items-center">
+              Email
+              {sortField === 'email' && (
+                <ArrowUpDown className="ml-2 h-4 w-4" />
+              )}
+            </div>
+          </TableHead>
+          <TableHead onClick={() => toggleSort('role')} className="cursor-pointer hover:bg-muted">
+            <div className="flex items-center">
+              Role
+              {sortField === 'role' && (
+                <ArrowUpDown className="ml-2 h-4 w-4" />
+              )}
+            </div>
+          </TableHead>
+          <TableHead onClick={() => toggleSort('department')} className="cursor-pointer hover:bg-muted">
+            <div className="flex items-center">
+              Department
+              {sortField === 'department' && (
+                <ArrowUpDown className="ml-2 h-4 w-4" />
+              )}
+            </div>
+          </TableHead>
+          <TableHead onClick={() => toggleSort('position')} className="cursor-pointer hover:bg-muted">
+            <div className="flex items-center">
+              Position
+              {sortField === 'position' && (
+                <ArrowUpDown className="ml-2 h-4 w-4" />
+              )}
+            </div>
+          </TableHead>
+          <TableHead onClick={() => toggleSort('status')} className="cursor-pointer hover:bg-muted">
+            <div className="flex items-center">
+              Status
+              {sortField === 'status' && (
+                <ArrowUpDown className="ml-2 h-4 w-4" />
+              )}
+            </div>
+          </TableHead>
+          <TableHead onClick={() => toggleSort('residency')} className="cursor-pointer hover:bg-muted">
+            <div className="flex items-center">
+              Residency
+              {sortField === 'residency' && (
+                <ArrowUpDown className="ml-2 h-4 w-4" />
+              )}
+            </div>
+          </TableHead>
           <TableHead>Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        {employees.map(employee => (
+        {sortedEmployees.map(employee => (
           <TableRow key={employee.id}>
             <TableCell className="font-medium">
               <div className="flex items-center gap-2">
@@ -96,6 +178,21 @@ export function EmployeeTable({
             <TableCell>{employee.position}</TableCell>
             <TableCell>
               {getStatusBadge(employee.status || 'Active')}
+            </TableCell>
+            <TableCell>
+              {employee.residency === 'Resident' ? (
+                <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                  Resident
+                </Badge>
+              ) : employee.residency === 'Non-Resident' ? (
+                <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                  Non-Resident
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="bg-gray-50 text-gray-500 border-gray-200">
+                  Unknown
+                </Badge>
+              )}
             </TableCell>
             <TableCell>
               <div className="flex items-center gap-2">

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Eye, EyeOff, Loader2 } from "lucide-react"
+import { logger } from '@/utils/logger';
 
 export function LoginForm() {
   const [email, setEmail] = useState("")
@@ -30,7 +31,7 @@ export function LoginForm() {
         navigate(from, { replace: true })
       }
     } catch (error) {
-      console.error('Login error:', error)
+      logger.error('Login error:', error)
     } finally {
       setIsLoading(false)
     }

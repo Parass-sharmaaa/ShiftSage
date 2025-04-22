@@ -1,7 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { UserProfile, UserRole } from "@/types";
 import { User as SupabaseUser } from "@supabase/supabase-js";
-import { toast } from "sonner";
+import { toast } from "sonner"
+import { logger } from '@/utils/logger';;
 
 export const useProfileFetching = (logout: () => Promise<void>) => {
   const fetchUserProfile = async (supabaseUser: SupabaseUser) => {
@@ -17,7 +18,7 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         return null;
       }
       
-      console.log('Fetched user role:', rpcData[0].role);
+      logger.log('Fetched user role:', rpcData[0].role);
       
       // Since we have the profile basics from the RPC, now get company information
       const userRole = (rpcData[0].role as UserRole) || 'employee';

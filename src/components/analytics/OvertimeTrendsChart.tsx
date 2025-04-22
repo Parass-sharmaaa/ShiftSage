@@ -1,3 +1,4 @@
+import React from 'react';
 import {
   Line,
   LineChart,
@@ -17,6 +18,7 @@ import { Download, TrendingUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ShiftOvertimeTrend } from "@/types"
 import { toast } from "sonner"
+import { logger } from '@/utils/logger';
 import {
   ChartConfig,
   ChartContainer,
@@ -45,17 +47,20 @@ const chartConfig: ChartConfig = {
   }
 };
 
-const OvertimeTrendsChart = ({ data, isLoading = false }: OvertimeTrendsChartProps) => {
-  console.log("OvertimeTrendsChart rendering with data:", data);
+const OvertimeTrendsChart = React.memo(({ data, isLoading = false }: OvertimeTrendsChartProps) => {
+  // Reduce logging to prevent console spam
+  logger.log("OvertimeTrendsChart rendering");
   
-  // Ensure data is formatted correctly
-  const formattedData = Array.isArray(data) ? data.map(item => ({
-    ...item,
-    month: item.month || 'Unknown',
-    morningShift: typeof item.morningShift === 'number' ? item.morningShift : 0,
-    afternoonShift: typeof item.afternoonShift === 'number' ? item.afternoonShift : 0,
-    nightShift: typeof item.nightShift === 'number' ? item.nightShift : 0
-  })) : [];
+  // Memoize the formatted data to prevent unnecessary recalculations
+  const formattedData = React.useMemo(() => {
+    return Array.isArray(data) ? data.map(item => ({
+      ...item,
+      month: item.month || 'Unknown',
+      morningShift: typeof item.morningShift === 'number' ? item.morningShift : 0,
+      afternoonShift: typeof item.afternoonShift === 'number' ? item.afternoonShift : 0,
+      nightShift: typeof item.nightShift === 'number' ? item.nightShift : 0
+    })) : [];
+  }, [data]);
   
   // Add default data if no data is available
   const chartData = formattedData.length ? formattedData : [
@@ -67,21 +72,21 @@ const OvertimeTrendsChart = ({ data, isLoading = false }: OvertimeTrendsChartPro
   
   const handleDownload = () => {
     try {
-      console.log("Downloading overtime trends chart data", chartData);
+      logger.log("Downloading overtime trends chart data", chartData);
       toast.success("Chart data downloaded successfully");
     } catch (error) {
-      console.error("Failed to download chart data:", error);
+      logger.error("Failed to download chart data:", error);
       toast.error("Failed to download chart data");
     }
   };
   
-  // Check if we have actual data to display
-  const hasData = formattedData.length > 0 && 
-    formattedData.some(item => 
-      (item.morningShift > 0 || item.afternoonShift > 0 || item.nightShift > 0)
-    );
-  
-  console.log("Has overtime trends data:", hasData);
+  // Memoize this calculation to prevent unnecessary recalculations
+  const hasData = React.useMemo(() => {
+    return formattedData.length > 0 && 
+      formattedData.some(item => 
+        (item.morningShift > 0 || item.afternoonShift > 0 || item.nightShift > 0)
+      );
+  }, [formattedData]);
   
   // Calculate trend percentage
   const trendPercentage = 3.7; // Example trend percentage - replace with actual calculation
@@ -170,6 +175,6 @@ const OvertimeTrendsChart = ({ data, isLoading = false }: OvertimeTrendsChartPro
       </CardFooter>
     </Card>
   );
-};
+});
 
 export default OvertimeTrendsChart;

@@ -1,6 +1,9 @@
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
 import { UserProfile } from "@/types";
+import { toast } from "sonner";
+
+import { logger } from "@/utils/logger";
+import { throttledSupabaseRequest } from "@/utils/supabase-helpers";
 
 export const useAuthBasicActions = (
   setUser: React.Dispatch<React.SetStateAction<unknown>>,
@@ -31,7 +34,7 @@ export const useAuthBasicActions = (
       
       if (error) {
         // Log the error but don't display to user since we've already cleared local state
-        console.error('Logout error:', error);
+        logger.error('Logout error:', error);
         
         // Only show error toast if it's not a "session not found" error
         if (!error.message.includes('session not found')) {
@@ -50,7 +53,7 @@ export const useAuthBasicActions = (
       // Add history.replaceState to set isLogout state
       window.history.replaceState({ isLogout: true }, document.title, window.location.pathname);
     } catch (error) {
-      console.error('Logout exception:', error);
+      logger.error('Logout exception:', error);
       // Don't show error toast since we've already cleared local state
     } finally {
       setIsLoggingOut(false);
@@ -59,25 +62,39 @@ export const useAuthBasicActions = (
 
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
-      console.log('Attempting login for:', email);
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-      
-      if (error) {
-        console.error('Login error:', error);
-        toast.error(error.message, {
-          id: `login-error-${email}`
-        });
+      logger.log('Attempting login for:', email);
+      const signIn = async (email: string, password: string) => {
+        try {
+          // Use throttled request to prevent excessive API calls
+          await throttledSupabaseRequest(
+            `auth:signIn:${email}`,
+            async () => {
+              const { error } = await supabase.auth.signInWithPassword({
+                email,
+                password,
+              });
+
+              if (error) throw error;
+              return true;
+            }
+          );
+
+          return { success: true };
+        } catch (error) {
+          logger.error('Error signing in:', error);
+          toast.error(error.message || 'Failed to sign in');
+          return { success: false, error };
+        }
+      };
+      const result = await signIn(email, password);
+      if (result.success) {
+        logger.log('Login successful');
+        return true;
+      } else {
         return false;
       }
-      
-      // Auth state change will handle setting user state and showing success toast
-      console.log('Login successful');
-      return true;
     } catch (error) {
-      console.error('Login exception:', error);
+      logger.error('Login exception:', error);
       toast.error('An unexpected error occurred during login', {
         id: `login-exception-${email}`
       });
@@ -87,31 +104,44 @@ export const useAuthBasicActions = (
   
   const register = async (email: string, password: string, name: string): Promise<void> => {
     try {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            name,
-            first_name: name.split(' ')[0],
-            last_name: name.split(' ').slice(1).join(' '),
-          }
+      const signUp = async (email: string, password: string, metadata: Record<string, unknown>) => {
+        try {
+          // Use throttled request to prevent excessive API calls
+          await throttledSupabaseRequest(
+            `auth:signUp:${email}`,
+            async () => {
+              const { error } = await supabase.auth.signUp({
+                email,
+                password,
+                options: {
+                  data: metadata,
+                },
+              });
+
+              if (error) throw error;
+              return true;
+            }
+          );
+
+          toast.success('Sign up successful! Please check your email to confirm your account.');
+          return { success: true };
+        } catch (error) {
+          logger.error('Error signing up:', error);
+          toast.error(error.message || 'Failed to sign up');
+          return { success: false, error };
         }
-      });
-      
-      if (error) {
-        console.error('Registration error:', error);
-        toast.error(error.message, {
-          id: `register-error-${email}`
-        });
-        throw error;
+      };
+      const metadata = {
+        name,
+        first_name: name.split(' ')[0],
+        last_name: name.split(' ').slice(1).join(' '),
+      };
+      const result = await signUp(email, password, metadata);
+      if (!result.success) {
+        throw result.error;
       }
-      
-      toast.success('Registration successful! Please log in.', {
-        id: `register-success-${email}`
-      });
     } catch (error) {
-      console.error('Registration exception:', error);
+      logger.error('Registration exception:', error);
       toast.error('An unexpected error occurred during registration', {
         id: `register-exception-${email}`
       });

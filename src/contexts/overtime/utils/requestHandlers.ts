@@ -2,6 +2,7 @@
 import { OvertimeRequest, OvertimeStatus, User } from '@/types'
 import { toast } from "sonner"
 import { checkEmployeeOvertimeEligibility } from './eligibilityUtils'
+import { logger } from '@/utils/logger';
 
 export const handleSubmitOvertimeRequest = async (
   user: User | null,
@@ -11,12 +12,12 @@ export const handleSubmitOvertimeRequest = async (
 ): Promise<boolean> => {
   try {
     if (!user) {
-      console.error("Cannot submit request: User not logged in")
+      logger.error("Cannot submit request: User not logged in")
       toast.error("You must be logged in to submit requests")
       return false
     }
 
-    console.log("Submitting overtime request for user:", user.id)
+    logger.log("Submitting overtime request for user:", user.id)
     const newRequest: OvertimeRequest = {
       id: `${Date.now()}`,
       employeeId: user.id,
@@ -27,7 +28,7 @@ export const handleSubmitOvertimeRequest = async (
     }
     
     setOvertimeRequests(prev => [newRequest, ...prev])
-    console.log("Request submitted successfully:", newRequest.id)
+    logger.log("Request submitted successfully:", newRequest.id)
     
     toast.success("Request submitted", {
       description: "Your overtime request has been submitted successfully"
@@ -35,7 +36,7 @@ export const handleSubmitOvertimeRequest = async (
     
     return true
   } catch (error) {
-    console.error('Error submitting overtime request:', error)
+    logger.error('Error submitting overtime request:', error)
     toast.error("Submission failed", {
       description: "There was an error submitting your request"
     })
@@ -52,12 +53,12 @@ export const handleUpdateRequestStatus = async (
 ): Promise<boolean> => {
   try {
     if (!user) {
-      console.error("Cannot update request: User not logged in")
+      logger.error("Cannot update request: User not logged in")
       toast.error("You must be logged in to update requests")
       return false
     }
 
-    console.log("Updating request status:", { requestId, status })
+    logger.log("Updating request status:", { requestId, status })
     setOvertimeRequests(prev => 
       prev.map(req => 
         req.id === requestId
@@ -74,7 +75,7 @@ export const handleUpdateRequestStatus = async (
     )
     
     const action = status === 'approved' ? 'approved' : 'rejected'
-    console.log(`Request ${requestId} ${action} successfully`)
+    logger.log(`Request ${requestId} ${action} successfully`)
     
     toast.success(`Request ${action}`, {
       description: `The overtime request has been ${action} successfully`
@@ -82,7 +83,7 @@ export const handleUpdateRequestStatus = async (
     
     return true
   } catch (error) {
-    console.error('Error updating request status:', error)
+    logger.error('Error updating request status:', error)
     toast.error("Update failed", {
       description: "There was an error updating the request"
     })
@@ -99,12 +100,12 @@ export const submitDepartmentOvertimeRequest = async (
 ): Promise<boolean> => {
   try {
     if (!user) {
-      console.error("Cannot submit department requests: User not logged in")
+      logger.error("Cannot submit department requests: User not logged in")
       toast.error("You must be logged in to submit department requests")
       return false
     }
 
-    console.log("Submitting department overtime requests:", requests.length)
+    logger.log("Submitting department overtime requests:", requests.length)
     const newRequestPromises = requests.map(async request => {
       try {
         const employee = employees.find(emp => emp.id === request.employeeId)
@@ -118,7 +119,7 @@ export const submitDepartmentOvertimeRequest = async (
         
         // Check if eligible
         if (!eligibility.eligible) {
-          console.warn(`Employee ${request.employeeId} not eligible for overtime: ${eligibility.reason}`)
+          logger.warn(`Employee ${request.employeeId} not eligible for overtime: ${eligibility.reason}`)
           toast.warning(`Employee ${request.employeeName} not eligible for overtime: ${eligibility.reason}`)
           return null
         }
@@ -140,7 +141,7 @@ export const submitDepartmentOvertimeRequest = async (
           ...request
         } as OvertimeRequest
       } catch (error) {
-        console.error('Error processing request item:', error)
+        logger.error('Error processing request item:', error)
         throw error
       }
     })
@@ -148,12 +149,12 @@ export const submitDepartmentOvertimeRequest = async (
     const newRequests = (await Promise.all(newRequestPromises)).filter(Boolean) as OvertimeRequest[]
     
     if (newRequests.length === 0) {
-      console.warn("No valid overtime requests to submit")
+      logger.warn("No valid overtime requests to submit")
       return false
     }
     
     setOvertimeRequests(prev => [...newRequests, ...prev])
-    console.log("Department requests submitted successfully:", newRequests.length)
+    logger.log("Department requests submitted successfully:", newRequests.length)
     
     toast.success("Requests submitted", {
       description: `${newRequests.length} overtime requests have been submitted`
@@ -161,7 +162,7 @@ export const submitDepartmentOvertimeRequest = async (
     
     return true
   } catch (error) {
-    console.error('Error submitting department overtime requests:', error)
+    logger.error('Error submitting department overtime requests:', error)
     toast.error("Submission failed", {
       description: "There was an error submitting the requests"
     })
@@ -177,20 +178,20 @@ export const approveOvertimeRequestAsVP = async (
 ): Promise<boolean> => {
   try {
     if (!user) {
-      console.error("Cannot approve VP request: User not logged in")
+      logger.error("Cannot approve VP request: User not logged in")
       toast.error("You must be logged in to approve requests")
       return false
     }
     
     if (user.role !== 'super_admin') {
-      console.error("Unauthorized VP approval attempt:", user.role)
+      logger.error("Unauthorized VP approval attempt:", user.role)
       toast.error("Unauthorized", {
         description: "Only Super Admin users can approve these requests"
       })
       return false
     }
 
-    console.log("Approving overtime request as VP:", requestId)
+    logger.log("Approving overtime request as VP:", requestId)
     setOvertimeRequests(prev => 
       prev.map(req => 
         req.id === requestId
@@ -206,14 +207,14 @@ export const approveOvertimeRequestAsVP = async (
       )
     )
     
-    console.log(`VP request ${requestId} approved successfully`)
+    logger.log(`VP request ${requestId} approved successfully`)
     toast.success("Request approved", {
       description: "The overtime request exceeding 104 hours has been approved"
     })
     
     return true
   } catch (error) {
-    console.error('Error approving VP request:', error)
+    logger.error('Error approving VP request:', error)
     toast.error("Approval failed", {
       description: "There was an error approving the request"
     })

@@ -1,7 +1,7 @@
 import React from 'react'
 import { render } from '@testing-library/react'
 
-import { AllProviders } from './test-utils-helpers';
+import { AllProviders } from './test-providers';
 
 const customRender = (
   ui: React.ReactElement,

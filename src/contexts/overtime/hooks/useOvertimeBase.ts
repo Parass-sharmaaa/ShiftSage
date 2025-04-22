@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client"
 
 import { toast } from "sonner"
 import { getValidColumnName, formatEmployeeName } from '@/utils/supabaseHelpers'
+import { logger } from '@/utils/logger';
 
 /**
  * Base hook for overtime data fetching and state management
@@ -123,7 +124,7 @@ export const useOvertimeBase = () => {
   }
   
   useEffect(() => {
-    console.log('[useOvertimeBase] useEffect triggered', { user });
+    logger.log('[useOvertimeBase] useEffect triggered', { user });
     fetchEmployees();
     fetchOvertimeRequests();
   }, [user, fetchEmployees, fetchOvertimeRequests]);

@@ -5,7 +5,8 @@ import { UserProfile, Notification } from "@/types";
 import { Session } from "@supabase/supabase-js";
 import { AuthState } from "./types";
 import { useAuthActions } from "./useAuthActions";
-import { toast } from "sonner";
+import { toast } from "sonner"
+import { logger } from '@/utils/logger';;
 
 export const useAuthState = (): [
   AuthState,
@@ -64,11 +65,11 @@ export const useAuthState = (): [
   const lastFetchedUserId = useRef<string | null>(null);
 
   useEffect(() => {
-    // console.log("DEBUG: Setting up auth state listener");
+    // logger.log("DEBUG: Setting up auth state listener");
     
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, sessionData) => {
-        // console.log("DEBUG: Auth state change event:", event);
+        // logger.log("DEBUG: Auth state change event:", event);
         
         // Update session state immediately
         setSession(sessionData);
@@ -78,7 +79,7 @@ export const useAuthState = (): [
           setIsAuthenticated(true);
           
           const userId = sessionData.user.id;
-          // console.log("DEBUG: Auth state change - user ID:", userId);
+          // logger.log("DEBUG: Auth state change - user ID:", userId);
           
           // Prevent multiple fetches for the same user
           if (!fetchingProfileForId || fetchingProfileForId !== userId) {
@@ -101,7 +102,7 @@ export const useAuthState = (): [
                   setUser(null);
                 } else {
                   // Show error but do not log out
-                  console.error('Error processing user profile:', error);
+                  logger.error('Error processing user profile:', error);
                 }
               } finally {
                 setIsLoadingAuth(false);
@@ -147,7 +148,7 @@ export const useAuthState = (): [
                 setIsAuthenticated(false);
                 setUser(null);
               } else {
-                console.error('Error processing initial user profile:', error);
+                logger.error('Error processing initial user profile:', error);
               }
             } finally {
               setIsLoadingAuth(false);
@@ -157,13 +158,13 @@ export const useAuthState = (): [
         }
       } else {
         setIsLoadingAuth(false);
-        // console.log("DEBUG: No initial session, auth loading complete");
+        // logger.log("DEBUG: No initial session, auth loading complete");
       }
       
       // Initial auth check is complete
       setIsInitialAuthCheck(false);
     }).catch(error => {
-      console.error('Failed to get initial session:', error);
+      logger.error('Failed to get initial session:', error);
       setIsLoadingAuth(false);
       setIsInitialAuthCheck(false);
     });

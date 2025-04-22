@@ -50,8 +50,15 @@ describe('OvertimeTabContent (realtime)', () => {
     // Mock channel subscription
     let realtimeHandler: (() => void) | undefined;
     const mockSubscribe = jest.fn().mockReturnValue('SUBSCRIBED');
+    // Define a more specific type for the config parameter
+    type PostgresChangesConfig = {
+      event: string;
+      schema: string;
+      table: string;
+      filter?: string;
+    };
     (supabase.channel as jest.Mock).mockImplementation(() => ({
-      on: (event: string, config: any, callback: () => void) => {
+      on: (event: string, config: PostgresChangesConfig, callback: () => void) => {
         // Store the callback to trigger it manually later
         realtimeHandler = callback;
         return { subscribe: mockSubscribe };

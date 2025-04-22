@@ -1,5 +1,6 @@
 import { User, OvertimeRequest } from "@/types";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client"
+// Logger import removed as it's not being used;
 
 
 /**
@@ -120,10 +121,10 @@ export const useDataRetrieval = (
           residency: emp.residency,
           isActive: emp.status === 'Active'
         }));
-        // console.log(`Found ${mappedEmployees.length} employees in department ${departmentId}`);
+        // logger.log(`Found ${mappedEmployees.length} employees in department ${departmentId}`);
         return mappedEmployees;
       } else {
-        // console.log(`No employees found in department ${departmentId}`);
+        // logger.log(`No employees found in department ${departmentId}`);
         return [];
       }
     } catch {
@@ -157,10 +158,10 @@ export const useDataRetrieval = (
           residency: emp.residency,
           isActive: emp.status === 'Active'
         }));
-        // console.log(`Found ${mappedEmployees.length} total employees`);
+        // logger.log(`Found ${mappedEmployees.length} total employees`);
         return mappedEmployees;
       } else {
-        // console.log('No employees found');
+        // logger.log('No employees found');
         return [];
       }
     } catch {

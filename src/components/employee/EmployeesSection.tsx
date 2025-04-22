@@ -1,10 +1,10 @@
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Employee } from "@/pages/employee/hooks/useEmployeeManagement";
 import { EmployeesList } from "./sections/EmployeesList";
 import { EmployeeSectionHeader } from "./sections/EmployeeSectionHeader";
 import { useEmployeesList } from "./hooks/useEmployeesList";
-import { useEmployeeActionHandlers } from "./sections/EmployeeActionHandlers";
+import { useCallback } from "react";
 
 interface EmployeesSectionProps {
   onViewProfile: (employee: Employee) => void;
@@ -32,13 +32,26 @@ export function EmployeesSection({
     addEmployee
   } = useEmployeesList();
 
-  const actionHandlers = useEmployeeActionHandlers({
-    onViewProfile,
-    onEdit,
-    onViewOvertimeHistory,
-    onChangeDepartment,
-    onChangeStatus
-  });
+  // Create direct handlers to avoid TypeScript errors
+  const handleViewProfile = useCallback((employee: Employee) => {
+    onViewProfile(employee);
+  }, [onViewProfile]);
+
+  const handleEdit = useCallback((employee: Employee) => {
+    onEdit(employee);
+  }, [onEdit]);
+
+  const handleViewOvertimeHistory = useCallback((employee: Employee) => {
+    onViewOvertimeHistory(employee);
+  }, [onViewOvertimeHistory]);
+
+  const handleChangeDepartment = useCallback((employee: Employee) => {
+    onChangeDepartment(employee);
+  }, [onChangeDepartment]);
+
+  const handleChangeStatus = useCallback((employee: Employee) => {
+    onChangeStatus(employee);
+  }, [onChangeStatus]);
 
   // Determine if we should show the add button in the header
   const showAddButton = !isLoading && users.length > 0;
@@ -54,11 +67,7 @@ export function EmployeesSection({
       />
 
       <Card>
-        <CardHeader>
-          <CardTitle>Employee Accounts</CardTitle>
-          <CardDescription>View and manage all employee accounts</CardDescription>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
           <EmployeesList
             users={users}
             isLoading={isLoading}
@@ -68,11 +77,11 @@ export function EmployeesSection({
             addEmployee={addEmployee}
             handleRoleChange={handleRoleChange}
             handleDepartmentChange={handleDepartmentChange}
-            onViewProfile={actionHandlers.handleViewProfile}
-            onEdit={actionHandlers.handleEdit}
-            onViewOvertimeHistory={actionHandlers.handleViewOvertimeHistory}
-            onChangeDepartment={actionHandlers.handleChangeDepartment}
-            onChangeStatus={actionHandlers.handleChangeStatus}
+            onViewProfile={handleViewProfile}
+            onEdit={handleEdit}
+            onViewOvertimeHistory={handleViewOvertimeHistory}
+            onChangeDepartment={handleChangeDepartment}
+            onChangeStatus={handleChangeStatus}
           />
         </CardContent>
       </Card>

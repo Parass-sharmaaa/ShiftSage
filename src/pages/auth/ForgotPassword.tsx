@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "sonner"
+import { logger } from '@/utils/logger';;
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState("");
@@ -24,7 +25,7 @@ const ForgotPassword = () => {
       setIsSubmitted(true);
       toast.success("Password reset link sent to your email");
     } catch (error) {
-      console.error("Password reset request failed:", error);
+      logger.error("Password reset request failed:", error);
       toast.error("Failed to send password reset link. Please try again.");
     } finally {
       setIsLoading(false);

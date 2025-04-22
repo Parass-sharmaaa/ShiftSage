@@ -1,6 +1,7 @@
 
 import { User, OvertimeRequest } from '@/types';
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client"
+import { logger } from '@/utils/logger';;
 
 // Function to get company settings for max overtime hours
 export async function getMaxOvertimeHours(): Promise<number> {
@@ -12,7 +13,7 @@ export async function getMaxOvertimeHours(): Promise<number> {
       .limit(1);
     
     if (error) {
-      console.error("Error fetching max overtime hours:", error);
+      logger.error("Error fetching max overtime hours:", error);
       return 104; // Default fallback
     }
     
@@ -20,7 +21,7 @@ export async function getMaxOvertimeHours(): Promise<number> {
       ? data[0].max_overtime_hours 
       : 104; // Default fallback
   } catch (error) {
-    console.error("Exception fetching max overtime hours:", error);
+    logger.error("Exception fetching max overtime hours:", error);
     return 104; // Default fallback
   }
 }

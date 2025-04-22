@@ -11,7 +11,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { Info } from "lucide-react";
+import { Info } from "lucide-react"
+import { logger } from '@/utils/logger';;
 
 interface DepartmentSelectorProps {
   department: string;
@@ -48,7 +49,7 @@ export const DepartmentSelector = ({ department, onChange }: DepartmentSelectorP
 
       setIsLoading(false);
     } catch (error) {
-      console.error('Error fetching departments:', error);
+      logger.error('Error fetching departments:', error);
       setIsLoading(false);
       setHasError(true);
     }

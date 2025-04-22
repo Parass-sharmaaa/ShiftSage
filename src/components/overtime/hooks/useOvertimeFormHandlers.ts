@@ -4,7 +4,8 @@ import { useFormInputHandlers } from "./overtime-handlers/useFormInputHandlers";
 import { useNavigationHandlers } from "./overtime-handlers/useNavigationHandlers";
 import { useOvertime } from "@/contexts/overtime/useOvertime";
 import { toast } from "sonner";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom"
+import { logger } from '@/utils/logger';;
 
 interface UseOvertimeFormHandlersProps {
   user: User | null;
@@ -135,7 +136,7 @@ export function useOvertimeFormHandlers({
       }
     } catch (error) {
       // Error is likely already handled/toasted in submitOvertimeRequest
-      console.error("Error caught in handleSubmit:", error);
+      logger.error("Error caught in handleSubmit:", error);
     } finally {
       setIsLoading(false);
     }

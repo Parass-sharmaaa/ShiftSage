@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button"
 import { CostAnalysisData } from "@/types"
 import AnalyticsTabs from "./AnalyticsTabs"
 import { toast } from "sonner"
+import { logger } from '@/utils/logger';
 import {
   ChartConfig,
   ChartContainer,
@@ -56,10 +57,10 @@ const CostAnalysisChart = ({ data }: CostAnalysisChartProps) => {
     
   const handleDownload = () => {
     try {
-      console.log("Downloading cost analysis chart data")
+      logger.log("Downloading cost analysis chart data")
       toast.success("Chart data downloaded successfully")
     } catch (error) {
-      console.error("Failed to download chart data:", error)
+      logger.error("Failed to download chart data:", error)
       toast.error("Failed to download chart data")
     }
   }

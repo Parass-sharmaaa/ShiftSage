@@ -1,3 +1,5 @@
+// Logger import removed as it's not being used
+
 /**
  * Utility function to measure component render time
  * @param componentName Name of component to track
@@ -50,11 +52,11 @@ export const preloadImage = (src: string): Promise<HTMLImageElement> => {
         resolve(img);
       };
       img.onerror = (error) => {
-        // console.error('Failed to preload image');
+        // logger.error('Failed to preload image');
         reject(error);
       };
     } catch (err) {
-      // console.error('Error setting up image preload');
+      // logger.error('Error setting up image preload');
       reject(err);
     }
   });
@@ -128,7 +130,7 @@ export function throttle<T extends (...args: unknown[]) => unknown>(
 export function logError(): void {
   try {
     // Log errors without sensitive details
-    // console.error(`[${timestamp}] [${component}] Error: ${message || "An error occurred"}`);
+    // logger.error(`[${timestamp}] [${component}] Error: ${message || "An error occurred"}`);
   } catch {
     // error
   }
