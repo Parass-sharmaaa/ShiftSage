@@ -1,58 +1,51 @@
 import {
   Line,
   LineChart,
-  ResponsiveContainer,
-  Tooltip,
+  CartesianGrid,
   XAxis,
-  YAxis,
-  Legend
+  YAxis
 } from "recharts"
 import { 
   Card, 
   CardContent, 
   CardDescription, 
   CardHeader, 
-  CardTitle 
+  CardTitle,
+  CardFooter
 } from "@/components/ui/card"
-import { Download } from "lucide-react"
+import { Download, TrendingUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ProductivityMetric } from "@/types"
 import { toast } from "sonner"
-import { TooltipProps } from "recharts"
+import {
+  ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent
+} from "@/components/ui/chart"
 
 interface ProductivityTrendsChartProps {
   data: ProductivityMetric[]
 }
 
-// Custom tooltip component for consistent styling
-const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="rounded-lg border border-border bg-background p-4 shadow-lg z-50">
-        <p className="font-semibold text-base mb-2 border-b pb-1">{label}</p>
-        {payload.map((entry: TooltipProps<number, string>["payload"][number], index: number) => {
-          const name = entry.dataKey === "productivityIndex" 
-            ? "Productivity Index" 
-            : "Units Produced";
-          
-          const value = entry.dataKey === "productivityIndex"
-            ? entry.value
-            : `${entry.value} units`;
-          
-          return (
-            <p key={`item-${index}`} className="text-sm py-0.5">
-              <span className="font-medium">{name} : </span>
-              {value}
-            </p>
-          );
-        })}
-      </div>
-    );
+// Define chart configuration for Shadcn UI styling
+const chartConfig: ChartConfig = {
+  productivityIndex: {
+    label: "Productivity Index",
+    color: "hsl(var(--chart-1))",
+  },
+  unitsProduced: {
+    label: "Units Produced",
+    color: "hsl(var(--chart-2))",
   }
-  return null;
 };
 
 const ProductivityTrendsChart = ({ data }: ProductivityTrendsChartProps) => {
+  // Calculate trend percentage (example - replace with actual calculation)
+  const trendPercentage = data.length > 1 
+    ? Math.round((data[data.length - 1].productivityIndex / data[data.length - 2].productivityIndex - 1) * 100 * 10) / 10
+    : 0;
+  
   const handleDownload = () => {
     try {
       console.log("Downloading productivity chart data")
@@ -63,100 +56,91 @@ const ProductivityTrendsChart = ({ data }: ProductivityTrendsChartProps) => {
     }
   }
   
+  // Ensure we have data to display
+  const chartData = data.length > 0 ? data : [
+    { month: 'Jan', productivityIndex: 0.85, unitsProduced: 11000 },
+    { month: 'Feb', productivityIndex: 0.87, unitsProduced: 11500 },
+    { month: 'Mar', productivityIndex: 0.90, unitsProduced: 12000 }
+  ];
+  
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="pb-0">
-        <div className="flex items-start justify-between">
-          <div>
-            <CardTitle className="text-2xl font-bold">Productivity Metrics</CardTitle>
-            <CardDescription className="text-base mt-1">
-              Correlation between overtime and productivity
-            </CardDescription>
-          </div>
-          <Button variant="outline" size="icon" onClick={handleDownload}>
-            <Download className="h-4 w-4" />
+    <Card>
+      <CardHeader>
+        <CardTitle>Productivity Metrics</CardTitle>
+        <CardDescription>Correlation between overtime and productivity</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ChartContainer config={chartConfig}>
+          <LineChart
+            data={chartData}
+            accessibilityLayer
+          >
+            <CartesianGrid vertical={false} />
+            <XAxis
+              dataKey="month"
+              tickLine={false}
+              tickMargin={10}
+              axisLine={false}
+            />
+            <YAxis 
+              yAxisId="left"
+              orientation="left"
+              tickLine={false}
+              tickMargin={10} 
+              domain={[0.80, 1.00]}
+              tickCount={5}
+              axisLine={false}
+            />
+            <YAxis 
+              yAxisId="right"
+              orientation="right"
+              tickLine={false}
+              tickMargin={10}
+              domain={[11000, 13000]}
+              tickCount={5}
+              axisLine={false}
+              tickFormatter={(value) => `${value}`}
+            />
+            <ChartTooltip
+              cursor={{ stroke: 'var(--border)', strokeDasharray: '4 4' }}
+              content={<ChartTooltipContent indicator="dashed" />}
+            />
+            <Line
+              yAxisId="left"
+              type="monotone"
+              dataKey="productivityIndex"
+              stroke="var(--color-productivityIndex)" 
+              strokeWidth={2}
+              dot={{ r: 4, strokeWidth: 0 }}
+              activeDot={{ r: 6, strokeWidth: 0 }}
+            />
+            <Line
+              yAxisId="right"
+              type="monotone"
+              dataKey="unitsProduced"
+              stroke="var(--color-unitsProduced)" 
+              strokeWidth={2}
+              dot={{ r: 4, strokeWidth: 0 }}
+              activeDot={{ r: 6, strokeWidth: 0 }}
+            />
+          </LineChart>
+        </ChartContainer>
+      </CardContent>
+      <CardFooter className="flex-col items-start gap-2 text-sm">
+        <div className="flex gap-2 font-medium leading-none">
+          {trendPercentage > 0 ? 'Productivity trending up' : 'Productivity trending down'} by {Math.abs(trendPercentage)}% this period
+          <TrendingUp className="h-4 w-4" />
+        </div>
+        <div className="leading-none text-muted-foreground">
+          Showing productivity correlation for the last {chartData.length} periods
+        </div>
+        <div className="mt-2 w-full flex justify-end">
+          <Button variant="outline" size="sm" onClick={handleDownload}>
+            <Download className="h-3.5 w-3.5 mr-1.5" />
+            Download Data
           </Button>
         </div>
-      </CardHeader>
-      
-      <CardContent className="p-0 pt-6">
-        <div className="h-80 mt-4">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart
-              data={data}
-              margin={{ top: 20, right: 40, left: 40, bottom: 20 }}
-            >
-              <XAxis 
-                dataKey="month" 
-                axisLine={{ stroke: 'hsl(var(--chart-label))' }}
-                tickLine={false}
-                tickMargin={10}
-                stroke="hsl(var(--chart-label))"
-                tick={{ fill: 'hsl(var(--chart-label))' }}
-              />
-              <YAxis 
-                yAxisId="left"
-                orientation="left"
-                axisLine={{ stroke: 'hsl(var(--chart-label))' }}
-                tickLine={false}
-                tickMargin={10} 
-                domain={[0.80, 1.00]}
-                tickCount={5}
-                stroke="hsl(var(--chart-label))"
-                tick={{ fill: 'hsl(var(--chart-label))' }}
-              />
-              <YAxis 
-                yAxisId="right"
-                orientation="right"
-                axisLine={{ stroke: 'hsl(var(--chart-label))' }}
-                tickLine={false}
-                tickMargin={10}
-                domain={[11000, 13000]}
-                tickCount={5}
-                stroke="hsl(var(--chart-label))"
-                tick={{ fill: 'hsl(var(--chart-label))' }}
-              />
-              <Tooltip 
-                content={<CustomTooltip />}
-                wrapperStyle={{ zIndex: 1000, outline: "none" }}
-              />
-              <Legend 
-                verticalAlign="bottom" 
-                height={36} 
-                iconType="circle"
-                formatter={(value) => {
-                  try {
-                    return <span style={{ color: 'hsl(var(--chart-label))' }}>{value}</span>;
-                  } catch (error) {
-                    console.error("Error rendering legend item:", error);
-                    return <span>{value}</span>;
-                  }
-                }}
-              />
-              <Line
-                yAxisId="left"
-                type="monotone"
-                dataKey="productivityIndex"
-                name="Productivity Index"
-                stroke="#4F46E5"
-                strokeWidth={2}
-                dot={{ r: 4, fill: "#4F46E5", strokeWidth: 0 }}
-                activeDot={{ r: 6, strokeWidth: 0 }}
-              />
-              <Line
-                yAxisId="right"
-                type="monotone"
-                dataKey="unitsProduced"
-                name="Units Produced"
-                stroke="#F97316"
-                strokeWidth={2}
-                dot={{ r: 4, fill: "#F97316", strokeWidth: 0 }}
-                activeDot={{ r: 6, strokeWidth: 0 }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </CardContent>
+      </CardFooter>
     </Card>
   )
 }

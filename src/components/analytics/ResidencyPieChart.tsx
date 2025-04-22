@@ -1,8 +1,10 @@
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts"
+import * as React from "react"
+import { PieChart, Pie, Label } from "recharts"
 import { 
   Card, 
   CardContent, 
   CardDescription, 
+  CardFooter,
   CardHeader, 
   CardTitle 
 } from "@/components/ui/card"
@@ -10,7 +12,11 @@ import { Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ResidencyData } from "@/types"
 import { toast } from "sonner"
-import { PieLabelRenderProps } from "recharts"
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart"
 
 interface ResidencyPieChartProps {
   data: ResidencyData[]
@@ -24,68 +30,47 @@ const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) 
     item.category && typeof item.category === 'string'
   );
   
-  // Define default colors for categories
+  // Define default colors for categories with Shadcn color variables
   const categoryColors = {
-    'Resident': '#4F46E5', 
-    'Non-Resident': '#38BDF8',
-    'Foreigner': '#38BDF8',
-    'Permanent': '#4F46E5',
-    'Contract': '#EC4899',
-    'Temporary': '#10B981',
-    'Seasonal': '#F97316',
-    'Remote': '#8B5CF6'
+    'Resident': 'hsl(var(--chart-1))', 
+    'Non-Resident': 'hsl(var(--chart-2))',
+    'Foreigner': 'hsl(var(--chart-3))',
+    'Permanent': 'hsl(var(--chart-4))',
+    'Contract': 'hsl(var(--chart-5))',
+    'Temporary': 'hsl(var(--chart-6, var(--chart-1)))',
+    'Seasonal': 'hsl(var(--chart-7, var(--chart-2)))',
+    'Remote': 'hsl(var(--chart-8, var(--chart-3)))'
   };
   
   // Process data with consistent color assignment
   const enhancedData = validData.map(item => {
-    const color = categoryColors[item.category as keyof typeof categoryColors] || '#6366F1';
+    const color = categoryColors[item.category as keyof typeof categoryColors] || 'hsl(var(--chart-1))';
     return {
       ...item,
-      color: color,
+      fill: color,
       percentage: isNaN(item.percentage) ? 0 : item.percentage
     };
   });
+
+  // Calculate total value for center label
+  const totalValue = React.useMemo(() => {
+    return enhancedData.reduce((acc, curr) => acc + curr.value, 0);
+  }, [enhancedData]);
   
-  const renderCustomizedLabel = ({ 
-    cx, 
-    cy, 
-    midAngle, 
-    outerRadius, 
-    index
-  }: PieLabelRenderProps) => {
-    if (!enhancedData[index]) return null;
-    
-    try {
-      const RADIAN = Math.PI / 180;
-      const radius = Number(outerRadius) * 1.15;
-      const x = Number(cx) + radius * Math.cos(-Number(midAngle) * RADIAN);
-      const y = Number(cy) + radius * Math.sin(-Number(midAngle) * RADIAN);
-      
-      return (
-        <text 
-          x={x} 
-          y={y} 
-          textAnchor={x > Number(cx) ? 'start' : 'end'} 
-          dominantBaseline="central"
-          fill={enhancedData[index].color}
-          fontWeight="bold"
-          className="text-base"
-          style={{ 
-            filter: 'drop-shadow(0px 1px 2px rgba(0,0,0,0.5))',
-            textShadow: '-1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff',
-            paintOrder: 'stroke fill',
-            stroke: 'white',
-            strokeWidth: '4px'
-          }}
-        >
-          {`${enhancedData[index].category}: ${enhancedData[index].percentage.toFixed(1)}%`}
-        </text>
-      );
-    } catch (error) {
-      console.error("Error rendering pie chart label:", error);
-      return null;
+  // Create chart config for Shadcn chart component
+  const chartConfig = enhancedData.reduce((config, item) => {
+    return {
+      ...config,
+      [item.category]: {
+        label: item.category,
+        color: item.fill
+      }
+    };
+  }, {
+    value: {
+      label: 'Total',
     }
-  };
+  });
   
   const handleDownload = () => {
     try {
@@ -101,99 +86,83 @@ const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) 
   const hasData = enhancedData.length > 0 && enhancedData.some(item => item.value > 0);
   
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="pb-0">
-        <div className="flex items-start justify-between">
-          <div>
-            <CardTitle className="text-2xl font-bold">Residency Analysis</CardTitle>
-            <CardDescription className="text-base mt-1">
-              Overtime distribution by residency status
-            </CardDescription>
+    <Card className="flex flex-col">
+      <CardHeader className="items-center pb-0">
+        <CardTitle>Residency Analysis</CardTitle>
+        <CardDescription>Overtime distribution by residency status</CardDescription>
+      </CardHeader>
+      
+      <CardContent className="flex-1 pb-0">
+        {isLoading ? (
+          <div className="flex items-center justify-center h-[250px]">
+            <p>Loading data...</p>
           </div>
-          <Button variant="outline" size="icon" onClick={handleDownload}>
+        ) : !hasData ? (
+          <div className="flex items-center justify-center h-[250px] flex-col">
+            <p className="text-muted-foreground">No residency data available</p>
+          </div>
+        ) : (
+          <ChartContainer
+            config={chartConfig}
+            className="mx-auto aspect-square max-h-[250px]"
+          >
+            <PieChart>
+              <ChartTooltip
+                cursor={false}
+                content={<ChartTooltipContent hideLabel />}
+              />
+              <Pie
+                data={enhancedData}
+                dataKey="value"
+                nameKey="category"
+                innerRadius={60}
+                outerRadius={80}
+                strokeWidth={5}
+                stroke="hsl(var(--background))"
+              >
+                <Label
+                  content={({ viewBox }) => {
+                    if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                      return (
+                        <text
+                          x={viewBox.cx}
+                          y={viewBox.cy}
+                          textAnchor="middle"
+                          dominantBaseline="middle"
+                        >
+                          <tspan
+                            x={viewBox.cx}
+                            y={viewBox.cy}
+                            className="fill-foreground text-3xl font-bold"
+                          >
+                            {totalValue.toLocaleString()}
+                          </tspan>
+                          <tspan
+                            x={viewBox.cx}
+                            y={(viewBox.cy || 0) + 24}
+                            className="fill-muted-foreground"
+                          >
+                            Approved Requests
+                          </tspan>
+                        </text>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+              </Pie>
+            </PieChart>
+          </ChartContainer>
+        )}
+      </CardContent>
+      
+      <CardFooter className="flex-col gap-2 text-sm">
+        <div className="flex items-center gap-2 font-medium leading-none">
+          <Button variant="outline" size="icon" onClick={handleDownload} className="ml-auto">
             <Download className="h-4 w-4" />
           </Button>
         </div>
-      </CardHeader>
-      
-      <CardContent className="px-0 pt-6">
-        <div className="h-80">
-          {isLoading ? (
-            <div className="flex items-center justify-center h-full">
-              <p>Loading data...</p>
-            </div>
-          ) : !hasData ? (
-            <div className="flex items-center justify-center h-full flex-col">
-              <p className="text-muted-foreground">No residency data available</p>
-            </div>
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={enhancedData}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={true}
-                  label={renderCustomizedLabel}
-                  outerRadius={100}
-                  fill="#8884d8"
-                  dataKey="value"
-                  nameKey="category"
-                >
-                  {enhancedData.map((entry, index) => (
-                    <Cell 
-                      key={`cell-${index}`} 
-                      fill={entry.color}
-                      stroke="var(--background)"
-                      strokeWidth={2}
-                    />
-                  ))}
-                </Pie>
-                <Tooltip 
-                  formatter={(value, name) => [`${value}`, name]}
-                  contentStyle={{ 
-                    backgroundColor: "var(--card)",
-                    color: "var(--card-foreground)",
-                    borderRadius: "8px",
-                    border: "1px solid var(--border)",
-                    boxShadow: "0 4px 8px rgba(0,0,0,0.1)",
-                    padding: "8px 12px",
-                    zIndex: 100
-                  }}
-                />
-                <Legend 
-                  verticalAlign="bottom" 
-                  height={36}
-                  formatter={(value) => {
-                    try {
-                      const index = enhancedData.findIndex(item => item.category === value);
-                      if (index !== -1) {
-                        return (
-                          <span style={{ 
-                            color: enhancedData[index].color, 
-                            fontWeight: 'bold',
-                            textShadow: '0px 0px 2px var(--background)'
-                          }}>
-                            {value}
-                          </span>
-                        );
-                      }
-                      return <span>{value}</span>;
-                    } catch (error) {
-                      console.error("Error rendering legend item:", error);
-                      return <span>{value}</span>;
-                    }
-                  }}
-                  wrapperStyle={{ 
-                    paddingTop: '10px',
-                    fontWeight: 'bold'
-                  }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          )}
-        </div>
-      </CardContent>
+      </CardFooter>
     </Card>
   );
 };

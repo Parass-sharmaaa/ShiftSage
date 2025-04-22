@@ -1,13 +1,12 @@
-import { useState } from "react";
+import { useEffect } from "react";
 import { useOvertime } from "@/contexts/overtime/useOvertime";
-import { Button } from "@/components/ui/button";
 import RequestTable from "@/components/dashboard/RequestTable";
-import { RefreshCw, AlertTriangle, InfoIcon } from "lucide-react";
+import { AlertTriangle, InfoIcon } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
 const PendingRequests = () => {
-  const [refreshing, setRefreshing] = useState(false);
+  
   const { overtimeRequests, refreshRequests, loading } = useOvertime();
   const { user } = useAuth();
   
@@ -26,12 +25,14 @@ const PendingRequests = () => {
     );
   }
   
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await refreshRequests();
-    setRefreshing(false);
-  };
-  
+  // Refresh requests on mount (fix top-level await error)
+  useEffect(() => {
+    async function fetchData() {
+      await refreshRequests();
+    }
+    fetchData();
+  }, [refreshRequests]);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -41,15 +42,7 @@ const PendingRequests = () => {
             Review and process overtime requests awaiting your approval
           </p>
         </div>
-        <Button 
-          variant="outline" 
-          size="sm" 
-          onClick={handleRefresh}
-          disabled={refreshing}
-        >
-          <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-          Refresh
-        </Button>
+        
       </div>
       
       {user?.role === 'plant_manager' && (

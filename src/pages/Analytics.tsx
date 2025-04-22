@@ -6,7 +6,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { AlertCircle } from "lucide-react"
 import EnhancedAnalyticsContainer from "@/components/analytics/EnhancedAnalyticsContainer"
 
-const Analytics = () => {
+// Define the component normally first
+const AnalyticsComponent = () => {
   const { user } = useAuth()
   const { 
     getProductivityMetrics,
@@ -22,26 +23,36 @@ const Analytics = () => {
   
   const [chartsReady, setChartsReady] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
-  const [dataLoaded, setDataLoaded] = useState(false) // Flag to prevent multiple data loads
   
+  // Use a ref to track if data has been loaded to prevent multiple loads
+  const dataLoadedRef = React.useRef(false)
+  
+  // Use a strict once-only effect with an empty dependency array
   useEffect(() => {
-    // Only run once when component mounts
-    if (!dataLoaded) {
-      const loadData = async () => {
-        setIsLoading(true)
-        try {
-          await refreshRequests()
-          setDataLoaded(true) // Mark data as loaded to prevent infinite loop
-        } catch (err) {
-          console.error("Error refreshing overtime requests:", err)
-        } finally {
-          setIsLoading(false)
-        }
-      }
+    // This function is defined inside the effect to avoid dependency issues
+    const loadData = async () => {
+      // Only run if not already loaded
+      if (dataLoadedRef.current) return;
       
-      loadData()
-    }
-  }, [refreshRequests, dataLoaded]) // Only depend on these two dependencies
+      // Removed console.log to prevent unnecessary operations
+      setIsLoading(true);
+      
+      try {
+        // Set the ref immediately to prevent any possibility of duplicate calls
+        dataLoadedRef.current = true;
+        await refreshRequests();
+      } catch (err) {
+        console.error("Error refreshing overtime requests:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    loadData();
+    
+    // Empty dependency array ensures this only runs once
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   
   // Fetch data only once (outside any effects)
   // Type all analytics data for safety
@@ -82,33 +93,26 @@ const Analytics = () => {
     return Array.isArray(rawData) ? rawData : [];
   }, [getResidencyData]);
 
-  const overtimeTrendData = useMemo(() => {
-    const rawData = getOvertimeTrend();
-    return Array.isArray(rawData) ? rawData : [];
+  // We'll keep the getOvertimeTrend function available but not store its result
+  // This ensures the function is properly included in our component
+  useMemo(() => {
+    getOvertimeTrend();
   }, [getOvertimeTrend]);
 
   
-  // Debug information - removed from effect to prevent loop
-  useEffect(() => {
-    // Run this debugging log only once after data is loaded
-    if (!isLoading && dataLoaded) {
-      console.log("User in Analytics page:", user)
-      console.log("Department comparison data:", departmentComparison)
-      console.log("Shift overtime trends:", shiftOvertimeTrends)
-      console.log("Residency data:", residencyData)
-      console.log("Overtime trend data:", overtimeTrendData)
-    }
-  }, [user, departmentComparison, shiftOvertimeTrends, residencyData, overtimeTrendData, isLoading, dataLoaded])
+  // Debug information - removed to prevent unnecessary renders and memory usage
   
   // Simulate a delay to ensure charts render properly - only once when loading is complete
   useEffect(() => {
-    if (!loading && !isLoading && dataLoaded && !chartsReady) {
+    // Only set charts ready when loading is complete and not already set
+    if (!loading && !isLoading && !chartsReady) {
       const timer = setTimeout(() => {
-        setChartsReady(true)
-      }, 500)
-      return () => clearTimeout(timer)
+        setChartsReady(true);
+        // Removed console.log to prevent unnecessary operations
+      }, 500);
+      return () => clearTimeout(timer);
     }
-  }, [loading, isLoading, dataLoaded, chartsReady])
+  }, [loading, isLoading, chartsReady])
   
   if (error) {
     return (
@@ -158,4 +162,7 @@ const Analytics = () => {
   )
 }
 
-export default Analytics
+// Then wrap it with React.memo to prevent unnecessary re-renders
+const Analytics = React.memo(AnalyticsComponent);
+
+export default Analytics;

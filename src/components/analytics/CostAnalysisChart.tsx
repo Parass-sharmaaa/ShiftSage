@@ -2,28 +2,45 @@ import { useState } from "react"
 import {
   Bar,
   BarChart,
-  ResponsiveContainer,
-  Tooltip,
+  CartesianGrid,
   XAxis,
-  YAxis,
-  Legend
+  YAxis
 } from "recharts"
 import { 
   Card, 
   CardContent, 
   CardDescription, 
   CardHeader, 
-  CardTitle 
+  CardTitle,
+  CardFooter
 } from "@/components/ui/card"
-import { Download } from "lucide-react"
+import { Download, TrendingUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { CostAnalysisData } from "@/types"
 import AnalyticsTabs from "./AnalyticsTabs"
 import { toast } from "sonner"
+import {
+  ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent
+} from "@/components/ui/chart"
 
 interface CostAnalysisChartProps {
   data: CostAnalysisData[]
 }
+
+// Define chart configuration for Shadcn UI styling
+const chartConfig: ChartConfig = {
+  cost: {
+    label: "Actual Cost",
+    color: "hsl(var(--chart-1))",
+  },
+  budget: {
+    label: "Budget",
+    color: "hsl(var(--chart-2))",
+  }
+};
 
 const CostAnalysisChart = ({ data }: CostAnalysisChartProps) => {
   const [activeTab, setActiveTab] = useState("monthly_trends")
@@ -32,6 +49,11 @@ const CostAnalysisChart = ({ data }: CostAnalysisChartProps) => {
     { id: "monthly_trends", label: "Monthly Trends" }
   ]
   
+  // Calculate trend percentage (example - replace with actual calculation)
+  const trendPercentage = data.length > 0 
+    ? Math.round((data[data.length - 1].cost / data[data.length - 1].budget - 1) * 100 * 10) / 10
+    : 0;
+    
   const handleDownload = () => {
     try {
       console.log("Downloading cost analysis chart data")
@@ -43,23 +65,14 @@ const CostAnalysisChart = ({ data }: CostAnalysisChartProps) => {
   }
   
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="pb-0">
-        <div className="flex items-start justify-between">
-          <div>
-            <CardTitle className="text-2xl font-bold">Cost Analysis</CardTitle>
-            <CardDescription className="text-base mt-1">
-              Overtime costs compared to budget
-            </CardDescription>
-          </div>
-          <Button variant="outline" size="icon" onClick={handleDownload}>
-            <Download className="h-4 w-4" />
-          </Button>
-        </div>
+    <Card>
+      <CardHeader>
+        <CardTitle>Cost Analysis</CardTitle>
+        <CardDescription>Overtime costs compared to budget</CardDescription>
       </CardHeader>
       
-      <CardContent className="p-0 pt-6">
-        <div className="px-6">
+      <CardContent>
+        <div className="mb-4">
           <AnalyticsTabs 
             tabs={tabs} 
             activeTab={activeTab} 
@@ -68,77 +81,59 @@ const CostAnalysisChart = ({ data }: CostAnalysisChartProps) => {
           />
         </div>
         
-        <div className="h-80 mt-4">
-          <ResponsiveContainer width="100%" height="100%">
+        {activeTab === "monthly_trends" && (
+          <ChartContainer config={chartConfig}>
             <BarChart
               data={data}
-              margin={{ top: 20, right: 40, left: 40, bottom: 20 }}
+              accessibilityLayer
+              barSize={40}
             >
-              <XAxis 
-                dataKey="month" 
-                axisLine={{ stroke: 'hsl(var(--chart-label))' }}
+              <CartesianGrid vertical={false} />
+              <XAxis
+                dataKey="month"
                 tickLine={false}
                 tickMargin={10}
-                stroke="hsl(var(--chart-label))"
-                tick={{ fill: 'hsl(var(--chart-label))' }}
+                axisLine={false}
               />
-              <YAxis 
-                orientation="left"
-                axisLine={{ stroke: 'hsl(var(--chart-label))' }}
+              <YAxis
                 tickLine={false}
                 tickMargin={10}
-                tickFormatter={(value) => `$${value / 1000}k`}
-                domain={[0, 'dataMax + 5000']}
-                tickCount={5}
-                stroke="hsl(var(--chart-label))"
-                tick={{ fill: 'hsl(var(--chart-label))' }}
+                axisLine={false}
+                tickFormatter={(value) => `$${value}`}
               />
-              <Tooltip 
-                formatter={(value) => [`$${value.toLocaleString()}`, "Amount"]}
-                contentStyle={{ 
-                  backgroundColor: "var(--background)",
-                  color: "var(--foreground)",
-                  borderRadius: "8px",
-                  border: "1px solid var(--border)",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
-                }}
-                labelStyle={{ color: "var(--foreground)" }}
-                itemStyle={{ color: "var(--foreground)" }}
-              />
-              <Legend 
-                payload={[
-                  { value: 'Actual Cost', type: 'square', color: '#4F46E5' },
-                  { value: 'Budget', type: 'square', color: '#38BDF8' }
-                ]}
-                verticalAlign="bottom" 
-                height={36} 
-                formatter={(value) => {
-                  try {
-                    return <span style={{ color: 'hsl(var(--chart-label))' }}>{value}</span>;
-                  } catch (error) {
-                    console.error("Error rendering legend item:", error);
-                    return <span>{value}</span>;
-                  }
-                }}
+              <ChartTooltip
+                cursor={{ fill: 'var(--background-muted)' }}
+                content={<ChartTooltipContent indicator="dashed" />}
               />
               <Bar 
-                dataKey="actualCost" 
-                name="Actual Cost" 
-                fill="#4F46E5" 
-                barSize={20} 
-                radius={[4, 4, 0, 0]} 
+                dataKey="cost" 
+                fill="var(--color-cost)" 
+                radius={4} 
               />
               <Bar 
                 dataKey="budget" 
-                name="Budget" 
-                fill="#38BDF8" 
-                barSize={20} 
-                radius={[4, 4, 0, 0]} 
+                fill="var(--color-budget)" 
+                radius={4} 
               />
             </BarChart>
-          </ResponsiveContainer>
-        </div>
+          </ChartContainer>
+        )}
       </CardContent>
+      <CardFooter className="flex-col items-start gap-2 text-sm">
+        <div className="flex gap-2 font-medium leading-none">
+          {trendPercentage > 0 ? 'Over budget' : 'Under budget'} by {Math.abs(trendPercentage)}% this month
+          <TrendingUp className="h-4 w-4" />
+        </div>
+        <div className="leading-none text-muted-foreground">
+          Showing cost analysis for the last {data.length} months
+        </div>
+        <div className="mt-2 w-full flex justify-end">
+          <Button variant="outline" size="sm" onClick={handleDownload}>
+            <Download className="h-3.5 w-3.5 mr-1.5" />
+            Download Data
+          </Button>
+        </div>
+      </CardFooter>
     </Card>
   )
 }

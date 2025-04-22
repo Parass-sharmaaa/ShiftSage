@@ -10,6 +10,7 @@ import { toast } from "sonner"
 import { exportReportAsPDF } from '@/utils/reportUtils';
 import DailyOvertimeReport from './DailyOvertimeReport';
 import DepartmentAllocationReport from './DepartmentAllocationReport';
+import { useAuth } from "@/contexts/auth";
 
 interface ReportType {
   id: string
@@ -26,6 +27,8 @@ const reportTypes: ReportType[] = [
 ]
 
 const ReportGenerator = () => {
+  // We're using useAuth() to ensure the component has access to auth context
+  useAuth()
   const [startDate, setStartDate] = useState<Date | undefined>(new Date())
   const [endDate, setEndDate] = useState<Date | undefined>(new Date())
   const [department, setDepartment] = useState("all")

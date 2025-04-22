@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
-import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip, TooltipProps } from "recharts"
+import { LineChart, Line, XAxis, YAxis, Tooltip, TooltipProps } from "recharts"
 import { OvertimeTrend } from "@/types"
 
 interface DepartmentTrendsTabProps {
@@ -44,12 +44,16 @@ const DepartmentTrendsTab = ({
           ) : (
             <ChartContainer
               config={{
-                hours: { color: "hsl(var(--chart-purple))" }
+                hours: {
+                  color: "hsl(var(--chart-purple))",
+                  theme: { light: "#a78bfa", dark: "#7c3aed" }
+                }
               }}
+              width="100%"
+              height={300}
             >
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={overtimeTrend} margin={{ top: 20, right: 30, left: 20, bottom: 80 }}>
-                  <XAxis 
+              <LineChart data={overtimeTrend} margin={{ top: 20, right: 30, left: 20, bottom: 80 }}>
+                <XAxis 
                     dataKey="date" 
                     tick={{ fill: 'hsl(var(--chart-label))', fontSize: 12 }}
                     axisLine={{ stroke: 'hsl(var(--chart-label))' }}
@@ -73,7 +77,6 @@ const DepartmentTrendsTab = ({
                     dot={{ fill: "hsl(var(--chart-purple))", r: 4, strokeWidth: 0 }}
                   />
                 </LineChart>
-              </ResponsiveContainer>
             </ChartContainer>
           )}
         </div>

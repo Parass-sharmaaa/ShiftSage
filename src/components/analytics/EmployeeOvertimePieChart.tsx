@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { PieChart, Pie, Cell, ResponsiveContainer, Label } from "recharts"
+import { PieChart, Pie, Cell, Label } from "recharts"
 import { OvertimeRequest } from "@/types"
 import PieChartCenterLabel from "./PieChartCenterLabel"
 import { 
@@ -53,7 +53,7 @@ const EmployeeOvertimePieChart = ({
         <CardDescription>Percentage of total overtime by employee</CardDescription>
       </CardHeader>
       <CardContent className="flex-1 pb-0">
-        <div className="mx-auto aspect-square max-h-[300px]">
+        <div className="mx-auto aspect-square max-h-[400px]">
           {isLoading ? (
             <div className="flex items-center justify-center h-full">
               <Skeleton className="h-full w-full rounded-md" />
@@ -62,17 +62,18 @@ const EmployeeOvertimePieChart = ({
             <ChartContainer
               config={chartConfig}
               className="mx-auto aspect-square"
+              width="100%"
+              height={400}
             >
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
-                  <Pie
+              <PieChart margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
+                <Pie
                     data={employeeOvertimeData}
                     dataKey="value"
                     nameKey="name"
                     cx="50%"
                     cy="50%"
-                    innerRadius={60}
-                    outerRadius={100}
+                    innerRadius={80}
+                    outerRadius={140}
                     paddingAngle={2}
                     onClick={handlePieClick}
                     isAnimationActive={true}
@@ -125,26 +126,49 @@ const EmployeeOvertimePieChart = ({
                               ? `${((value / totalOvertimeHours) * 100).toFixed(1)}%` 
                               : '0%';
                             const requests = entry.payload.requests || 0;
-                            return [
-                              `${value} hours (${percentage})`, 
-                              `${requests} request${requests !== 1 ? 's' : ''}`
-                            ];
+                            
+                            const color = entry.payload.fill || entry.color;
+                            const isActive = selectedEmployee === entry.payload.name;
+                            
+                            return (
+                              <div className="flex flex-col gap-2">
+                                <div className="flex items-center gap-2 mb-1">
+                                  <div 
+                                    className="h-3 w-3 rounded-sm"
+                                    style={{ backgroundColor: color }}
+                                  />
+                                  <span className={`font-medium ${isActive ? 'font-bold' : ''}`}>
+                                    {entry.payload.name}
+                                  </span>
+                                </div>
+                                <div className="flex justify-between gap-2">
+                                  <span className="text-muted-foreground">Hours:</span>
+                                  <span className="font-mono font-medium tabular-nums text-foreground">{value} ({percentage})</span>
+                                </div>
+                                <div className="flex justify-between gap-2">
+                                  <span className="text-muted-foreground">Requests:</span>
+                                  <span className="font-mono font-medium tabular-nums text-foreground">{requests}</span>
+                                </div>
+                              </div>
+                            );
                           }
-                          return [`${value} hours`, 'Overtime'];
+                          return value;
                         }}
                       />
                     }
+                    wrapperStyle={{ outline: 'none' }}
                   />
                 </PieChart>
-              </ResponsiveContainer>
             </ChartContainer>
           )}
         </div>
       </CardContent>
-      <ChartFooter 
-        selectedEmployee={selectedEmployee} 
-        onEmployeeSelect={onEmployeeSelect} 
-      />
+      <CardFooter className="pt-0">
+        <ChartFooter 
+          selectedEmployee={selectedEmployee} 
+          onEmployeeSelect={onEmployeeSelect} 
+        />
+      </CardFooter>
     </Card>
   )
 }

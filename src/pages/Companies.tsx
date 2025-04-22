@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { Company } from "@/types";
 import { EditCompanyDialog } from "@/components/companies/EditCompanyDialog";
 import { CompanyHeader } from "@/components/companies/CompanyHeader";

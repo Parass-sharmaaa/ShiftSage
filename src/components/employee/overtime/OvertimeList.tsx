@@ -106,6 +106,22 @@ export function OvertimeList({ employeeId, startDate, endDate, searchQuery }: Ov
     }
 
     fetchOvertimeData();
+
+    // Setup realtime subscription for overtime requests
+    const channel = supabase
+      .channel(`overtime-list-${employeeId || 'all'}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'overtime_requests',
+        ...(employeeId ? { filter: `employee_id=eq.${employeeId}` } : {})
+      }, () => {
+        fetchOvertimeData();
+      })
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [employeeId, startDate, endDate]);
 
   // Apply search filter when searchQuery or fetched data changes

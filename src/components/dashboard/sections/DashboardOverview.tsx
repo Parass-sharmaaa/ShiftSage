@@ -49,10 +49,13 @@ const DashboardOverview = ({
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold">Pending Approvals</h2>
               <Button 
-                variant="outline" 
+                variant="secondary" 
                 size="sm"
+                className="flex items-center gap-1 shadow-sm px-4 py-2"
+                aria-label="View all pending requests"
                 onClick={() => navigate("/pending-requests")}
               >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
                 View all
               </Button>
             </div>

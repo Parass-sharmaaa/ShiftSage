@@ -64,8 +64,10 @@ const PendingApprovalsList = ({ requests, loading }: PendingApprovalsListProps) 
                 </div>
               </div>
               <Button
-                variant="ghost"
-                size="sm"
+                variant="outline"
+                size="icon"
+                className="rounded-full border shadow-sm hover:bg-accent"
+                aria-label={`View details for request ${request.id}`}
                 onClick={() => navigate(`/request/${request.id}`)}
               >
                 <ChevronRight className="h-5 w-5" />
@@ -77,10 +79,13 @@ const PendingApprovalsList = ({ requests, loading }: PendingApprovalsListProps) 
         {requests.length > 5 && (
           <div className="mt-4 flex justify-center">
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
+              className="flex items-center gap-1 shadow-sm px-4 py-2"
+              aria-label="View all pending approval requests"
               onClick={() => navigate('/pending-requests')}
             >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
               View all {requests.length} requests
             </Button>
           </div>

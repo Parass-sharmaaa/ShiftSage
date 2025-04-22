@@ -16,6 +16,7 @@ export const AllProviders: FC<ProvidersProps> = ({ children }) => (
   </BrowserRouter>
 );
 
+
 export function renderWithProviders(
   ui: React.ReactElement,
   options?: Omit<RenderOptions, 'wrapper'>

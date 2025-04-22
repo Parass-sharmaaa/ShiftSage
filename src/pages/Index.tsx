@@ -31,27 +31,28 @@ const Index = () => {
                     <CardTitle className="text-xl">My Requests</CardTitle>
                     <CardDescription>View your overtime requests</CardDescription>
                   </CardHeader>
-                  <CardFooter className="pt-2">
-                    <Button asChild variant="outline" className="w-full">
-                      <Link to="/my-requests">View Requests</Link>
-                    </Button>
+                  <CardFooter className="pt-2 flex justify-center">
+                    <Button asChild variant="secondary" aria-label="View My Requests">
+  <Link to="/my-requests">View Requests</Link>
+</Button>
                   </CardFooter>
                 </Card>
 
                 {user.role !== 'super_admin' && (
                   <Card>
                     <CardHeader className="pb-2">
-                      <div className="bg-status-approved/10 p-2 rounded-full w-fit mb-2">
-                        <FileSpreadsheet className="h-6 w-6 text-status-approved" />
-                      </div>
-                      <CardTitle className="text-xl">Submit Request</CardTitle>
-                      <CardDescription>Create a new overtime request</CardDescription>
-                    </CardHeader>
-                    <CardFooter className="pt-2">
-                      <Button asChild variant="outline" className="w-full">
-                        <Link to="/overtime">New Request</Link>
-                      </Button>
-                    </CardFooter>
+  <div className="bg-status-approved/10 p-2 rounded-full w-fit mb-2">
+    <FileSpreadsheet className="h-6 w-6 text-status-approved" />
+  </div>
+  <CardTitle className="text-xl">Submit Request</CardTitle>
+  <CardDescription>Create a new overtime request</CardDescription>
+</CardHeader>
+<CardFooter className="pt-2 flex justify-center">
+  <Button asChild variant="secondary" aria-label="Create New Overtime Request">
+    <Link to="/overtime">New Request</Link>
+  </Button>
+</CardFooter>
+
                   </Card>
                 )}
               </>
@@ -66,8 +67,8 @@ const Index = () => {
                   <CardTitle className="text-xl">Pending Requests</CardTitle>
                   <CardDescription>Review pending overtime requests</CardDescription>
                 </CardHeader>
-                <CardFooter className="pt-2">
-                  <Button asChild variant="outline" className="w-full">
+                <CardFooter className="pt-2 flex justify-center">
+                  <Button asChild aria-label="View Pending Requests">
                     <Link to="/pending-requests">View Requests</Link>
                   </Button>
                 </CardFooter>

@@ -3,7 +3,7 @@ import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { Button } from "@/components/ui/button"
 import RequestTable from "@/components/dashboard/RequestTable"
 import { Link } from "react-router-dom"
-import { PlusIcon, RefreshCw } from "lucide-react"
+import { PlusIcon } from "lucide-react"
 import { 
   Tabs, 
   TabsContent, 
@@ -16,20 +16,14 @@ import { useAuth } from "@/contexts/auth"
 const MyRequests = () => {
   const { user } = useAuth()
   const [activeTab, setActiveTab] = useState("all")
-  const [refreshing, setRefreshing] = useState(false)
-  const { getUserRequests, refreshRequests, loading } = useOvertime()
+  
+  const { getUserRequests, loading } = useOvertime()
   
   const allRequests = getUserRequests()
   const pendingRequests = allRequests.filter(request => request.status === 'pending')
   const approvedRequests = allRequests.filter(request => request.status === 'approved')
   const rejectedRequests = allRequests.filter(request => request.status === 'rejected')
   const pendingVpRequests = allRequests.filter(request => request.status === 'pending_vp_approval')
-  
-  const handleRefresh = async () => {
-    setRefreshing(true)
-    await refreshRequests()
-    setRefreshing(false)
-  }
   
   return (
     <div className="space-y-6">
@@ -41,24 +35,12 @@ const MyRequests = () => {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={handleRefresh}
-            disabled={refreshing}
-          >
-            <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-          {/* Hide New Request button for Super Admin/App Owner */}
-          {user?.role !== 'super_admin' && user?.role !== 'app_owner' && (
-            <Button asChild>
+          <Button asChild>
               <Link to="/submit-request">
                 <PlusIcon className="h-4 w-4 mr-2" />
                 New Request
               </Link>
             </Button>
-          )}
         </div>
       </div>
       

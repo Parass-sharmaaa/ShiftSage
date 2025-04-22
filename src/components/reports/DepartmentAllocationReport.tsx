@@ -153,7 +153,7 @@ const DepartmentAllocationReport = ({ exportMode = false, startDate, endDate, de
           </CardHeader>
           <CardContent>
             <div className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height={300}>
                 <PieChart>
                   <Pie
                     data={data}

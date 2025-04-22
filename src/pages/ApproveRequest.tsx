@@ -31,7 +31,13 @@ const ApproveRequest = () => {
           <h1 className="text-2xl font-bold tracking-tight">Approve Request</h1>
           <p className="text-muted-foreground">Invalid request ID</p>
         </div>
-        <Button onClick={() => navigate('/pending-requests')} variant="outline" size="sm">
+        <Button 
+  onClick={() => navigate('/pending-requests')}
+  variant="secondary"
+  size="sm"
+  className="flex items-center gap-1 shadow-sm px-4 py-2"
+  aria-label="Go back to pending requests"
+>
           <ArrowLeft className="h-4 w-4 mr-2" />
           Go Back
         </Button>
@@ -48,7 +54,13 @@ const ApproveRequest = () => {
           <h1 className="text-2xl font-bold tracking-tight">Approve Request</h1>
           <p className="text-muted-foreground">Request not found</p>
         </div>
-        <Button onClick={() => navigate('/pending-requests')} variant="outline" size="sm">
+        <Button 
+  onClick={() => navigate('/pending-requests')}
+  variant="secondary"
+  size="sm"
+  className="flex items-center gap-1 shadow-sm px-4 py-2"
+  aria-label="Go back to pending requests"
+>
           <ArrowLeft className="h-4 w-4 mr-2" />
           Go Back
         </Button>
@@ -65,7 +77,13 @@ const ApproveRequest = () => {
             This request has already been {request.status}
           </p>
         </div>
-        <Button onClick={() => navigate('/pending-requests')} variant="outline" size="sm">
+        <Button 
+  onClick={() => navigate('/pending-requests')}
+  variant="secondary"
+  size="sm"
+  className="flex items-center gap-1 shadow-sm px-4 py-2"
+  aria-label="Go back to pending requests"
+>
           <ArrowLeft className="h-4 w-4 mr-2" />
           Go Back
         </Button>
@@ -82,7 +100,13 @@ const ApproveRequest = () => {
             Review and approve overtime request
           </p>
         </div>
-        <Button onClick={() => navigate('/pending-requests')} variant="outline" size="sm">
+        <Button 
+  onClick={() => navigate('/pending-requests')}
+  variant="secondary"
+  size="sm"
+  className="flex items-center gap-1 shadow-sm px-4 py-2"
+  aria-label="Go back to pending requests"
+>
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back to Requests
         </Button>
