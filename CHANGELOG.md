@@ -1,6 +1,18 @@
 
 # Changelog
 
+## 2025-04-23
+
+### Stability & Testing Improvements
+- Fixed failing tests in PendingRequests component:
+  - Updated test assertions to match actual rendered output
+  - Improved test robustness by using proper DOM querying techniques
+  - Fixed TypeScript errors related to testing library matchers
+- Resolved ESLint warnings across the codebase:
+  - Replaced generic 'any' types with specific type definitions in ApprovalStatusBarChart
+  - Fixed unused variable warnings in test files
+  - Improved type definitions in Jest DOM declaration files
+
 ## 2025-04-22 (Update 2)
 
 ### Major Updates
