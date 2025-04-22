@@ -12,6 +12,8 @@ import {
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CompanyFormValues, companyFormSchema } from "./companySettingsSchema"
+import { useEffect } from "react"
+import { extractSafeFieldProps } from "@/utils/dom-prop-validator"
 
 interface CompanySettingsFormProps {
   defaultValues: Partial<CompanyFormValues>
@@ -20,15 +22,26 @@ interface CompanySettingsFormProps {
 }
 
 export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: CompanySettingsFormProps) {
-  // Initialize the form
+  // Initialize the form with proper type coercion for number fields
   const form = useForm<CompanyFormValues>({
     resolver: zodResolver(companyFormSchema),
-    defaultValues
+    defaultValues,
+    mode: 'onChange' // Validate on change instead of on submit to provide immediate feedback
   })
+  
+  // Handle form reset when defaultValues change
+  useEffect(() => {
+    if (defaultValues) {
+      form.reset(defaultValues);
+    }
+  }, [form, defaultValues]);
 
+  // Extract only the necessary form props to avoid DOM warnings
+  const { handleSubmit } = form;
+  
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <FormField
           control={form.control}
           name="companyName"
@@ -36,7 +49,10 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
             <FormItem>
               <FormLabel>Company Name</FormLabel>
               <FormControl>
-                <Input {...field} placeholder="Enter company name" />
+                <Input 
+                  {...extractSafeFieldProps(field)}
+                  placeholder="Enter company name" 
+                />
               </FormControl>
               <FormDescription>
                 This name will appear in all reports and notifications
@@ -53,7 +69,15 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
             <FormItem>
               <FormLabel>Maximum Overtime Hours (per month)</FormLabel>
               <FormControl>
-                <Input type="number" {...field} placeholder="Enter maximum overtime hours" />
+                <Input 
+                  type="number" 
+                  value={field.value || ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  name={field.name}
+                  ref={field.ref}
+                  placeholder="Enter maximum overtime hours" 
+                />
               </FormControl>
               <FormDescription>
                 Employees cannot exceed this limit of overtime hours per month
@@ -72,7 +96,11 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
               <FormControl>
                 <select 
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2"
-                  {...field}
+                  value={field.value || ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  name={field.name}
+                  ref={field.ref}
                 >
                   <option value="sunday">Sunday</option>
                   <option value="monday">Monday</option>

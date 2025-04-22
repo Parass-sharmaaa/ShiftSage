@@ -1,6 +1,7 @@
 
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client"
+import { logger } from '@/utils/logger';;
 
 export const useUserFormData = (open: boolean) => {
   const [dbDepartments, setDbDepartments] = useState<string[]>([]);
@@ -25,7 +26,7 @@ export const useUserFormData = (open: boolean) => {
         .order('name');
 
       if (deptsError) {
-        console.error("Error fetching departments:", deptsError);
+        logger.error("Error fetching departments:", deptsError);
       } else if (departmentsData && departmentsData.length > 0) {
         const deptNames = departmentsData.map(d => d.name);
         setDbDepartments(deptNames);
@@ -38,7 +39,7 @@ export const useUserFormData = (open: boolean) => {
         .order('name');
 
       if (shiftsError) {
-        console.error("Error fetching shifts:", shiftsError);
+        logger.error("Error fetching shifts:", shiftsError);
       } else if (shiftsData && shiftsData.length > 0) {
         const shiftNames = shiftsData.map(s => s.name);
         setDbShifts(shiftNames);
@@ -52,7 +53,7 @@ export const useUserFormData = (open: boolean) => {
         .order('status');
       
       if (statusError) {
-        console.error("Error fetching statuses:", statusError);
+        logger.error("Error fetching statuses:", statusError);
       } else if (statusData && statusData.length > 0) {
         // Extract unique statuses
         const uniqueStatuses = [...new Set(statusData.map(item => item.status))];
@@ -69,7 +70,7 @@ export const useUserFormData = (open: boolean) => {
         .order('residency');
       
       if (residencyError) {
-        console.error("Error fetching residency options:", residencyError);
+        logger.error("Error fetching residency options:", residencyError);
       } else if (residencyData && residencyData.length > 0) {
         // Extract unique residency options
         const uniqueResidency = [...new Set(residencyData.map(item => item.residency))];
@@ -78,7 +79,7 @@ export const useUserFormData = (open: boolean) => {
         setDbResidencyOptions(['Resident', 'Non-resident']);
       }
     } catch (error) {
-      console.error("Error fetching data:", error);
+      logger.error("Error fetching data:", error);
     } finally {
       setIsLoading(false);
     }

@@ -4,6 +4,7 @@ import { toast } from "sonner"
 import { Shift } from "@/types"
 import { supabase } from "@/integrations/supabase/client"
 import { useAuth } from "@/contexts/auth"
+import { logger } from '@/utils/logger';
 
 export function useShiftForm(
   shift: Shift | null,
@@ -24,12 +25,12 @@ export function useShiftForm(
         return
       }
 
-      console.log("Validating shift data")
+      logger.log("Validating shift data")
       // Check for validation errors
       const isValid = validateShift(shiftName, startTime, endTime, shift?.id)
       if (!isValid) return
       
-      console.log("Saving shift:", { shiftName, startTime, endTime, companyId: user.companyId })
+      logger.log("Saving shift:", { shiftName, startTime, endTime, companyId: user.companyId })
       setIsSaving(true)
       
       if (shift) {
@@ -38,7 +39,7 @@ export function useShiftForm(
         await createNewShift()
       }
     } catch (error) {
-      console.error("Error in saveShift:", error)
+      logger.error("Error in saveShift:", error)
       toast.error("An error occurred while saving the shift")
     } finally {
       setIsSaving(false)
@@ -47,7 +48,7 @@ export function useShiftForm(
 
   const updateExistingShift = async () => {
     try {
-      console.log("Updating existing shift")
+      logger.log("Updating existing shift")
       // Update existing shift in Supabase
       const { error, data } = await supabase
         .from('shifts')
@@ -60,7 +61,7 @@ export function useShiftForm(
         .select()
       
       if (error) {
-        console.error("Error updating shift:", error)
+        logger.error("Error updating shift:", error)
         toast.error("Failed to update shift")
         return
       }
@@ -80,14 +81,14 @@ export function useShiftForm(
         toast.success("Shift updated successfully")
       }
     } catch (error) {
-      console.error("Error in updateExistingShift:", error)
+      logger.error("Error in updateExistingShift:", error)
       toast.error("Failed to update shift")
     }
   }
   
   const createNewShift = async () => {
     try {
-      console.log("Creating new shift")
+      logger.log("Creating new shift")
       // Add new shift to Supabase
       const { data, error } = await supabase
         .from('shifts')
@@ -100,7 +101,7 @@ export function useShiftForm(
         .select()
       
       if (error) {
-        console.error("Error adding shift:", error)
+        logger.error("Error adding shift:", error)
         toast.error("Failed to add shift")
         return
       }
@@ -121,7 +122,7 @@ export function useShiftForm(
         toast.success("New shift added successfully")
       }
     } catch (error) {
-      console.error("Error in createNewShift:", error)
+      logger.error("Error in createNewShift:", error)
       toast.error("Failed to create new shift")
     }
   }

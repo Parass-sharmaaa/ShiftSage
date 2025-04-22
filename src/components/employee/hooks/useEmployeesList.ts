@@ -4,7 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { UserRole } from "@/types";
 import { Employee } from "@/pages/employee/hooks/useEmployeeManagement";
 // Employee: { id, name, email, role, department, position, status, shift, residency, worker_type }
-import { useAuth } from "@/contexts/auth";
+import { useAuth } from "@/contexts/auth"
+import { logger } from '@/utils/logger';;
 
 export function useEmployeesList() {
   const [users, setUsers] = useState<Employee[]>([]);
@@ -42,9 +43,9 @@ export function useEmployeesList() {
       }));
       setUsers(employees as Employee[]);
     }
-    console.log(`Loaded ${employees.length} employees from Supabase`);
+    logger.log(`Loaded ${employees.length} employees from Supabase`);
   } catch (error) {
-    console.error('Error loading employee data:', error);
+    logger.error('Error loading employee data:', error);
     toast.error('Failed to load employees');
   } finally {
     setIsLoading(false);
@@ -57,7 +58,7 @@ export function useEmployeesList() {
 
   const handleRoleChange = async (userId: string, newRole: UserRole) => {
     try {
-      console.log('Handling role change:', { userId, newRole });
+      logger.log('Handling role change:', { userId, newRole });
       
       const { error } = await supabase
         .from('employees')
@@ -72,14 +73,14 @@ export function useEmployeesList() {
       
       toast.success("User role updated successfully");
     } catch (error) {
-      console.error("Error changing role:", error);
+      logger.error("Error changing role:", error);
       toast.error("Failed to update user role");
     }
   };
   
   const handleDepartmentChange = async (userId: string, newDepartment: string) => {
     try {
-      console.log('Handling department change:', { userId, newDepartment });
+      logger.log('Handling department change:', { userId, newDepartment });
       
       const { error } = await supabase
         .from('employees')
@@ -94,14 +95,14 @@ export function useEmployeesList() {
       
       toast.success("User department updated successfully");
     } catch (error) {
-      console.error("Error changing department:", error);
+      logger.error("Error changing department:", error);
       toast.error("Failed to update department");
     }
   };
 
   const addEmployee = async (employee: Omit<Employee, 'id'>) => {
     try {
-      console.log('Adding new employee:', employee);
+      logger.log('Adding new employee:', employee);
       
       if (!canCreateEmployees) {
         toast.error("You don't have permission to create employees");
@@ -110,7 +111,7 @@ export function useEmployeesList() {
       
       if (!user?.companyId) {
         toast.error("Cannot add employee: Your user profile is missing a company association.");
-        console.error('Error adding employee: Logged-in user does not have a companyId.');
+        logger.error('Error adding employee: Logged-in user does not have a companyId.');
         return;
       }
 
@@ -132,7 +133,7 @@ export function useEmployeesList() {
         company_id: user.companyId
       };
       
-      console.log('Inserting employee data:', employeeData);
+      logger.log('Inserting employee data:', employeeData);
       
       const { data, error } = await supabase
         .from('employees')
@@ -140,7 +141,7 @@ export function useEmployeesList() {
         .select();
       
       if (error) {
-        console.error('Supabase error details:', error);
+        logger.error('Supabase error details:', error);
         throw error;
       }
       
@@ -162,7 +163,7 @@ export function useEmployeesList() {
         setIsNewUserDialogOpen(false);
       }
     } catch (error: unknown) {
-      console.error("Error adding employee:", error);
+      logger.error("Error adding employee:", error);
       if (typeof error === "object" && error !== null && "message" in error && typeof (error as { message?: string }).message === "string") {
         const errMsg = (error as { message?: string }).message;
         if (errMsg.includes("row-level security policy")) {

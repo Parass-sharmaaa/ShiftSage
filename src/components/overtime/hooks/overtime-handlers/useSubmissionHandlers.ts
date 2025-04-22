@@ -6,7 +6,8 @@ import { useNavigationHandlers } from "./useNavigationHandlers";
 
 import { supabase } from "@/integrations/supabase/client";
 
-import { User } from '@/types';
+import { User } from '@/types'
+import { logger } from '@/utils/logger';;
 
 interface SubmissionHandlersProps {
   user: User | null;
@@ -79,7 +80,7 @@ export function useSubmissionHandlers({
         handleSuccessNavigation();
       } else {
         // If prepare failed, try the legacy approach
-        console.log("Prepare function failed, falling back to legacy submission");
+        logger.log("Prepare function failed, falling back to legacy submission");
         await submitRequestToApi();
       }
       
@@ -128,7 +129,7 @@ export function useSubmissionHandlers({
       // Use different submission method based on user role
       if (user?.role === 'department_head') {
         // For department heads, submitting a request on behalf of an employee
-        // console.log("SUBMISSION DEBUG: Attempting as department head", {
+        // logger.log("SUBMISSION DEBUG: Attempting as department head", {
         //   user,
         //   selectedEmployeeId,
         //   request
@@ -137,7 +138,7 @@ export function useSubmissionHandlers({
         // "Submitting department overtime request", { employeeId: selectedEmployeeId });
         
         try {
-          // console.log("SUBMISSION DEBUG: Calling submitDepartmentOvertimeRequest", {
+          // logger.log("SUBMISSION DEBUG: Calling submitDepartmentOvertimeRequest", {
           //   selectedEmployeeId,
           //   request: request
           // });
@@ -145,7 +146,7 @@ export function useSubmissionHandlers({
           // Properly format the single request as an array of one item
           success = await submitDepartmentOvertimeRequest(selectedEmployeeId, [request]);
           
-          // console.log("SUBMISSION DEBUG: submitDepartmentOvertimeRequest result", {
+          // logger.log("SUBMISSION DEBUG: submitDepartmentOvertimeRequest result", {
           //   success
           // });
           

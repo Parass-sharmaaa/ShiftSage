@@ -52,7 +52,9 @@ jest.mock('@/contexts/overtime', () => {
         productivityIndex: 90,
         productivityIndexTrend: 3,
         overtimeApprovalRate: 85,
-        overtimeApprovalRateTrend: 5
+        overtimeApprovalRateTrend: 5,
+        approvedRequestsThisMonth: 12,
+        employeesExceeding104Hours: 1
       }),
       getDepartmentComparison: () => [{ department: 'Engineering', hours: 40, perEmployee: 10 }],
       getShiftOvertimeTrends: () => [{ month: 'Jan', morningShift: 10, afternoonShift: 15, nightShift: 5 }],

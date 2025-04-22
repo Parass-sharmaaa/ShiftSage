@@ -11,6 +11,7 @@ import { Link } from "react-router-dom"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { ClockIcon, PlusCircleIcon } from "lucide-react"
 import { UserRole } from "@/types"
+import { logger } from '@/utils/logger';
 
 export function OvertimeSection() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -55,7 +56,7 @@ export function OvertimeSection() {
           const employeeMonthlyHours = getEmployeeMonthlyOvertimeHours(employeeIdForThresholdCheck, requestMonth, requestYear);
           exceedsThreshold = employeeMonthlyHours > THRESHOLD_HOURS;
         } else {
-          console.warn(`Could not determine employee ID for threshold check for request ID: ${req.id}`);
+          logger.warn(`Could not determine employee ID for threshold check for request ID: ${req.id}`);
         }
 
         // Only include if created by plant manager, exceeds threshold, or explicitly requires VP approval

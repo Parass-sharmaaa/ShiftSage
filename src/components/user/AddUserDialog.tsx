@@ -23,7 +23,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, Loader2 } from "lucide-react";
-import { useAuth } from "@/contexts/auth";
+import { useAuth } from "@/contexts/auth"
+import { logger } from '@/utils/logger';;
 
 interface User {
   id: string;
@@ -93,7 +94,7 @@ export const AddUserDialog = ({
           .limit(1);
           
         if (error) {
-          console.error('Error fetching company ID:', error);
+          logger.error('Error fetching company ID:', error);
           return;
         }
         
@@ -101,7 +102,7 @@ export const AddUserDialog = ({
           setCompanyId(data[0].id);
         }
       } catch (error) {
-        console.error('Error in fetchCompanyId:', error);
+        logger.error('Error in fetchCompanyId:', error);
       }
     };
     
@@ -114,7 +115,7 @@ export const AddUserDialog = ({
     const fetchDepartments = async () => {
       setIsLoadingDepartments(true);
       try {
-        console.log('Fetching departments for company ID:', companyId);
+        logger.log('Fetching departments for company ID:', companyId);
         const { data, error } = await supabase
           .from('departments')
           .select('id, name, company_id')
@@ -125,7 +126,7 @@ export const AddUserDialog = ({
         }
         
         setDepartments(data || []);
-        console.log('Fetched departments:', data?.length || 0);
+        logger.log('Fetched departments:', data?.length || 0);
         
         if (data && data.length > 0) {
           setNewUser(prev => ({
@@ -134,7 +135,7 @@ export const AddUserDialog = ({
           }));
         }
       } catch (error) {
-        console.error('Error fetching departments:', error);
+        logger.error('Error fetching departments:', error);
         toast.error('Failed to load departments');
       } finally {
         setIsLoadingDepartments(false);
@@ -170,7 +171,7 @@ export const AddUserDialog = ({
           }));
         }
       } catch (error) {
-        console.error('Error fetching shifts:', error);
+        logger.error('Error fetching shifts:', error);
         toast.error('Failed to load shifts');
       } finally {
         setIsLoadingShifts(false);
@@ -264,7 +265,7 @@ export const AddUserDialog = ({
       
       setEmailError(null);
     } catch (error) {
-      console.error("Error creating user:", error);
+      logger.error("Error creating user:", error);
       toast.error("An unexpected error occurred");
     } finally {
       setIsSubmitting(false);

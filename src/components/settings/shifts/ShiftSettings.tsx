@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Loader2, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/contexts/auth"
+import { logger } from '@/utils/logger';
 
 export function ShiftSettings() {
   const [shifts, setShifts] = useState<Shift[]>([])
@@ -20,7 +21,7 @@ export function ShiftSettings() {
   // Load shifts on mount
   const fetchShifts = useCallback(async () => {
     if (!user?.companyId) {
-      console.error("Missing company ID")
+      logger.error("Missing company ID")
       toast.error("Unable to fetch shifts: No company ID found")
       setIsLoading(false)
       return
@@ -47,7 +48,7 @@ export function ShiftSettings() {
       }))
       setShifts(mappedShifts)
     } catch (error) {
-      console.error("Error fetching shifts:", error)
+      logger.error("Error fetching shifts:", error)
       toast.error("Failed to load shifts")
     } finally {
       setIsLoading(false)
@@ -86,7 +87,7 @@ export function ShiftSettings() {
       setShifts(shifts.filter(s => s.id !== shiftId))
       toast.success("Shift deleted successfully")
     } catch (error) {
-      console.error("Error deleting shift:", error)
+      logger.error("Error deleting shift:", error)
       toast.error("Failed to delete shift")
     }
   }

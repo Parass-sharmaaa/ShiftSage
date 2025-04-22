@@ -1,6 +1,7 @@
 
 import React, { Component, ErrorInfo, ReactNode } from "react";
-import { toast } from "sonner";
+import { toast } from "sonner"
+import { logger } from '@/utils/logger';;
 
 interface Props {
   children: ReactNode;
@@ -24,7 +25,7 @@ class ErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error("Uncaught error:", error, errorInfo);
+    logger.error("Uncaught error:", error, errorInfo);
     toast.error("An unexpected error occurred");
   }
 

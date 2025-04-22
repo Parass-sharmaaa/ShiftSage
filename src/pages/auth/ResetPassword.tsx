@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eye, EyeOff } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "sonner"
+import { logger } from '@/utils/logger';;
 
 const ResetPassword = () => {
   const [password, setPassword] = useState("");
@@ -56,7 +57,7 @@ const ResetPassword = () => {
       toast.success("Password has been reset successfully");
       navigate("/login");
     } catch (error) {
-      console.error("Password reset failed:", error);
+      logger.error("Password reset failed:", error);
       toast.error("Failed to reset password. The token may be invalid or expired.");
     } finally {
       setIsLoading(false);

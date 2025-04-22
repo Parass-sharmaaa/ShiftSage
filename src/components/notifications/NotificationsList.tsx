@@ -2,7 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/auth/AuthContext';
 import { NotificationService } from '@/services/notificationService';
 import { NotificationItem } from './NotificationItem';
-import type { Database } from '@/types/supabase-types';
+import type { Database } from '@/types/supabase-types'
+import { logger } from '@/utils/logger';;
 
 type Notification = Database['public']['Tables']['notifications']['Row'];
 
@@ -26,7 +27,7 @@ export const NotificationsList: React.FC = () => {
       
       setNotifications(data);
     } catch (error) {
-      console.error('Error fetching notifications:', error);
+      logger.error('Error fetching notifications:', error);
     } finally {
       setLoading(false);
     }

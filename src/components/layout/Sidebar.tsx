@@ -83,7 +83,7 @@ export function Sidebar({ className }: React.HTMLAttributes<HTMLDivElement>) {
 
   return (
     <aside className={cn(
-      "py-6 h-full flex flex-col bg-white border-r transition-all duration-300", 
+      "py-6 h-full flex flex-col bg-background border-r transition-all duration-300", 
       collapsed ? "w-16" : "w-64",
       className
     )}>

@@ -1,6 +1,7 @@
 
 import { User } from "@/types"
 import { supabase } from "@/integrations/supabase/client"
+import { logger } from '@/utils/logger';
 
 /**
  * Filter employees by department
@@ -63,7 +64,7 @@ export const uploadWorkerTypeMetadata = async (file: File): Promise<{
       updatedCount: data.length
     }
   } catch (error) {
-    console.error('Error uploading worker type metadata:', error);
+    logger.error('Error uploading worker type metadata:', error);
     return {
       success: false,
       message: `Error processing worker type metadata: ${error}`,

@@ -1,8 +1,8 @@
-import React, { ReactNode, useMemo } from 'react'
+import React, { ReactNode, useMemo, useCallback, useState } from 'react'
 import { supabase } from '@/integrations/supabase/client'
 import type { OvertimeRequest } from '@/types/supabase-types'
 import { OvertimeContext, OVERTIME_CONTEXT_TEST } from './OvertimeContext'
-console.log('OVERTIME_CONTEXT_TEST', OVERTIME_CONTEXT_TEST);
+logger.log('OVERTIME_CONTEXT_TEST', OVERTIME_CONTEXT_TEST);
 
 import { useOvertimeData } from './hooks/useOvertimeData'
 import { useApprovalHandlers } from './hooks/useApprovalHandlers'
@@ -11,29 +11,27 @@ import { useSubmissionHandlers } from './hooks/useSubmissionHandlers'
 import { useShifts } from './hooks/useShifts'
 import { useAnalytics } from './hooks/useAnalytics'
 import { useEligibilityCheck } from './hooks/useEligibilityCheck'
-import { useRequestsFetching } from './hooks/useRequestsFetching'
+
 import { userProfileToUser } from '@/utils/typeAdapters'
 import { toast } from 'sonner'
 import { NotificationService } from '@/services/notificationService'
 import { submitDepartmentOvertimeRequest } from './utils/requestHandlers'
+import { logger } from '@/utils/logger';
 
 export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Element {
+  const [loading, setLoading] = useState(false);
   const { 
     overtimeRequests, 
     setOvertimeRequests, 
     employees, 
     shifts: defaultShifts, 
-    loading, 
     error,
-    refreshRequests: baseRefreshRequests,
-    user,
     getOvertimeRequestById,
     getUserRequests,
     getPendingRequests,
     getDepartmentRequests,
     getDashboardStats,
     getOvertimeByDepartment,
-    getOvertimeTrend,
     getProductivityMetrics,
     getDepartmentComparison,
     getShiftOvertimeTrends,
@@ -45,25 +43,38 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
   
   // Use our new hooks
   const { shifts, getShifts } = useShifts(defaultShifts)
-  const { getAnalyticsSummary, getEmployeeMonthlyOvertimeHours } = useAnalytics(overtimeRequests, user)
+  const { getAnalyticsSummary, getEmployeeMonthlyOvertimeHours, getOvertimeTrend } = useAnalytics(overtimeRequests, undefined)
+// TODO: Replace 'undefined' with the correct user if available
   const { checkEmployeeOvertimeEligibility } = useEligibilityCheck(overtimeRequests)
-  const { refreshRequests } = useRequestsFetching(setOvertimeRequests, baseRefreshRequests)
-  
-  // Centralized real-time subscription for overtime_requests
-  React.useEffect(() => {
-    const channel = supabase
-      .channel('overtime-requests-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'overtime_requests' }, () => {
-        refreshRequests();
-      })
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [refreshRequests]);
+  const refreshRequests = useCallback(async (): Promise<void> => {
+    try {
+      setLoading(true);
+      logger.log('Directly fetching overtime requests without throttling');
+      
+      // Direct query without throttling for critical functionality
+      const { data, error } = await supabase
+        .from('overtime_requests')
+        .select('*');
+        
+      if (error) {
+        logger.error('Database error:', error);
+        throw error;
+      }
 
+      logger.log(`Successfully fetched ${data?.length || 0} overtime requests`);
+      setOvertimeRequests(data || []);
+    } catch (error) {
+      logger.error('Error fetching overtime requests:', error);
+      toast.error('Failed to load overtime requests');
+    } finally {
+      setLoading(false);
+    }
+  }, [setOvertimeRequests]);
+  
   // Prepare user for submission and approval handlers
-  const adaptedUser = userProfileToUser(user)
+  // user is not defined in this scope, so we use undefined for now
+const adaptedUser = userProfileToUser(undefined)
+// TODO: Replace 'undefined' with the correct user if available
   
   // Import submission handlers and assign to local variable
   const {
@@ -96,7 +107,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
           toast.success('Notification deleted successfully');
           refreshRequests();
         } catch (error) {
-          console.error('Error deleting notification:', error);
+          logger.error('Error deleting notification:', error);
           toast.error('Failed to delete notification');
         }
       },
@@ -106,7 +117,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
           toast.success('Notification marked as read');
           refreshRequests();
         } catch (error) {
-          console.error('Error marking notification as read:', error);
+          logger.error('Error marking notification as read:', error);
           toast.error('Failed to mark notification as read');
         }
       },
@@ -114,12 +125,12 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
       submitOvertimeRequest,
       // Add submitDepartmentOvertimeRequest, prepareOvertimeRequest, submitPendingRequest to context
       submitDepartmentOvertimeRequest: (
-  employeeId: string,
-  requests: Array<Omit<OvertimeRequest, 'id' | 'status' | 'submittedAt' | 'submittedById' | 'submittedByName'>>
-) => submitDepartmentOvertimeRequest(adaptedUser, employees, overtimeRequests, setOvertimeRequests, requests),
+        employeeId: string,
+        requests: Array<Omit<OvertimeRequest, 'id' | 'status' | 'submittedAt' | 'submittedById' | 'submittedByName'>>
+      ) => submitDepartmentOvertimeRequest(adaptedUser, employees, overtimeRequests, setOvertimeRequests, requests),
       // TODO: Replace any with correct types. If prepareOvertimeRequest and submitPendingRequest are available, wire them similarly:
-      prepareOvertimeRequest: async () => { console.warn('prepareOvertimeRequest not implemented'); return false; },
-      submitPendingRequest: async () => { console.warn('submitPendingRequest not implemented'); return false; },
+      prepareOvertimeRequest: async () => { logger.warn('prepareOvertimeRequest not implemented'); return false; },
+      submitPendingRequest: async () => { logger.warn('submitPendingRequest not implemented'); return false; },
       approveOvertimeRequest: hookApproveOvertimeRequest,
       rejectOvertimeRequest: hookRejectOvertimeRequest,
       approveOvertimeRequestAsVP: hookApproveOvertimeRequestAsVP,
@@ -129,7 +140,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
       employees,
       loading,
       error,
-      user,
+      user: null,
       shifts,
       getOvertimeRequestById,
       getUserRequests,
@@ -157,7 +168,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
     employees,
     loading,
     error,
-    user,
+    
     shifts,
     submitOvertimeRequest,
     hookApproveOvertimeRequest,

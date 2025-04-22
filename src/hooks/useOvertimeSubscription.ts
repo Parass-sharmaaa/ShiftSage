@@ -1,86 +1,41 @@
-import { useEffect, useState, useRef } from 'react'
-import { supabase } from "@/integrations/supabase/client"
+import { useState, useEffect } from 'react';
 import { User } from "@/types"
-import { toast } from "sonner"
+// toast import removed as part of disabling real-time subscriptions
 
 interface UseOvertimeSubscriptionProps {
   user: User | null;
   onDataChange: () => void;
 }
 
-export function useOvertimeSubscription({ user, onDataChange }: UseOvertimeSubscriptionProps) {
+export function useOvertimeSubscription({ user }: UseOvertimeSubscriptionProps) {
   const [isConnected, setIsConnected] = useState(false)
-  const seenEvents = useRef<Set<string>>(new Set())
-  const connectionToastShown = useRef(false)
+  // Channel ref removed as part of disabling real-time subscriptions
   
+  // DISABLED REAL-TIME SUBSCRIPTION to prevent infinite loops
   useEffect(() => {
     if (!user) return
     
-    // Create a channel for real-time updates
-    const channel = supabase.channel('overtime-changes')
-      .on('postgres_changes', {
-        event: '*', // Listen for all events (INSERT, UPDATE, DELETE)
-        schema: 'public',
-        table: 'overtime_requests'
-      }, (payload) => {
-        // Create a unique ID for this event to avoid duplicate toasts
-        const newId = payload.new && 'id' in payload.new ? payload.new.id : undefined
-        const oldId = payload.old && 'id' in payload.old ? payload.old.id : undefined
-        const recordId = newId || oldId || 'unknown'
-        const eventId = `${payload.eventType}-${recordId}-${Date.now()}`
-        
-        // Only show toast if we haven't seen this exact event before
-        if (!seenEvents.current.has(eventId)) {
-          // Display a toast notification based on the event
-          if (payload.eventType === 'INSERT') {
-            toast.info('New overtime request submitted')
-          } else if (payload.eventType === 'UPDATE') {
-            const newStatus = payload.new && 'status' in payload.new ? payload.new.status : undefined
-            if (newStatus === 'approved') {
-              toast.success('An overtime request was approved')
-            } else if (newStatus === 'rejected') {
-              toast.error('An overtime request was rejected')
-            } else {
-              toast.info('An overtime request was updated')
-            }
-          } else if (payload.eventType === 'DELETE') {
-            toast.info('An overtime request was removed')
-          }
-          
-          // Add to seen events
-          seenEvents.current.add(eventId)
-          
-          // Limit the size of our set to prevent memory leaks
-          if (seenEvents.current.size > 100) {
-            // Remove oldest events when we hit limit
-            const values = Array.from(seenEvents.current)
-            for (let i = 0; i < values.length - 100; i++) {
-              seenEvents.current.delete(values[i])
-            }
-          }
-        }
-        
-        // Always trigger the callback to refresh data
-        onDataChange()
-      })
-      .subscribe((status) => {
-        setIsConnected(status === 'SUBSCRIBED')
-        
-        // Only show error toast if connection fails
-        if (status === 'CHANNEL_ERROR' && !connectionToastShown.current) {
-          toast.error('Failed to connect to real-time updates', {
-            description: 'Changes may not appear automatically',
-            duration: 5000,
-          })
-          connectionToastShown.current = true
-        }
-      })
+    // Set connected state to false since we're not using real-time
+    setIsConnected(false)
     
-    // Clean up the subscription when the component unmounts
-    return () => {
-      supabase.removeChannel(channel)
+    // Instead of real-time updates, we'll rely on manual refresh
+    // This prevents the infinite loop of Supabase requests
+    
+    // No cleanup needed since we're not creating a subscription
+  }, [user])
+  
+  // Manual refresh function disabled to prevent excessive API calls
+  /*
+  const manualRefresh = async () => {
+    if (onDataChange) {
+      try {
+        await onDataChange();
+      } catch (error) {
+        console.error('Error refreshing data:', error);
+      }
     }
-  }, [user, onDataChange])
+  };
+  */
   
   return { isConnected }
 }

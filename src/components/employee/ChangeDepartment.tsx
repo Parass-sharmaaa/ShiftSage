@@ -10,7 +10,8 @@ import {
   SelectValue 
 } from "@/components/ui/select"
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+import { toast } from "sonner"
+import { logger } from '@/utils/logger';;
 
 interface Department {
   id: string;
@@ -45,7 +46,7 @@ export function ChangeDepartment({ employee, onSave, onCancel }: ChangeDepartmen
         if (error) throw error;
         setDepartments(data || []);
       } catch (error) {
-        console.error('Error fetching departments:', error);
+        logger.error('Error fetching departments:', error);
         toast.error('Failed to load departments');
       } finally {
         setIsLoadingDepartments(false);

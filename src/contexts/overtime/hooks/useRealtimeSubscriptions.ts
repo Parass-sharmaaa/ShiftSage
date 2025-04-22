@@ -1,32 +1,22 @@
-import React, { useState } from 'react'
-import { supabase } from '@/integrations/supabase/client'
-
-type RefreshFunction = () => Promise<void>
+import { useState, useEffect } from 'react'
+// Logger removed as part of disabling real-time subscriptions
 
 /**
  * Hook to setup and manage real-time subscriptions for overtime data
  */
-export const useRealtimeSubscriptions = (refreshCallback: RefreshFunction) => {
+export const useRealtimeSubscriptions = (/* Callback removed to disable real-time subscriptions */) => {
   const [realTimeEnabled, setRealTimeEnabled] = useState(false);
 
-  // Set up the subscription once, and clean up on unmount
-  React.useEffect(() => {
-    const channel = supabase.channel('overtime-context-changes')
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'overtime_requests',
-      }, () => {
-        refreshCallback();
-      })
-      .subscribe((status) => {
-        setRealTimeEnabled(status === 'SUBSCRIBED');
-      });
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [refreshCallback]);
+  // DISABLED REAL-TIME SUBSCRIPTION to prevent infinite loops
+  useEffect(() => {
+    // Set real-time as disabled since we're not using it
+    setRealTimeEnabled(false);
+    
+    // No subscription setup to prevent infinite loops
+    // Data will need to be refreshed manually instead
+    
+    // No cleanup needed since we're not creating a subscription
+  }, []);
 
   return { realTimeEnabled };
 };

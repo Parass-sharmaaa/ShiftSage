@@ -1,7 +1,8 @@
 
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+import { toast } from "sonner"
+import { logger } from '@/utils/logger';;
 
 export function useCompanyDelete(onCompanyDeleted: (id: string) => void) {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -26,7 +27,7 @@ export function useCompanyDelete(onCompanyDeleted: (id: string) => void) {
         .eq('id', companyToDelete);
       
       if (error) {
-        console.error('Error soft-deleting company:', error);
+        logger.error('Error soft-deleting company:', error);
         toast.error(`Failed to delete company: ${error.message}`);
         return;
       }
@@ -36,7 +37,7 @@ export function useCompanyDelete(onCompanyDeleted: (id: string) => void) {
       toast.success("Company deleted successfully");
       setIsDeleteDialogOpen(false);
     } catch (error) {
-      console.error('Exception when deleting company:', error);
+      logger.error('Exception when deleting company:', error);
       toast.error('An error occurred while deleting company');
     } finally {
       setIsDeleting(false);

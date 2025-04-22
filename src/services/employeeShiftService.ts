@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
-import { EmployeeShift } from "@/types/supabase";
+import { EmployeeShift } from "@/types/supabase"
+import { logger } from '@/utils/logger';;
 
 interface EmployeeShiftRecord {
   id?: string;
@@ -34,7 +35,7 @@ export async function fetchEmployeeShifts(employeeId: string) {
     
     return data || [];
   } catch (error) {
-    console.error('Error fetching employee shifts:', error);
+    logger.error('Error fetching employee shifts:', error);
     return [];
   }
 }
@@ -63,7 +64,7 @@ export async function fetchActiveEmployeeShift(employeeId: string) {
     
     return data;
   } catch (error) {
-    console.error('Error fetching active employee shift:', error);
+    logger.error('Error fetching active employee shift:', error);
     return null;
   }
 }
@@ -89,7 +90,7 @@ export async function assignEmployeeToShift(shift: EmployeeShiftRecord) {
     
     return { success: true, data };
   } catch (error) {
-    console.error('Error assigning employee to shift:', error);
+    logger.error('Error assigning employee to shift:', error);
     return { success: false, error };
   }
 }
@@ -125,7 +126,7 @@ export async function updateEmployeeShift(id: string, updates: Partial<EmployeeS
     
     return { success: true, data };
   } catch (error) {
-    console.error('Error updating employee shift:', error);
+    logger.error('Error updating employee shift:', error);
     return { success: false, error };
   }
 }
@@ -145,7 +146,7 @@ export async function endEmployeeShift(id: string, endDate: string) {
     
     return { success: true, data };
   } catch (error) {
-    console.error('Error ending employee shift:', error);
+    logger.error('Error ending employee shift:', error);
     return { success: false, error };
   }
 }

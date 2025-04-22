@@ -1,6 +1,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+import { toast } from "sonner"
+import { logger } from '@/utils/logger';;
 
 export const usePasswordActions = () => {
   const resetPassword = async (email: string): Promise<void> => {
@@ -10,14 +11,14 @@ export const usePasswordActions = () => {
       });
       
       if (error) {
-        console.error('Password reset error:', error);
+        logger.error('Password reset error:', error);
         toast.error(error.message);
         throw error;
       }
       
       toast.success('Password reset email sent');
     } catch (error) {
-      console.error('Password reset exception:', error);
+      logger.error('Password reset exception:', error);
       toast.error('An unexpected error occurred when sending the password reset email');
       throw error;
     }
@@ -30,14 +31,14 @@ export const usePasswordActions = () => {
       });
       
       if (error) {
-        console.error('Confirm password reset error:', error);
+        logger.error('Confirm password reset error:', error);
         toast.error(error.message);
         throw error;
       }
       
       toast.success('Password has been reset successfully');
     } catch (error) {
-      console.error('Confirm password reset exception:', error);
+      logger.error('Confirm password reset exception:', error);
       toast.error('An unexpected error occurred when resetting the password');
       throw error;
     }

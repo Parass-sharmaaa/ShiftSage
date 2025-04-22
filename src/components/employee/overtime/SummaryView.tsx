@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
-import { OvertimeRequest } from "@/types/supabase-types";
+import { OvertimeRequest } from "@/types/supabase-types"
+import { logger } from '@/utils/logger';;
 
 // Define props for SummaryView
 interface SummaryViewProps {
@@ -44,7 +45,7 @@ export function SummaryView({ employeeId, startDate, endDate, searchQuery }: Sum
         
         setOvertimeHistory(data || []);
       } catch (error) {
-        console.error('Error fetching overtime data for summary:', error);
+        logger.error('Error fetching overtime data for summary:', error);
       } finally {
         setIsLoading(false);
       }

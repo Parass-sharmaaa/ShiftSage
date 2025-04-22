@@ -1,6 +1,7 @@
 import { NextApiRequest, NextApiResponse } from 'next'
 import { NotificationService } from '@/services/notificationService'
 import { getSession } from '@supabase/auth-helpers-nextjs'
+import { logger } from '@/utils/logger';
 
 export default async function handler(
   req: NextApiRequest,
@@ -27,7 +28,7 @@ export default async function handler(
         return res.status(405).json({ error: `Method ${req.method} Not Allowed` })
     }
   } catch (error) {
-    console.error('Notification delete API error:', error)
+    logger.error('Notification delete API error:', error)
     return res.status(500).json({ error: 'Internal Server Error' })
   }
 } 
