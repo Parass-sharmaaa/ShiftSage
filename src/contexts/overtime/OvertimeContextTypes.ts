@@ -56,9 +56,7 @@ export interface OvertimeContextType {
   getShiftOvertimeTrends: () => unknown
   getResidencyData: () => unknown
 
-  // Realtime
-  realTimeEnabled: boolean
-  
+
   // Other potential stubs/placeholders to review/remove if not implemented
   submitDirectOvertimeHours?: (props: unknown) => Promise<unknown>
   deleteOvertimeRequest?: (id: string) => Promise<void>

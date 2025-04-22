@@ -1,7 +1,7 @@
 
 import { Button } from "@/components/ui/button";
 import { User } from "@/types";
-import { RefreshCw, Clock, Signal } from "lucide-react";
+import { Clock, Signal } from "lucide-react";
 import { Link } from "react-router-dom";
 
 interface DashboardHeaderProps {
@@ -15,7 +15,6 @@ interface DashboardHeaderProps {
 export default function DashboardHeader({ 
   user, 
   error, 
-  refreshing, 
   onRefresh,
   isConnected 
 }: DashboardHeaderProps) {
@@ -46,19 +45,9 @@ export default function DashboardHeader({
             variant="outline" 
             size="sm" 
             onClick={onRefresh} 
-            disabled={refreshing}
+            
           >
-            {refreshing ? (
-              <>
-                <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                Refreshing
-              </>
-            ) : (
-              <>
-                <RefreshCw className="mr-2 h-4 w-4" />
-                Refresh
-              </>
-            )}
+            
           </Button>
         )}
         

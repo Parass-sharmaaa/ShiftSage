@@ -1,113 +1,131 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ChartContainer, ChartLegend, ChartLegendContent } from "@/components/ui/chart"
+import * as React from 'react'
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, TooltipProps } from "recharts"
+import { PieChart, Pie, Cell, Label } from "recharts"
+import { TrendingUp } from "lucide-react"
 
 interface RequestStatusChartProps {
   statusData: Array<{ name: string; value: number }>
   isLoading: boolean
+  title?: string
+  description?: string
 }
 
-// Custom tooltip component for consistent styling
-const CustomTooltip = ({ active, payload }: TooltipProps<number, string>) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="rounded-lg border border-border/50 bg-card/95 p-3 shadow-lg backdrop-blur-sm z-50">
-        <p className="font-medium text-base mb-1">{payload[0].name}</p>
-        <p className="text-base">
-          <span className="font-semibold">Requests: </span>
-          {payload[0].value}
-        </p>
-      </div>
-    );
-  }
-  return null;
-};
-
-const RequestStatusChart = ({ statusData, isLoading }: RequestStatusChartProps) => {
+const RequestStatusChart = ({ 
+  statusData, 
+  isLoading, 
+  title = "Request Status Distribution",
+  description = "Breakdown of request status"
+}: RequestStatusChartProps) => {
   const statusColors = {
-    'Approved': 'hsl(var(--chart-green))',
-    'Pending': 'hsl(var(--chart-orange))',
-    'Rejected': 'hsl(var(--destructive))'
+    'Approved': 'hsl(var(--chart-1))',
+    'Pending': 'hsl(var(--chart-2))',
+    'Rejected': 'hsl(var(--chart-3))'
   };
+  
+  // Calculate total for center label
+  const totalRequests = React.useMemo(() => {
+    return statusData.reduce((acc, curr) => acc + curr.value, 0);
+  }, [statusData]);
+  
+  // Create chart config for Shadcn chart component
+  const chartConfig = statusData.reduce((config, item) => {
+    return {
+      ...config,
+      [item.name.toLowerCase()]: {
+        label: item.name,
+        color: statusColors[item.name as keyof typeof statusColors] || 'hsl(var(--chart-4))'
+      }
+    };
+  }, {
+    value: {
+      label: 'Total',
+    }
+  });
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader>
-        <CardTitle>Request Status Distribution</CardTitle>
-        <CardDescription>Breakdown of request status</CardDescription>
+    <Card className="flex flex-col">
+      <CardHeader className="items-center pb-0">
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <CardContent className="pb-10">
-        <div className="h-[350px] w-full">
-          {isLoading ? (
-            <div className="flex items-center justify-center h-full">
-              <Skeleton className="h-full w-full rounded-md" />
-            </div>
-          ) : (
-            <ChartContainer
-              config={{
-                approved: {
-  color: statusColors.Approved,
-  theme: { light: statusColors.Approved, dark: statusColors.Approved }
-},
-pending: {
-  color: statusColors.Pending,
-  theme: { light: statusColors.Pending, dark: statusColors.Pending }
-},
-rejected: {
-  color: statusColors.Rejected,
-  theme: { light: statusColors.Rejected, dark: statusColors.Rejected }
-}
-              }}
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart margin={{ top: 20, right: 30, left: 20, bottom: 40 }}>
-                  <Pie
-                    data={statusData}
-                    cx="50%"
-                    cy="45%"
-                    labelLine={false}
-                    outerRadius={100}
-                    dataKey="value"
-                    nameKey="name"
-                    label={({ name, percent }) => {
-                      const percentValue = typeof percent === 'number' ? (percent * 100).toFixed(0) : '0';
+      
+      <CardContent className="flex-1 pb-0">
+        {isLoading ? (
+          <div className="flex items-center justify-center h-[250px]">
+            <Skeleton className="h-[200px] w-full rounded-md" />
+          </div>
+        ) : (
+          <ChartContainer
+            config={chartConfig}
+            className="mx-auto aspect-square max-h-[250px]"
+          >
+            <PieChart>
+              <ChartTooltip
+                cursor={false}
+                content={<ChartTooltipContent hideLabel />}
+              />
+              <Pie
+                data={statusData}
+                dataKey="value"
+                nameKey="name"
+                innerRadius={60}
+                outerRadius={80}
+                strokeWidth={5}
+                stroke="hsl(var(--background))"
+              >
+                {statusData.map((entry, index) => (
+                  <Cell 
+                    key={`cell-${index}`} 
+                    fill={statusColors[entry.name as keyof typeof statusColors] || 'hsl(var(--chart-4))'}
+                  />
+                ))}
+                <Label
+                  content={({ viewBox }) => {
+                    if (viewBox && "cx" in viewBox && "cy" in viewBox) {
                       return (
-                        <text 
-                          x={0} 
-                          y={0} 
-                          textAnchor="middle" 
-                          fill="hsl(var(--chart-label))"
-                          style={{ fontWeight: 'bold', textShadow: '0 0 4px rgba(0,0,0,0.5)' }}
+                        <text
+                          x={viewBox.cx}
+                          y={viewBox.cy}
+                          textAnchor="middle"
+                          dominantBaseline="middle"
                         >
-                          {`${name}: ${percentValue}%`}
+                          <tspan
+                            x={viewBox.cx}
+                            y={viewBox.cy}
+                            className="fill-foreground text-3xl font-bold"
+                          >
+                            {totalRequests.toLocaleString()}
+                          </tspan>
+                          <tspan
+                            x={viewBox.cx}
+                            y={(viewBox.cy || 0) + 24}
+                            className="fill-muted-foreground"
+                          >
+                            Total Requests
+                          </tspan>
                         </text>
                       );
-                    }}
-                  >
-                    {statusData.map((entry, index) => (
-                      <Cell 
-                        key={`cell-${index}`} 
-                        fill={statusColors[entry.name as keyof typeof statusColors] || 'hsl(var(--chart-blue))'}
-                        stroke="var(--background)"
-                        strokeWidth={2}
-                      />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    content={<CustomTooltip />}
-                  />
-                  <ChartLegend
-                    content={
-                      <ChartLegendContent className="mt-6" />
                     }
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </ChartContainer>
+                    return null;
+                  }}
+                />
+              </Pie>
+            </PieChart>
+          </ChartContainer>
+        )}
+      </CardContent>
+      
+      <CardFooter className="flex-col gap-2 text-sm">
+        <div className="flex items-center gap-2 font-medium leading-none">
+          {statusData.length > 0 && statusData[0].name === 'Approved' && (
+            <>
+              Approved requests trending up <TrendingUp className="h-4 w-4" />
+            </>
           )}
         </div>
-      </CardContent>
+      </CardFooter>
     </Card>
   )
 }

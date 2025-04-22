@@ -11,6 +11,7 @@ import StatMetricCard from "./StatMetricCard"
 import ProductivityTrendsChart from "./ProductivityTrendsChart"
 import DepartmentComparisonChart from "./DepartmentComparisonChart"
 import ShiftOvertimeChart from "./ShiftOvertimeChart"
+import OvertimeTrendsChart from "./OvertimeTrendsChart"
 import ResidencyPieChart from "./ResidencyPieChart"
 import EmployeeOvertimeAnalytics from "./EmployeeOvertimeAnalytics"
 
@@ -45,8 +46,22 @@ const EnhancedAnalyticsContainer = ({
   // Check if user has access to full analytics - now including plant_manager and department_head
 
   
+  // Use a more visually stable loading state with skeleton UI
   if (!chartsReady) {
-    return <div className="h-96 w-full flex items-center justify-center">Loading analytics...</div>
+    return (
+      <div className="space-y-6 animate-pulse">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-32 rounded-lg bg-muted/50"></div>
+          ))}
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          {[1, 2].map((i) => (
+            <div key={i} className="h-96 rounded-lg bg-muted/50"></div>
+          ))}
+        </div>
+      </div>
+    )
   }
   
   return (
@@ -133,7 +148,7 @@ const EnhancedAnalyticsContainer = ({
           {/* Content based on selected secondary tab */}
           {activeSecondaryTab === "overtime_trends" && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <ShiftOvertimeChart data={shiftOvertimeTrends} />
+              <OvertimeTrendsChart data={shiftOvertimeTrends} />
               <ResidencyPieChart data={residencyData} />
             </div>
           )}
@@ -160,7 +175,10 @@ const EnhancedAnalyticsContainer = ({
               <ProductivityTrendsChart data={productivityMetrics} />
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+              <OvertimeTrendsChart data={shiftOvertimeTrends} />
               <ShiftOvertimeChart data={shiftOvertimeTrends} />
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
               <ResidencyPieChart data={residencyData} />
             </div>
           </div>

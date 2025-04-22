@@ -9,7 +9,7 @@ import { DepartmentDialogs } from "./components/DepartmentDialogs";
 import { DeleteDepartmentDialog } from "./components/DeleteDepartmentDialog";
 import { Department } from "@/types";
 import { toast } from "sonner";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 
 export function DepartmentSettings() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -111,7 +111,6 @@ export function DepartmentSettings() {
         onEditDialogOpenChange={setIsEditDialogOpen}
         selectedDepartment={selectedDepartment}
         onUpdateDepartment={updateDepartment}
-        isAppOwner={isAppOwner}
         isSubmitting={isSubmitting}
       />
       

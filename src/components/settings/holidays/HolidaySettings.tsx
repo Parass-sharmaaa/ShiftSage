@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,7 +32,7 @@ export function HolidaySettings() {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
-  const fetchHolidays = async () => {
+  const fetchHolidays = useCallback(async () => {
     if (!user?.companyId) {
       console.log("DEBUG: No company ID found in user object", user);
       toast.error("No company ID associated with your account");
@@ -92,7 +92,13 @@ export function HolidaySettings() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, setLoading, setFetchError, setHolidays]);
+
+  // Add useEffect to fetch holidays when component mounts
+  useEffect(() => {
+    console.log('HolidaySettings component mounted, fetching holidays...');
+    fetchHolidays();
+  }, [user?.companyId, fetchHolidays]); // Re-fetch when company ID changes or fetchHolidays changes
 
   const handleAddHoliday = () => {
     setCurrentHoliday({});

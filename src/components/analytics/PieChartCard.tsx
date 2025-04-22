@@ -1,103 +1,138 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ChartContainer } from "@/components/ui/chart"
+import * as React from 'react'
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, TooltipProps } from "recharts"
+import { PieChart, Pie, Cell, Label } from "recharts"
 import { OvertimeByDepartment } from "@/types"
+import { TrendingUp } from "lucide-react"
 
 interface PieChartCardProps {
   data: OvertimeByDepartment[]
   isLoading: boolean
+  title?: string
+  description?: string
 }
 
-// Bright colors that work well in dark mode
-const COLORS = [
-  '#38bdf8', // bright blue
-  '#f472b6', // bright pink
-  '#4ade80', // bright green
-  '#fb923c', // bright orange
-  '#a78bfa', // bright purple
-  '#34d399', // teal
-  '#fcd34d', // yellow
+// Define chart colors using Shadcn CSS variables
+const CHART_COLORS = [
+  'hsl(var(--chart-1))',
+  'hsl(var(--chart-2))',
+  'hsl(var(--chart-3))',
+  'hsl(var(--chart-4))',
+  'hsl(var(--chart-5))',
+  'hsl(var(--chart-6, var(--chart-1)))',
+  'hsl(var(--chart-7, var(--chart-2)))',
+  'hsl(var(--chart-8, var(--chart-3)))'
 ];
 
-// Custom tooltip component for consistent styling
-const CustomTooltip = ({ active, payload }: TooltipProps<number, string>) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="rounded-lg border border-border/50 bg-card/95 p-3 shadow-lg backdrop-blur-sm z-50">
-        <p className="font-medium text-base mb-1">{payload[0].name}</p>
-        <p className="text-base">
-          <span className="font-semibold">Percentage: </span>
-          {typeof payload[0].value === 'number' ? `${payload[0].value.toFixed(1)}%` : '0.0%'}
-        </p>
-      </div>
-    );
-  }
-  return null;
-};
-
-const PieChartCard = ({ data, isLoading }: PieChartCardProps) => {
+const PieChartCard = ({ 
+  data, 
+  isLoading, 
+  title = "Department Overtime Distribution",
+  description = "Percentage of total overtime by department"
+}: PieChartCardProps) => {
+  // Calculate total percentage for center label (should sum to 100)
+  const totalPercentage = React.useMemo(() => {
+    return data.reduce((acc, curr) => acc + (curr.percentage || 0), 0);
+  }, [data]);
+  
+  // Create chart config for Shadcn chart component
+  const chartConfig = data.reduce((config, item, index) => {
+    return {
+      ...config,
+      [item.department]: {
+        label: item.department,
+        color: CHART_COLORS[index % CHART_COLORS.length]
+      }
+    };
+  }, {
+    value: {
+      label: 'Total',
+    }
+  });
+  
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-xl font-semibold">Department Overtime Distribution</CardTitle>
-        <CardDescription>Percentage of total overtime by department</CardDescription>
+    <Card className="flex flex-col">
+      <CardHeader className="items-center pb-0">
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <CardContent className="pb-10">
-        <div className="h-[350px] w-full">
-          {isLoading ? (
-            <div className="flex items-center justify-center h-full">
-              <Skeleton className="h-full w-full rounded-md" />
-            </div>
-          ) : (
-            <ChartContainer
-              config={{
-                percentage: { color: "#8b5cf6" }
-              }}
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart margin={{ top: 20, right: 30, left: 20, bottom: 80 }}>
-                  <Pie
-                    data={data}
-                    cx="50%"
-                    cy="45%"
-                    labelLine={false}
-                    outerRadius={100}
-                    fill="#8884d8"
-                    dataKey="percentage"
-                    nameKey="department"
-                    label={({ department, percentage }) => {
-                      // Handle the percentage formatting safely
-                      const percentValue = typeof percentage === 'number' ? `${percentage.toFixed(1)}%` : '0.0%';
-                      return `${department}: ${percentValue}`;
-                    }}
-                  >
-                    {data.map((entry, index) => (
-                      <Cell 
-                        key={`cell-${index}`} 
-                        fill={COLORS[index % COLORS.length]} 
-                        stroke="var(--background)"
-                        strokeWidth={2}
-                      />
-                    ))}
-                  </Pie>
-                  <Tooltip content={<CustomTooltip />} />
-                  <Legend 
-                    layout="horizontal" 
-                    verticalAlign="bottom" 
-                    align="center"
-                    wrapperStyle={{ paddingTop: 20, paddingBottom: 50 }}
-                    formatter={(value, entry, index) => {
-                      const color = COLORS[index % COLORS.length];
-                      return <span style={{ color }}>{value}</span>;
-                    }}
+      
+      <CardContent className="flex-1 pb-0">
+        {isLoading ? (
+          <div className="flex items-center justify-center h-[250px]">
+            <Skeleton className="h-[200px] w-full rounded-md" />
+          </div>
+        ) : (
+          <ChartContainer
+            config={chartConfig}
+            className="mx-auto aspect-square max-h-[250px]"
+          >
+            <PieChart>
+              <ChartTooltip
+                cursor={false}
+                content={<ChartTooltipContent hideLabel />}
+              />
+              <Pie
+                data={data}
+                dataKey="percentage"
+                nameKey="department"
+                innerRadius={60}
+                outerRadius={80}
+                strokeWidth={5}
+                stroke="hsl(var(--background))"
+              >
+                {data.map((entry, index) => (
+                  <Cell 
+                    key={`cell-${index}`} 
+                    fill={CHART_COLORS[index % CHART_COLORS.length]}
                   />
-                </PieChart>
-              </ResponsiveContainer>
-            </ChartContainer>
+                ))}
+                <Label
+                  content={({ viewBox }) => {
+                    if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                      return (
+                        <text
+                          x={viewBox.cx}
+                          y={viewBox.cy}
+                          textAnchor="middle"
+                          dominantBaseline="middle"
+                        >
+                          <tspan
+                            x={viewBox.cx}
+                            y={viewBox.cy}
+                            className="fill-foreground text-3xl font-bold"
+                          >
+                            {totalPercentage.toFixed(0)}%
+                          </tspan>
+                          <tspan
+                            x={viewBox.cx}
+                            y={(viewBox.cy || 0) + 24}
+                            className="fill-muted-foreground"
+                          >
+                            Total Overtime
+                          </tspan>
+                        </text>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+              </Pie>
+            </PieChart>
+          </ChartContainer>
+        )}
+      </CardContent>
+      
+      <CardFooter className="flex-col gap-2 text-sm">
+        <div className="flex items-center gap-2 font-medium leading-none">
+          {data.length > 0 && (
+            <>
+              Overtime trending by department <TrendingUp className="h-4 w-4" />
+            </>
           )}
         </div>
-      </CardContent>
+      </CardFooter>
     </Card>
   )
 }

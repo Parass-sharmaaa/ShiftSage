@@ -3,7 +3,7 @@ import { useAuth } from "@/contexts/auth";
 import { useOvertime } from "@/contexts/overtime/useOvertime";
 import DashboardHeader from "@/components/dashboard/sections/DashboardHeader";
 import DashboardContent from "@/components/dashboard/sections/DashboardContent";
-import { useDashboardRefresh } from "@/hooks/dashboard/useDashboardRefresh";
+
 import { OvertimeByDepartment, OvertimeTrend, OvertimeRequest, ProductivityMetric, DepartmentComparison, ShiftOvertimeTrend, ResidencyData } from "@/types";
 
 export default function DashboardPage() {
@@ -25,7 +25,7 @@ export default function DashboardPage() {
     realTimeEnabled
   } = useOvertime();
   
-  const { refreshing, handleRefresh, isConnected } = useDashboardRefresh();
+
   
   // Initialize state for the dashboard data
   const [stats, setStats] = useState({
@@ -120,9 +120,8 @@ export default function DashboardPage() {
         <DashboardHeader 
           user={user} 
           error={error} 
-          refreshing={refreshing} 
-          onRefresh={handleRefresh} 
-          isConnected={isConnected || realTimeEnabled}
+
+          isConnected={realTimeEnabled}
         />
         <DashboardContent 
           user={user}

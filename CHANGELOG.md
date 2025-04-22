@@ -1,4 +1,18 @@
+
 # Changelog
+
+## 2025-04-22
+
+### Major Updates
+- Completely refactored Analytics page charts to use Shadcn UI design system
+- Fixed performance and rendering issues in all chart components
+- Created new OvertimeTrendsChart component for dedicated overtime trend visualization
+- Converted ShiftOvertimeChart from LineChart to BarChart for better data representation
+- Added proper trend indicators and accessibility features to all charts
+- Implemented ChartContainer, ChartConfig, and ChartTooltipContent for consistent styling
+- Fixed data loading and visualization issues across multiple chart components
+- Optimized chart rendering to prevent unnecessary re-renders
+- Updated test suite to accommodate new chart components
 
 ## 2025-04-21
 

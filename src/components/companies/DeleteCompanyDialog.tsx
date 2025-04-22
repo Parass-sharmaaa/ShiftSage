@@ -1,8 +1,6 @@
-
 import React from "react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button";
+
 
 interface DeleteCompanyDialogProps {
   isOpen: boolean;
@@ -30,7 +28,7 @@ export const DeleteCompanyDialog = ({
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction 
             onClick={onDelete}
-            className={cn(buttonVariants({ variant: "destructive" }))}
+            className="bg-destructive text-white rounded-md px-4 py-2 hover:bg-destructive/90"
             disabled={isDeleting}
           >
             {isDeleting ? "Deleting..." : "Delete"}

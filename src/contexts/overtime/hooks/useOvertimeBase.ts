@@ -123,9 +123,10 @@ export const useOvertimeBase = () => {
   }
   
   useEffect(() => {
-    fetchEmployees()
-    fetchOvertimeRequests()
-  }, [fetchEmployees, fetchOvertimeRequests])
+    console.log('[useOvertimeBase] useEffect triggered', { user });
+    fetchEmployees();
+    fetchOvertimeRequests();
+  }, [user, fetchEmployees, fetchOvertimeRequests]);
   
   return {
     overtimeRequests,

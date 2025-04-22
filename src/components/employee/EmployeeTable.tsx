@@ -73,7 +73,9 @@ export function EmployeeTable({
             <TableCell className="font-medium">
               <div className="flex items-center gap-2">
                 <Avatar className="h-8 w-8">
-                  <AvatarFallback>{employee.name.charAt(0)}</AvatarFallback>
+                  <AvatarFallback>
+                    {employee.name && employee.name.length > 0 ? employee.name.charAt(0) : '?'}
+                  </AvatarFallback>
                 </Avatar>
                 {employee.name}
               </div>

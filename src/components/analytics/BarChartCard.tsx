@@ -1,85 +1,85 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ChartContainer } from "@/components/ui/chart"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
+import { ChartContainer, ChartConfig, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, TooltipProps } from "recharts"
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { OvertimeByDepartment } from "@/types"
+import { TrendingUp } from "lucide-react"
 
 interface BarChartCardProps {
   data: OvertimeByDepartment[]
   isLoading: boolean
 }
 
-// Custom tooltip component for consistent styling
-const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="rounded-lg border border-border bg-background p-4 shadow-lg z-50">
-        <p className="font-semibold text-base mb-2 border-b pb-1">Department: {label}</p>
-        <p className="text-sm py-0.5">
-          <span className="font-medium">Overtime : </span>
-          {payload[0].value} hours
-        </p>
-      </div>
-    );
+// Define chart configuration for Shadcn UI styling
+const chartConfig: ChartConfig = {
+  hours: {
+    label: "Overtime Hours",
+    color: "hsl(var(--chart-1))",
   }
-  return null;
 };
 
 const BarChartCard = ({ data, isLoading }: BarChartCardProps) => {
+  // Calculate trend percentage (example - replace with actual calculation)
+  const trendPercentage = data.length > 0 
+    ? Math.round((data[data.length - 1].hours / (data.length > 1 ? data[data.length - 2].hours : data[data.length - 1].hours) - 1) * 100 * 10) / 10
+    : 0;
+  
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-xl font-semibold">Overtime by Department</CardTitle>
+    <Card>
+      <CardHeader>
+        <CardTitle>Overtime by Department</CardTitle>
         <CardDescription>Distribution of overtime hours across departments</CardDescription>
       </CardHeader>
-      <CardContent className="pb-10">
-        <div className="h-[350px] w-full">
-          {isLoading ? (
-            <div className="flex items-center justify-center h-full">
-              <Skeleton className="h-full w-full rounded-md" />
-            </div>
-          ) : (
-            <ChartContainer
-              config={{
-                hours: { color: "hsl(var(--chart-blue))" }
-              }}
+      <CardContent>
+        {isLoading ? (
+          <div className="flex items-center justify-center h-[300px]">
+            <Skeleton className="h-full w-full rounded-md" />
+          </div>
+        ) : (
+          <ChartContainer config={chartConfig}>
+            <BarChart 
+              data={data}
+              accessibilityLayer
+              barSize={40}
             >
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart 
-                  data={data} 
-                  margin={{ top: 20, right: 30, left: 20, bottom: 80 }}
-                  barSize={60}
-                >
-                  <XAxis 
-                    dataKey="department" 
-                    tick={{ fontSize: 12, fill: 'hsl(var(--chart-label))' }} 
-                    height={70} 
-                    tickLine={false}
-                    angle={-45}
-                    textAnchor="end"
-                    axisLine={{ stroke: 'hsl(var(--chart-label))' }}
-                  />
-                  <YAxis 
-                    tickLine={false}
-                    axisLine={{ stroke: 'hsl(var(--chart-label))' }}
-                    tick={{ fontSize: 12, fill: 'hsl(var(--chart-label))' }}
-                  />
-                  <Tooltip 
-                    content={<CustomTooltip />}
-                    cursor={{ fill: 'hsl(var(--chart-label)/0.1)' }}
-                    wrapperStyle={{ zIndex: 1000, outline: "none" }}
-                  />
-                  <Bar 
-                    dataKey="hours" 
-                    fill="hsl(var(--chart-blue))" 
-                    radius={[4, 4, 0, 0]} 
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartContainer>
-          )}
-        </div>
+              <CartesianGrid vertical={false} />
+              <XAxis
+                dataKey="department"
+                tickLine={false}
+                tickMargin={10}
+                axisLine={false}
+                angle={-45}
+                textAnchor="end"
+                height={70}
+              />
+              <YAxis
+                tickLine={false}
+                tickMargin={10}
+                axisLine={false}
+                tickFormatter={(value) => `${value}h`}
+              />
+              <ChartTooltip
+                cursor={{ fill: 'var(--background-muted)' }}
+                content={<ChartTooltipContent indicator="dashed" />}
+              />
+              <Bar 
+                dataKey="hours" 
+                fill="var(--color-hours)" 
+                radius={4} 
+              />
+            </BarChart>
+          </ChartContainer>
+        )}
       </CardContent>
+      <CardFooter className="flex-col items-start gap-2 text-sm">
+        <div className="flex gap-2 font-medium leading-none">
+          {trendPercentage > 0 ? 'Trending up' : 'Trending down'} by {Math.abs(trendPercentage)}% this month
+          <TrendingUp className="h-4 w-4" />
+        </div>
+        <div className="leading-none text-muted-foreground">
+          Showing overtime distribution across {data.length} departments
+        </div>
+      </CardFooter>
     </Card>
   )
 }

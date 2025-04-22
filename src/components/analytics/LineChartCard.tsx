@@ -1,88 +1,87 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ChartContainer } from "@/components/ui/chart"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
+import { ChartContainer, ChartConfig, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
-import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, TooltipProps, Tooltip } from "recharts"
+import { LineChart, Line, XAxis, YAxis, CartesianGrid } from "recharts"
 import { OvertimeTrend } from "@/types"
+import { TrendingUp } from "lucide-react"
 
 interface LineChartCardProps {
   data: OvertimeTrend[]
   isLoading: boolean
 }
 
-// Custom tooltip component for consistent styling
-const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="rounded-lg border border-border bg-background p-4 shadow-lg z-50">
-        <p className="font-semibold text-base mb-2 border-b pb-1">{label}</p>
-        <p className="text-sm py-0.5">
-          <span className="font-medium">Overtime : </span>
-          {payload[0].value} hours
-        </p>
-      </div>
-    );
+// Define chart configuration for Shadcn UI styling
+const chartConfig: ChartConfig = {
+  hours: {
+    label: "Overtime Hours",
+    color: "hsl(var(--chart-1))",
   }
-  return null;
 };
 
 const LineChartCard = ({ data, isLoading }: LineChartCardProps) => {
+  // Calculate trend percentage (example - replace with actual calculation)
+  const trendPercentage = data.length > 1 
+    ? Math.round((data[data.length - 1].hours / data[data.length - 2].hours - 1) * 100 * 10) / 10
+    : 0;
+  
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-xl font-semibold">Company-wide Overtime Trends</CardTitle>
+    <Card>
+      <CardHeader>
+        <CardTitle>Company-wide Overtime Trends</CardTitle>
         <CardDescription>Weekly overtime hours trend across all departments</CardDescription>
       </CardHeader>
-      <CardContent className="pb-10">
-        <div className="h-[350px] w-full">
-          {isLoading ? (
-            <div className="flex items-center justify-center h-full">
-              <Skeleton className="h-full w-full rounded-md" />
-            </div>
-          ) : (
-            <ChartContainer
-              config={{
-                hours: { color: "#3b82f6" }
-              }}
+      <CardContent>
+        {isLoading ? (
+          <div className="flex items-center justify-center h-[300px]">
+            <Skeleton className="h-full w-full rounded-md" />
+          </div>
+        ) : (
+          <ChartContainer config={chartConfig}>
+            <LineChart 
+              data={data}
+              accessibilityLayer
             >
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart 
-                  data={data} 
-                  margin={{ top: 20, right: 30, left: 20, bottom: 80 }}
-                >
-                  <XAxis 
-                    dataKey="date" 
-                    tick={{ fontSize: 12, fill: 'var(--foreground)' }} 
-                    height={70} 
-                    tickLine={false}
-                    angle={-45}
-                    textAnchor="end"
-                    axisLine={{ stroke: 'var(--foreground)' }}
-                  />
-                  <YAxis 
-                    tickLine={false}
-                    axisLine={{ stroke: 'var(--foreground)' }}
-                    tick={{ fontSize: 12, fill: 'var(--foreground)' }}
-                  />
-                  <Tooltip 
-                    content={<CustomTooltip />} 
-                    cursor={{ stroke: 'var(--foreground)', strokeOpacity: 0.2, strokeWidth: 1 }}
-                    wrapperStyle={{ zIndex: 1000, outline: "none" }}
-                  />
-                  <Line 
-                    type="monotone" 
-                    dataKey="hours" 
-                    stroke="#3b82f6" 
-                    strokeWidth={2}
-                    activeDot={{ r: 8, fill: "#3b82f6", strokeWidth: 0 }} 
-                    name="Overtime Hours"
-                    dot={{ fill: "#3b82f6", r: 4, strokeWidth: 0 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </ChartContainer>
-          )}
-        </div>
+              <CartesianGrid vertical={false} />
+              <XAxis
+                dataKey="date"
+                tickLine={false}
+                tickMargin={10}
+                axisLine={false}
+                angle={-45}
+                textAnchor="end"
+                height={70}
+              />
+              <YAxis
+                tickLine={false}
+                tickMargin={10}
+                axisLine={false}
+                tickFormatter={(value) => `${value}h`}
+              />
+              <ChartTooltip
+                cursor={{ stroke: 'var(--border)', strokeDasharray: '4 4' }}
+                content={<ChartTooltipContent indicator="dashed" />}
+              />
+              <Line 
+                type="monotone" 
+                dataKey="hours" 
+                stroke="var(--color-hours)" 
+                strokeWidth={2}
+                activeDot={{ r: 6, strokeWidth: 0 }} 
+                dot={{ r: 4, strokeWidth: 0 }}
+              />
+            </LineChart>
+          </ChartContainer>
+        )}
       </CardContent>
+      <CardFooter className="flex-col items-start gap-2 text-sm">
+        <div className="flex gap-2 font-medium leading-none">
+          {trendPercentage > 0 ? 'Trending up' : 'Trending down'} by {Math.abs(trendPercentage)}% this period
+          <TrendingUp className="h-4 w-4" />
+        </div>
+        <div className="leading-none text-muted-foreground">
+          Showing overtime trends for the last {data.length} periods
+        </div>
+      </CardFooter>
     </Card>
   )
 }

@@ -29,10 +29,12 @@ export const useRequestsFetching = (
     }
   }
   
-  // Combined refresh function that utilizes both the base and direct DB methods
+  // Combined refresh function that uses only one method to prevent infinite loops
   const refreshRequests = async () => {
+    // Only use one method to fetch data to prevent duplicate fetches
+    // This prevents infinite loops when multiple components call refreshRequests
     await baseRefreshRequests()
-    await fetchRequestsFromDB()
+    // Don't call fetchRequestsFromDB() here as it causes duplicate fetches
   }
   
   return {

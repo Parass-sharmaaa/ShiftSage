@@ -75,6 +75,23 @@ export function OvertimeTabContent({ employeeId }: { employeeId?: string }) {
     }
 
     fetchOvertimeData();
+
+    if (!employeeId) return;
+    // Setup realtime subscription for this employee's overtime requests
+    const channel = supabase
+      .channel(`overtime-tab-content-${employeeId}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'overtime_requests',
+        filter: `employee_id=eq.${employeeId}`
+      }, () => {
+        fetchOvertimeData();
+      })
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [employeeId]);
 
   if (isLoading) {

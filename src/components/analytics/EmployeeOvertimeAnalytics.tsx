@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import React, { useState, useEffect, useMemo } from "react"
 import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -36,33 +36,57 @@ type ShiftWiseData = {
 };
 
 const EmployeeOvertimeAnalytics = () => {
-  const { getAllRequests, getAllEmployees } = useOvertime()
-  const [monthlyData, setMonthlyData] = useState<EmployeeMonthlyData[]>([])
+  const { overtimeRequests, getAllEmployees } = useOvertime()
+  // Using useMemo instead of state for monthlyData to prevent flickering
   const [employees, setEmployees] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
   
-  // Fetch employees
+  // Use a ref to track if the component is mounted to prevent state updates after unmount
+  const isMounted = React.useRef(true);
+  
+  // Fetch employees only once when the component mounts
   useEffect(() => {
-    const fetchEmployees = async () => {
-      try {
-        setLoading(true)
-        const fetchedEmployees = await getAllEmployees()
-        setEmployees(fetchedEmployees || [])
-      } catch (error) {
-        console.error("Error fetching employees:", error)
-        setEmployees([])
-      } finally {
-        setLoading(false)
-      }
-    }
+    // Set up the mounted ref
+    isMounted.current = true;
     
-    fetchEmployees()
-  }, [getAllEmployees])
+    const fetchEmployees = async () => {
+      if (!isMounted.current) return;
+      
+      try {
+        setLoading(true);
+        // Add a small delay to reduce flickering during initial load
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
+        if (!isMounted.current) return;
+        const fetchedEmployees = await getAllEmployees();
+        
+        if (!isMounted.current) return;
+        setEmployees(fetchedEmployees || []);
+      } catch (error) {
+        console.error("Error fetching employees:", error);
+        if (isMounted.current) {
+          setEmployees([]);
+        }
+      } finally {
+        if (isMounted.current) {
+          setLoading(false);
+        }
+      }
+    };
+    
+    fetchEmployees();
+    
+    // Cleanup function to prevent state updates after unmount
+    return () => {
+      isMounted.current = false;
+    };
+  }, [getAllEmployees]); // Added getAllEmployees as a dependency
   
-  const allRequests = getAllRequests()
-  
-  // Get approved requests
-  const approvedRequests = allRequests.filter(req => req.status === 'approved')
+  // Use the overtimeRequests directly from the context instead of calling getAllRequests
+  // Memoize the filtered requests to prevent unnecessary recalculations
+  const approvedRequests = useMemo(() => {
+    return overtimeRequests.filter(req => req.status === 'approved');
+  }, [overtimeRequests])
   
   // Calculate day-wise overtime hours per employee
   const dayWiseData = approvedRequests.reduce((acc, req) => {
@@ -90,10 +114,14 @@ const EmployeeOvertimeAnalytics = () => {
     new Date(a.date).getTime() - new Date(b.date).getTime()
   )
   
-  // Calculate monthly totals by employee
-  useEffect(() => {
-    if (!approvedRequests.length || loading) return
+  // Calculate monthly totals by employee - memoize this calculation
+  const monthlyData = useMemo(() => {
+    // Skip calculation if still loading or no data
+    if (loading || !approvedRequests.length) {
+      return [];
+    }
     
+    // Use a memoized calculation instead of an effect
     const monthlyTotals = approvedRequests.reduce((acc, req) => {
       if (!req.date) return acc
       
@@ -125,11 +153,9 @@ const EmployeeOvertimeAnalytics = () => {
     }, {} as Record<string, EmployeeMonthlyData>)
     
     // Convert to array format for rendering
-    const employeeMonthlyData = Object.values(monthlyTotals)
-      .sort((a, b) => b.totalHours - a.totalHours)
-    
-    setMonthlyData(employeeMonthlyData)
-  }, [approvedRequests, employees, loading])
+    return Object.values(monthlyTotals)
+      .sort((a, b) => b.totalHours - a.totalHours);
+  }, [approvedRequests, employees, loading]); // Dependencies remain the same
   
   // Calculate shift-wise distribution
   const employeeShifts = employees.reduce((acc, emp) => {
@@ -208,7 +234,7 @@ const EmployeeOvertimeAnalytics = () => {
           </CardHeader>
           <CardContent>
             <div className="h-80">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height={300}>
                 <BarChart
                   data={shiftDistributionData}
                   margin={{ top: 20, right: 30, left: 20, bottom: 30 }}

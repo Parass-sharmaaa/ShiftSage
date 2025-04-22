@@ -1,3 +1,4 @@
+/* Tailwind directives */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -45,13 +46,16 @@
     --status-approved: 142 71% 45%;
     --status-rejected: 0 84% 60%;
     
-    /* Chart colors for light mode */
+    /* Shadcn Chart colors for light mode */
     --chart-label: 0 0% 0%;  /* black for light mode */
-    --chart-blue: 214 100% 50%;
-    --chart-purple: 265 100% 50%;
-    --chart-green: 142 71% 45%;
-    --chart-orange: 25 100% 60%;
-    --chart-pink: 330 100% 65%;
+    --chart-1: 214 80% 56%;  /* blue */
+    --chart-2: 25 95% 53%;   /* orange */
+    --chart-3: 142 71% 45%;  /* green */
+    --chart-4: 262 83% 58%;  /* purple */
+    --chart-5: 330 100% 65%; /* pink */
+    --chart-6: 187 75% 64%;  /* teal */
+    --chart-7: 43 96% 58%;   /* yellow */
+    --chart-8: 0 84% 60%;    /* red */
   }
 
   .dark {
@@ -94,38 +98,70 @@
     --status-approved: 142 71% 45%;
     --status-rejected: 0 84% 60%;
     
-    /* Chart colors for dark mode */
+    /* Shadcn Chart colors for dark mode */
     --chart-label: 0 0% 100%;  /* white for dark mode */
-    --chart-blue: 214 100% 70%;
-    --chart-purple: 265 100% 70%;
-    --chart-green: 142 71% 65%;
+    --chart-1: 214 100% 70%;  /* blue */
+    --chart-2: 25 95% 65%;    /* orange */
+    --chart-3: 142 71% 65%;   /* green */
+    --chart-4: 262 83% 70%;   /* purple */
+    --chart-5: 330 100% 70%;  /* pink */
+    --chart-6: 187 75% 70%;   /* teal */
+    --chart-7: 43 96% 70%;    /* yellow */
+    --chart-8: 0 84% 70%;     /* red */
     --chart-orange: 25 100% 70%;
     --chart-pink: 330 100% 75%;
   }
 }
 
 @layer base {
+  /* Apply styles using standard CSS instead of @apply */
   * {
-    @apply border-border;
+    border-color: hsl(var(--border));
   }
   body {
-    @apply bg-background text-foreground;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
   }
   
   /* Fix for time input color scheme in dark mode */
   input[type="time"]::-webkit-calendar-picker-indicator {
-    @apply filter dark:invert;
+    filter: none;
+  }
+  .dark input[type="time"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
   }
 }
 
-@layer components {
-  .nav-link {
-    @apply flex items-center gap-3 px-3 py-2 rounded-md text-sm text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring;
-  }
-  .nav-link-active {
-    @apply bg-primary/10 text-primary font-medium;
-  }
-  .nav-link-inactive {
-    @apply text-muted-foreground;
-  }
+/* Component styles */
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  color: hsl(var(--foreground));
+  transition-property: color, background-color, border-color;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+.nav-link:hover {
+  background-color: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
+}
+.nav-link:focus-visible {
+  outline: none;
+  outline-width: 1px;
+  outline-color: hsl(var(--ring));
+  outline-style: solid;
+}
+
+.nav-link-active {
+  background-color: hsl(var(--primary) / 0.1);
+  color: hsl(var(--primary));
+  font-weight: 500;
+}
+
+.nav-link-inactive {
+  color: hsl(var(--muted-foreground));
 }

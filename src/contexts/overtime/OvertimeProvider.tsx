@@ -1,4 +1,5 @@
 import React, { ReactNode, useMemo } from 'react'
+import { supabase } from '@/integrations/supabase/client'
 import type { OvertimeRequest } from '@/types/supabase-types'
 import { OvertimeContext, OVERTIME_CONTEXT_TEST } from './OvertimeContext'
 console.log('OVERTIME_CONTEXT_TEST', OVERTIME_CONTEXT_TEST);
@@ -6,7 +7,7 @@ console.log('OVERTIME_CONTEXT_TEST', OVERTIME_CONTEXT_TEST);
 import { useOvertimeData } from './hooks/useOvertimeData'
 import { useApprovalHandlers } from './hooks/useApprovalHandlers'
 import { useSubmissionHandlers } from './hooks/useSubmissionHandlers'
-import { useRealtimeSubscriptions } from './hooks/useRealtimeSubscriptions'
+
 import { useShifts } from './hooks/useShifts'
 import { useAnalytics } from './hooks/useAnalytics'
 import { useEligibilityCheck } from './hooks/useEligibilityCheck'
@@ -48,9 +49,19 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
   const { checkEmployeeOvertimeEligibility } = useEligibilityCheck(overtimeRequests)
   const { refreshRequests } = useRequestsFetching(setOvertimeRequests, baseRefreshRequests)
   
-  // Setup real-time subscriptions
-  const { realTimeEnabled } = useRealtimeSubscriptions(refreshRequests)
-  
+  // Centralized real-time subscription for overtime_requests
+  React.useEffect(() => {
+    const channel = supabase
+      .channel('overtime-requests-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'overtime_requests' }, () => {
+        refreshRequests();
+      })
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [refreshRequests]);
+
   // Prepare user for submission and approval handlers
   const adaptedUser = userProfileToUser(user)
   
@@ -138,7 +149,6 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
       getAllRequests,
       getShifts,
       checkEmployeeOvertimeEligibility,
-      realTimeEnabled,
       isPendingApproval,
       isLoading: loading,
     };
@@ -168,7 +178,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
     getDepartmentEmployees,
     getAllEmployees,
     getAllRequests,
-    realTimeEnabled,
+    
     checkEmployeeOvertimeEligibility,
     getEmployeeMonthlyOvertimeHours,
     getAnalyticsSummary,
