@@ -58,10 +58,9 @@ const PendingRequests = () => {
       req => req.created_by_role?.toLowerCase() === 'department_head' && req.status === 'pending'
     );
   } else if (user?.role === 'super_admin') {
+    // Super admin should see ALL pending requests regardless of who created them
     filteredRequests = allRequests.filter(
-      req =>
-        ((req.created_by_role?.toLowerCase() === 'plant_head' || req.created_by_role?.toLowerCase() === 'plant_manager') && req.status === 'pending') ||
-        (req.created_by_role?.toLowerCase() === 'department_head' && req.status === 'pending_vp_approval')
+      req => req.status === 'pending' || req.status === 'pending_vp_approval'
     );
   }
 
@@ -70,9 +69,6 @@ const PendingRequests = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Pending Approvals</h1>
-          <p className="text-muted-foreground">
-            Review and process overtime requests awaiting your approval
-          </p>
         </div>
         
         <Button
@@ -99,21 +95,13 @@ const PendingRequests = () => {
         </Alert>
       )}
       
-      {user?.role === 'super_admin' && (
-        <Alert variant="default" className="bg-amber-50 border-amber-200">
-          <AlertTriangle className="h-4 w-4 text-amber-600" />
-          <AlertTitle>VP approval required - monthly overtime threshold breached</AlertTitle>
-        </Alert>
-      )}
+
       
       {(user?.role === 'plant_manager' || user?.role === 'super_admin') ? (
         <RequestTable 
           requests={filteredRequests} 
-          title="Pending Overtime Requests" 
           showActions={true} 
           isLoading={isLoading || isManualRefreshing}
-          // When an action (approve/reject) happens in the table, we should refresh
-          // This ensures the UI stays in sync with the database
           onActionComplete={handleManualRefresh}
         />
       ) : (

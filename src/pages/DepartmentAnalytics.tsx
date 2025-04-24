@@ -1,5 +1,4 @@
-import { useState, useEffect } from "react"
-import { useOvertime } from "@/contexts/overtime/useOvertime"
+import { useState } from "react"
 import { useAuth } from "@/contexts/auth"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import ErrorDisplay from "@/components/analytics/ErrorDisplay"
@@ -7,43 +6,44 @@ import RequestStatusChart from "@/components/analytics/RequestStatusChart"
 import DepartmentEmployeesTab from "@/components/analytics/DepartmentEmployeesTab"
 import DepartmentTrendsTab from "@/components/analytics/DepartmentTrendsTab"
 import DepartmentOverviewTab from "@/components/analytics/DepartmentOverviewTab"
+import { useDepartmentData, useDepartmentOvertimeTrend, useDepartmentEmployeeAnalysis } from "@/hooks/useDepartmentQueryHooks"
+import { CardSkeleton } from "@/components/ui/skeleton-list"
 
 const DepartmentAnalytics = () => {
   const { user } = useAuth()
-  const { 
-    getDepartmentRequests, 
-    getOvertimeTrend,
-    loading, 
-    error 
-  } = useOvertime()
   const [activeTab, setActiveTab] = useState("overview")
-  const [chartsReady, setChartsReady] = useState(false)
+  const [dateRange, setDateRange] = useState<{ start: string; end: string } | undefined>(undefined)
   
-  const departmentRequests = getDepartmentRequests()
+  // Use React Query hooks for efficient, cache-aware data fetching
+  const { data: departmentData, isLoading: isDepartmentLoading, error: departmentError } = useDepartmentData(dateRange)
+  const { data: overtimeTrend, isLoading: isTrendLoading } = useDepartmentOvertimeTrend(dateRange)
+  const { data: employeeAnalysis, isLoading: isEmployeeAnalysisLoading } = useDepartmentEmployeeAnalysis(dateRange)
   
-  const approvedRequests = departmentRequests.filter(req => req.status === 'approved')
-  const rejectedRequests = departmentRequests.filter(req => req.status === 'rejected')
-  const pendingRequests = departmentRequests.filter(req => req.status === 'pending')
-  
-  const statusData = [
-    { name: 'Approved', value: approvedRequests.length },
-    { name: 'Rejected', value: rejectedRequests.length },
-    { name: 'Pending', value: pendingRequests.length }
-  ]
-  
-  useEffect(() => {
-    if (!loading) {
-      const timer = setTimeout(() => {
-        setChartsReady(true)
-      }, 300)
-      return () => clearTimeout(timer)
-    }
-  }, [loading])
+  const isLoading = isDepartmentLoading || isTrendLoading || isEmployeeAnalysisLoading
   
   if (!user) return null
   
-  if (error) {
-    return <ErrorDisplay message={error} />
+  if (departmentError) {
+    return <ErrorDisplay message={departmentError.toString()} />
+  }
+  
+  // Use skeleton UI during loading for better UX
+  if (isLoading) {
+    return (
+      <div className="space-y-6 animate-pulse">
+        <div className="h-10 w-1/3 bg-muted rounded"></div>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <CardSkeleton key={i} className="h-32" />
+          ))}
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          {[1, 2].map((i) => (
+            <CardSkeleton key={i} className="h-96" />
+          ))}
+        </div>
+      </div>
+    )
   }
   
   return (
@@ -63,21 +63,21 @@ const DepartmentAnalytics = () => {
         </TabsList>
         
         <TabsContent value="overview" className="space-y-6">
-          <DepartmentOverviewTab departmentRequests={departmentRequests} />
-          <RequestStatusChart statusData={statusData} isLoading={!chartsReady} />
+          <DepartmentOverviewTab departmentRequests={departmentData?.departmentRequests || []} />
+          <RequestStatusChart statusData={departmentData?.statusData || []} isLoading={isLoading} />
         </TabsContent>
         
         <TabsContent value="employees" className="space-y-6">
           <DepartmentEmployeesTab 
-            departmentRequests={departmentRequests} 
-            chartsReady={chartsReady} 
+            departmentRequests={departmentData?.departmentRequests || []} 
+            chartsReady={!isLoading} 
           />
         </TabsContent>
         
         <TabsContent value="trends" className="space-y-6">
           <DepartmentTrendsTab 
-            overtimeTrend={Array.isArray(getOvertimeTrend()) ? getOvertimeTrend() : []} 
-            chartsReady={chartsReady} 
+            overtimeTrend={Array.isArray(overtimeTrend) ? overtimeTrend : []} 
+            chartsReady={!isLoading} 
           />
         </TabsContent>
       </Tabs>

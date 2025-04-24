@@ -3,6 +3,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import OvertimeForm from "../overtime/OvertimeForm"
 import { Button } from "@/components/ui/button"
 import { OvertimeRequestsTable } from "./OvertimeRequestsTable"
 import { useOvertime } from "@/contexts/overtime/useOvertime"
@@ -175,17 +177,7 @@ export function OvertimeSection() {
               )}
             </div>
             
-            {/* Hide create button for Super Admin/App Owner in zero state */}
-            {!(isSuperAdmin || user?.role === 'app_owner') && (
-              <div className="flex flex-col sm:flex-row gap-4">
-                <Button asChild variant="default">
-                  <Link to="/submit-request" className="flex items-center">
-                    <PlusCircleIcon className="mr-2 h-4 w-4" />
-                    Create Overtime Request
-                  </Link>
-                </Button>
-              </div>
-            )}
+
           </div>
         </CardContent>
       </Card>

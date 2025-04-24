@@ -1,10 +1,12 @@
-
 import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics"
 import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList"
 import RecentActivity from "@/components/dashboard/RecentActivity"
 import { OvertimeRequest, OvertimeTrend, DashboardStats } from "@/types"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import OvertimeForm from "@/components/overtime/OvertimeForm";
+import { PlusCircleIcon } from "lucide-react";
 
 interface EmployeeViewProps {
   loading: boolean
@@ -52,11 +54,6 @@ const EmployeeView = ({
         <div>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-bold">My Requests</h2>
-            <Button 
-              onClick={() => navigate("/submit-request")}
-            >
-              New Request
-            </Button>
           </div>
           <PendingApprovalsList requests={userRequests.filter(req => req.status === 'pending')} loading={loading} />
         </div>

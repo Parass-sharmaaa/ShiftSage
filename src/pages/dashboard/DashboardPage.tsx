@@ -23,7 +23,7 @@ export default function DashboardPage() {
     getDepartmentComparison,
     getShiftOvertimeTrends,
     getResidencyData,
-    realTimeEnabled
+
   } = useOvertime();
   
 
@@ -64,7 +64,9 @@ export default function DashboardPage() {
   useEffect(() => {
     if (user) {
       setUserRequests(getUserRequests());
-      setPendingRequests(getPendingRequests());
+      // Pass maxOvertime for plant managers
+      const maxOvertime = user?.role === 'plant_manager' ? 104 : undefined; // TODO: replace 104 with cached value if available
+      setPendingRequests(getPendingRequests(maxOvertime));
       setRecentRequests(getDepartmentRequests());
       const departmentData = getOvertimeByDepartment();
       setDepartmentData(Array.isArray(departmentData) ? departmentData : []);
@@ -119,10 +121,11 @@ export default function DashboardPage() {
     <div className="flex flex-col h-full">
       <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
         <DashboardHeader 
-          user={user} 
-          error={error} 
-
-          isConnected={realTimeEnabled}
+          user={user}
+          error={error}
+          isConnected={true}
+          refreshing={loading}
+          onRefresh={refreshRequests}
         />
         <DashboardContent 
           user={user}

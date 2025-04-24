@@ -1,50 +1,68 @@
-import React from "react";
+import React, { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { DepartmentComparison, AnalyticsSummary } from "@/types";
 import DepartmentComparisonChart from './DepartmentComparisonChart'
 import MonthlyOvertimeBarChart from './MonthlyOvertimeBarChart'
 import ApprovalStatusBarChart from "./ApprovalStatusBarChart"
 import DepartmentTrendlineChart from "./DepartmentTrendlineChart"
 import EmployeeOvertimeAnalytics from "./EmployeeOvertimeAnalytics"
 import StatMetricCard from './StatMetricCard'
-import { useOvertime } from "@/contexts/overtime/useOvertime"
+import { CardSkeleton } from "@/components/ui/skeleton-list"
+import { 
+  useAnalyticsSummary, 
+  useDepartmentComparison, 
+  useMonthlyOvertimeData,
+  useApprovalStatusData,
+  useAnalyticsData
+} from "@/hooks/useAnalyticsQueryHooks"
+import { OvertimeRequest, DepartmentComparison } from "@/types"
 
-interface EnhancedAnalyticsContainerProps {
-  // Removed unused productivityMetrics prop
-  analyticsSummary: AnalyticsSummary
-  departmentComparison: DepartmentComparison[]
-  chartsReady: boolean
-}
-
-const EnhancedAnalyticsContainer = ({
-  analyticsSummary,
-  departmentComparison,
-  chartsReady
-}: EnhancedAnalyticsContainerProps) => {
-  // Get the overtime requests directly from the context
-  const { overtimeRequests } = useOvertime();
+const EnhancedAnalyticsContainer = () => {
+  const [dateRange, setDateRange] = useState<{ start: string; end: string } | undefined>(undefined);
+  const currentYear = new Date().getFullYear();
+  
+  // Use React Query hooks for data fetching with automatic caching and loading states
+  const { data: analyticsSummary, isLoading: isSummaryLoading } = useAnalyticsSummary(dateRange);
+  const { data: departmentComparison, isLoading: isDeptComparisonLoading } = useDepartmentComparison(dateRange);
+  const { data: monthlyData, isLoading: isMonthlyDataLoading } = useMonthlyOvertimeData(currentYear);
+  const { data: approvalStatusData, isLoading: isApprovalDataLoading } = useApprovalStatusData(dateRange);
+  const { overtimeRequests, employees, isLoading: isRequestsLoading } = useAnalyticsData(dateRange);
+  
+  const isLoading = isSummaryLoading || isDeptComparisonLoading || isMonthlyDataLoading || isApprovalDataLoading || isRequestsLoading;
   
   // Use a more visually stable loading state with skeleton UI
-  if (!chartsReady) {
+  if (isLoading) {
     return (
       <div className="space-y-6 animate-pulse">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-32 rounded-lg bg-muted/50"></div>
+            <CardSkeleton key={i} className="h-32" />
           ))}
         </div>
         <div className="grid gap-4 md:grid-cols-2">
           {[1, 2].map((i) => (
-            <div key={i} className="h-96 rounded-lg bg-muted/50"></div>
+            <CardSkeleton key={i} className="h-96" />
           ))}
         </div>
       </div>
     )
   }
   
+  // Prepare data for charts by adding missing fields if needed
+  const preparedRequests: OvertimeRequest[] = overtimeRequests ? overtimeRequests.map(req => {
+    // Find the employee to get department info
+    const employee = employees?.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
+    
+    return {
+      ...req,
+      // Add required fields that might be missing
+      department: employee?.department || 'Unknown',
+      date: req.submittedAt || req.submitted_at || new Date().toISOString()
+    } as OvertimeRequest;
+  }) : [];
+  
   return (
     <div className="space-y-6">
-      {/* Main Tabs - Using Shadcn UI Tabs component with renamed tabs */}
+      {/* Main Tabs - Using Shadcn UI Tabs component */}
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="bg-muted p-1 rounded-lg">
           <TabsTrigger value="overview">Overview</TabsTrigger>
@@ -58,28 +76,28 @@ const EnhancedAnalyticsContainer = ({
             {/* Analytics Summary Cards */}
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-6">
               <StatMetricCard
-                title="Avg. Overtime Hours/Employee"
-                value={analyticsSummary.avgOvertimeHoursPerEmployee}
+                title="Avg. Hours Per Request"
+                value={analyticsSummary?.avgHoursPerRequest?.toFixed(1) || '0'}
                 trend={{
-                  value: analyticsSummary.avgOvertimeHoursTrend,
+                  value: 0, // We don't have trend data in the new implementation yet
                   label: "from last month",
-                  isPositive: analyticsSummary.avgOvertimeHoursTrend > 0
+                  isPositive: true
                 }}
                 icon="hours"
               />
               <StatMetricCard
                 title="Overtime Approval Rate"
-                value={`${analyticsSummary.overtimeApprovalRate}%`}
+                value={`${(analyticsSummary?.approvalRate || 0).toFixed(1)}%`}
                 trend={{
-                  value: analyticsSummary.overtimeApprovalRateTrend,
+                  value: 0, // We don't have trend data in the new implementation yet
                   label: "since last month",
-                  isPositive: analyticsSummary.overtimeApprovalRateTrend > 0
+                  isPositive: true
                 }}
                 icon="approval"
               />
               <StatMetricCard
-                title="Approved Requests This Month"
-                value={`${analyticsSummary.approvedRequestsThisMonth}%`}
+                title="Approved Requests"
+                value={analyticsSummary?.approvedRequests || 0}
                 trend={{
                   value: 0,
                   label: "this month",
@@ -88,8 +106,8 @@ const EnhancedAnalyticsContainer = ({
                 icon="check"
               />
               <StatMetricCard
-                title="Employees > 104 Hrs OT"
-                value={analyticsSummary.employeesExceeding104Hours}
+                title="Total Overtime Hours"
+                value={analyticsSummary?.totalHours || 0}
                 trend={{
                   value: 0,
                   label: "this month",
@@ -99,56 +117,139 @@ const EnhancedAnalyticsContainer = ({
               />
             </div>
             
-            {/* New Charts */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-              <ApprovalStatusBarChart 
-                requests={overtimeRequests} 
-                title="Approval Status" 
-                description="Approved vs rejected requests per day"
-              />
-              <MonthlyOvertimeBarChart 
-                requests={overtimeRequests} 
-                title="Monthly Overtime" 
-                description="Approved overtime hours per month"
-              />
+            {/* Department Comparison */}
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-lg border bg-card text-card-foreground shadow-sm p-6">
+                <h3 className="text-lg font-medium mb-2">Department Comparison</h3>
+                <p className="text-sm text-muted-foreground mb-4">Overtime hours by department</p>
+                <DepartmentComparisonChart 
+                  data={(departmentComparison || []).map(dept => ({
+                    ...dept,
+                    department: dept.department || 'Unknown',
+                    hours: dept.hours || 0,
+                    perEmployee: dept.perEmployee || 0 // Ensure perEmployee exists
+                  }))} 
+                />
+              </div>
+              <div className="rounded-lg border bg-card text-card-foreground shadow-sm p-6">
+                <h3 className="text-lg font-medium mb-2">Monthly Overtime</h3>
+                <p className="text-sm text-muted-foreground mb-4">Hours per month</p>
+                <MonthlyOvertimeBarChart requests={monthlyData || []} />
+              </div>
             </div>
-            
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-              <DepartmentTrendlineChart 
-                requests={overtimeRequests} 
-                title="Department Trends" 
-                description="Overtime hours by department"
-              />
-              <DepartmentComparisonChart 
-                data={departmentComparison} 
-                title="Department Comparison" 
-                description="Overtime hours by department"
-              />
+
+            {/* Approval Status & Trends */}
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-lg border bg-card text-card-foreground shadow-sm p-6">
+                <h3 className="text-lg font-medium mb-2">Approval Status</h3>
+                <p className="text-sm text-muted-foreground mb-4">Request status distribution</p>
+                {/* Create dummy OvertimeRequest objects with the required fields */}
+                <ApprovalStatusBarChart 
+                  requests={Array.isArray(approvalStatusData) ? 
+                    approvalStatusData.map(item => ({
+                      id: `status-${item.status}-${item.count}`,
+                      employee_id: 'sample-employee',
+                      employee_name: 'Sample Employee',
+                      department: 'Sample Department',
+                      date: new Date().toISOString(),
+                      hours: item.count,
+                      start_time: null,
+                      end_time: null,
+                      justification: '',
+                      status: item.status.toLowerCase(),
+                      submitted_at: new Date().toISOString(),
+                      updated_at: null,
+                      approver_id: null,
+                      approver_name: null,
+                      approver_comment: null,
+                      vp_approval_required: false
+                    })) : []
+                  } 
+                />
+              </div>
+              <div className="rounded-lg border bg-card text-card-foreground shadow-sm p-6">
+                <h3 className="text-lg font-medium mb-2">Department Trends</h3>
+                <p className="text-sm text-muted-foreground mb-4">Overtime trends by department</p>
+                <DepartmentTrendlineChart 
+                  requests={(departmentComparison || []).map(dept => ({
+                    id: `dept-${dept.department}-${dept.hours}`,
+                    employee_id: 'sample-employee',
+                    employee_name: 'Sample Employee',
+                    department: dept.department || 'Unknown',
+                    date: new Date().toISOString(),
+                    hours: dept.hours || 0,
+                    start_time: null,
+                    end_time: null,
+                    justification: '',
+                    status: 'approved',
+                    submitted_at: new Date().toISOString(),
+                    updated_at: null,
+                    approver_id: null,
+                    approver_name: null,
+                    approver_comment: null,
+                    vp_approval_required: false
+                  }))}
+                />
+              </div>
             </div>
           </div>
         </TabsContent>
         
-        {/* Trends tab removed as requested */}
-        
         {/* Reports Tab Content */}
-        <TabsContent value="reports">
+        <TabsContent value="reports" className="space-y-6">
           <div className="space-y-6">
-            <h2 className="text-xl font-semibold mb-4">Reports Dashboard</h2>
-            <p className="text-muted-foreground mb-6">
-              Generate, view and export overtime reports across departments and time periods
-            </p>
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="border rounded-lg p-5 hover:bg-accent transition-colors cursor-pointer">
-                <h3 className="font-medium mb-2">Daily Overtime Summary</h3>
-                <p className="text-sm text-muted-foreground">View daily overtime distribution by employee and department</p>
+            <h2 className="text-xl font-semibold">Overtime Reports</h2>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-lg border bg-card text-card-foreground shadow-sm p-6">
+                <h3 className="text-lg font-medium mb-2">Approval Status</h3>
+                <p className="text-sm text-muted-foreground mb-4">Request status distribution</p>
+                {/* Create dummy OvertimeRequest objects with the required fields */}
+                <ApprovalStatusBarChart 
+                  requests={Array.isArray(approvalStatusData) ? 
+                    approvalStatusData.map(item => ({
+                      id: `status-${item.status}-${item.count}`,
+                      employee_id: 'sample-employee',
+                      employee_name: 'Sample Employee',
+                      department: 'Sample Department',
+                      date: new Date().toISOString(),
+                      hours: item.count,
+                      start_time: null,
+                      end_time: null,
+                      justification: '',
+                      status: item.status.toLowerCase(),
+                      submitted_at: new Date().toISOString(),
+                      updated_at: null,
+                      approver_id: null,
+                      approver_name: null,
+                      approver_comment: null,
+                      vp_approval_required: false
+                    })) : []
+                  } 
+                />
               </div>
-              <div className="border rounded-lg p-5 hover:bg-accent transition-colors cursor-pointer">
-                <h3 className="font-medium mb-2">Department Analysis</h3>
-                <p className="text-sm text-muted-foreground">Compare overtime usage across departments</p>
-              </div>
-              <div className="border rounded-lg p-5 hover:bg-accent transition-colors cursor-pointer">
-                <h3 className="font-medium mb-2">Monthly Reports</h3>
-                <p className="text-sm text-muted-foreground">Download monthly overtime summaries and trends</p>
+              <div className="rounded-lg border bg-card text-card-foreground shadow-sm p-6">
+                <h3 className="text-lg font-medium mb-2">Department Trends</h3>
+                <p className="text-sm text-muted-foreground mb-4">Overtime trends by department</p>
+                <DepartmentTrendlineChart 
+                  requests={(departmentComparison || []).map(dept => ({
+                    id: `dept-${dept.department}-${dept.hours}`,
+                    employee_id: 'sample-employee',
+                    employee_name: 'Sample Employee',
+                    department: dept.department || 'Unknown',
+                    date: new Date().toISOString(),
+                    hours: dept.hours || 0,
+                    start_time: null,
+                    end_time: null,
+                    justification: '',
+                    status: 'approved',
+                    submitted_at: new Date().toISOString(),
+                    updated_at: null,
+                    approver_id: null,
+                    approver_name: null,
+                    approver_comment: null,
+                    vp_approval_required: false
+                  }))}
+                />
               </div>
             </div>
           </div>

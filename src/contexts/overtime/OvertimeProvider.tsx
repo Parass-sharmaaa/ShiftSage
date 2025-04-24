@@ -2,6 +2,7 @@ import React, { ReactNode, useMemo, useCallback, useState } from 'react'
 import { supabase } from '@/integrations/supabase/client'
 import type { OvertimeRequest } from '@/types/supabase-types'
 import { OvertimeContext, OVERTIME_CONTEXT_TEST } from './OvertimeContext'
+import { useAuth } from '@/contexts/auth'
 logger.log('OVERTIME_CONTEXT_TEST', OVERTIME_CONTEXT_TEST);
 
 import { useOvertimeData } from './hooks/useOvertimeData'
@@ -71,10 +72,11 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
     }
   }, [setOvertimeRequests]);
   
+  // Get the current authenticated user from the auth context
+  const { user: authUser } = useAuth();
+  
   // Prepare user for submission and approval handlers
-  // user is not defined in this scope, so we use undefined for now
-const adaptedUser = userProfileToUser(undefined)
-// TODO: Replace 'undefined' with the correct user if available
+  const adaptedUser = userProfileToUser(authUser)
   
   // Import submission handlers and assign to local variable
   const {

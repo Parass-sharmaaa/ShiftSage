@@ -24,7 +24,7 @@ export interface OvertimeContextType {
   // Core Data Retrieval
   getOvertimeRequestById: (id: string) => OvertimeRequest | null
   getUserRequests: () => OvertimeRequest[]
-  getPendingRequests: () => OvertimeRequest[]
+  getPendingRequests: (maxOvertime?: number, useCachedMaxOvertimeForPlantManagers?: boolean) => OvertimeRequest[]
   getDepartmentRequests: () => OvertimeRequest[]
   getDashboardStats: () => unknown
   getAllEmployees: () => Promise<User[]>

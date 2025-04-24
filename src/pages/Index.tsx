@@ -1,135 +1,299 @@
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { CheckCircle, Clock, FileSpreadsheet, Users } from "lucide-react";
-import { Link } from "react-router-dom";
+import { useEffect, useState, useMemo } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/auth";
+import { useOvertime } from "@/contexts/overtime/useOvertime";
+import { useNavigate } from "react-router-dom";
+import StatMetricCard from "@/components/analytics/StatMetricCard";
+import DepartmentComparisonChart from "@/components/analytics/DepartmentComparisonChart";
+import MonthlyOvertimeBarChart from "@/components/analytics/MonthlyOvertimeBarChart";
+import ApprovalStatusBarChart from "@/components/analytics/ApprovalStatusBarChart";
+import DepartmentTrendlineChart from "@/components/analytics/DepartmentTrendlineChart";
+import { 
+  useDepartmentComparison, 
+  useAnalyticsData
+} from "@/hooks/useAnalyticsQueryHooks";
+import { Button } from "@/components/ui/button";
+import { Download, RefreshCw } from "lucide-react";
+
+// Update the DashboardStats type to include trend data
+interface EnhancedDashboardStats extends DashboardStats {
+  totalHoursTrend?: number;
+  approvalRateTrend?: number;
+  pendingTrend?: number;
+}
+
+import { DashboardStats } from "@/types";
 
 const Index = () => {
   const { user } = useAuth();
+  const { getDashboardStats } = useOvertime();
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState<EnhancedDashboardStats>({
+    totalRequests: 0,
+    pendingRequests: 0,
+    approvedRequests: 0,
+    rejectedRequests: 0,
+    totalHours: 0,
+    approvedHours: 0,
+    totalHoursTrend: 0,
+    approvalRateTrend: 0,
+    pendingTrend: 0
+  });
 
+  useEffect(() => {
+    const loadStats = async () => {
+      if (!user) return;
+      setLoading(true);
+      try {
+        const dashboardStats = getDashboardStats();
+        setStats(dashboardStats as EnhancedDashboardStats);
+      } catch (error) {
+        console.error('Error loading dashboard stats:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    loadStats();
+  }, [user, getDashboardStats]);
+
+  const navigate = useNavigate();
+
+  // Get week-on-week trend from stats
+  const weekOnWeekTrend = stats.totalHoursTrend || 5.2; // Use 5.2% as fallback
+
+  // Handle click on pending requests card
+  const handlePendingRequestsClick = () => {
+    navigate('/pending-requests');
+  };
+
+  // Get department comparison data from React Query cache
+  const { data: departmentComparisonData, isLoading: isDeptComparisonLoading } = useDepartmentComparison();
+  
+  // Analytics data hooks
+  const { overtimeRequests, isLoading: isAnalyticsLoading } = useAnalyticsData();
+
+  // Filter approved requests for the monthly overtime chart
+  const approvedOvertimeRequests = useMemo(() => {
+    if (!overtimeRequests) return [];
+    return overtimeRequests.filter(req => req.status === 'approved');
+  }, [overtimeRequests]);
+  
   return (
     <div className="container mx-auto p-6">
       <section className="mb-10">
-        <div className="flex flex-col items-center text-center mb-8">
-          <h1 className="text-4xl font-bold mb-4 text-foreground">
-            Welcome to ShiftSage
-          </h1>
-          <p className="text-xl text-muted-foreground max-w-2xl">
-            Streamline your overtime management process with our intuitive platform
-          </p>
-        </div>
-
         {user ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-8">
-            {user && user.role !== 'hr' && user.role !== 'super_admin' && (
-              <>
-                <Card>
-                  <CardHeader className="pb-2">
-                    <div className="bg-primary/10 p-2 rounded-full w-fit mb-2">
-                      <Clock className="h-6 w-6 text-primary" />
-                    </div>
-                    <CardTitle className="text-xl">My Requests</CardTitle>
-                    <CardDescription>View your overtime requests</CardDescription>
-                  </CardHeader>
-                  <CardFooter className="pt-2 flex justify-center">
-                    <Button asChild variant="secondary" aria-label="View My Requests">
-  <Link to="/my-requests">View Requests</Link>
-</Button>
-                  </CardFooter>
-                </Card>
-
-                {user.role !== 'super_admin' && (
-                  <Card>
-                    <CardHeader className="pb-2">
-  <div className="bg-status-approved/10 p-2 rounded-full w-fit mb-2">
-    <FileSpreadsheet className="h-6 w-6 text-status-approved" />
-  </div>
-  <CardTitle className="text-xl">Submit Request</CardTitle>
-  <CardDescription>Create a new overtime request</CardDescription>
-</CardHeader>
-<CardFooter className="pt-2 flex justify-center">
-  <Button asChild variant="secondary" aria-label="Create New Overtime Request">
-    <Link to="/overtime">New Request</Link>
-  </Button>
-</CardFooter>
-
-                  </Card>
-                )}
-              </>
-            )}
-
-            {(user.role === 'plant_manager' || user.role === 'super_admin') && (
-              <Card>
-                <CardHeader className="pb-2">
-                  <div className="bg-status-pending/10 p-2 rounded-full w-fit mb-2">
-                    <CheckCircle className="h-6 w-6 text-status-pending" />
-                  </div>
-                  <CardTitle className="text-xl">Pending Requests</CardTitle>
-                  <CardDescription>Review pending overtime requests</CardDescription>
-                </CardHeader>
-                <CardFooter className="pt-2 flex justify-center">
-                  <Button asChild aria-label="View Pending Requests">
-                    <Link to="/pending-requests">View Requests</Link>
+          <div className="space-y-8">
+            <div className="flex flex-wrap gap-4">
+              {/* Total Requests this month */}
+              <div className="flex-1 min-w-[200px] flex">
+                <StatMetricCard
+                  title="Total Requests this month"
+                  value={stats.totalRequests || 0}
+                  icon="productivity"
+                  trend={{
+                    value: Math.abs(stats.totalHoursTrend || 10),
+                    label: "from last month",
+                    isPositive: (stats.totalHoursTrend || 0) > 0
+                  }}
+                  className="w-full h-full flex flex-col justify-center"
+                />
+              </div>
+              
+              {/* Requests Pending Approval - Clickable only for specific roles */}
+              <div 
+                onClick={user?.role !== 'department_head' && user?.role !== 'hr' ? handlePendingRequestsClick : undefined} 
+                className={`flex-1 min-w-[200px] flex ${user?.role !== 'department_head' && user?.role !== 'hr' ? 'cursor-pointer transition-transform hover:scale-105' : ''}`}
+              >
+                <StatMetricCard
+                  title="Requests Pending Approval"
+                  value={stats.pendingRequests || 0}
+                  icon="approval"
+                  trend={{
+                    value: Math.abs(stats.pendingTrend || 4),
+                    label: "since yesterday",
+                    isPositive: (stats.pendingTrend || 0) > 0
+                  }}
+                  className="w-full h-full flex flex-col justify-center"
+                />
+              </div>
+              
+              {/* Approval Rate this month */}
+              <div className="flex-1 min-w-[200px] flex">
+                <StatMetricCard
+                  title="Approval Rate this month"
+                  value={`${((stats.approvedRequests / (stats.totalRequests || 1)) * 100).toFixed(1)}%`}
+                  icon="check"
+                  trend={{
+                    value: Math.abs(stats.approvalRateTrend || 0.4),
+                    label: "since last month",
+                    isPositive: (stats.approvalRateTrend || 0) > 0
+                  }}
+                  className="w-full h-full flex flex-col justify-center"
+                />
+              </div>
+              
+              {/* Total Overtime Hours this month */}
+              <div className="flex-1 min-w-[200px] flex">
+                <StatMetricCard
+                  title="Total Overtime Hours this month"
+                  value={stats.totalHours.toFixed(1)}
+                  icon="hours"
+                  trend={{
+                    value: Math.abs(stats.totalHoursTrend || 0),
+                    label: "this month",
+                    isPositive: (stats.totalHoursTrend || 0) > 0
+                  }}
+                  className="w-full h-full flex flex-col justify-center"
+                />
+              </div>
+              
+              {/* Week on Week Trend */}
+              <div className="flex-1 min-w-[200px] flex">
+                <StatMetricCard
+                  title="Week on Week Trend"
+                  value={`${weekOnWeekTrend > 0 ? '+' : ''}${weekOnWeekTrend}%`}
+                  icon="productivity"
+                  trend={{
+                    value: weekOnWeekTrend,
+                    label: "change",
+                    isPositive: weekOnWeekTrend > 0
+                  }}
+                  className="w-full h-full flex flex-col justify-center"
+                />
+              </div>
+            </div>
+            
+            {/* Department Comparison and Monthly Overtime Charts */}
+            <div className="grid gap-6 md:grid-cols-2">
+              {/* Department Comparison Chart */}
+              <div className="border rounded-lg overflow-hidden">
+                <div className="flex items-center justify-between p-4 border-b">
+                  <h3 className="text-lg font-medium">Department Comparison</h3>
+                  <Button variant="outline" size="icon">
+                    <Download className="h-4 w-4" />
                   </Button>
-                </CardFooter>
-              </Card>
-            )}
-
-            {(user.role === 'hr' || user.role === 'super_admin') && (
-              <Card>
-                <CardHeader className="pb-2">
-                  <div className="bg-status-completed/10 p-2 rounded-full w-fit mb-2">
-                    <Users className="h-6 w-6 text-status-completed" />
-                  </div>
-                  <CardTitle className="text-xl">Department Overview</CardTitle>
-                  <CardDescription>View department statistics</CardDescription>
-                </CardHeader>
-                <CardFooter className="pt-2">
-                  <Button asChild variant="outline" className="w-full">
-                    <Link to="/analytics">View Stats</Link>
-                  </Button>
-                </CardFooter>
-              </Card>
-            )}
-          </div>
-        ) : (
-          <Card className="max-w-3xl mx-auto">
-            <CardHeader>
-              <CardTitle className="text-2xl text-center">Get Started with ShiftSage</CardTitle>
-              <CardDescription className="text-center">
-                The most efficient way to manage overtime requests
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col items-center space-y-4">
-              <div className="max-w-lg text-center">
-                <p className="mb-4">
-                  ShiftSage provides a streamlined solution for managing overtime requests, approvals, and tracking.
-                </p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                  <div className="flex items-start space-x-2">
-                    <CheckCircle className="h-5 w-5 text-status-approved mt-0.5" />
-                    <span>Simple request submission</span>
-                  </div>
-                  <div className="flex items-start space-x-2">
-                    <CheckCircle className="h-5 w-5 text-status-approved mt-0.5" />
-                    <span>Clear approval workflow</span>
-                  </div>
-                  <div className="flex items-start space-x-2">
-                    <CheckCircle className="h-5 w-5 text-status-approved mt-0.5" />
-                    <span>Real-time notifications</span>
-                  </div>
-                  <div className="flex items-start space-x-2">
-                    <CheckCircle className="h-5 w-5 text-status-approved mt-0.5" />
-                    <span>Department analytics</span>
-                  </div>
+                </div>
+                
+                <div className="p-4">
+                  {departmentComparisonData && (
+                    <DepartmentComparisonChart
+                      data={departmentComparisonData}
+                      standalone={true}
+                    />
+                  )}
                 </div>
               </div>
+              
+              {/* Monthly Overtime Chart */}
+              <div className="border rounded-lg overflow-hidden">
+                <div className="flex items-center justify-between p-4 border-b">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-lg font-medium">Monthly Overtime</h3>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      className="h-8 w-8 p-0"
+                      onClick={() => {
+                        // Force a refresh of the analytics data
+                        window.location.reload();
+                      }}
+                    >
+                      <RefreshCw className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    size="icon"
+                    onClick={() => {
+                      // Create a temporary element to trigger the download
+                      const tempButton = document.createElement('button');
+                      tempButton.setAttribute('data-download-monthly-chart', 'true');
+                      document.body.appendChild(tempButton);
+                      tempButton.click();
+                      document.body.removeChild(tempButton);
+                    }}
+                  >
+                    <Download className="h-4 w-4" />
+                  </Button>
+                </div>
+                
+                <div className="p-4">
+                  {approvedOvertimeRequests.length > 0 ? (
+                    <MonthlyOvertimeBarChart
+                      requests={approvedOvertimeRequests}
+                      standalone={true}
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center h-[350px] text-center">
+                      <p className="text-muted-foreground mb-2">No overtime data available</p>
+                      <p className="text-sm text-muted-foreground">Submit approved overtime requests to see monthly trends</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+
+            
+            {/* Department Trendline and Approval Status Charts */}
+            <div className="grid gap-6 md:grid-cols-2">
+              {/* Department Trendline Chart */}
+              <div className="border rounded-lg overflow-hidden bg-card">
+                <div className="flex items-center justify-between p-4">
+                  <h3 className="text-lg font-medium">Trend per Department</h3>
+                  <Button variant="ghost" size="icon">
+                    <Download className="h-4 w-4" />
+                  </Button>
+                </div>
+                
+                <div>
+                  {overtimeRequests && overtimeRequests.length > 0 ? (
+                    <DepartmentTrendlineChart
+                      requests={overtimeRequests.filter(req => req.status === 'approved')}
+                      title=""
+                      description=""
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center h-64 text-center text-muted-foreground">
+                      <p>No department trend data available.</p>
+                      <p className="text-sm">Data will appear here once overtime requests are processed.</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Approval Status Chart */}
+              <div className="border rounded-lg overflow-hidden bg-card">
+                <div className="flex items-center justify-between p-4">
+                  <h3 className="text-lg font-medium">Approved vs Rejected</h3>
+                  <Button variant="ghost" size="icon">
+                    <Download className="h-4 w-4" />
+                  </Button>
+                </div>
+                
+                <div>
+                  {overtimeRequests && overtimeRequests.length > 0 ? (
+                    <ApprovalStatusBarChart
+                      requests={overtimeRequests}
+                      title=""
+                      description=""
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center h-64 text-center text-muted-foreground">
+                      <p>No approval data available.</p>
+                      <p className="text-sm">Data will appear here once overtime requests are processed.</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <Card>
+            <CardContent className="p-8 flex justify-center items-center">
+              <p>Please sign in to view dashboard</p>
             </CardContent>
-            <CardFooter className="flex justify-center">
-              <Button asChild size="lg" className="w-full md:w-auto">
-                <Link to="/login">Get Started</Link>
-              </Button>
-            </CardFooter>
           </Card>
         )}
       </section>

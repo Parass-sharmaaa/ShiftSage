@@ -3,6 +3,8 @@ import { OvertimeRequest } from "@/types"
 import { formatDate, formatHours } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import OvertimeForm from "@/components/overtime/OvertimeForm"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { CheckIcon, XIcon, AlertCircle, PlusIcon, ShieldAlert, UserPlusIcon, EyeIcon } from "lucide-react"
@@ -99,66 +101,27 @@ export function RequestTable({
           {!hideTitle && <CardTitle>{title}</CardTitle>}
         </CardHeader>
         <CardContent>
-          <Skeleton className="h-[300px] w-full" />
+          <div className="py-8 text-center text-muted-foreground">Loading...</div>
         </CardContent>
       </Card>
     );
   }
 
-  if (requests.length === 0) {
+  if (!requests || requests.length === 0) {
     return (
       <Card className="w-full">
-        <CardHeader>
-          {!hideTitle && <CardTitle>{title}</CardTitle>}
-        </CardHeader>
-        <CardContent className="pt-4 px-6">
-          <Alert variant="default" className="bg-muted/50 border-primary/10">
-            <AlertCircle className="h-4 w-4 text-primary" />
-            <AlertTitle>No requests found</AlertTitle>
-            <AlertDescription className="mt-2 text-sm">
-              {isSuperAdmin ? 
-                "No overtime requests in the system yet. Start by adding employees and then creating requests." : 
-                "There are no overtime requests to display."
-              }
-              {title && title.includes("My") && (
-                <div className="mt-4">
-                  <Button asChild size="sm" variant="outline">
-                    <Link to="/submit-request" className="flex items-center">
-                      <PlusIcon className="h-4 w-4 mr-2" />
-                      Submit New Request
-                    </Link>
-                  </Button>
-                </div>
-              )}
-              {isSuperAdmin && (
-                <div className="mt-4 space-x-3">
-                  <Button asChild size="sm" variant="outline">
-                    <Link to="/employee-management" className="flex items-center">
-                      <UserPlusIcon className="h-4 w-4 mr-2" />
-                      Add Employees
-                    </Link>
-                  </Button>
-                  <Button asChild size="sm" variant="outline">
-                    <Link to="/submit-request" className="flex items-center">
-                      <PlusIcon className="h-4 w-4 mr-2" />
-                      Create Request
-                    </Link>
-                  </Button>
-                </div>
-              )}
-            </AlertDescription>
-          </Alert>
+        <CardContent>
+          <div className="py-10 flex flex-col items-center justify-center">
+            <span className="text-lg font-medium text-muted-foreground">No Pending Requests</span>
+          </div>
         </CardContent>
       </Card>
-    )
+    );
   }
 
   return (
     <>
       <Card className="w-full overflow-hidden border">
-        <CardHeader className="bg-muted/30 pb-3">
-          {!hideTitle && <CardTitle className="text-xl">{title}</CardTitle>}
-        </CardHeader>
         <CardContent className="p-0">
           <div className="relative w-full overflow-auto">
             <table className="w-full border-collapse">
