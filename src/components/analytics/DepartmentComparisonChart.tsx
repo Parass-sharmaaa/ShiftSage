@@ -24,6 +24,9 @@ interface DepartmentComparisonChartProps {
   data: DepartmentComparison[]
   title?: string
   description?: string
+  standalone?: boolean // When true, renders without Card container
+  showTabs?: boolean // When false, hides the tabs
+  activeTab?: string // Force a specific tab to be active
 }
 
 // Custom tooltip component for consistent styling
@@ -48,9 +51,15 @@ const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>)
 const DepartmentComparisonChart = ({ 
   data, 
   title = "Department Comparison", 
-  description = "Overtime hours by department"
+  description = "Overtime hours by department",
+  standalone = false,
+  showTabs = true,
+  activeTab: forcedActiveTab
 }: DepartmentComparisonChartProps) => {
-  const [activeTab, setActiveTab] = useState("hours")
+  const [activeTabState, setActiveTabState] = useState("hours")
+  
+  // Use the forced activeTab if provided, otherwise use the state
+  const activeTab = forcedActiveTab || activeTabState
   
   const tabs = [
     { id: "hours", label: "Hours" },
@@ -74,6 +83,75 @@ const DepartmentComparisonChart = ({
     return value.toString()
   }
   
+  // Chart content that will be used in both standalone and card modes
+  const chartContent = (
+    <>
+      {showTabs && (
+        <div className="px-6">
+          <AnalyticsTabs 
+            tabs={tabs} 
+            activeTab={activeTab} 
+            onChange={setActiveTabState}
+            variant="outline"
+          />
+        </div>
+      )}
+      
+      <div className="h-80 mt-4">
+        <ResponsiveContainer width="100%" height={300}>
+          <BarChart
+            data={data}
+            margin={{ top: 20, right: 30, left: 40, bottom: 20 }}
+            layout="vertical"
+          >
+            <XAxis 
+              type="number"
+              axisLine={{ stroke: 'hsl(var(--chart-label))' }}
+              tickLine={false}
+              tickMargin={10}
+              domain={[0, 'dataMax + 20']}
+              tickFormatter={formatYAxisTick}
+              stroke="hsl(var(--chart-label))"
+              tick={{ fill: 'hsl(var(--chart-label))' }}
+            />
+            <YAxis 
+              dataKey="department" 
+              type="category"
+              axisLine={{ stroke: 'hsl(var(--chart-label))' }}
+              tickLine={false}
+              tickMargin={10}
+              width={100}
+              stroke="hsl(var(--chart-label))"
+              tick={{ fill: 'hsl(var(--chart-label))' }}
+            />
+            <Tooltip 
+              content={<CustomTooltip />}
+              cursor={{ fill: 'hsl(var(--chart-label)/0.1)' }}
+            />
+            <Bar 
+              dataKey={getDataKey()} 
+              name={activeTab === "hours" ? "Hours" : "Per Employee"} 
+              radius={[0, 4, 4, 0]}
+              fill="hsl(217.2 91.2% 59.8%)" // Consistent blue color
+              label={{ 
+                position: 'right', 
+                formatter: formatYAxisTick,
+                fill: 'hsl(var(--chart-label))',
+                fontSize: 12
+              }}
+            />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </>
+  );
+  
+  // If standalone mode is enabled, return just the chart content
+  if (standalone) {
+    return chartContent;
+  }
+  
+  // Otherwise return the chart wrapped in a Card
   return (
     <Card className="overflow-hidden">
       <CardHeader className="pb-0">
@@ -91,61 +169,8 @@ const DepartmentComparisonChart = ({
       </CardHeader>
       
       <CardContent className="p-0 pt-6">
-        <div className="px-6">
-          <AnalyticsTabs 
-            tabs={tabs} 
-            activeTab={activeTab} 
-            onChange={setActiveTab}
-            variant="outline"
-          />
-        </div>
         
-        <div className="h-80 mt-4">
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart
-              data={data}
-              margin={{ top: 20, right: 30, left: 40, bottom: 20 }}
-              layout="vertical"
-            >
-              <XAxis 
-                type="number"
-                axisLine={{ stroke: 'hsl(var(--chart-label))' }}
-                tickLine={false}
-                tickMargin={10}
-                domain={[0, 'dataMax + 20']}
-                tickFormatter={formatYAxisTick}
-                stroke="hsl(var(--chart-label))"
-                tick={{ fill: 'hsl(var(--chart-label))' }}
-              />
-              <YAxis 
-                dataKey="department" 
-                type="category"
-                axisLine={{ stroke: 'hsl(var(--chart-label))' }}
-                tickLine={false}
-                tickMargin={10}
-                width={100}
-                stroke="hsl(var(--chart-label))"
-                tick={{ fill: 'hsl(var(--chart-label))' }}
-              />
-              <Tooltip 
-                content={<CustomTooltip />}
-                cursor={{ fill: 'hsl(var(--chart-label)/0.1)' }}
-              />
-              <Bar 
-                dataKey={getDataKey()} 
-                name={activeTab === "hours" ? "Hours" : "Per Employee"} 
-                radius={[0, 4, 4, 0]}
-                fill="hsl(217.2 91.2% 59.8%)" // Consistent blue color
-                label={{ 
-                  position: 'right', 
-                  formatter: formatYAxisTick,
-                  fill: 'hsl(var(--chart-label))',
-                  fontSize: 12
-                }}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+        {chartContent}
       </CardContent>
     </Card>
   )

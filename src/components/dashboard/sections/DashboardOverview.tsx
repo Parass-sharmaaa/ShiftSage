@@ -1,4 +1,3 @@
-
 import { useNavigate } from "react-router-dom"
 import StatsCards from "./StatsCards"
 import DepartmentOverview from "@/components/dashboard/DepartmentOverview"
@@ -6,6 +5,10 @@ import RecentActivity from "@/components/dashboard/RecentActivity"
 import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics"
 import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import OvertimeForm from "@/components/overtime/OvertimeForm"
+import { PlusCircleIcon } from "lucide-react"
 import { DashboardStats, OvertimeByDepartment, OvertimeTrend, OvertimeRequest, User } from "@/types"
 
 interface DashboardOverviewProps {
@@ -76,11 +79,6 @@ const DashboardOverview = ({
           <div>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-bold">My Requests</h2>
-              <Button 
-                onClick={() => navigate("/submit-request")}
-              >
-                New Request
-              </Button>
             </div>
             <PendingApprovalsList requests={userRequests.filter(req => req.status === 'pending')} loading={loading} />
           </div>

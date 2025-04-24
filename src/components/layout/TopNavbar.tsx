@@ -5,9 +5,12 @@ import { NotificationsDropdown } from "./NotificationsDropdown";
 import { ThemeToggle } from "./ThemeToggle";
 import { RoleSwitch } from "@/components/auth/RoleSwitch";
 import ShiftSageLogo from "@/images/Shift-Sage.png";
+import React, { useState } from "react";
+import NewOvertimeRequestModal from "@/components/overtime/NewOvertimeRequestModal";
 
 export function TopNavbar() {
   const { user } = useAuth();
+  const [modalOpen, setModalOpen] = useState(false);
   
   if (!user) return null;
 
@@ -23,6 +26,31 @@ export function TopNavbar() {
 
         <div className="flex items-center space-x-2">
           <RoleSwitch />
+          {/* + New Overtime button for authorized roles */}
+          {user && [
+            'department_head',
+            'plant_manager',
+            'super_admin',
+            'app_owner',
+          ].includes(user.role) && (
+            <>
+              <button
+                type="button"
+                className="ml-2 px-4 py-2 rounded-2xl bg-primary text-primary-foreground shadow-md text-sm font-semibold hover:bg-primary/90 transition"
+                onClick={() => setModalOpen(true)}
+              >
+                <span className="mr-2">+</span>New Overtime
+              </button>
+              <NewOvertimeRequestModal
+                open={modalOpen}
+                onOpenChange={setModalOpen}
+                userRole={user.role as import("@/types").UserRole}
+                userDepartment={user.department}
+                companyId={user.companyId}
+                companyMaxHours={user.companyMaxHours || 40}
+              />
+            </>
+          )}
           <ThemeToggle />
           <NotificationsDropdown />
           <UserDropdown />

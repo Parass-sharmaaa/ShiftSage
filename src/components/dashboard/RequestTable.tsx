@@ -4,15 +4,28 @@ import { formatDate, formatHours } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { CheckIcon, XIcon, AlertCircle, PlusIcon, ShieldAlert, UserPlusIcon, EyeIcon } from "lucide-react"
-import { Link } from "react-router-dom"
-import { Skeleton } from "@/components/ui/skeleton"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useAuth } from "@/contexts/auth"
 import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { toast } from "sonner"
 import { RequestDetailsModal } from "./RequestDetailsModal"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from "@/components/ui/table"
+import { CheckIcon, XIcon, ShieldAlert, EyeIcon } from "lucide-react"
+
+function StatusBadge({ status }: { status: OvertimeRequest['status'] }) {
+  switch (status.toLowerCase()) {
+    case 'approved':
+      return <Badge className="bg-green-100 text-green-800 border-green-300">Approved</Badge>;
+    case 'rejected':
+      return <Badge className="bg-red-100 text-red-800 border-red-300">Rejected</Badge>;
+    case 'pending':
+      return <Badge className="bg-yellow-100 text-yellow-800 border-yellow-300">Pending</Badge>;
+    case 'pending_vp_approval':
+      return <Badge className="bg-purple-100 text-purple-800 border-purple-300">Pending VP</Badge>;
+    default:
+      return <Badge variant="outline">{status}</Badge>;
+  }
+}
 
 interface RequestTableProps {
   requests: OvertimeRequest[]
@@ -99,114 +112,75 @@ export function RequestTable({
           {!hideTitle && <CardTitle>{title}</CardTitle>}
         </CardHeader>
         <CardContent>
-          <Skeleton className="h-[300px] w-full" />
+          <div className="py-8 text-center text-muted-foreground">Loading...</div>
         </CardContent>
       </Card>
     );
   }
 
-  if (requests.length === 0) {
+  if (!requests || requests.length === 0) {
     return (
       <Card className="w-full">
-        <CardHeader>
-          {!hideTitle && <CardTitle>{title}</CardTitle>}
-        </CardHeader>
-        <CardContent className="pt-4 px-6">
-          <Alert variant="default" className="bg-muted/50 border-primary/10">
-            <AlertCircle className="h-4 w-4 text-primary" />
-            <AlertTitle>No requests found</AlertTitle>
-            <AlertDescription className="mt-2 text-sm">
-              {isSuperAdmin ? 
-                "No overtime requests in the system yet. Start by adding employees and then creating requests." : 
-                "There are no overtime requests to display."
-              }
-              {title && title.includes("My") && (
-                <div className="mt-4">
-                  <Button asChild size="sm" variant="outline">
-                    <Link to="/submit-request" className="flex items-center">
-                      <PlusIcon className="h-4 w-4 mr-2" />
-                      Submit New Request
-                    </Link>
-                  </Button>
-                </div>
-              )}
-              {isSuperAdmin && (
-                <div className="mt-4 space-x-3">
-                  <Button asChild size="sm" variant="outline">
-                    <Link to="/employee-management" className="flex items-center">
-                      <UserPlusIcon className="h-4 w-4 mr-2" />
-                      Add Employees
-                    </Link>
-                  </Button>
-                  <Button asChild size="sm" variant="outline">
-                    <Link to="/submit-request" className="flex items-center">
-                      <PlusIcon className="h-4 w-4 mr-2" />
-                      Create Request
-                    </Link>
-                  </Button>
-                </div>
-              )}
-            </AlertDescription>
-          </Alert>
+        <CardContent>
+          <div className="py-10 flex flex-col items-center justify-center">
+            <span className="text-lg font-medium text-muted-foreground">No Pending Requests</span>
+          </div>
         </CardContent>
       </Card>
-    )
+    );
   }
 
   return (
     <>
       <Card className="w-full overflow-hidden border">
-        <CardHeader className="bg-muted/30 pb-3">
-          {!hideTitle && <CardTitle className="text-xl">{title}</CardTitle>}
-        </CardHeader>
         <CardContent className="p-0">
           <div className="relative w-full overflow-auto">
-            <table className="w-full border-collapse">
-              <thead className="bg-muted/50 text-left">
-                <tr>
-                  <th className="p-3 text-sm font-medium text-muted-foreground">Employee</th>
-                  <th className="p-3 text-sm font-medium text-muted-foreground">Department</th>
-                  <th className="p-3 text-sm font-medium text-muted-foreground">Date</th>
-                  <th className="p-3 text-sm font-medium text-muted-foreground">Hours</th>
+            <Table className="w-full border-collapse">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="p-3 text-sm font-medium text-muted-foreground">Employee</TableHead>
+                  <TableHead className="p-3 text-sm font-medium text-muted-foreground">Department</TableHead>
+                  <TableHead className="p-3 text-sm font-medium text-muted-foreground">Date</TableHead>
+                  <TableHead className="p-3 text-sm font-medium text-muted-foreground">Hours</TableHead>
                   {(!hideSubmittedByColumn && (user?.role === 'plant_manager' || user?.role === 'super_admin')) && (
-                    <th className="p-3 text-sm font-medium text-muted-foreground whitespace-nowrap">Submitted By</th>
+                    <TableHead className="p-3 text-sm font-medium text-muted-foreground whitespace-nowrap">Submitted By</TableHead>
                   )}
-                  <th className="p-3 text-sm font-medium text-muted-foreground">Status</th>
-                  {isSuperAdmin && <th className="p-3 text-sm font-medium text-muted-foreground">Requires VP</th>}
-                  {showActions && <th className="p-3 text-sm font-medium text-muted-foreground text-right">Actions</th>}
-                </tr>
-              </thead>
-              <tbody>
+                  <TableHead className="p-3 text-sm font-medium text-muted-foreground">Status</TableHead>
+                  {isSuperAdmin && <TableHead className="p-3 text-sm font-medium text-muted-foreground">Requires VP</TableHead>}
+                  {showActions && <TableHead className="p-3 text-sm font-medium text-muted-foreground text-right">Actions</TableHead>}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {requests.map((request) => (
-                  <tr 
+                  <TableRow 
                     key={request.id} 
                     className={`hover:bg-muted/50 transition-colors border-t border-border ${(request.vpApprovalRequired || request.status === 'pending_vp_approval') ? 'bg-amber-50' : ''} cursor-pointer`}
                     onClick={() => handleRowClick(request)}
                   >
-                    <td className="p-3 text-sm font-medium">{request.employeeName || request.employee_name || `Employee ${request.employeeId?.substring(0, 4) || 'Unknown'}`}</td>
-                    <td className="p-3 text-sm">{request.department}</td>
-                    <td className="p-3 text-sm">{formatDate(request.date)}</td>
-                    <td className="p-3 text-sm">{formatHours(request.hours)}</td>
+                    <TableCell className="p-3 text-sm font-medium">{request.employeeName || request.employee_name || `Employee ${request.employeeId?.substring(0, 4) || 'Unknown'}`}</TableCell>
+                    <TableCell className="p-3 text-sm">{request.department}</TableCell>
+                    <TableCell className="p-3 text-sm">{formatDate(request.date)}</TableCell>
+                    <TableCell className="p-3 text-sm">{formatHours(request.hours)}</TableCell>
                     {(!hideSubmittedByColumn && (user?.role === 'plant_manager' || user?.role === 'super_admin')) && (
-                      <td className="p-3 text-sm">
+                      <TableCell className="p-3 text-sm">
                         {request.created_by_name || '-'}
-                      </td>
+                      </TableCell>
                     )}
-                    <td className="p-3 text-sm">
+                    <TableCell className="p-3 text-sm">
                       <StatusBadge status={request.status} />
-                    </td>
+                    </TableCell>
                     {isSuperAdmin && (
-                      <td className="p-3 text-sm">
+                      <TableCell className="p-3 text-sm">
                         {(request.vpApprovalRequired || request.status === 'pending_vp_approval') && 
                           <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300">
                             <ShieldAlert className="h-3 w-3 mr-1" />
                             <span>Required</span>
                           </Badge>
                         }
-                      </td>
+                      </TableCell>
                     )}
                     {showActions && (
-                      <td className="p-3 text-sm text-right" onClick={(e) => e.stopPropagation()}>
+                      <TableCell className="p-3 text-sm text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-2">
                           {(request.status === 'pending' || request.status === 'pending_vp_approval') && (
                             <>
@@ -270,12 +244,12 @@ export function RequestTable({
                             </Tooltip>
                           </TooltipProvider>
                         </div>
-                      </td>
+                      </TableCell>
                     )}
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </CardContent>
       </Card>
@@ -289,21 +263,6 @@ export function RequestTable({
       />
     </>
   );
-}
-
-function StatusBadge({ status }: { status: OvertimeRequest['status'] }) {
-  switch (status.toLowerCase()) {
-    case 'approved':
-      return <Badge className="bg-green-100 text-green-800 border-green-300">Approved</Badge>;
-    case 'rejected':
-      return <Badge className="bg-red-100 text-red-800 border-red-300">Rejected</Badge>;
-    case 'pending':
-      return <Badge className="bg-yellow-100 text-yellow-800 border-yellow-300">Pending</Badge>;
-    case 'pending_vp_approval':
-      return <Badge className="bg-purple-100 text-purple-800 border-purple-300">Pending VP</Badge>;
-    default:
-      return <Badge variant="outline">{status}</Badge>;
-  }
 }
 
 export default RequestTable;

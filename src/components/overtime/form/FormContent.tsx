@@ -6,6 +6,8 @@ import { EmployeeSelect } from "./EmployeeSelect"
 import { JustificationInput } from "./JustificationInput"
 import { OvertimeStats } from "./OvertimeStats"
 import { OvertimeFormActions } from "./OvertimeFormActions"
+import { Skeleton } from "@/components/ui/skeleton"
+import { CardSkeleton } from "@/components/ui/skeleton-list"
 
 interface FormContentProps {
   user: User | null
@@ -48,7 +50,7 @@ export const FormContent = memo(function FormContent({
   date,
   hours,
   justification,
-  isLoading,
+  isLoading = false,
   requiresSuperAdminApproval,
   onEmployeeSelect,
   onDateChange,
@@ -61,27 +63,55 @@ export const FormContent = memo(function FormContent({
   onCancel,
   onSubmit
 }: FormContentProps) {
+  // Show skeleton UI while loading
+  if (isLoading) {
+    return (
+      <div className="space-y-6 animate-pulse">
+        <CardSkeleton />
+        <div className="space-y-4">
+          <Skeleton className="h-4 w-[200px]" />
+          <Skeleton className="h-10 w-full" />
+        </div>
+        <div className="space-y-4">
+          <Skeleton className="h-4 w-[150px]" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        </div>
+        <div className="space-y-4">
+          <Skeleton className="h-4 w-[180px]" />
+          <Skeleton className="h-24 w-full" />
+        </div>
+        <div className="flex justify-end gap-3">
+          <Skeleton className="h-10 w-[100px]" />
+          <Skeleton className="h-10 w-[100px]" />
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <form onSubmit={onSubmit} data-testid="overtime-form">
-      <div className="space-y-4">
-        <EmployeeSelect 
-          employees={employees}
-          shifts={shifts}
-          selectedEmployeeId={selectedEmployeeId}
-          selectedEmployeeName={selectedEmployeeName}
-          selectedShift={selectedShift}
-          onShiftSelect={onShiftSelect}
-          onEmployeeSelect={onEmployeeSelect}
-          isManager={user?.role === 'department_head'}
-        />
-        
-        {selectedEmployeeId && (
-          <OvertimeStats employeeId={selectedEmployeeId} />
-        )}
-        
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="space-y-2 flex-1">
-            <label htmlFor="date" className="text-sm font-medium">Date</label>
+    <form onSubmit={onSubmit} className="space-y-6">
+      {/* Employee Selection */}
+      <EmployeeSelect 
+        employees={employees}
+        shifts={shifts}
+        selectedEmployeeId={selectedEmployeeId}
+        selectedEmployeeName={selectedEmployeeName}
+        selectedShift={selectedShift}
+        onShiftSelect={onShiftSelect}
+        onEmployeeSelect={onEmployeeSelect}
+        isManager={user?.role === 'department_head'}
+      />
+      
+      {selectedEmployeeId && (
+        <OvertimeStats employeeId={selectedEmployeeId} />
+      )}
+      
+      <div className="flex flex-col md:flex-row gap-4">
+        <div className="space-y-2 flex-1">
+          <label htmlFor="date" className="text-sm font-medium">Date</label>
             <input
               id="date"
               type="date"
@@ -150,7 +180,6 @@ export const FormContent = memo(function FormContent({
         )}
         
         {/* Creator Info is now hidden from UI but still stored in the backend */}
-      </div>
       
       <div className="mt-6 flex justify-end gap-2">
         <OvertimeFormActions

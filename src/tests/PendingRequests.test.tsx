@@ -104,7 +104,7 @@ describe('PendingRequests', () => {
     getOvertimeByDepartment: jest.fn(() => []),
     getOvertimeRequestById: jest.fn((id: string) => mockPendingRequests.find(r => r.id === id) || null),
     getUserRequests: jest.fn(() => mockPendingRequests),
-    getPendingRequests: jest.fn(() => mockPendingRequests),
+    getPendingRequests: jest.fn((maxOvertime?: number) => mockPendingRequests),
     getDepartmentRequests: jest.fn(() => mockPendingRequests),
     getDashboardStats: jest.fn(() => ({})),
     getAllEmployees: jest.fn(async () => []),

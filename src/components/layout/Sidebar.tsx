@@ -43,25 +43,24 @@ export function Sidebar({ className }: React.HTMLAttributes<HTMLDivElement>) {
 
   // Common links for all users
   const commonLinks = [
-    { path: "/", icon: <HomeIcon className="h-4 w-4" />, label: "Home" }
+    { path: "/", icon: <HomeIcon className="h-4 w-4" />, label: "Home" },
+    { path: "/audit", icon: <PieChartIcon className="h-4 w-4" />, label: "Audit" }
   ]
   
-  // Department Head specific links - updated to use the combined Department page
+  // Department Head specific links
   const departmentHeadLinks = [
-    { path: "/submit-request", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Submit Overtime" },
-    { path: "/department", icon: <BuildingIcon className="h-4 w-4" />, label: "Department" },
+    // Department page has been removed as requested
   ]
 
   // Plant Manager links
   const plantManagerLinks = [
-    { path: "/pending-requests", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Pending Requests" },
-    { path: "/department", icon: <BuildingIcon className="h-4 w-4" />, label: "Department Analytics" },
+    { path: "/pending-requests", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Pending Requests" }
+    // Department page has been removed as requested
   ]
   
   // HR links
   const hrLinks = [
     { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
-    { path: "/analytics", icon: <PieChartIcon className="h-4 w-4" />, label: "Analytics" },
     { path: "/reports", icon: <FileTextIcon className="h-4 w-4" />, label: "Reports" },
     { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Company Settings" },
   ]
@@ -70,7 +69,6 @@ export function Sidebar({ className }: React.HTMLAttributes<HTMLDivElement>) {
   const superAdminLinks = [
     { path: "/pending-requests", icon: <ShieldCheck className="h-4 w-4" />, label: "Approvals" },
     { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
-    { path: "/analytics", icon: <PieChartIcon className="h-4 w-4" />, label: "Analytics" },
     { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Settings" },
   ]
   

@@ -45,9 +45,34 @@ export function useApprovalHandlers(
         .single()
       
       if (fetchError) {
-        logger.error("Error fetching request details:", fetchError)
+        logger.error("Error fetching request details:", fetchError instanceof Error ? fetchError.message : String(fetchError))
         throw fetchError
       }
+
+      // --- DEBUG LOGGING FOR APPROVAL FLOW ---
+      logger.debug('[APPROVAL] Attempting to approve request', {
+        requestId,
+        request: request ? {
+          id: request.id,
+          status: request.status,
+          hours: request.hours,
+          total_monthly_hours: request.total_monthly_hours,
+          vp_approval_required: request.vp_approval_required,
+          submitted_by_id: request.submitted_by_id,
+          submitter_id: request.submitter_id,
+          employee_id: request.employee_id
+        } : undefined,
+        user: user ? {
+          id: user.id,
+          role: user.role,
+          name: user.name
+        } : undefined,
+        requestStatus: request.status,
+        requestHours: request.hours,
+        requestMonthlyHours: request.total_monthly_hours,
+        requestVpApprovalRequired: request.vp_approval_required,
+      });
+      // ---------------------------------------
 
       // Check if the user is trying to approve their own request
       const userIsRequestSubmitter = user.id === request.submitted_by_id || user.id === request.submitter_id || user.id === request.employee_id
@@ -55,19 +80,28 @@ export function useApprovalHandlers(
       // Department heads cannot approve requests they submitted
       if (user.role === 'department_head' && userIsRequestSubmitter) {
         toast.error("You cannot approve requests you've submitted yourself")
+        logger.debug('[APPROVAL] Blocked: department head cannot approve own request', { userId: user.id, requestId });
         return false
       }
       
       const requiresVPApproval = request.vp_approval_required || request.status === 'pending_vp_approval'
+      logger.debug('[APPROVAL] VP Approval Check', {
+        requiresVPApproval,
+        userRole: user.role,
+        requestStatus: request.status,
+        requestVpApprovalRequired: request.vp_approval_required,
+      });
       
       // Check permissions
       if (requiresVPApproval && user.role !== 'super_admin') {
         toast.error("This request requires Super Admin approval due to exceeding overtime threshold")
+        logger.debug('[APPROVAL] Blocked: VP approval required but user not super_admin', { userRole: user.role });
         return false
       }
       
       // For super_admin approving a VP request
       if (requiresVPApproval && user.role === 'super_admin') {
+        logger.debug('[APPROVAL] Routing to approveOvertimeRequestAsVP', { requestId });
         return approveOvertimeRequestAsVP(requestId, comment)
       }
       
@@ -86,7 +120,7 @@ export function useApprovalHandlers(
           .eq('id', requestId)
         
         if (error) {
-          logger.error("Supabase error while approving request:", error)
+          logger.error("Supabase error while approving request:", error instanceof Error ? error.message : String(error))
           throw error
         }
         
@@ -112,7 +146,7 @@ export function useApprovalHandlers(
       
       return false
     } catch (error: unknown) {
-      logger.error('Error approving overtime request:', error)
+      logger.error('Error approving overtime request:', error instanceof Error ? error.message : String(error))
       toast.error("Failed to approve request")
       return false
     } finally {
@@ -176,7 +210,7 @@ export function useApprovalHandlers(
       toast.success("Request rejected successfully")
       return true
     } catch (error: unknown) {
-      logger.error('Error rejecting overtime request:', error)
+      logger.error('Error rejecting overtime request:', error instanceof Error ? error.message : String(error))
       toast.error("Failed to reject request")
       return false
     } finally {
@@ -218,7 +252,7 @@ export function useApprovalHandlers(
         .eq('id', requestId)
       
       if (error) {
-        logger.error("Supabase error while VP approving request:", error)
+        logger.error("Supabase error while VP approving request:", error instanceof Error ? error.message : String(error))
         throw error
       }
       
@@ -241,8 +275,10 @@ export function useApprovalHandlers(
       toast.success("Approval granted successfully") // Changed toast message slightly
       return true
     } catch (error: unknown) {
-      logger.error('Error approving request as VP:', error)
-      toast.error("Failed to approve request")
+      logger.error('Error approving VP request:', error instanceof Error ? error.message : String(error))
+      toast.error("Approval failed", {
+        description: "There was an error approving the request"
+      })
       return false
     } finally {
       setIsApproving(false)

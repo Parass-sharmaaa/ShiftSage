@@ -1,8 +1,10 @@
-import React, { useEffect, useCallback } from "react"
+import { useEffect, useCallback, useRef, useMemo } from "react"
 import { User, Shift } from "@/types"
 import { useOvertime } from "@/contexts/overtime/useOvertime"
+import { useEmployees } from "@/contexts/employees"
 import { toast } from "sonner"
 import { logger } from '@/utils/logger';
+import { useLocation } from 'react-router-dom';
 
 
 interface UseOvertimeFormEffectsProps {
@@ -39,52 +41,74 @@ export function useOvertimeFormEffects({
   } = useOvertime()
 
   // Load employees and shifts when component mounts
-  // Using a ref to ensure this only runs once per user
-  const dataLoadedRef = React.useRef(false);
+  // Use a ref to ensure this only runs once per user
+  const dataLoadedRef = useRef(false);
   
-  // Memoize the dependencies to prevent unnecessary re-renders
-  const memoizedDeps = React.useMemo(() => ({
+  // Use the centralized employees context
+  const { employees: contextEmployees, getEmployeesByDepartment } = useEmployees();
+  
+  // Store the dependencies directly without using a callback or memo
+  const deps = {
     user,
     getDepartmentEmployees,
-    getAllEmployees,
     getShifts,
     setEmployees,
     setShifts
-  }), [user, getDepartmentEmployees, getAllEmployees, getShifts, setEmployees, setShifts]);
+  };
   
   useEffect(() => {
+    
     let mounted = true;
     
-    // Skip if we've already loaded data for this user
-    if (dataLoadedRef.current) return;
+    // Only load data if we haven't already loaded it for this user
+    if (dataLoadedRef.current && user?.id) {
+      return;
+    }
     
     const loadEmployeesAndShifts = async () => {
       try {
-        // Set the ref immediately to prevent duplicate calls
+        logger.log('[useOvertimeFormEffects] Loading employees and shifts from centralized context');
+        
+        if (!user) {
+          logger.warn('[useOvertimeFormEffects] No user available, skipping employee fetch');
+          return;
+        }
+        
+        // Set this flag immediately to prevent duplicate loads
         dataLoadedRef.current = true;
         
-        const { user, getDepartmentEmployees, getAllEmployees, getShifts, setEmployees, setShifts } = memoizedDeps;
+        // Get employees from the centralized context based on user role
+        let employeesToUse: User[] = [];
         
-        if (user && mounted) {
-          let fetchedEmployees: User[] = [];
-          if (user.role === 'department_head' && user.department) {
-            fetchedEmployees = await getDepartmentEmployees(user.department);
-            if (mounted) {
-              setEmployees(fetchedEmployees);
-            }
-          } else if (user.role === 'plant_manager' || user.role === 'super_admin') {
-            fetchedEmployees = await getAllEmployees();
-            setEmployees(fetchedEmployees);
-          }
-          if (mounted) {
-            const availableShifts = await getShifts();
-            setShifts(availableShifts);
-          }
+        if (user.role === 'department_head' && user.department) {
+          logger.log(`[useOvertimeFormEffects] Getting employees for department: ${user.department}`);
+          employeesToUse = getEmployeesByDepartment(user.department);
+          logger.log(`[useOvertimeFormEffects] Got ${employeesToUse.length} department employees from context`);
+        } else if (['plant_manager', 'hr', 'super_admin'].includes(user.role)) {
+          logger.log('[useOvertimeFormEffects] Using all employees from context');
+          employeesToUse = contextEmployees;
+          logger.log(`[useOvertimeFormEffects] Got ${employeesToUse.length} employees from context`);
+        } else {
+          logger.warn(`[useOvertimeFormEffects] User role ${user.role} not handled for employee access`);
+        }
+        
+        if (mounted) {
+          // Set employees from the centralized context
+          deps.setEmployees(employeesToUse);
+          logger.log(`[useOvertimeFormEffects] Set ${employeesToUse.length} employees in form state`);
+          console.log('Employees for form:', employeesToUse);
+          
+          // Fetch shifts
+          const availableShifts = await deps.getShifts();
+          deps.setShifts(availableShifts);
+          logger.log(`[useOvertimeFormEffects] Set ${availableShifts.length} shifts in state`);
         }
       } catch (err) {
         if (mounted) {
-          toast.error("Failed to load form data");
+          toast.error("Failed to load employee data. Please refresh the page.");
           logger.error('[useOvertimeFormEffects] Error loading form data:', err);
+          // Reset the flag so we can try again
+          dataLoadedRef.current = false;
         }
       }
     };
@@ -94,7 +118,7 @@ export function useOvertimeFormEffects({
     return () => {
       mounted = false;
     };
-  }, [memoizedDeps]); // Only depend on memoized dependencies
+  }, [user, contextEmployees, getEmployeesByDepartment, deps.getShifts, deps.setEmployees, deps.setShifts]); // Depend on centralized context
   
   // Calculate hours based on start and end time
   useEffect(() => {

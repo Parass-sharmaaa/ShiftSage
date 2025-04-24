@@ -80,6 +80,9 @@ export function Header() {
             <NavItem icon={Settings} label="Settings" href="/settings" />
             <NavItem icon={HelpCircle} label="Help" href="/help" />
           </nav>
+          
+
+
           <UserDropdown onLogout={handleLogout} />
         </div>
       </div>

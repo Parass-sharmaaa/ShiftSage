@@ -13,7 +13,6 @@ export function CompanySettingsCard() {
     <Card>
       <CardHeader>
         <CardTitle>Company Settings</CardTitle>
-        <CardDescription>Configure company information and monthly overtime rules</CardDescription>
       </CardHeader>
       <CardContent>
         {error && (

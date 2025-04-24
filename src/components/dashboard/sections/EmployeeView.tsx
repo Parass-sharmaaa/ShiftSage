@@ -1,17 +1,15 @@
-
-import { useNavigate } from "react-router-dom"
-import { Button } from "@/components/ui/button"
-import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics"
-import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList"
-import RecentActivity from "@/components/dashboard/RecentActivity"
-import { OvertimeRequest, OvertimeTrend, DashboardStats } from "@/types"
+import { useState } from "react";
+import { OvertimeRequest, OvertimeTrend, DashboardStats } from "@/types";
+import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics";
+import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList";
+import RecentActivity from "@/components/dashboard/RecentActivity";
 
 interface EmployeeViewProps {
-  loading: boolean
-  userRequests: OvertimeRequest[]
-  trendData: OvertimeTrend[]
-  recentRequests: OvertimeRequest[]
-  stats: DashboardStats
+  loading: boolean;
+  userRequests: OvertimeRequest[];
+  trendData: OvertimeTrend[];
+  recentRequests: OvertimeRequest[];
+  stats: DashboardStats;
 }
 
 const EmployeeView = ({ 
@@ -21,8 +19,6 @@ const EmployeeView = ({
   recentRequests,
   stats
 }: EmployeeViewProps) => {
-  const navigate = useNavigate();
-  
   return (
     <>
       {/* Stats Cards */}
@@ -52,11 +48,6 @@ const EmployeeView = ({
         <div>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-bold">My Requests</h2>
-            <Button 
-              onClick={() => navigate("/submit-request")}
-            >
-              New Request
-            </Button>
           </div>
           <PendingApprovalsList requests={userRequests.filter(req => req.status === 'pending')} loading={loading} />
         </div>

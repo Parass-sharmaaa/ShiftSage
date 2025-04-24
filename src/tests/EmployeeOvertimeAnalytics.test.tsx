@@ -118,7 +118,7 @@ const mockContextValue: OvertimeContextType = {
   // Mock functions with unused parameters - this is expected in test mocks
   getOvertimeRequestById: () => mockOvertimeRequests[0],
   getUserRequests: () => mockOvertimeRequests,
-  getPendingRequests: () => mockOvertimeRequests,
+  getPendingRequests: (maxOvertime?: number) => mockOvertimeRequests,
   getDepartmentRequests: () => mockOvertimeRequests,
   getDashboardStats: () => ({}),
   getAllEmployees: async () => mockEmployees,

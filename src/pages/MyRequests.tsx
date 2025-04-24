@@ -1,9 +1,6 @@
 import { useState } from "react"
 import { useOvertime } from "@/contexts/overtime/useOvertime"
-import { Button } from "@/components/ui/button"
 import RequestTable from "@/components/dashboard/RequestTable"
-import { Link } from "react-router-dom"
-import { PlusIcon } from "lucide-react"
 import { 
   Tabs, 
   TabsContent, 
@@ -33,14 +30,6 @@ const MyRequests = () => {
           <p className="text-muted-foreground">
             View and manage your overtime requests
           </p>
-        </div>
-        <div className="flex gap-2">
-          <Button asChild>
-              <Link to="/submit-request">
-                <PlusIcon className="h-4 w-4 mr-2" />
-                New Request
-              </Link>
-            </Button>
         </div>
       </div>
       

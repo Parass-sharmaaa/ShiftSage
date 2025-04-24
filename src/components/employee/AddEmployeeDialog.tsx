@@ -290,7 +290,7 @@ export const AddEmployeeDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button>Add New Employee</Button>
+        <Button variant="outline">Add New Employee</Button>
       </DialogTrigger>
       <DialogContent className="max-h-[80vh] overflow-y-auto">
         <DialogHeader>

@@ -38,11 +38,11 @@ export const filterPendingRequests = (
 ): OvertimeRequest[] => {
   if (!user) return [];
   
-  // For super_admin, show all requests that require VP approval (over 104 hours)
+  // For super_admin, show ALL pending requests regardless of VP approval requirement
   if (user.role === 'super_admin') {
     return overtimeRequests.filter(req => 
       req.status?.toLowerCase() === 'pending_vp_approval' || 
-      (req.status?.toLowerCase() === 'pending' && req.vpApprovalRequired === true)
+      req.status?.toLowerCase() === 'pending'
     );
   }
   

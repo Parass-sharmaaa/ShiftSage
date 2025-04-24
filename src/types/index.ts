@@ -56,6 +56,7 @@ export interface UserProfile extends User {
   workerType: string;
   companyId: string | null;
   companyName: string | null;
+  companyMaxHours?: number; // Added for TopNavbar usage
 }
 
 export interface OvertimeRequest {
@@ -134,6 +135,8 @@ export interface DashboardStats {
   totalHours: number;
   approvedHours: number;
   totalHoursTrend?: number;
+  approvalRateTrend?: number;
+  pendingTrend?: number;
 }
 
 export interface OvertimeByDepartment {
@@ -147,9 +150,18 @@ export interface OvertimeTrend {
   hours: number;
 }
 
+export interface ShiftOvertimeTrend {
+  month: string;
+  morningShift: number;
+  afternoonShift: number;
+  nightShift: number;
+}
+
 export interface ProductivityMetric {
   month: string;
   productivityIndex: number;
+  approved: number;
+  rejected: number;
   unitsProduced: number;
 }
 
