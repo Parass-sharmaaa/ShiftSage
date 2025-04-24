@@ -1,19 +1,15 @@
-import { useNavigate } from "react-router-dom"
-import { Button } from "@/components/ui/button"
-import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics"
-import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList"
-import RecentActivity from "@/components/dashboard/RecentActivity"
-import { OvertimeRequest, OvertimeTrend, DashboardStats } from "@/types"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import OvertimeForm from "@/components/overtime/OvertimeForm";
-import { PlusCircleIcon } from "lucide-react";
+import { useState } from "react";
+import { OvertimeRequest, OvertimeTrend, DashboardStats } from "@/types";
+import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics";
+import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList";
+import RecentActivity from "@/components/dashboard/RecentActivity";
 
 interface EmployeeViewProps {
-  loading: boolean
-  userRequests: OvertimeRequest[]
-  trendData: OvertimeTrend[]
-  recentRequests: OvertimeRequest[]
-  stats: DashboardStats
+  loading: boolean;
+  userRequests: OvertimeRequest[];
+  trendData: OvertimeTrend[];
+  recentRequests: OvertimeRequest[];
+  stats: DashboardStats;
 }
 
 const EmployeeView = ({ 
@@ -23,8 +19,6 @@ const EmployeeView = ({
   recentRequests,
   stats
 }: EmployeeViewProps) => {
-  const navigate = useNavigate();
-  
   return (
     <>
       {/* Stats Cards */}
