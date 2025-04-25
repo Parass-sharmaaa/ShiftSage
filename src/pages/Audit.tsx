@@ -142,6 +142,13 @@ const Audit = () => {
           return false;
         }
       })
+      // Add department filtering for department_head
+      .filter((rec: any) => {
+        if (userRole === 'department_head') {
+          return rec.department === userDept;
+        }
+        return true;
+      })
       .map((rec: any) => {
         // Handle nested employee data structure
         let employeeName = rec.employee_name || 'Unknown';
@@ -172,7 +179,7 @@ const Audit = () => {
           hours: rec.hours || 0,
         };
       });
-  }, [overtimeRecords, selectedMonth]);
+  }, [overtimeRecords, selectedMonth, userRole, userDept]);
 
   // Sorting logic
   const sortedDayWiseData = useMemo(() => {
@@ -198,62 +205,38 @@ const Audit = () => {
 
   // Group by employee for monthly data
   const monthlyData: EmployeeMonthlyData[] = useMemo(() => {
-    if (!overtimeRecords || overtimeRecords.length === 0) {
-      return [];
-    }
-    
-    const employeeMap: Record<string, EmployeeMonthlyData> = {};
-    
-    overtimeRecords
-      .filter((rec: any) => rec.status === 'approved')
-      .filter((rec: any) => {
-        if (selectedMonth === 'all') return true;
-        try {
-          const month = new Date(rec.date).getMonth();
-          return month === parseInt(selectedMonth);
-        } catch (e) {
-          console.error('Error parsing date:', rec.date, e);
-          return false;
-        }
-      })
-      .forEach((rec: any) => {
-        const employeeId = rec.employee_id;
-        const hours = rec.hours || 0;
-        
-        if (!employeeId) return;
-        
-        // Create month label
-        let monthLabel = 'Unknown';
-        try {
-          const date = new Date(rec.date);
-          monthLabel = `${date.toLocaleString('default', { month: 'short' })}-${date.getFullYear()}`;
-        } catch (e) {
-          console.error('Error parsing date for monthly label:', rec.date, e);
-        }
-        
-        // Initialize employee record if not exists
-        if (!employeeMap[employeeId]) {
-          employeeMap[employeeId] = {
-            employeeId,
-            employeeName: rec.employee_name || 'Unknown',
-            department: rec.department || 'Unknown',
-            totalHours: 0,
-            months: {}
-          };
-        }
-        
-        // Add hours to total
-        employeeMap[employeeId].totalHours += hours;
-        
-        // Add hours to month
-        if (!employeeMap[employeeId].months[monthLabel]) {
-          employeeMap[employeeId].months[monthLabel] = 0;
-        }
-        employeeMap[employeeId].months[monthLabel] += hours;
-      });
-    
-    return Object.values(employeeMap);
-  }, [overtimeRecords, selectedMonth]);
+    // Add department filtering for department_head
+    const filteredDayWiseData = dayWiseData.filter(record => {
+      if (userRole === 'department_head') {
+        return record.department === userDept;
+      }
+      return true;
+    });
+
+    const employeeMap = new Map<string, EmployeeMonthlyData>();
+
+    filteredDayWiseData.forEach(record => {
+      const key = record.employeeId;
+      if (!employeeMap.has(key)) {
+        employeeMap.set(key, {
+          employeeId: record.employeeId,
+          employeeName: record.employeeName,
+          department: record.department,
+          totalHours: 0,
+          months: {}
+        });
+      }
+
+      const employeeData = employeeMap.get(key)!;
+      employeeData.totalHours += record.hours;
+
+      // Get month name from date
+      const monthName = new Date(record.date).toLocaleString('default', { month: 'short', year: 'numeric' });
+      employeeData.months[monthName] = (employeeData.months[monthName] || 0) + record.hours;
+    });
+
+    return Array.from(employeeMap.values());
+  }, [dayWiseData, userRole, userDept]);
 
   // Sorting logic for monthly data
   const sortedMonthlyData = useMemo(() => {
@@ -287,12 +270,10 @@ const Audit = () => {
       } 
       // For monthly data
       else {
-        csvContent = 'Employee,Total Hours,Monthly Breakdown\n';
+        csvContent = 'Employee,Department,Total Hours,Months\n';
         data.forEach(item => {
-          const monthlyBreakdown = Object.entries(item.months)
-            .map(([month, hours]) => `${month}: ${hours}`)
-            .join('; ');
-          csvContent += `${item.employeeName},${item.totalHours},"${monthlyBreakdown}"\n`;
+          const monthsList = Object.keys(item.months).join(', ');
+          csvContent += `${item.employeeName},${item.department},${item.totalHours},"${monthsList}"\n`;
         });
       }
       
@@ -599,8 +580,10 @@ const Audit = () => {
                             <TableCell>{row.department}</TableCell>
                             <TableCell>{row.totalHours}</TableCell>
                             <TableCell>
-                              {Object.entries(row.months).map(([month, hours]) => (
-                                <span key={month} className="mr-2">{month}: {hours}</span>
+                              {Object.keys(row.months).map((month, idx, arr) => (
+                                <span key={month} className="mr-2">
+                                  {month}{idx < arr.length - 1 ? ',' : ''}
+                                </span>
                               ))}
                             </TableCell>
                           </TableRow>

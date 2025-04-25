@@ -2,7 +2,6 @@ import { User, OvertimeRequest } from "@/types";
 import { supabase } from "@/integrations/supabase/client"
 // Logger import removed as it's not being used;
 
-
 /**
  * Hook for overtime data retrieval functionality
  */
@@ -37,54 +36,44 @@ export const useDataRetrieval = (
   };
   
   const getPendingRequests = (maxOvertime?: number) => {
-  if (!user) return [];
+    if (!user) return [];
 
-  if (user?.role === 'super_admin') {
-    // Super admin should see ALL pending requests regardless of who created them
-    return overtimeRequests.filter(request =>
-      request.status === 'pending' || request.status === 'pending_vp_approval'
-    );
-  }
+    if (user?.role === 'super_admin') {
+      // Super admin should see ALL pending requests regardless of who created them
+      return overtimeRequests.filter(request =>
+        request.status === 'pending' || request.status === 'pending_vp_approval'
+      );
+    }
 
-  if (user?.role === 'plant_manager') {
-    // Plant manager can only approve requests where the employee is below the threshold for the month
-    // maxOvertime is provided from context/cache, fallback to 104 if not present
-    const threshold = typeof maxOvertime === 'number' ? maxOvertime : 104;
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
-    return overtimeRequests.filter(request => {
-      if (request.status?.toLowerCase() !== 'pending' || request.vpApprovalRequired) return false;
-      // Calculate this employee's approved hours for the current month
-      const empApprovedHours = overtimeRequests.filter(r =>
-        r.employee_id === request.employee_id &&
-        r.status === 'approved' &&
-        (() => {
-          const d = new Date(r.date);
-          return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
-        })()
-      ).reduce((sum, r) => sum + (r.hours || 0), 0);
-      return empApprovedHours < threshold;
-    });
-  }
+    if (user?.role === 'plant_manager') {
+      // Plant manager can only approve requests where the employee is below the threshold for the month
+      // maxOvertime is provided from context/cache, fallback to 104 if not present
+      const threshold = typeof maxOvertime === 'number' ? maxOvertime : 104;
+      const now = new Date();
+      const currentMonth = now.getMonth();
+      const currentYear = now.getFullYear();
+      return overtimeRequests.filter(request => {
+        if (request.status?.toLowerCase() !== 'pending' || request.vpApprovalRequired) return false;
+        // Calculate this employee's approved hours for the current month
+        const empApprovedHours = overtimeRequests.filter(r =>
+          r.employee_id === request.employee_id &&
+          r.status === 'approved' &&
+          (() => {
+            const d = new Date(r.date);
+            return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+          })()
+        ).reduce((sum, r) => sum + (r.hours || 0), 0);
+        return empApprovedHours < threshold;
+      });
+    }
 
-  if (user?.role === 'department_head') {
-    return overtimeRequests.filter(request =>
-      request.status?.toLowerCase() === 'pending' &&
-      request.department === user.department
-    );
-  }
-
-  return [];
-};
-    
     if (user?.role === 'department_head') {
-      return overtimeRequests.filter(request => 
-        request.status?.toLowerCase() === 'pending' && 
+      return overtimeRequests.filter(request =>
+        request.status?.toLowerCase() === 'pending' &&
         request.department === user.department
       );
     }
-    
+
     return [];
   };
   
@@ -98,9 +87,9 @@ export const useDataRetrieval = (
     // For super_admin, show all requests in the system
     // For other roles, show requests relevant to their role/department
     let relevantRequests =
-  user?.role === 'super_admin' || user?.role === 'plant_manager'
-    ? overtimeRequests
-    : getUserRequests();
+      user?.role === 'super_admin' || user?.role === 'plant_manager'
+        ? overtimeRequests
+        : getUserRequests();
     
     // If there are no requests yet, provide realistic sample data to avoid 0% displays
     if (relevantRequests.length === 0) {
@@ -172,10 +161,8 @@ export const useDataRetrieval = (
           residency: emp.residency,
           isActive: emp.status === 'Active'
         }));
-        // logger.log(`Found ${mappedEmployees.length} employees in department ${departmentId}`);
         return mappedEmployees;
       } else {
-        // logger.log(`No employees found in department ${departmentId}`);
         return [];
       }
     } catch {
@@ -209,10 +196,8 @@ export const useDataRetrieval = (
           residency: emp.residency,
           isActive: emp.status === 'Active'
         }));
-        // logger.log(`Found ${mappedEmployees.length} total employees`);
         return mappedEmployees;
       } else {
-        // logger.log('No employees found');
         return [];
       }
     } catch {
@@ -230,51 +215,3 @@ export const useDataRetrieval = (
     getAllEmployees
   };
 }
-};
-
-const getAllEmployees = async (): Promise<User[]> => {
-  try {
-    const { data, error } = await supabase
-      .from('employees')
-      .select('*')
-      .eq('status', 'Active');
-
-    if (error) {
-      return [];
-    }
-
-    if (data && data.length > 0) {
-      const mappedEmployees = data.map(emp => ({
-        id: emp.id,
-        name: `${emp.first_name} ${emp.last_name}`,
-        firstName: emp.first_name,
-        lastName: emp.last_name,
-        email: emp.email,
-        role: emp.role,
-        department: emp.department,
-        position: emp.position,
-        shift: emp.shift,
-        status: emp.status,
-        residency: emp.residency,
-        isActive: emp.status === 'Active'
-      }));
-      // logger.log(`Found ${mappedEmployees.length} total employees`);
-      return mappedEmployees;
-    } else {
-      // logger.log('No employees found');
-      return [];
-    }
-  } catch {
-    return [];
-  }
-};
-
-return {
-  getOvertimeRequestById,
-  getUserRequests,
-  getPendingRequests,
-  getDepartmentRequests,
-  getDashboardStats,
-  getDepartmentEmployees,
-  getAllEmployees
-};

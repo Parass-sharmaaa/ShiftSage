@@ -1,5 +1,23 @@
 # Changelog
 
+## 2024-07-09
+
+### Analytics Components & Context Improvements
+- Removed redundant UserProvider implementation and consolidated user context with existing auth context:
+  - Deleted unnecessary `src/providers/UserProvider.tsx`
+  - Updated `DepartmentComparisonChart` to use `useAuth` hook directly
+  - Fixed context hierarchy in App.tsx to remove redundant provider
+- Enhanced DepartmentComparisonChart functionality:
+  - Added proper type definitions for employee and department data
+  - Implemented tab-specific data display logic (Hours vs Per Employee views)
+  - Updated CSV export to match active view data structure
+  - Added proper TypeScript interfaces for all data structures
+- Improved analytics data accuracy:
+  - Modified `useDepartmentComparison` hook to only use approved requests
+  - Ensured consistency with other analytics hooks that use approved-only data
+  - Enhanced data filtering logic for department heads and company-specific views
+  - Added proper employee name handling with fallback to "Unknown Employee"
+
 ## 2024-07-08
 
 ### Bug Fixes: Resolved Linter Errors and Component Issues

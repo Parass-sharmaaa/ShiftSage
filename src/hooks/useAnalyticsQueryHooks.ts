@@ -15,13 +15,13 @@ export const useAnalyticsData = (dateRange?: { start: string; end: string }) => 
   const department = user?.department;
   
   // Use the optimized query hooks for employees and overtime requests
-  // For department_head role, we filter data to only show their department
-  // Other roles (Plant Manager, HR, Super Admin) see all data
+  // For department_head role, we filter data to only show their department AND company
   const { data: employeesData, isLoading: isEmployeesLoading } = useEmployees({
     pageSize: 1000, // Use a large page size for analytics
-    // Only filter by department for department_head role
-    department: role === 'department_head' ? department : undefined
-  });
+    // Filter by both department and company for department_head
+    department: role === 'department_head' ? department : undefined,
+    companyId: companyId as string // Always filter by company
+  } as { department?: string; page?: number; pageSize?: number; enabled?: boolean; companyId: string });
   
   // Create date filter for overtime requests if dateRange is provided
   const dateFilter = dateRange ? {
@@ -31,9 +31,10 @@ export const useAnalyticsData = (dateRange?: { start: string; end: string }) => 
   
   const { data: requestsData, isLoading: isRequestsLoading } = useOvertimeRequests({
     pageSize: 1000, // Use a large page size for analytics,
-    // Only filter by department for department_head role
-    department: role === 'department_head' ? department : undefined
-  });
+    // Filter by both department and company for department_head
+    department: role === 'department_head' ? department : undefined,
+    companyId: companyId as string // Always filter by company
+  } as { status?: string; department?: string; employeeId?: string; startDate?: string; endDate?: string; page?: number; pageSize?: number; enabled?: boolean; companyId: string });
   
   const employees = employeesData?.employees || [];
   const overtimeRequests = requestsData?.requests || [];
@@ -54,16 +55,30 @@ export const useDepartmentComparison = (dateRange?: { start: string; end: string
   const { employees, overtimeRequests, isLoading } = useAnalyticsData(dateRange);
   
   return useQuery({
-    queryKey: ['departmentComparison', user?.companyId, dateRange],
+    queryKey: ['departmentComparison', user?.companyId, user?.department, dateRange],
     queryFn: () => {
       try {
         // Filter requests based on user context
-        const filteredRequests = user?.role === 'superadmin' && user?.companyId
-          ? overtimeRequests.filter(req => {
-              const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
-              return employee && employee.companyId === user.companyId;
-            })
-          : overtimeRequests;
+        const filteredRequests = overtimeRequests.filter(req => {
+          // Only include approved requests
+          if (req.status !== 'approved') return false;
+          
+          // For department heads, only show their department and company
+          if (user?.role === 'department_head') {
+            const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
+            return employee && 
+              employee.department === user.department && 
+              employee.companyId === user.companyId;
+          }
+          
+          // For other roles, filter by company
+          if (user?.companyId) {
+            const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
+            return employee && employee.companyId === user.companyId;
+          }
+          
+          return true;
+        });
         
         // If we have no data, create sample data for better UX
         if (filteredRequests.length === 0 || employees.length === 0) {
@@ -71,14 +86,14 @@ export const useDepartmentComparison = (dateRange?: { start: string; end: string
           
           // Return sample data to ensure charts display something
           return [
-            { department: 'Engineering', hours: 32, perEmployee: 4.5 },
+            { department: user?.department || 'Engineering', hours: 32, perEmployee: 4.5 },
             { department: 'Production', hours: 24, perEmployee: 3.2 },
             { department: 'Marketing', hours: 16, perEmployee: 2.8 },
             { department: 'Design', hours: 12, perEmployee: 2.4 }
           ];
         }
         
-        const departmentData: { [key: string]: { hours: number, employees: Set<string> } } = {};
+        const departmentData: { [key: string]: { hours: number, employees: Set<string>, employeeDetails: Map<string, { name: string, hours: number }> } } = {};
         
         // Group by department
         filteredRequests.forEach(req => {
@@ -87,12 +102,22 @@ export const useDepartmentComparison = (dateRange?: { start: string; end: string
           const department = employee?.department || 'Unknown';
           
           if (!departmentData[department]) {
-            departmentData[department] = { hours: 0, employees: new Set() };
+            departmentData[department] = { 
+              hours: 0, 
+              employees: new Set(),
+              employeeDetails: new Map() // Track individual employee hours
+            };
           }
           
           departmentData[department].hours += req.hours || 0;
           if (employee?.id) {
             departmentData[department].employees.add(employee.id);
+            // Update employee hours
+            const currentHours = departmentData[department].employeeDetails.get(employee.id)?.hours || 0;
+            departmentData[department].employeeDetails.set(employee.id, {
+              name: employee.firstName && employee.lastName ? `${employee.firstName} ${employee.lastName}` : 'Unknown Employee',
+              hours: currentHours + (req.hours || 0)
+            });
           }
         });
         
@@ -101,7 +126,13 @@ export const useDepartmentComparison = (dateRange?: { start: string; end: string
           .map(([department, data]) => ({
             department,
             hours: data.hours,
-            perEmployee: data.employees.size > 0 ? data.hours / data.employees.size : 0
+            perEmployee: data.employees.size > 0 ? data.hours / data.employees.size : 0,
+            employees: Array.from(data.employeeDetails.values())
+              .map(emp => ({
+                name: emp.name,
+                hours: emp.hours
+              }))
+              .sort((a, b) => b.hours - a.hours) // Sort by hours in descending order
           }))
           .sort((a, b) => b.hours - a.hours);
         
@@ -110,7 +141,7 @@ export const useDepartmentComparison = (dateRange?: { start: string; end: string
         return [];
       }
     },
-    enabled: !isLoading, // Always enable the query once loading is complete
+    enabled: !isLoading,
   });
 };
 
@@ -122,16 +153,27 @@ export const useAnalyticsSummary = (dateRange?: { start: string; end: string }) 
   const { employees, overtimeRequests, isLoading } = useAnalyticsData(dateRange);
   
   return useQuery({
-    queryKey: ['analyticsSummary', user?.companyId, dateRange],
+    queryKey: ['analyticsSummary', user?.companyId, user?.department, dateRange],
     queryFn: () => {
       try {
         // Filter requests based on user context
-        const filteredRequests = user?.role === 'superadmin' && user?.companyId
-          ? overtimeRequests.filter(req => {
-              const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
-              return employee && employee.companyId === user.companyId;
-            })
-          : overtimeRequests;
+        const filteredRequests = overtimeRequests.filter(req => {
+          // For department heads, only show their department and company
+          if (user?.role === 'department_head') {
+            const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
+            return employee && 
+              employee.department === user.department && 
+              employee.companyId === user.companyId;
+          }
+          
+          // For other roles, filter by company
+          if (user?.companyId) {
+            const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
+            return employee && employee.companyId === user.companyId;
+          }
+          
+          return true;
+        });
         
         // If we have no data, create sample data for better UX
         if (filteredRequests.length === 0) {
@@ -159,13 +201,14 @@ export const useAnalyticsSummary = (dateRange?: { start: string; end: string }) 
           return sum + ((req.hours || 0) * defaultHourlyRate * 1.5); // Assuming 1.5x for overtime
         }, 0);
         
-        // Calculate approval metrics
+        // Calculate request counts by status
         const totalRequests = filteredRequests.length;
         const approvedRequests = filteredRequests.filter(req => req.status === 'approved').length;
         const pendingRequests = filteredRequests.filter(req => req.status === 'pending').length;
         const rejectedRequests = filteredRequests.filter(req => req.status === 'rejected').length;
         
-        // Calculate averages
+        // Calculate rates and averages
+        const approvalRate = totalRequests > 0 ? (approvedRequests / totalRequests) * 100 : 0;
         const avgHoursPerRequest = totalRequests > 0 ? totalHours / totalRequests : 0;
         const avgCostPerHour = totalHours > 0 ? totalCost / totalHours : 0;
         
@@ -176,7 +219,7 @@ export const useAnalyticsSummary = (dateRange?: { start: string; end: string }) 
           approvedRequests,
           pendingRequests,
           rejectedRequests,
-          approvalRate: totalRequests > 0 ? (approvedRequests / totalRequests) * 100 : 0,
+          approvalRate,
           avgHoursPerRequest,
           avgCostPerHour,
         };
@@ -194,7 +237,7 @@ export const useAnalyticsSummary = (dateRange?: { start: string; end: string }) 
         };
       }
     },
-    enabled: !isLoading, // Always enable the query once loading is complete
+    enabled: !isLoading,
   });
 };
 
@@ -249,14 +292,22 @@ export const useMonthlyOvertimeData = (year: number = new Date().getFullYear()) 
  */
 export const useOvertimeTrendsData = () => {
   const { user } = useAuth();
-  const { overtimeRequests, isLoading } = useAnalyticsData();
+  const { overtimeRequests, employees, isLoading } = useAnalyticsData();
   
   return useQuery({
     queryKey: ['overtimeTrends', user?.companyId],
     queryFn: () => {
       try {
+        // Filter requests based on user context first
+        const filteredRequests = user?.role === 'super_admin' && user?.companyId
+          ? overtimeRequests.filter(req => {
+              const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
+              return employee && employee.companyId === user.companyId;
+            })
+          : overtimeRequests;
+
         // Only use approved requests
-        const approvedRequests = overtimeRequests.filter(req => req.status === 'approved');
+        const approvedRequests = filteredRequests.filter(req => req.status === 'approved');
         
         // Group by month and shift type
         const monthlyData: Record<string, { morningShift: number, afternoonShift: number, nightShift: number }> = {};
@@ -322,12 +373,20 @@ export const useOvertimeTrendsData = () => {
  */
 export const useProductivityMetricsData = () => {
   const { user } = useAuth();
-  const { overtimeRequests, isLoading } = useAnalyticsData();
+  const { overtimeRequests, employees, isLoading } = useAnalyticsData();
   
   return useQuery({
     queryKey: ['productivityMetrics', user?.companyId],
     queryFn: () => {
       try {
+        // Filter requests based on user context first
+        const filteredRequests = user?.role === 'super_admin' && user?.companyId
+          ? overtimeRequests.filter(req => {
+              const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
+              return employee && employee.companyId === user.companyId;
+            })
+          : overtimeRequests;
+
         // Group by month
         const monthlyData: Record<string, { approved: number, rejected: number }> = {};
         
@@ -341,7 +400,7 @@ export const useProductivityMetricsData = () => {
         }
         
         // Aggregate data by month and status
-        overtimeRequests.forEach(req => {
+        filteredRequests.forEach(req => {
           if (!req.date && !req.submittedAt) return;
           
           const dateField = req.date || req.submittedAt;

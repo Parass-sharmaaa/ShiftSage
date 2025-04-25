@@ -36,4 +36,9 @@ export const logger = {
       console.info(...args);
     }
   },
+  verbose: (...args: LoggerParams[]) => {
+    if (isDev) {
+      console.debug(...args); // Using debug level for verbose logging
+    }
+  },
 };

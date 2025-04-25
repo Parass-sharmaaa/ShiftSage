@@ -189,7 +189,12 @@ export interface DepartmentComparison {
   department: string;
   hours: number;
   perEmployee: number;
-  color?: string; // Add color property
+  color?: string;
+  employees?: Array<{
+    id?: string;
+    name: string;
+    hours: number;
+  }>;
 }
 
 export interface ShiftOvertimeTrend {
