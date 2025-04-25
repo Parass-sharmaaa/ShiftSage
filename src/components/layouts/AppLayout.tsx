@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import TopNavbar from "../layout/TopNavbar";
@@ -17,7 +16,7 @@ export function AppLayout() {
     setIsMounted(true);
     
     // Log auth state for debugging
-    logger.log("AppLayout: Auth state:", { 
+    logger.verbose("AppLayout: Auth state:", { 
       isAuthenticated, 
       isLoadingAuth,
       userRole: user?.role,
@@ -59,17 +58,22 @@ export function AppLayout() {
     );
   }
 
-  return (
-    <div className="flex min-h-screen flex-col">
-      {isMounted && user && <TopNavbar />}
-      <div className="flex flex-1 overflow-hidden">
-        {isMounted && user && <Sidebar />}
-        <main className="flex-1 p-6 overflow-auto">
-          <Outlet />
-        </main>
+  // Only render children when user is loaded
+  if (isAuthenticated && user) {
+    return (
+      <div className="flex h-screen">
+        <Sidebar />
+        <div className="flex-1 flex flex-col min-h-0">
+          <TopNavbar />
+          <main className="flex-1 overflow-y-auto">
+            <Outlet />
+          </main>
+        </div>
       </div>
-    </div>
-  );
+    );
+  }
+
+  return null;
 }
 
 export default AppLayout;
