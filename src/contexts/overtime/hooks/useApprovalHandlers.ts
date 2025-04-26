@@ -3,7 +3,6 @@ import { toast } from 'sonner'
 import { User, OvertimeRequest, OvertimeStatus } from '@/types'
 import { supabase } from '@/integrations/supabase/client'
 import { logger } from '@/utils/logger';
-import { checkAndUpdateVpApprovalStatus } from '@/utils/overtimeUtils';
 
 type SetOvertimeRequestsAction = React.Dispatch<React.SetStateAction<OvertimeRequest[]>>
 
@@ -20,145 +19,175 @@ export function useApprovalHandlers(
   const [isRejecting, setIsRejecting] = useState(false)
   
   /**
+   * Update local state immediately after a successful request update
+   */
+  const updateLocalState = (requestId: string, status: OvertimeStatus, comment: string) => {
+    setOvertimeRequests(prev => 
+      prev.map(req => 
+        req.id === requestId
+          ? {
+              ...req,
+              status,
+              approver_id: user?.id,
+              approver_name: user?.name,
+              approver_comment: comment,
+              updated_at: new Date().toISOString()
+            }
+          : req
+      ).filter(req => req.id !== requestId) // Remove the approved/rejected request
+    );
+  };
+
+  /**
    * Approve an overtime request. Handles both standard and VP approval logic.
-   * @param requestId - The ID of the request to approve
-   * @param comment - The approval comment
+   * @param requestId - The ID of the overtime request to approve
+   * @param approvalComment - The approval comment
    * @returns Promise<boolean> indicating success
    */
-  const approveOvertimeRequest = async (requestId: string, comment: string): Promise<boolean> => {
+  const approveOvertimeRequest = async (
+    requestId: string, 
+    approvalComment: string
+  ): Promise<boolean> => {
     if (!user) {
-      toast.error("You must be logged in to approve requests")
-      return false
+      toast.error("You must be logged in to approve requests");
+      return false;
     }
-    
-    if (!comment || !comment.trim()) {
-      toast.error("Please provide a comment before approving")
-      return false
+
+    if (!approvalComment?.trim()) {
+      toast.error("Please provide a comment before approving");
+      return false;
     }
-    
+
     try {
-      setIsApproving(true)
+      setIsApproving(true);
       
-      // First, get the request to check if it requires VP approval
+      // Basic request validation
+      if (!requestId) {
+        toast.error("Invalid request ID");
+        return false;
+      }
+
+      // First fetch the request to check permissions
       const { data: request, error: fetchError } = await supabase
         .from('overtime_requests')
         .select('*')
         .eq('id', requestId)
-        .single()
-      
-      if (fetchError) {
-        logger.error("Error fetching request details:", fetchError instanceof Error ? fetchError.message : String(fetchError))
-        throw fetchError
+        .single();
+
+      if (fetchError || !request) {
+        toast.error("Request not found");
+        return false;
       }
 
-      // Check if the user is trying to approve their own request
-      const userIsRequestSubmitter = user.id === request.submitted_by_id || user.id === request.submitter_id || user.id === request.employee_id
-
-      // Department heads cannot approve requests they submitted
-      if (user.role === 'department_head' && userIsRequestSubmitter) {
-        toast.error("You cannot approve requests you've submitted yourself")
-        logger.debug('[APPROVAL] Blocked: department head cannot approve own request', { userId: user.id, requestId });
-        return false
+      // Handle super admin approvals
+      if (user.role === 'super_admin') {
+        // Super admin can approve any request that requires VP approval or was created by plant manager
+        const canApprove = request.vp_approval_required || 
+                          request.created_by_role === 'plant_manager' ||
+                          request.status === 'pending_vp_approval';
+        
+        if (!canApprove) {
+          toast.error("This request doesn't require super admin approval");
+          return false;
+        }
       }
-      
-      // Check if this request requires VP approval based on total hours
-      const { requiresVpApproval, updatedRequest } = await checkAndUpdateVpApprovalStatus(
-        request.employee_id,
-        requestId,
-        request.date,
-        request.hours
-      );
 
-      // Update local state with the latest request status
-      if (updatedRequest) {
-        setOvertimeRequests(prev => 
-          prev.map(req => 
-            req.id === requestId ? updatedRequest : req
-          )
-        );
-
-        // If the status was updated to pending_vp_approval, we're done
-        if (updatedRequest.status === 'pending_vp_approval') {
-          toast.info("Request requires VP approval due to exceeding overtime threshold")
-          return true
+      // Handle plant manager approvals
+      if (user.role === 'plant_manager') {
+        // Plant manager can only approve department head requests that don't require VP approval
+        const canApprove = request.created_by_role === 'department_head' && 
+                          !request.vp_approval_required &&
+                          request.status === 'pending';
+        
+        if (!canApprove) {
+          toast.error("You don't have permission to approve this request");
+          return false;
         }
       }
       
-      logger.debug('[APPROVAL] VP Approval Check', {
-        requiresVpApproval,
-        userRole: user.role,
-        requestStatus: updatedRequest?.status || request.status,
+      const { error } = await supabase
+        .from('overtime_requests')
+        .update({
+          status: 'approved',
+          approver_id: user.id,
+          approver_name: user.name,
+          approver_comment: approvalComment,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', requestId);
+
+      if (error) {
+        if (error.code === 'PGRST116') {
+          toast.error("Request not found or already processed");
+          return false;
+        }
+        throw error;
+      }
+
+      // Update local state immediately
+      updateLocalState(requestId, 'approved', approvalComment);
+      
+      // Show success message
+      toast.success("Request approved successfully");
+      
+      // Refresh the requests list in the background
+      fetchRequests().catch(error => {
+        logger.error('Error refreshing requests after approval:', error);
       });
       
-      // Check permissions
-      if (requiresVpApproval && user.role !== 'super_admin') {
-        toast.error("This request requires Super Admin approval due to exceeding overtime threshold")
-        logger.debug('[APPROVAL] Blocked: VP approval required but user not super_admin', { userRole: user.role });
-        return false
+      return true;
+    } catch (error) {
+      logger.error('Error approving request:', error instanceof Error ? error.message : String(error));
+      if (error instanceof Error && error.message.includes('network')) {
+        toast.error("Network error - please check your connection");
+      } else {
+        toast.error("Failed to approve request. Please try again.");
       }
-      
-      // For super_admin approving a VP request
-      if (requiresVpApproval && user.role === 'super_admin') {
-        logger.debug('[APPROVAL] Routing to approveOvertimeRequestAsVP', { requestId });
-        return approveOvertimeRequestAsVP(requestId, comment)
-      }
-      
-      // Regular approval for plant_manager or other roles
-      if (!requiresVpApproval) {
-        // Update the request in Supabase
-        const { error } = await supabase
-          .from('overtime_requests')
-          .update({
-            status: 'approved',
-            updated_at: new Date().toISOString(),
-            approver_id: user.id,
-            approver_name: user.name,
-            approver_comment: comment,
-            vp_approval_required: false // Explicitly set to false for clarity
-          })
-          .eq('id', requestId)
-        
-        if (error) {
-          logger.error("Supabase error while approving request:", error instanceof Error ? error.message : String(error))
-          throw error
-        }
-        
-        // Refresh the data instead of updating local state
-        await fetchRequests()
-        
-        toast.success("Request approved successfully")
-        return true
-      }
-      
-      return false
-    } catch (error: unknown) {
-      logger.error('Error approving overtime request:', error instanceof Error ? error.message : String(error))
-      toast.error("Failed to approve request")
-      return false
+      return false;
     } finally {
-      setIsApproving(false)
+      setIsApproving(false);
     }
-  }
+  };
   
   /**
    * Reject an overtime request.
-   * @param requestId - The ID of the request to reject
+   * @param requestId - The ID of the overtime request to reject
    * @param comment - The rejection reason
    * @returns Promise<boolean> indicating success
    */
-  const rejectOvertimeRequest = async (requestId: string, comment: string): Promise<boolean> => {
+  const rejectOvertimeRequest = async (
+    requestId: string, 
+    comment: string
+  ): Promise<boolean> => {
     if (!user) {
-      toast.error("You must be logged in to reject requests")
-      return false
+      toast.error("You must be logged in to reject requests");
+      return false;
     }
     
-    if (!comment || !comment.trim()) {
-      toast.error("Please provide a reason for rejection")
-      return false
+    if (!comment?.trim()) {
+      toast.error("Please provide a reason for rejection");
+      return false;
     }
     
     try {
-      setIsRejecting(true)
+      setIsRejecting(true);
+      
+      // First fetch the request to validate its state
+      const { data: request, error: fetchError } = await supabase
+        .from('overtime_requests')
+        .select('*')
+        .eq('id', requestId)
+        .single();
+
+      if (fetchError || !request) {
+        toast.error("Request not found");
+        return false;
+      }
+
+      if (request.status === 'rejected') {
+        toast.error("This request has already been rejected");
+        return false;
+      }
       
       // Update the request in Supabase
       const { error } = await supabase
@@ -170,120 +199,131 @@ export function useApprovalHandlers(
           approver_name: user.name,
           approver_comment: comment
         })
-        .eq('id', requestId)
+        .eq('id', requestId);
       
       if (error) {
-        logger.error("Supabase error while rejecting request:", error)
-        throw error
+        if (error.code === 'PGRST116') {
+          toast.error("Request not found or already processed");
+          return false;
+        }
+        throw error;
       }
       
-      // Refresh the data instead of updating local state
-      await fetchRequests()
+      // Update local state immediately
+      updateLocalState(requestId, 'rejected', comment);
       
-      toast.success("Request rejected successfully")
-      return true
-    } catch (error: unknown) {
-      logger.error('Error rejecting overtime request:', error instanceof Error ? error.message : String(error))
-      toast.error("Failed to reject request")
-      return false
+      // Show success message
+      toast.success("Request rejected successfully");
+      
+      // Refresh the requests list in the background
+      fetchRequests().catch(error => {
+        logger.error('Error refreshing requests after rejection:', error);
+      });
+      
+      return true;
+    } catch (error) {
+      logger.error('Error rejecting request:', error instanceof Error ? error.message : String(error));
+      if (error instanceof Error && error.message.includes('network')) {
+        toast.error("Network error - please check your connection");
+      } else {
+        toast.error("Failed to reject request. Please try again.");
+      }
+      return false;
     } finally {
-      setIsRejecting(false)
+      setIsRejecting(false);
     }
-  }
+  };
   
   /**
-   * Approve an overtime request as a VP (super_admin only)
+   * Approve an overtime request as a VP (Super Admin).
+   * @param requestId - The ID of the overtime request to approve
+   * @param comment - The approval comment
+   * @returns Promise<boolean> indicating success
    */
-  const approveOvertimeRequestAsVP = async (requestId: string, comment: string): Promise<boolean> => {
+  const approveOvertimeRequestAsVP = async (
+    requestId: string,
+    comment: string
+  ): Promise<boolean> => {
     if (!user || user.role !== 'super_admin') {
-      toast.error("Only Super Admins can approve VP-level requests")
-      return false
+      toast.error("Only super admins can perform VP approvals");
+      return false;
     }
 
-    if (!comment || !comment.trim()) {
-      toast.error("Please provide a comment before approving")
-      return false
+    if (!comment?.trim()) {
+      toast.error("Please provide a comment before approving");
+      return false;
     }
 
     try {
-      setIsApproving(true)
+      setIsApproving(true);
 
-      // Get the current request data first
+      // First fetch the request to check if it still needs VP approval
       const { data: request, error: fetchError } = await supabase
         .from('overtime_requests')
         .select('*')
         .eq('id', requestId)
-        .single()
+        .single();
 
-      if (fetchError) {
-        logger.error("Error fetching request for VP approval:", fetchError instanceof Error ? fetchError.message : String(fetchError))
-        throw fetchError
+      if (fetchError || !request) {
+        toast.error("Request not found");
+        return false;
       }
 
-      // Check if this request still requires VP approval based on total hours
-      const { requiresVpApproval, updatedRequest } = await checkAndUpdateVpApprovalStatus(
-        request.employee_id,
-        requestId,
-        request.date,
-        request.hours
-      );
-
-      // Update local state with any changes from the check
-      if (updatedRequest) {
-        setOvertimeRequests(prev => 
-          prev.map(req => 
-            req.id === requestId ? { ...req, ...updatedRequest } : req
-          )
-        );
+      const needsVPApproval = request.vp_approval_required || request.status === 'pending_vp_approval';
+      if (!needsVPApproval) {
+        toast.error("This request doesn't require VP approval");
+        return false;
       }
 
-      // Verify the request still needs VP approval
-      if (!requiresVpApproval) {
-        toast.error("This request no longer requires VP approval")
-        return false
-      }
-
-      // Proceed with VP approval
-      const { error: updateError } = await supabase
+      const { error } = await supabase
         .from('overtime_requests')
         .update({
           status: 'approved',
-          updated_at: new Date().toISOString(),
           approver_id: user.id,
           approver_name: user.name,
           approver_comment: comment,
-          vp_approval_required: true, // Keep this true to indicate it was a VP approval
-          vp_approved_at: new Date().toISOString(),
-          vp_approver_id: user.id,
-          vp_approver_name: user.name
+          updated_at: new Date().toISOString()
         })
-        .eq('id', requestId)
+        .eq('id', requestId);
 
-      if (updateError) {
-        logger.error("Error during VP approval update:", updateError instanceof Error ? updateError.message : String(updateError))
-        throw updateError
+      if (error) {
+        if (error.code === 'PGRST116') {
+          toast.error("Request not found or already processed");
+          return false;
+        }
+        throw error;
       }
 
-      // Refresh the data instead of updating local state
-      await fetchRequests()
-
-      toast.success("Request approved successfully by VP")
-      return true
-
-    } catch (error: unknown) {
-      logger.error('Error during VP approval:', error instanceof Error ? error.message : String(error))
-      toast.error("Failed to approve request")
-      return false
+      // Update local state immediately
+      updateLocalState(requestId, 'approved', comment);
+      
+      // Show success message
+      toast.success("Request approved successfully");
+      
+      // Refresh the requests list in the background
+      fetchRequests().catch(error => {
+        logger.error('Error refreshing requests after VP approval:', error);
+      });
+      
+      return true;
+    } catch (error) {
+      logger.error('Error approving request as VP:', error instanceof Error ? error.message : String(error));
+      if (error instanceof Error && error.message.includes('network')) {
+        toast.error("Network error - please check your connection");
+      } else {
+        toast.error("Failed to approve request. Please try again.");
+      }
+      return false;
     } finally {
-      setIsApproving(false)
+      setIsApproving(false);
     }
-  }
-  
+  };
+
   return {
     approveOvertimeRequest,
     rejectOvertimeRequest,
     approveOvertimeRequestAsVP,
     isApproving,
     isRejecting
-  }
+  };
 }

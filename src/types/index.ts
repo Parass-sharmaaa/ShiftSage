@@ -91,7 +91,7 @@ export interface OvertimeRequest {
   created_by_role?: string;
 }
 
-export type OvertimeStatus = "pending" | "approved" | "rejected" | "pending_vp_approval";
+export type OvertimeStatus = "pending" | "approved" | "rejected";
 
 // Update Shift interface to include company_id
 export interface Shift {

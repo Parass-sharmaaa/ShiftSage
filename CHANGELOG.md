@@ -1,5 +1,20 @@
 # Changelog
 
+## 2025-04-27
+
+### Approval Process & UI Improvements
+- Enhanced overtime request approval process:
+  - Removed duplicate toast notifications across components
+  - Eliminated unnecessary "Refreshed successfully" message during approvals
+  - Implemented immediate UI updates for approved/rejected requests without page reload
+  - Added new `updateLocalState` function for instant state management
+  - Improved error handling and validation in approval process
+  - Streamlined toast notifications to show only essential messages
+  - Enhanced type safety in approval handlers by using request IDs instead of full objects
+  - Updated ApprovalForm component to use consistent camelCase property names
+  - Added proper validation for comments and department head self-approvals
+  - Improved loading state management during approval process
+
 ## 2025-04-26
 
 ### React Query & Data Fetching Improvements

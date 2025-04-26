@@ -64,12 +64,8 @@ export function RequestTable({
       // Use a default comment if none provided
       const success = await approveOvertimeRequest(id, "Approved");
       
-      if (success) {
-        toast.success('Request approved successfully');
-        // Notify parent component to refresh data
-        if (onActionComplete) {
-          onActionComplete();
-        }
+      if (success && onActionComplete) {
+        onActionComplete();
       }
     } catch (error) {
       toast.error('Failed to approve request');
@@ -85,12 +81,8 @@ export function RequestTable({
       // Use a default comment if none provided
       const success = await rejectOvertimeRequest(id, "Rejected");
       
-      if (success) {
-        toast.success('Request rejected successfully');
-        // Notify parent component to refresh data
-        if (onActionComplete) {
-          onActionComplete();
-        }
+      if (success && onActionComplete) {
+        onActionComplete();
       }
     } catch (error) {
       toast.error('Failed to reject request');
