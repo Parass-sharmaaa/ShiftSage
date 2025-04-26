@@ -383,7 +383,9 @@ export function useOvertimeRequests({
       }
     },
     enabled,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    refetchOnWindowFocus: false,
+    staleTime: 30 * 1000, // Consider data stale after 30 seconds
+    refetchOnMount: 'always', // Always refetch when mounted
+    refetchOnWindowFocus: true, // Refetch when window gains focus
+    retry: 2 // Retry failed requests twice
   });
 }

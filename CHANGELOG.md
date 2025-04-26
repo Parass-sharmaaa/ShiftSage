@@ -1,49 +1,72 @@
 # Changelog
 
-## 2024-07-09
+## 2025-04-26
 
-### Analytics Components & Context Improvements
-- Removed redundant UserProvider implementation and consolidated user context with existing auth context:
-  - Deleted unnecessary `src/providers/UserProvider.tsx`
-  - Updated `DepartmentComparisonChart` to use `useAuth` hook directly
-  - Fixed context hierarchy in App.tsx to remove redundant provider
-- Enhanced DepartmentComparisonChart functionality:
-  - Added proper type definitions for employee and department data
-  - Implemented tab-specific data display logic (Hours vs Per Employee views)
-  - Updated CSV export to match active view data structure
-  - Added proper TypeScript interfaces for all data structures
-- Improved analytics data accuracy:
-  - Modified `useDepartmentComparison` hook to only use approved requests
-  - Ensured consistency with other analytics hooks that use approved-only data
-  - Enhanced data filtering logic for department heads and company-specific views
-  - Added proper employee name handling with fallback to "Unknown Employee"
+### React Query & Data Fetching Improvements
+- Enhanced React Query configuration for better data freshness:
+  - Set staleTime to 0 for immediate data refresh
+  - Enabled refetchOnMount for consistent data on component mount
+  - Improved refetchOnWindowFocus behavior
+  - Added proper cache invalidation strategies
+  - Enhanced error handling with toast notifications
 
-## 2024-07-08
+### Daily Overtime Report Fixes
+- Fixed table rendering issues in DailyOvertimeReport:
+  - Corrected mismatch between header and row data rendering
+  - Removed duplicate column rendering caused by Object.entries
+  - Improved department data display with proper initialization
+  - Added proper TypeScript interfaces for data structures
+  - Enhanced type safety in data processing and display
 
-### Bug Fixes: Resolved Linter Errors and Component Issues
-- Fixed linter errors in `RequestTable.tsx`:
-  - Added missing imports for TableHead and TableHeader components
-  - Resolved StatusBadge component import issue by implementing it directly in the file
-  - Removed duplicate StatusBadge implementation to prevent conflicts
-- Fixed type errors in `EmployeeView.tsx`:
-  - Converted component to use proper props interface instead of hooks
-  - Added proper typing for loading, userRequests, trendData, recentRequests, and stats
-  - Removed unused imports and variables
-  - Fixed references to data that was previously unavailable
-- Reduced the total number of ESLint warnings from 171 to 124 by:
-  - Cleaning up unused imports in UI components
-  - Removing unnecessary variables in analytics components
-  - Fixing explicit any types where possible
-- Validated fixes with TypeScript compiler to ensure type safety
+### Department Allocation Report Improvements
+- Enhanced department allocation report with improved data validation and visualization:
+  - Updated query to only show approved overtime requests
+  - Added proper error handling with user notifications
+  - Improved data aggregation with per-department employee averages
+  - Enhanced tooltip display with percentage and average per employee metrics
+  - Added sorting by hours in descending order for better readability
+  - Implemented consistent number formatting with one decimal place
+  - Added comprehensive error handling with toast notifications
+  - Improved loading state management
 
-## 2024-07-06
+### Role-Based Access & Workflow Improvements
+- Implemented comprehensive role-based workflow system:
+  - Super Admin and HR now have identical view and approval capabilities
+  - Department Heads can only view and manage requests from their department
+  - Plant Managers can approve requests below overtime threshold
+  - VP approval requirement automatically triggers for requests exceeding threshold
+  - Employees can track their requests with improved status visibility
+  - Improved notification system for status changes across all roles
 
-### Build Fix: Resolved Duplicate Code in useDataRetrieval Hook
-- Fixed critical build error caused by duplicate implementation of the `getPendingRequests` function in `useDataRetrieval.ts`.
-- Removed redundant code that was causing a syntax error with an unexpected closing curly brace.
-- Ensured the comprehensive implementation with proper threshold checking logic was retained.
-- Updated documentation and test cases to reflect the changes.
-- Successfully verified the fix with a clean build.
+### Dashboard & Data Visibility Updates
+- Fixed dashboard statistics to show only approved hours under "Total Overtime Hours"
+- Aligned HR administrators' dashboard view with super admin capabilities
+- Restricted department heads' view to only their department's statistics
+- Improved data consistency between manual refresh and page reload
+- Enhanced React Query configuration for more frequent data updates
+- Standardized total hours calculation across all views
+
+### Technical Improvements
+- Implemented proper cache invalidation for refresh functionality
+- Reduced React Query stale time for fresher data
+- Unified hours calculation logic to only include approved requests
+- Enhanced data synchronization between different refresh methods
+
+### Time Calculation Improvements
+- Improved overtime hours calculation in NewOvertimeRequestModal:
+  - Replaced problematic Date object usage with pure minute-based calculations
+  - Added proper handling of overnight shifts
+  - Implemented more precise validation for time ranges
+  - Added minimum overtime duration check (30 minutes)
+  - Enhanced error messages for better user feedback
+  - Fixed timezone-related issues in time calculations
+  - Added proper validation for maximum hours (24 hours)
+  - Improved validation messages to be more descriptive and helpful
+- Enhanced date/time validation for overtime requests:
+  - Added UI prevention of past date selection using HTML5 date input min attribute
+  - Implemented precise time validation for same-day requests
+  - Added specific error message for attempting to select past times on current day
+  - Improved validation logic to properly handle today's date with future times only
 
 ## 2025-04-25
 
@@ -136,3 +159,48 @@
 ### Minor Updates
 - Cleaned up code for readability and maintainability.
 - Improved error handling and test reliability.
+
+## 2025-04-20
+
+### Analytics Components & Context Improvements
+- Removed redundant UserProvider implementation and consolidated user context with existing auth context:
+  - Deleted unnecessary `src/providers/UserProvider.tsx`
+  - Updated `DepartmentComparisonChart` to use `useAuth` hook directly
+  - Fixed context hierarchy in App.tsx to remove redundant provider
+- Enhanced DepartmentComparisonChart functionality:
+  - Added proper type definitions for employee and department data
+  - Implemented tab-specific data display logic (Hours vs Per Employee views)
+  - Updated CSV export to match active view data structure
+  - Added proper TypeScript interfaces for all data structures
+- Improved analytics data accuracy:
+  - Modified `useDepartmentComparison` hook to only use approved requests
+  - Ensured consistency with other analytics hooks that use approved-only data
+  - Enhanced data filtering logic for department heads and company-specific views
+  - Added proper employee name handling with fallback to "Unknown Employee"
+
+## 2025-04-19
+
+### Bug Fixes: Resolved Linter Errors and Component Issues
+- Fixed linter errors in `RequestTable.tsx`:
+  - Added missing imports for TableHead and TableHeader components
+  - Resolved StatusBadge component import issue by implementing it directly in the file
+  - Removed duplicate StatusBadge implementation to prevent conflicts
+- Fixed type errors in `EmployeeView.tsx`:
+  - Converted component to use proper props interface instead of hooks
+  - Added proper typing for loading, userRequests, trendData, recentRequests, and stats
+  - Removed unused imports and variables
+  - Fixed references to data that was previously unavailable
+- Reduced the total number of ESLint warnings from 171 to 124 by:
+  - Cleaning up unused imports in UI components
+  - Removing unnecessary variables in analytics components
+  - Fixing explicit any types where possible
+- Validated fixes with TypeScript compiler to ensure type safety
+
+## 2025-04-18
+
+### Build Fix: Resolved Duplicate Code in useDataRetrieval Hook
+- Fixed critical build error caused by duplicate implementation of the `getPendingRequests` function in `useDataRetrieval.ts`.
+- Removed redundant code that was causing a syntax error with an unexpected closing curly brace.
+- Ensured the comprehensive implementation with proper threshold checking logic was retained.
+- Updated documentation and test cases to reflect the changes.
+- Successfully verified the fix with a clean build.

@@ -20,6 +20,12 @@ interface DailyOvertimeReportProps {
   department?: string;
 }
 
+interface OvertimeDataRow {
+  date: string;
+  total: number;
+  [department: string]: string | number; // For dynamic department columns
+}
+
 const CustomTooltip = ({ active, payload, label }: TooltipProps<ValueType, NameType>) => {
   if (active && payload && payload.length) {
     const dateLabel = new Date(label).toLocaleDateString('en-US', {
@@ -51,7 +57,7 @@ const CustomTooltip = ({ active, payload, label }: TooltipProps<ValueType, NameT
 }
 
 const DailyOvertimeReport = ({ exportMode = false, startDate, endDate, department }: DailyOvertimeReportProps) => {
-  const [data, setData] = useState<Record<string, unknown>[]>([])
+  const [data, setData] = useState<OvertimeDataRow[]>([])
   const [loading, setLoading] = useState(true)
   const [hoveredDay, setHoveredDay] = useState<string | null>(null)
   const [departmentList, setDepartmentList] = useState<string[]>([])
@@ -60,72 +66,93 @@ const DailyOvertimeReport = ({ exportMode = false, startDate, endDate, departmen
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true)
-      let query = supabase
-        .from('overtime_requests')
-        .select('department, date, hours')
-        .neq('status', 'rejected')
-      if (department && department !== 'all') {
-        query = query.eq('department', department)
-      }
-      if (startDate) {
-        query = query.gte('date', formatDate(startDate, 'yyyy-MM-dd'))
-      }
-      if (endDate) {
-        query = query.lte('date', formatDate(endDate, 'yyyy-MM-dd'))
-      }
-      const { data: overtimeRequests, error: overtimeError } = await query
-      if (overtimeError || !overtimeRequests) {
-        setLoading(false)
-        setData([])
-        setDepartmentList([])
-        setColors({})
-        return
-      }
-      // Fetch all departments
-      const { data: departments, error: deptError } = await supabase
-        .from('departments')
-        .select('name')
-      if (deptError || !departments) {
-        setLoading(false)
-        setData([])
-        setDepartmentList([])
-        setColors({})
-        return
-      }
-      // Type for department rows
-      type DepartmentRow = { name?: string; [key: string]: unknown };
-      // Build department list from DB
-      const deptNames = Array.from(new Set((departments as DepartmentRow[]).map((row) => row.name))).sort()
-      setDepartmentList(deptNames)
-      // Assign colors
-      const colorMap: Record<string, string> = {}
-      deptNames.forEach((dept, idx) => {
-        colorMap[dept] = COLOR_PALETTE[idx % COLOR_PALETTE.length]
-      })
-      setColors(colorMap)
-      // Get unique dates
-      const dateSet = new Set<string>()
-      overtimeRequests.forEach(req => {
-        if (req.date) dateSet.add(req.date)
-      })
-      const sortedDates = Array.from(dateSet).sort()
-      // Build data rows per date
-      const rows = sortedDates.map(date => {
-        const row: DepartmentRow = { date, total: 0 };
-        deptNames.forEach(dept => {
-          row[dept] = 0;
-        });
+      try {
+        // First get all departments to ensure we have complete list
+        const { data: departments, error: deptError } = await supabase
+          .from('departments')
+          .select('name')
+          .order('name')
+        
+        if (deptError || !departments) {
+          console.error('Error fetching departments:', deptError)
+          toast.error('Failed to fetch departments')
+          setLoading(false)
+          return
+        }
+
+        // Build department list from DB
+        const deptNames = Array.from(new Set(departments.map(d => d.name))).sort()
+        setDepartmentList(deptNames)
+        
+        // Assign colors to departments
+        const colorMap: Record<string, string> = {}
+        deptNames.forEach((dept, idx) => {
+          colorMap[dept] = COLOR_PALETTE[idx % COLOR_PALETTE.length]
+        })
+        setColors(colorMap)
+
+        // Now fetch overtime requests
+        let query = supabase
+          .from('overtime_requests')
+          .select('department, date, hours')
+          .eq('status', 'approved') // Only show approved requests
+
+        if (department && department !== 'all') {
+          query = query.eq('department', department)
+        }
+        if (startDate) {
+          query = query.gte('date', formatDate(startDate, 'yyyy-MM-dd'))
+        }
+        if (endDate) {
+          query = query.lte('date', formatDate(endDate, 'yyyy-MM-dd'))
+        }
+
+        const { data: overtimeRequests, error: overtimeError } = await query
+
+        if (overtimeError || !overtimeRequests) {
+          console.error('Error fetching overtime requests:', overtimeError)
+          toast.error('Failed to fetch overtime data')
+          setData([])
+          setLoading(false)
+          return
+        }
+
+        // Get unique dates and sort them
+        const dateSet = new Set<string>()
         overtimeRequests.forEach(req => {
-          if (req.date === date && deptNames.includes(req.department)) {
-            row[req.department] = Number(row[req.department] || 0) + Number(req.hours) || 0;
-            row.total = Number(row.total || 0) + Number(req.hours) || 0;
+          if (req.date) dateSet.add(req.date)
+        })
+        const sortedDates = Array.from(dateSet).sort()
+
+        // Build data rows per date with all departments initialized to 0
+        const rows = sortedDates.map(date => {
+          const row: OvertimeDataRow = { 
+            date, 
+            total: 0,
+            ...Object.fromEntries(deptNames.map(dept => [dept, 0]))
           }
-        });
-        return row;
-      });
-      setData(rows)
-      setLoading(false)
+
+          // Sum up hours for each department on this date
+          overtimeRequests.forEach(req => {
+            if (req.date === date && req.department && deptNames.includes(req.department)) {
+              const hours = Number(req.hours) || 0
+              row[req.department] = Number(row[req.department] || 0) + hours
+              row.total = Number(row.total || 0) + hours
+            }
+          })
+
+          return row
+        })
+
+        setData(rows)
+      } catch (error) {
+        console.error('Error in fetchData:', error)
+        toast.error('An error occurred while fetching data')
+      } finally {
+        setLoading(false)
+      }
     }
+
     fetchData()
   }, [startDate, endDate, department])
 
@@ -134,8 +161,8 @@ const DailyOvertimeReport = ({ exportMode = false, startDate, endDate, departmen
     toast.success('Report exported successfully')
   }
 
-  const handleMouseOver = (data: Record<string, unknown>) => {
-    if (typeof data.activeLabel === 'string') setHoveredDay(data.activeLabel);
+  const handleMouseOver = (data: { activeLabel?: string }) => {
+    if (data.activeLabel) setHoveredDay(data.activeLabel)
   }
 
   const handleMouseLeave = () => {
@@ -150,7 +177,7 @@ const DailyOvertimeReport = ({ exportMode = false, startDate, endDate, departmen
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight">Daily Overtime Summary</h2>
-          <p className="text-muted-foreground">Overtime hours by day for the selected period</p>
+          <p className="text-muted-foreground">Approved overtime hours by day for the selected period</p>
         </div>
         {!exportMode && (
           <Button onClick={handleExport} variant="outline" className="flex items-center gap-2">
@@ -194,10 +221,10 @@ const DailyOvertimeReport = ({ exportMode = false, startDate, endDate, departmen
             {data.map((row, index) => (
               <tr key={index} className={hoveredDay === row.date ? "bg-muted/50" : ""}>
                 <td className="border p-2">{row.date}</td>
-                {Object.entries(row).map(([key, value]) => (
-                  <td key={key} className="border p-2">{typeof value === 'string' || typeof value === 'number' ? value : ''}</td>
+                {departmentList.map(dept => (
+                  <td key={dept} className="border p-2">{Number(row[dept]).toFixed(1)}</td>
                 ))}
-                <td className="border p-2 font-medium">{row.total}h</td>
+                <td className="border p-2 font-medium">{row.total.toFixed(1)}h</td>
               </tr>
             ))}
           </tbody>

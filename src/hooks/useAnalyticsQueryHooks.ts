@@ -194,12 +194,16 @@ export const useAnalyticsSummary = (dateRange?: { start: string; end: string }) 
         }
         
         // Calculate total hours and costs
-        const totalHours = filteredRequests.reduce((sum, req) => sum + (req.hours || 0), 0);
-        const totalCost = filteredRequests.reduce((sum, req) => {
-          // Use a default hourly rate since it's not in the employee data
-          const defaultHourlyRate = 25; // Default hourly rate as placeholder
-          return sum + ((req.hours || 0) * defaultHourlyRate * 1.5); // Assuming 1.5x for overtime
-        }, 0);
+        const totalHours = filteredRequests
+          .filter(req => req.status === 'approved')
+          .reduce((sum, req) => sum + (req.hours || 0), 0);
+        const totalCost = filteredRequests
+          .filter(req => req.status === 'approved')
+          .reduce((sum, req) => {
+            // Use a default hourly rate since it's not in the employee data
+            const defaultHourlyRate = 25; // Default hourly rate as placeholder
+            return sum + ((req.hours || 0) * defaultHourlyRate * 1.5); // Assuming 1.5x for overtime
+          }, 0);
         
         // Calculate request counts by status
         const totalRequests = filteredRequests.length;

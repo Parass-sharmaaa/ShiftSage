@@ -60,8 +60,8 @@ export const fetchOvertimeRequests = async () => {
         approverName: item.approverName, // Camel case alias
         approver_comment: item.approverComment,
         approverComment: item.approverComment, // Camel case alias
-        vp_approval_required: false,
-        vpApprovalRequired: false // Camel case alias
+        vp_approval_required: item.vp_approval_required || false, // Required by type
+        vpApprovalRequired: item.vp_approval_required || false // Camel case alias
       }));
       
       requestsCache = transformedData;

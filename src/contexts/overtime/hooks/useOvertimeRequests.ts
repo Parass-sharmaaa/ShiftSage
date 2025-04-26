@@ -1,6 +1,7 @@
 import { OvertimeRequest } from "@/types"
 import { toast } from "sonner"
 import { supabase } from "@/integrations/supabase/client"
+import { logger } from "@/utils/logger"
 
 /**
  * Hook for overtime request submission functionality
@@ -212,8 +213,74 @@ export const useOvertimeRequests = (
     }
   }
   
+  /**
+   * Fetch all overtime requests relevant to the user
+   */
+  const fetchRequests = async (): Promise<boolean> => {
+    if (!user?.id) {
+      setError("User ID is missing")
+      return false
+    }
+
+    setLoading(true)
+    setError(null)
+
+    try {
+      logger.debug('Fetching overtime requests', { userId: user.id })
+      
+      let query = supabase
+        .from('overtime_requests')
+        .select('*')
+        .order('submitted_at', { ascending: false })
+
+      // Filter based on user role and department
+      if (user.department) {
+        query = query.eq('department', user.department)
+      }
+
+      const { data, error } = await query
+
+      if (error) {
+        logger.error('Error fetching overtime requests:', error)
+        throw error
+      }
+
+      if (!data) {
+        setOvertimeRequests([])
+        return true
+      }
+
+      // Transform the data to match our frontend model
+      const transformedRequests = data.map(request => ({
+        ...request,
+        employeeId: request.employee_id,
+        employeeName: request.employee_name,
+        startTime: request.start_time,
+        endTime: request.end_time,
+        submittedAt: request.submitted_at,
+        updatedAt: request.updated_at,
+        vpApprovalRequired: request.vp_approval_required,
+        approverId: request.approver_id,
+        approverName: request.approver_name,
+        approverComment: request.approver_comment
+      }))
+
+      setOvertimeRequests(transformedRequests)
+      return true
+
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : String(err)
+      logger.error('Failed to fetch overtime requests:', errorMessage)
+      setError(`Failed to fetch overtime requests: ${errorMessage}`)
+      return false
+    } finally {
+      setLoading(false)
+    }
+  }
+  
   return {
     submitOvertimeRequest,
     checkEmployeeOvertimeEligibility,
+    fetchRequests
   }
 }

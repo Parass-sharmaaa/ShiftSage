@@ -38,10 +38,12 @@ const PendingRequests = () => {
   
   // Handle manual refresh with visual feedback
   const handleManualRefresh = async () => {
+    if (isManualRefreshing) return; // Prevent multiple clicks
     setIsManualRefreshing(true);
     try {
       logger.log('Manually refreshing pending requests');
       await refreshRequests();
+      toast.success('Refreshed successfully');
     } catch (error) {
       logger.error('Error manually refreshing:', error);
       toast.error('Failed to refresh. Please try again.');
@@ -54,13 +56,25 @@ const PendingRequests = () => {
   let filteredRequests: typeof allRequests = [];
 
   if (user?.role === 'plant_manager') {
-    filteredRequests = allRequests.filter(
-      req => req.created_by_role?.toLowerCase() === 'department_head' && req.status === 'pending'
+    filteredRequests = allRequests.filter(req => 
+      // Only show requests from department heads
+      req.created_by_role?.toLowerCase() === 'department_head' && 
+      // Only show pending requests
+      req.status === 'pending' &&
+      // Hide requests that require VP approval
+      !req.vp_approval_required
     );
   } else if (user?.role === 'super_admin') {
-    // Super admin should see ALL pending requests regardless of who created them
-    filteredRequests = allRequests.filter(
-      req => req.status === 'pending' || req.status === 'pending_vp_approval'
+    // Super admin should only see:
+    // 1. Requests that require VP approval (threshold exceeded)
+    // 2. Requests created by plant managers
+    filteredRequests = allRequests.filter(req => 
+      // Show requests that require VP approval
+      (req.status === 'pending' && req.vp_approval_required) ||
+      // Or requests from plant managers
+      (req.created_by_role?.toLowerCase() === 'plant_manager' && req.status === 'pending') ||
+      // Or requests already in VP approval status
+      req.status === 'pending_vp_approval'
     );
   }
 

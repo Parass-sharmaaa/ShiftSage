@@ -124,31 +124,43 @@ export function useOvertimeFormEffects({
   useEffect(() => {
     try {
       if (startTime && endTime) {
-        const startHour = parseInt(startTime.split(':')[0]);
-        const startMinute = parseInt(startTime.split(':')[1]);
-        const endHour = parseInt(endTime.split(':')[0]);
-        const endMinute = parseInt(endTime.split(':')[1]);
+        // Parse times into 24-hour format
+        const [startHourStr, startMinStr] = startTime.split(':');
+        const [endHourStr, endMinStr] = endTime.split(':');
         
-        let hourDiff = endHour - startHour;
-        let minuteDiff = endMinute - startMinute;
+        let startHour = parseInt(startHourStr);
+        let startMinute = parseInt(startMinStr);
+        let endHour = parseInt(endHourStr);
+        let endMinute = parseInt(endMinStr);
         
-        // Handle overnight 
-        if (hourDiff < 0 || (hourDiff === 0 && minuteDiff < 0)) {
-          hourDiff += 24;
+        // Calculate total minutes for each time
+        let startTotalMinutes = (startHour * 60) + startMinute;
+        let endTotalMinutes = (endHour * 60) + endMinute;
+        
+        // Handle overnight shifts
+        if (endTotalMinutes < startTotalMinutes) {
+          endTotalMinutes += 24 * 60; // Add 24 hours worth of minutes
         }
         
-        // Adjust hour difference based on minute difference
-        if (minuteDiff < 0) {
-          hourDiff -= 1;
-          minuteDiff += 60;
-        }
+        // Calculate difference in minutes
+        const diffMinutes = endTotalMinutes - startTotalMinutes;
         
-        // Format hours with one decimal place
-        const totalHours = hourDiff + (minuteDiff / 60);
-        setHours(totalHours.toFixed(1));
+        // Convert to hours with one decimal place
+        const totalHours = (diffMinutes / 60).toFixed(1);
+        
+        // Only set hours if it's a positive number
+        if (!isNaN(parseFloat(totalHours)) && parseFloat(totalHours) > 0) {
+          setHours(totalHours);
+        } else {
+          setHours('0.0');
+        }
+      } else {
+        setHours('0.0');
       }
-    } catch {
+    } catch (error) {
+      console.error('Error calculating hours:', error);
       toast.error("Failed to calculate hours");
+      setHours('0.0');
     }
   }, [startTime, endTime, setHours]);
   

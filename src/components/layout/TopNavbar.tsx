@@ -47,7 +47,6 @@ export function TopNavbar() {
                 userRole={user.role as import("@/types").UserRole}
                 userDepartment={user.department}
                 companyId={user.companyId}
-                companyMaxHours={user.companyMaxHours || 40}
               />
             </>
           )}

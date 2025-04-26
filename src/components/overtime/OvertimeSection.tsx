@@ -29,9 +29,10 @@ export function OvertimeSection() {
   
   // Get the appropriate requests based on user role
   const baseRequests = useMemo(() => {
-    // For Plant Manager - show all overtime requests
+    // For Plant Manager - show ONLY requests where vp_approval_required is explicitly false
     if (isPlantManager && typeof getAllRequests === 'function') {
-      return getAllRequests();
+      const allRequests = getAllRequests();
+      return allRequests.filter(req => req.vp_approval_required === false);
     }
     
     // For Department Head - only show requests from their department
@@ -39,35 +40,14 @@ export function OvertimeSection() {
       return overtimeRequests.filter(req => req.department === user?.department);
     }
     
-    // For Super Admin - only show requests created by plant manager or exceeding threshold
+    // For Super Admin - show ONLY requests where vp_approval_required is true
     if (isSuperAdmin && typeof getAllRequests === 'function') {
       const allRequests = getAllRequests();
-      const THRESHOLD_HOURS = 104; // TODO: Replace with dynamic threshold from config/context
-
-      return allRequests.filter(req => {
-        // Check if the request was created by a plant manager
-        const isCreatedByPlantManager = req.created_by_role?.toLowerCase() === 'plant_manager';
-
-        // Check if the employee's total hours for the request's month exceed the threshold
-        const requestDate = req.date ? new Date(req.date) : new Date();
-        const requestMonth = requestDate.getMonth();
-        const requestYear = requestDate.getFullYear();
-        const employeeIdForThresholdCheck = req.employeeId || req.submittedById;
-        let exceedsThreshold = false;
-        if (employeeIdForThresholdCheck && typeof getEmployeeMonthlyOvertimeHours === 'function') {
-          const employeeMonthlyHours = getEmployeeMonthlyOvertimeHours(employeeIdForThresholdCheck, requestMonth, requestYear);
-          exceedsThreshold = employeeMonthlyHours > THRESHOLD_HOURS;
-        } else {
-          logger.warn(`Could not determine employee ID for threshold check for request ID: ${req.id}`);
-        }
-
-        // Only include if created by plant manager, exceeds threshold, or explicitly requires VP approval
-        return isCreatedByPlantManager || exceedsThreshold || req.vp_approval_required === true;
-      });
+      return allRequests.filter(req => req.vp_approval_required === true);
     }
     
     return overtimeRequests;
-  }, [overtimeRequests, isPlantManager, isDepartmentHead, isSuperAdmin, getAllRequests, user?.department, getEmployeeMonthlyOvertimeHours]);
+  }, [overtimeRequests, isPlantManager, isDepartmentHead, isSuperAdmin, getAllRequests, user?.department]);
   
   // Memoize filtered and sorted results
   const filteredRequests = useMemo(() => {

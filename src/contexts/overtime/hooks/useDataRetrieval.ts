@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client"
 export const useDataRetrieval = (
   user: { id: string; name?: string; role?: string; department?: string } | null,
   overtimeRequests: OvertimeRequest[],
-) => {
+) => {  
   const getOvertimeRequestById = (id: string) => {
     return overtimeRequests.find(request => request.id === id) || null;
   };
@@ -84,12 +84,19 @@ export const useDataRetrieval = (
   };
   
   const getDashboardStats = () => {
-    // For super_admin, show all requests in the system
-    // For other roles, show requests relevant to their role/department
-    let relevantRequests =
-      user?.role === 'super_admin' || user?.role === 'plant_manager'
-        ? overtimeRequests
-        : getUserRequests();
+    if (!user) return null;
+
+    // Determine which requests to show based on role
+    let relevantRequests = overtimeRequests;
+    
+    if (user.role?.toLowerCase() === 'department_head' && user.department) {
+      // Department head should only see requests from their department
+      relevantRequests = overtimeRequests.filter(req => req.department === user.department);
+    } else if (!['super_admin', 'hr'].includes(user.role?.toLowerCase() || '')) {
+      // Other roles see only their own requests
+      relevantRequests = getUserRequests();
+    }
+    // super_admin and hr will see all requests (relevantRequests remains unfiltered)
     
     // If there are no requests yet, provide realistic sample data to avoid 0% displays
     if (relevantRequests.length === 0) {
@@ -100,7 +107,6 @@ export const useDataRetrieval = (
         rejectedRequests: 4,
         totalHours: 382.9,
         approvedHours: 227.4,
-        // Add trend data for more realistic display
         totalHoursTrend: 5.2,
         approvalRateTrend: 0.4,
         pendingTrend: -4
@@ -109,17 +115,26 @@ export const useDataRetrieval = (
     
     // Calculate actual stats from real data
     const totalRequests = relevantRequests.length;
-    const pendingRequests = relevantRequests.filter(req => req.status === 'pending' || req.status === 'pending_vp_approval').length;
-    const approvedRequests = relevantRequests.filter(req => req.status === 'approved').length;
-    const rejectedRequests = relevantRequests.filter(req => req.status === 'rejected').length;
+    const pendingRequests = relevantRequests.filter(req => 
+      req.status === 'pending' || req.status === 'pending_vp_approval'
+    ).length;
+    const approvedRequests = relevantRequests.filter(req => 
+      req.status === 'approved'
+    ).length;
+    const rejectedRequests = relevantRequests.filter(req => 
+      req.status === 'rejected'
+    ).length;
     
-    const totalHours = relevantRequests.reduce((sum, req) => sum + (req.hours || 0), 0);
-    const approvedHours = relevantRequests.filter(req => req.status === 'approved').reduce((sum, req) => sum + (req.hours || 0), 0);
+    // Calculate hours (only from approved requests)
+    const approvedHours = relevantRequests
+      .filter(req => req.status === 'approved')
+      .reduce((sum, req) => sum + (req.hours || 0), 0);
+    const totalHours = approvedHours; // Total hours shows only approved hours
     
-    // Calculate trends (mock data for now, but could be calculated from historical data)
-    const totalHoursTrend = 5.2; // % increase from last month
-    const approvalRateTrend = 0.4; // % increase in approval rate
-    const pendingTrend = -4; // % decrease in pending requests
+    // Calculate trends (mock data for now)
+    const totalHoursTrend = 5.2;
+    const approvalRateTrend = 0.4;
+    const pendingTrend = -4;
     
     return {
       totalRequests,

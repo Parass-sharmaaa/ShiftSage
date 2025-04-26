@@ -31,7 +31,7 @@ export interface OvertimeContextType {
   getDepartmentEmployees: (departmentId: string) => Promise<User[]>
   getShifts: () => Shift[]
   getAllRequests: () => OvertimeRequest[]
-  refreshRequests: () => Promise<void>
+  refreshRequests: () => Promise<boolean>
   
   // Submission
   submitOvertimeRequest: (employeeId: string, requestData: unknown) => Promise<boolean>

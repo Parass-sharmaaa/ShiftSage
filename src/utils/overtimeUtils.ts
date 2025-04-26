@@ -38,15 +38,16 @@ export async function calculateMonthlyOvertimeHours(
     const nextYear = parseInt(month) === 12 ? String(parseInt(year) + 1) : year;
     const endDate = `${nextYear}-${nextMonth}-01`;
     
-    // Query all overtime requests for this employee in the specified month
+    // Query only approved overtime requests for this employee in the specified month
     const { data } = await supabase
       .from('overtime_requests')
       .select('hours')
       .eq('employee_id', employeeId)
+      .eq('status', 'approved') // Only count approved requests
       .gte('date', startDate)
       .lt('date', endDate);
     
-    // Calculate the total hours
+    // Calculate the total approved hours
     let totalHours = data?.reduce((sum, request) => sum + parseFloat(String(request.hours)), 0) || 0;
     
     // Add current request hours if needed
@@ -56,7 +57,8 @@ export async function calculateMonthlyOvertimeHours(
     
     return totalHours;
     
-  } catch {
+  } catch (error) {
+    console.error('Error calculating monthly overtime hours:', error);
     return 0; // Return 0 as a fallback
   }
 }
@@ -68,14 +70,33 @@ export async function calculateMonthlyOvertimeHours(
  */
 export async function getCompanyOvertimeThreshold(companyId: string): Promise<number> {
   try {
-    const { data } = await supabase
+    // First try to get from the specific company
+    const { data: companyData } = await supabase
       .from('companies')
       .select('max_overtime_hours')
       .eq('id', companyId)
+      .eq('is_deleted', false)
       .single();
     
-    return data?.max_overtime_hours || 104; // Return company threshold or default
-  } catch {
+    if (companyData?.max_overtime_hours !== undefined && companyData?.max_overtime_hours !== null) {
+      return companyData.max_overtime_hours;
+    }
+    
+    // If no specific company threshold, get the default from any active company
+    const { data: defaultData } = await supabase
+      .from('companies')
+      .select('max_overtime_hours')
+      .eq('is_deleted', false)
+      .limit(1)
+      .single();
+    
+    if (defaultData?.max_overtime_hours !== undefined && defaultData?.max_overtime_hours !== null) {
+      return defaultData.max_overtime_hours;
+    }
+    
+    return 104; // Default threshold as fallback
+  } catch (error) {
+    console.error('Error fetching overtime threshold:', error);
     return 104; // Default threshold as fallback
   }
 }
@@ -98,4 +119,124 @@ export function determineApprover(totalHours: number, threshold: number): 'plant
  */
 export function isVpApprovalRequired(totalHours: number, threshold: number): boolean {
   return totalHours > threshold;
+}
+
+/**
+ * Calculate overtime hours between two times
+ * @param startTime - Start time in 24-hour format (HH:mm)
+ * @param endTime - End time in 24-hour format (HH:mm)
+ * @returns Object containing calculated hours and any validation errors
+ */
+export function calculateOvertimeHours(startTime: string, endTime: string): {
+  hours: number;
+  error?: string;
+} {
+  try {
+    if (!startTime || !endTime) {
+      return { hours: 0, error: 'Start and end times are required' };
+    }
+
+    // Parse times into minutes since midnight
+    const [startHour, startMin] = startTime.split(':').map(Number);
+    const [endHour, endMin] = endTime.split(':').map(Number);
+
+    // Validate time format
+    if (
+      isNaN(startHour) || isNaN(startMin) || isNaN(endHour) || isNaN(endMin) ||
+      startHour < 0 || startHour > 23 || endHour < 0 || endHour > 23 ||
+      startMin < 0 || startMin > 59 || endMin < 0 || endMin > 59
+    ) {
+      return { hours: 0, error: 'Invalid time format' };
+    }
+
+    const startMinutes = startHour * 60 + startMin;
+    const endMinutes = endHour * 60 + endMin;
+
+    // Calculate total minutes accounting for overnight shifts
+    let totalMinutes = endMinutes >= startMinutes
+      ? endMinutes - startMinutes  // Same day
+      : (24 * 60 - startMinutes) + endMinutes;  // Overnight shift
+
+    // Validate minimum duration (30 minutes)
+    if (totalMinutes < 30) {
+      return { hours: 0, error: 'Minimum overtime duration is 30 minutes' };
+    }
+
+    // Validate maximum duration (24 hours)
+    if (totalMinutes > 24 * 60) {
+      return { hours: 0, error: 'Maximum overtime duration is 24 hours' };
+    }
+
+    // Convert to hours with 1 decimal place precision
+    const hours = Math.round((totalMinutes / 60) * 10) / 10;
+
+    return { hours };
+  } catch (error) {
+    console.error('Error calculating overtime hours:', error);
+    return { hours: 0, error: 'Failed to calculate hours' };
+  }
+}
+
+/**
+ * Check and update VP approval requirement based on total hours
+ * @param employeeId - The employee ID
+ * @param requestId - The request ID to update
+ * @param date - The date of the request
+ * @param hours - The hours in the current request
+ * @returns Promise<{ requiresVpApproval: boolean, updatedRequest?: any }> - Whether VP approval is required and the updated request
+ */
+export async function checkAndUpdateVpApprovalStatus(
+  employeeId: string,
+  requestId: string,
+  date: string,
+  hours: number
+): Promise<{ requiresVpApproval: boolean; updatedRequest?: any }> {
+  try {
+    // Get employee's company ID
+    const { data: employeeData } = await supabase
+      .from('employees')
+      .select('company_id')
+      .eq('id', employeeId)
+      .single();
+    
+    if (!employeeData?.company_id) {
+      console.error('No company ID found for employee:', employeeId);
+      return { requiresVpApproval: false };
+    }
+
+    // Get company threshold
+    const threshold = await getCompanyOvertimeThreshold(employeeData.company_id);
+    
+    // Calculate total hours (approved + current request)
+    const totalHours = await calculateMonthlyOvertimeHours(
+      employeeId,
+      date,
+      true, // Include current request
+      hours
+    );
+
+    // Check if VP approval is required
+    const requiresVpApproval = totalHours > threshold;
+
+    // Update the request with the new VP approval status
+    const { data: updatedRequest, error } = await supabase
+      .from('overtime_requests')
+      .update({
+        vp_approval_required: requiresVpApproval,
+        status: requiresVpApproval ? 'pending_vp_approval' : 'pending'
+      })
+      .eq('id', requestId)
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error updating VP approval status:', error);
+      return { requiresVpApproval: false };
+    }
+
+    return { requiresVpApproval, updatedRequest };
+  } catch (error) {
+    console.error('Error checking VP approval status:', error);
+    return { requiresVpApproval: false };
+  }
 }

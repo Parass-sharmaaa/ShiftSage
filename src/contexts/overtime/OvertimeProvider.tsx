@@ -18,9 +18,11 @@ import { toast } from 'sonner'
 import { NotificationService } from '@/services/notificationService'
 import { submitDepartmentOvertimeRequest } from './utils/requestHandlers'
 import { logger } from '@/utils/logger';
+import { useQueryClient } from '@tanstack/react-query';
 
 export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Element {
   const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
   const { 
     overtimeRequests, 
     setOvertimeRequests, 
@@ -47,30 +49,24 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
   const { getAnalyticsSummary, getEmployeeMonthlyOvertimeHours, getOvertimeTrend } = useAnalytics(overtimeRequests, undefined)
 // TODO: Replace 'undefined' with the correct user if available
   const { checkEmployeeOvertimeEligibility } = useEligibilityCheck(overtimeRequests)
-  const refreshRequests = useCallback(async (): Promise<void> => {
+  const refreshRequests = useCallback(async (): Promise<boolean> => {
     try {
       setLoading(true);
-      logger.log('Directly fetching overtime requests without throttling');
+      logger.log('Refreshing overtime requests');
       
-      // Direct query without throttling for critical functionality
-      const { data, error } = await supabase
-        .from('overtime_requests')
-        .select('*');
-        
-      if (error) {
-        logger.error('Database error:', error);
-        throw error;
-      }
-
-      logger.log(`Successfully fetched ${data?.length || 0} overtime requests`);
-      setOvertimeRequests(data || []);
+      // Invalidate and immediately refetch
+      await queryClient.invalidateQueries({ queryKey: ['overtime_requests'] });
+      await queryClient.refetchQueries({ queryKey: ['overtime_requests'] });
+      
+      return true;
     } catch (error) {
-      logger.error('Error fetching overtime requests:', error);
-      toast.error('Failed to load overtime requests');
+      logger.error('Error refreshing overtime requests:', error);
+      toast.error('Failed to refresh overtime requests');
+      return false;
     } finally {
       setLoading(false);
     }
-  }, [setOvertimeRequests]);
+  }, [queryClient]);
   
   // Get the current authenticated user from the auth context
   const { user: authUser } = useAuth();
@@ -89,7 +85,11 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
     approveOvertimeRequest: hookApproveOvertimeRequest,
     rejectOvertimeRequest: hookRejectOvertimeRequest,
     approveOvertimeRequestAsVP: hookApproveOvertimeRequestAsVP
-  } = useApprovalHandlers(adaptedUser, setOvertimeRequests)
+  } = useApprovalHandlers(
+    adaptedUser, 
+    setOvertimeRequests,
+    refreshRequests // Pass the refresh function
+  )
   
   // Use the destructured handler directly
 
