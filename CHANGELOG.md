@@ -2,6 +2,12 @@
 
 ## 2025-04-27
 
+### Deployment Configuration
+- Added `_redirects` file for proper SPA routing on deployment:
+  - Configured all routes to redirect to index.html
+  - Ensures proper client-side routing functionality
+  - Prevents 404 errors on page refresh or direct URL access
+
 ### Approval Process & UI Improvements
 - Enhanced overtime request approval process:
   - Removed duplicate toast notifications across components
