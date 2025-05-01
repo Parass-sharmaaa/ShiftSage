@@ -1,9 +1,8 @@
 import React, { ReactNode, useMemo, useCallback, useState } from 'react'
-import { supabase } from '@/integrations/supabase/client'
 import type { OvertimeRequest } from '@/types/supabase-types'
 import { OvertimeContext, OVERTIME_CONTEXT_TEST } from './OvertimeContext'
 import { useAuth } from '@/contexts/auth'
-logger.log('OVERTIME_CONTEXT_TEST', OVERTIME_CONTEXT_TEST);
+logger.error('OVERTIME_CONTEXT_TEST', {OVERTIME_CONTEXT_TEST});
 
 import { useOvertimeData } from './hooks/useOvertimeData'
 import { useApprovalHandlers } from './hooks/useApprovalHandlers'
@@ -17,7 +16,7 @@ import { userProfileToUser } from '@/utils/typeAdapters'
 import { toast } from 'sonner'
 import { NotificationService } from '@/services/notificationService'
 import { submitDepartmentOvertimeRequest } from './utils/requestHandlers'
-import { logger } from '@/utils/logger';
+import logger from '@/lib/logger'
 import { useQueryClient } from '@tanstack/react-query';
 
 export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Element {
@@ -52,7 +51,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
   const refreshRequests = useCallback(async (): Promise<boolean> => {
     try {
       setLoading(true);
-      logger.log('Refreshing overtime requests');
+      logger.error('Refreshing overtime requests');
       
       // Invalidate and immediately refetch
       await queryClient.invalidateQueries({ queryKey: ['overtime_requests'] });
@@ -131,8 +130,8 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
         requests: Array<Omit<OvertimeRequest, 'id' | 'status' | 'submittedAt' | 'submittedById' | 'submittedByName'>>
       ) => submitDepartmentOvertimeRequest(adaptedUser, employees, overtimeRequests, setOvertimeRequests, requests),
       // TODO: Replace any with correct types. If prepareOvertimeRequest and submitPendingRequest are available, wire them similarly:
-      prepareOvertimeRequest: async () => { logger.warn('prepareOvertimeRequest not implemented'); return false; },
-      submitPendingRequest: async () => { logger.warn('submitPendingRequest not implemented'); return false; },
+      prepareOvertimeRequest: async () => { logger.error('prepareOvertimeRequest not implemented'); return false; },
+      submitPendingRequest: async () => { logger.error('submitPendingRequest not implemented'); return false; },
       approveOvertimeRequest: hookApproveOvertimeRequest,
       rejectOvertimeRequest: hookRejectOvertimeRequest,
       approveOvertimeRequestAsVP: hookApproveOvertimeRequestAsVP,

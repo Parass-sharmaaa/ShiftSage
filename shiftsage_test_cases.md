@@ -251,3 +251,8 @@ This document defines **best-case, worst-case, and edge-case test scenarios** fo
   1. Run all relevant unit/integration tests for LineChartCard
   2. Compare results to pre-cleanup baseline
 - **Expected Result:** All tests pass, no logic regression
+
+## Linked Test Cases for Audit Page - Monthly Tab
+- [x] Test: Each employee appears in a separate row for each month with correct aggregated hours (QA: Audit Monthly Tab)
+- [x] Test: CSV export for monthly tab matches the table (one row per employee per month)
+- [x] Test: Search and pagination work correctly for flattened monthly data

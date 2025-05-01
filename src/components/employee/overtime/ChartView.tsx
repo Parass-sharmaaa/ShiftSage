@@ -4,7 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { format, parseISO } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OvertimeRequest } from "@/types/supabase-types"
-import { logger } from '@/utils/logger';;
+import logger from "@/lib/logger";
 
 // Define props for ChartView
 interface ChartViewProps {

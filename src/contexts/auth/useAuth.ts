@@ -1,7 +1,7 @@
 // Auth hook implementation
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { logger } from '@/utils/logger';
+import logger from '@/lib/logger';
 
 /**
  * Enhanced useAuth hook that uses real Supabase users
@@ -16,10 +16,10 @@ export function useAuth() {
     const checkSessionOrUseRealUser = async () => {
       try {
         // First try to get an existing session
-        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        const { data: sessionData } = await supabase.auth.getSession();
         
         if (sessionData?.session?.user) {
-          logger.log('[useAuth] Found existing session');
+          logger.info('[useAuth] Found existing session');
           
           // Get the user profile data to include role and department
           const { data: profileData } = await supabase
@@ -37,26 +37,21 @@ export function useAuth() {
               company_id: profileData.company_id, // Add company_id
               name: profileData.name || `${profileData.first_name || ''} ${profileData.last_name || ''}`.trim()
             });
-            logger.log('[useAuth] Set user from session + profile');
+            logger.info('[useAuth] Set user from session + profile');
           } else {
             setUser(sessionData.session.user);
-            logger.log('[useAuth] Set user from session only (no profile found)');
+            logger.info('[useAuth] Set user from session only (no profile found)');
           }
         } else {
           // No session, use a real user from the database for development
-          logger.log('[useAuth] No session found, using real user from database');
+          logger.info('[useAuth] No session found, using real user from database');
           
           // Get a real user from the profiles table (paras@metasage.ai)
-          const { data: profileData, error: profileError } = await supabase
+          const { data: profileData } = await supabase
             .from('profiles')
             .select('*')
             .eq('email', 'paras@metasage.ai')
             .single();
-          
-          if (profileError) {
-            logger.error('[useAuth] Error fetching profile:', profileError);
-            throw profileError;
-          }
           
           if (profileData) {
             // Use the real user data
@@ -68,14 +63,14 @@ export function useAuth() {
               company_id: profileData.company_id, // Add company_id
               name: profileData.name || `${profileData.first_name || ''} ${profileData.last_name || ''}`.trim()
             });
-            logger.log('[useAuth] Set user from profile (paras@metasage.ai)');
+            logger.info('[useAuth] Set user from profile (paras@metasage.ai)');
           } else {
             logger.error('[useAuth] No user found in profiles table');
             setUser(null);
           }
         }
       } catch (error) {
-        logger.error('[useAuth] Auth error:', error);
+        logger.error('[useAuth] Auth error:', { error });
         setUser(null);
       } finally {
         setIsLoading(false);

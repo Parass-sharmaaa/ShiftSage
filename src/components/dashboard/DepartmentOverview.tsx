@@ -13,7 +13,7 @@ interface DepartmentOverviewProps {
 
 // Custom tooltip component for consistent styling
 import { TooltipProps } from "recharts"
-import { logger } from '@/utils/logger';;
+import logger from "@/lib/logger"
 const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
   if (active && payload && payload.length) {
     return (

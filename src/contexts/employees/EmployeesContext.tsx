@@ -1,9 +1,10 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { User } from '@/types';
+import React, { useState, useEffect, useMemo, createContext, useContext } from 'react';
 import { useAuth } from '@/contexts/auth/useAuth';
-import { toast } from 'sonner';
-import { logger } from '@/utils/logger';
+import logger from '@/lib/logger';
 import { useInfiniteEmployees } from '@/hooks/useQueryHooks';
+import { User } from '@/types';
+
+/* eslint-disable react-refresh/only-export-components */
 
 interface EmployeesContextType {
   employees: User[];
@@ -18,7 +19,7 @@ interface EmployeesContextType {
   isFetchingNextPage: boolean;
 }
 
-const EmployeesContext = createContext<EmployeesContextType | undefined>(undefined);
+export const EmployeesContext = createContext<EmployeesContextType | undefined>(undefined);
 
 export function EmployeesProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
@@ -42,15 +43,15 @@ export function EmployeesProvider({ children }: { children: React.ReactNode }) {
   });
   
   // Extract employees and total count from query data
-  const employees = data?.pages ? data.pages.flatMap(page => page.employees) : [];
+  const employees = useMemo(() => data?.pages ? data.pages.flatMap(page => page.employees) : [], [data]);
   const totalCount = data?.pages?.[0]?.totalCount || 0;
   const error = queryError ? (queryError as Error).message : null;
   
   // Log employee data for debugging
   useEffect(() => {
     if (employees.length > 0) {
-      logger.log(`[EmployeesContext] Using ${employees.length} employees from React Query`);
-      console.log('Sample employees:', employees.slice(0, 3));
+      logger.info(`[EmployeesContext] Using ${employees.length} employees from React Query`);
+      logger.debug('Sample employees:', { sample: employees.slice(0, 3) });
     }
   }, [employees]);
   
@@ -92,10 +93,8 @@ export function EmployeesProvider({ children }: { children: React.ReactNode }) {
 // Custom hook to use the employees context
 export function useEmployees() {
   const context = useContext(EmployeesContext);
-  
   if (context === undefined) {
     throw new Error('useEmployees must be used within an EmployeesProvider');
   }
-  
   return context;
 }

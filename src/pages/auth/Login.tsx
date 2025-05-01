@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eye, EyeOff, Loader2, AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -24,7 +24,7 @@ const Login = () => {
   useEffect(() => {
     // Only redirect when authentication is confirmed and not still loading
     if (!isLoadingAuth && isAuthenticated) {
-      logger.log("User is authenticated, redirecting to:", from);
+      logger.debug("User is authenticated, redirecting to:", { from });
       navigate(from, { replace: true });
     }
   }, [isAuthenticated, navigate, from, isLoadingAuth]);
@@ -35,7 +35,7 @@ const Login = () => {
     setLoginError(null);
     
     try {
-      logger.log("Attempting login with:", email);
+      logger.debug("Attempting login with:", { email });
       const success = await login(email, password);
       
       if (!success) {

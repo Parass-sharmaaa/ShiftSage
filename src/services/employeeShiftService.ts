@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { EmployeeShift } from "@/types/supabase"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 interface EmployeeShiftRecord {
   id?: string;

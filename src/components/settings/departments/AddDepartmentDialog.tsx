@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Department } from "@/types";
 import { Loader2 } from "lucide-react"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 export function AddDepartmentDialog({
   open,

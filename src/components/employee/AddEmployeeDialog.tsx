@@ -5,7 +5,6 @@ import {
   DialogDescription, 
   DialogHeader, 
   DialogTitle,
-  DialogTrigger,
   DialogFooter
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -24,7 +23,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/auth"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 // Define standard residency types
 const residencyTypes = [
@@ -114,7 +113,7 @@ export const AddEmployeeDialog = ({
           .limit(1);
           
         if (error) {
-          logger.error('Error fetching company ID:', error);
+          logger.error('Error fetching company ID:', { error });
           return;
         }
         
@@ -136,7 +135,7 @@ export const AddEmployeeDialog = ({
     const fetchDepartments = async () => {
       setIsLoadingDepartments(true);
       try {
-        logger.log('Fetching departments for company ID:', companyId);
+        logger.debug('Fetching departments for company ID', { companyId });
         const { data, error } = await supabase
           .from('departments')
           .select('id, name, company_id')
@@ -147,7 +146,7 @@ export const AddEmployeeDialog = ({
         }
         
         setDepartments(data || []);
-        logger.log('Fetched departments:', data?.length || 0);
+        logger.debug('Fetched departments', { count: data?.length || 0 });
         
         // Set default department if available
         if (data && data.length > 0) {
@@ -289,9 +288,6 @@ export const AddEmployeeDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger asChild>
-        <Button variant="outline">Add New Employee</Button>
-      </DialogTrigger>
       <DialogContent className="max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add New Employee</DialogTitle>

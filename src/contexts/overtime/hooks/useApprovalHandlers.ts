@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { User, OvertimeRequest, OvertimeStatus } from '@/types'
 import { supabase } from '@/integrations/supabase/client'
-import { logger } from '@/utils/logger';
+import logger from '@/lib/logger';
 
 type SetOvertimeRequestsAction = React.Dispatch<React.SetStateAction<OvertimeRequest[]>>
 
@@ -137,7 +137,7 @@ export function useApprovalHandlers(
       
       return true;
     } catch (error) {
-      logger.error('Error approving request:', error instanceof Error ? error.message : String(error));
+      logger.error('Error approving request:', { error: error instanceof Error ? error.message : String(error) });
       if (error instanceof Error && error.message.includes('network')) {
         toast.error("Network error - please check your connection");
       } else {
@@ -222,7 +222,7 @@ export function useApprovalHandlers(
       
       return true;
     } catch (error) {
-      logger.error('Error rejecting request:', error instanceof Error ? error.message : String(error));
+      logger.error('Error rejecting request:', { error: error instanceof Error ? error.message : String(error) });
       if (error instanceof Error && error.message.includes('network')) {
         toast.error("Network error - please check your connection");
       } else {
@@ -307,7 +307,7 @@ export function useApprovalHandlers(
       
       return true;
     } catch (error) {
-      logger.error('Error approving request as VP:', error instanceof Error ? error.message : String(error));
+      logger.error('Error approving request as VP:', { error: error instanceof Error ? error.message : String(error) });
       if (error instanceof Error && error.message.includes('network')) {
         toast.error("Network error - please check your connection");
       } else {

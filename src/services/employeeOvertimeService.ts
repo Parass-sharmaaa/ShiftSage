@@ -1,6 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { OvertimeRequest, OvertimeRequestInsert, OvertimeRequestUpdate } from '@/types/supabase-types'
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 // We don't need to extend OvertimeRequest since it already has all the fields we need
 type OvertimeHourRecord = OvertimeRequest;

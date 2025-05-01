@@ -9,7 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { ShieldAlert } from "lucide-react"
 import { useEffect, useState } from "react"
 import { supabase } from "@/integrations/supabase/client"
-import { logger } from '@/utils/logger';
+import logger from "@/lib/logger"
 
 interface ManagerViewProps {
   loading: boolean
@@ -32,7 +32,7 @@ const ManagerView = ({ loading, pendingRequests, trendData }: ManagerViewProps) 
           .limit(1);
         
         if (error) {
-          logger.error('Error fetching company settings:', error);
+          logger.error('Error fetching company settings:', { error: error.message });
           return;
         }
         

@@ -1,7 +1,6 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 export const usePasswordActions = () => {
   const resetPassword = async (email: string): Promise<void> => {
@@ -11,7 +10,7 @@ export const usePasswordActions = () => {
       });
       
       if (error) {
-        logger.error('Password reset error:', error);
+        logger.error('Password reset error:', { error: error.message });
         toast.error(error.message);
         throw error;
       }
@@ -31,7 +30,7 @@ export const usePasswordActions = () => {
       });
       
       if (error) {
-        logger.error('Confirm password reset error:', error);
+        logger.error('Confirm password reset error:', { error: error.message });
         toast.error(error.message);
         throw error;
       }

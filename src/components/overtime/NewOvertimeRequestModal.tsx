@@ -1,19 +1,16 @@
-import React, { useState, useMemo, useRef, useEffect } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useEmployees, useDailyOvertimeRecords } from "@/hooks/useQueryHooks";
 import { supabase } from "@/integrations/supabase/client";
-import { format, isThisMonth } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { UserRole, User } from "@/types";
 import { useAuth } from "@/contexts/auth/useAuth";
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
-import { Command, CommandInput, CommandList, CommandItem, CommandEmpty } from "@/components/ui/command";
-import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { toast } from "@/components/ui/use-toast";
-import { ToastAction } from "@/components/ui/toast";
+import { toast as sonnerToast } from "sonner";
 import { calculateOvertimeHours, getCompanyOvertimeThreshold } from "@/utils/overtimeUtils";
 
 interface NewOvertimeRequestModalProps {
@@ -41,7 +38,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
   const [reason, setReason] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [employeeSearch, setEmployeeSearch] = useState("");
 
   // Fetch company threshold
   const { data: companyThreshold } = useQuery({
@@ -273,7 +270,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         } : {})
       };
       
-      console.log('Submitting overtime request:', overtimeData);
+      console.debug('Submitting overtime request:', { overtimeData });
       
       // Insert the data and return the inserted record
       const { error: insertError, data } = await supabase
@@ -282,12 +279,12 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         .select();
       
       if (insertError) {
-        console.error('Error submitting overtime request:', insertError);
+        console.error('Error submitting overtime request:', { error: insertError });
         setError(`Failed to submit overtime request: ${insertError.message}`);
         return;
       }
       
-      console.log('Overtime request submitted successfully:', data);
+      console.debug('Overtime request submitted successfully:', { data });
       
       // Reset form values
       setSelectedEmployee(null);
@@ -299,30 +296,19 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       // Close the modal
       onOpenChange(false);
       
-      toast({
-        title: "Success",
-        description: "Overtime request submitted successfully"
-      });
+      sonnerToast("Overtime request submitted successfully");
 
       // Warning message for over threshold
       if (overMax) {
-        toast({
-          variant: "default",
-          title: "Overtime Threshold Exceeded",
-          description: `This request exceeds the company's overtime threshold of ${companyThreshold} hours. ${
+        sonnerToast(`Overtime Threshold Exceeded: This request exceeds the company's overtime threshold of ${companyThreshold} hours. ${
             user?.role !== 'super_admin' 
               ? 'It will require Super Admin approval.' 
               : 'As a Super Admin, your request will be auto-approved.'
-          }`
-        });
+        }`);
       }
     } catch (error) {
-      console.error('Error submitting overtime request:', error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to submit overtime request"
-      });
+      console.error('Error submitting overtime request:', { error });
+      sonnerToast("Error: Failed to submit overtime request");
     } finally {
       setSubmitting(false);
     }
@@ -360,21 +346,37 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
                 </SelectValue>
               </SelectTrigger>
               <SelectContent className="max-h-[300px] overflow-y-auto">
+                {/* Search bar at the top of the dropdown */}
+                <div className="sticky top-0 z-10 bg-background p-2 border-b">
+                  <Input
+                    placeholder="Search employees..."
+                    value={employeeSearch}
+                    onChange={e => setEmployeeSearch(e.target.value)}
+                    className="w-full"
+                  />
+                </div>
                 {employees.length === 0 ? (
                   <div className="p-2 text-center text-muted-foreground">No employees found</div>
                 ) : (
-                  employees.map((employee) => (
-                    <SelectItem
-                      key={employee.id}
-                      value={employee.id}
-                      className="flex items-center justify-between"
-                    >
-                      <span>{employee.firstName || ''} {employee.lastName || ''}</span>
-                      <span className="text-xs text-muted-foreground">
-                        ({(overtimeStats[employee.id] || 0).toFixed(1)}h this month)
-                      </span>
-                    </SelectItem>
-                  ))
+                  employees
+                    .filter(employee => {
+                      const fullName = `${employee.firstName || ''} ${employee.lastName || ''}`.toLowerCase();
+                      return fullName.includes(employeeSearch.toLowerCase());
+                    })
+                    .map((employee) => (
+                      <SelectItem
+                        key={employee.id}
+                        value={employee.id}
+                        className="w-full px-3 py-2 flex items-center relative"
+                      >
+                        <span className="truncate text-left flex-1">
+                          {`${employee.firstName || ''} ${employee.lastName || ''}`.trim()}
+                        </span>
+                        <span className="text-xs text-muted-foreground absolute right-3 text-right min-w-[80px]">
+                          {(overtimeStats[employee.id] || 0).toFixed(1)}h this month
+                        </span>
+                      </SelectItem>
+                    ))
                 )}
               </SelectContent>
             </Select>

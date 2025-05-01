@@ -1,4 +1,3 @@
-
 import { useState } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -34,10 +33,6 @@ const Settings = () => {
   
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">System Settings</h1>
-      </div>
-      
       <Tabs defaultValue="company" value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
           <TabsTrigger value="company">Company</TabsTrigger>

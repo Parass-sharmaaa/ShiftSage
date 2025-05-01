@@ -1,11 +1,11 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from 'react'
 import { useOvertime } from "@/contexts/overtime/useOvertime";
 import RequestTable from "@/components/dashboard/RequestTable";
-import { AlertTriangle, InfoIcon, RefreshCw } from "lucide-react";
+import { InfoIcon, RefreshCw } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { logger } from "@/utils/logger";
+import logger from '@/lib/logger';
 import { toast } from "sonner";
 
 const PendingRequests = () => {
@@ -22,7 +22,7 @@ const PendingRequests = () => {
       
       setIsLoading(true);
       try {
-        logger.log('Loading pending requests on mount');
+        logger.debug('Loading pending requests on mount');
         await refreshRequests();
       } catch (error) {
         logger.error('Error loading pending requests:', error);
@@ -41,7 +41,7 @@ const PendingRequests = () => {
     if (isManualRefreshing) return; // Prevent multiple clicks
     setIsManualRefreshing(true);
     try {
-      logger.log('Manually refreshing pending requests');
+      logger.debug('Manually refreshing pending requests');
       await refreshRequests();
       toast.success('Refreshed successfully');
     } catch (error) {
@@ -82,9 +82,8 @@ const PendingRequests = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Pending Approvals</h1>
+          {/* Remove the <h1 className="text-2xl font-bold tracking-tight">Pending Approvals</h1> heading */}
         </div>
-        
         <Button
           onClick={handleManualRefresh}
           variant="outline"

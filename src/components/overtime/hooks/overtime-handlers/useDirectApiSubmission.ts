@@ -5,7 +5,6 @@ import { OvertimeRequest } from '@/types'
 import { toast } from "sonner";
 
 import { calculateMonthlyOvertimeHours, getCompanyOvertimeThreshold } from '@/utils/overtimeUtils'
-// Logger import removed as it's not being used;
 
 export interface DirectSubmissionProps {
   employeeId: string;

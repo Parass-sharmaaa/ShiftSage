@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Company } from "@/types";
 import { toast } from "sonner"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 export function useCompanies() {
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -19,12 +19,12 @@ export function useCompanies() {
         .order('name', { ascending: true });
       
       if (error) {
-        logger.error('Error fetching companies:', error);
+        logger.error('Error fetching companies', { error });
         toast.error('Failed to load companies');
         return;
       }
       
-      logger.log('Fetched companies:', data);
+      logger.debug('Fetched companies', { data });
       
       // Add a type guard for 'data' before calling .map
       let mappedCompanies: Company[] = [];
@@ -45,7 +45,7 @@ export function useCompanies() {
       
       setCompanies(mappedCompanies);
     } catch (error: unknown) {
-      logger.error('Exception when fetching companies:', error);
+      logger.error('Error in useCompanies', { error });
       toast.error('An error occurred while loading companies');
     } finally {
       setIsLoading(false);

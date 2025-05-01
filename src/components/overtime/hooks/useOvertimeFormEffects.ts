@@ -1,10 +1,9 @@
-import { useEffect, useCallback, useRef, useMemo } from "react"
+import { useEffect, useCallback, useRef } from "react"
 import { User, Shift } from "@/types"
 import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { useEmployees } from "@/contexts/employees"
 import { toast } from "sonner"
-import { logger } from '@/utils/logger';
-import { useLocation } from 'react-router-dom';
+import logger from '@/lib/logger';
 
 
 interface UseOvertimeFormEffectsProps {
@@ -35,7 +34,6 @@ export function useOvertimeFormEffects({
 }: UseOvertimeFormEffectsProps) {
   const { 
     getDepartmentEmployees, 
-    getAllEmployees, 
     getShifts,
     checkEmployeeOvertimeEligibility
   } = useOvertime()
@@ -47,17 +45,7 @@ export function useOvertimeFormEffects({
   // Use the centralized employees context
   const { employees: contextEmployees, getEmployeesByDepartment } = useEmployees();
   
-  // Store the dependencies directly without using a callback or memo
-  const deps = {
-    user,
-    getDepartmentEmployees,
-    getShifts,
-    setEmployees,
-    setShifts
-  };
-  
   useEffect(() => {
-    
     let mounted = true;
     
     // Only load data if we haven't already loaded it for this user
@@ -65,12 +53,21 @@ export function useOvertimeFormEffects({
       return;
     }
     
+    // Create deps object inside useEffect to avoid it changing on every render
+    const deps = {
+      user,
+      getDepartmentEmployees,
+      getShifts,
+      setEmployees,
+      setShifts
+    };
+    
     const loadEmployeesAndShifts = async () => {
       try {
-        logger.log('[useOvertimeFormEffects] Loading employees and shifts from centralized context');
+        logger.info('[useOvertimeFormEffects] Loading employees and shifts from centralized context');
         
         if (!user) {
-          logger.warn('[useOvertimeFormEffects] No user available, skipping employee fetch');
+          logger.error('[useOvertimeFormEffects] No user available, skipping employee fetch');
           return;
         }
         
@@ -81,32 +78,32 @@ export function useOvertimeFormEffects({
         let employeesToUse: User[] = [];
         
         if (user.role === 'department_head' && user.department) {
-          logger.log(`[useOvertimeFormEffects] Getting employees for department: ${user.department}`);
+          logger.info(`[useOvertimeFormEffects] Getting employees for department: ${user.department}`);
           employeesToUse = getEmployeesByDepartment(user.department);
-          logger.log(`[useOvertimeFormEffects] Got ${employeesToUse.length} department employees from context`);
+          logger.info(`[useOvertimeFormEffects] Got ${employeesToUse.length} department employees from context`);
         } else if (['plant_manager', 'hr', 'super_admin'].includes(user.role)) {
-          logger.log('[useOvertimeFormEffects] Using all employees from context');
+          logger.info('[useOvertimeFormEffects] Using all employees from context');
           employeesToUse = contextEmployees;
-          logger.log(`[useOvertimeFormEffects] Got ${employeesToUse.length} employees from context`);
+          logger.info(`[useOvertimeFormEffects] Got ${employeesToUse.length} employees from context`);
         } else {
-          logger.warn(`[useOvertimeFormEffects] User role ${user.role} not handled for employee access`);
+          logger.error(`[useOvertimeFormEffects] User role ${user.role} not handled for employee access`);
         }
         
         if (mounted) {
           // Set employees from the centralized context
           deps.setEmployees(employeesToUse);
-          logger.log(`[useOvertimeFormEffects] Set ${employeesToUse.length} employees in form state`);
-          console.log('Employees for form:', employeesToUse);
+          logger.info(`[useOvertimeFormEffects] Set ${employeesToUse.length} employees in form state`);
+          logger.debug('Employees for form:', { employees: employeesToUse });
           
           // Fetch shifts
           const availableShifts = await deps.getShifts();
           deps.setShifts(availableShifts);
-          logger.log(`[useOvertimeFormEffects] Set ${availableShifts.length} shifts in state`);
+          logger.info(`[useOvertimeFormEffects] Set ${availableShifts.length} shifts in state`);
         }
       } catch (err) {
         if (mounted) {
           toast.error("Failed to load employee data. Please refresh the page.");
-          logger.error('[useOvertimeFormEffects] Error loading form data:', err);
+          logger.error('[useOvertimeFormEffects] Error loading form data:', { error: err });
           // Reset the flag so we can try again
           dataLoadedRef.current = false;
         }
@@ -118,7 +115,7 @@ export function useOvertimeFormEffects({
     return () => {
       mounted = false;
     };
-  }, [user, contextEmployees, getEmployeesByDepartment, deps.getShifts, deps.setEmployees, deps.setShifts]); // Depend on centralized context
+  }, [user, contextEmployees, getEmployeesByDepartment, getDepartmentEmployees, getShifts, setEmployees, setShifts]);
   
   // Calculate hours based on start and end time
   useEffect(() => {
@@ -128,13 +125,13 @@ export function useOvertimeFormEffects({
         const [startHourStr, startMinStr] = startTime.split(':');
         const [endHourStr, endMinStr] = endTime.split(':');
         
-        let startHour = parseInt(startHourStr);
-        let startMinute = parseInt(startMinStr);
-        let endHour = parseInt(endHourStr);
-        let endMinute = parseInt(endMinStr);
+        const startHour = parseInt(startHourStr);
+        const startMinute = parseInt(startMinStr);
+        const endHour = parseInt(endHourStr);
+        const endMinute = parseInt(endMinStr);
         
         // Calculate total minutes for each time
-        let startTotalMinutes = (startHour * 60) + startMinute;
+        const startTotalMinutes = (startHour * 60) + startMinute;
         let endTotalMinutes = (endHour * 60) + endMinute;
         
         // Handle overnight shifts
@@ -158,7 +155,7 @@ export function useOvertimeFormEffects({
         setHours('0.0');
       }
     } catch (error) {
-      console.error('Error calculating hours:', error);
+      logger.error('Error calculating hours:', { error });
       toast.error("Failed to calculate hours");
       setHours('0.0');
     }

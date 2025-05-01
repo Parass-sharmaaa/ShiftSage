@@ -1,4 +1,4 @@
-import { DashboardStats } from "@/types"
+import { DashboardStats, OvertimeRequest } from "@/types"
 import { supabase } from '@/integrations/supabase/client';
 
 export function getMockDashboardStats(): DashboardStats {
@@ -153,7 +153,7 @@ export function calculateOvertimeHours(startTime: string, endTime: string): {
     const endMinutes = endHour * 60 + endMin;
 
     // Calculate total minutes accounting for overnight shifts
-    let totalMinutes = endMinutes >= startMinutes
+    const totalMinutes = endMinutes >= startMinutes
       ? endMinutes - startMinutes  // Same day
       : (24 * 60 - startMinutes) + endMinutes;  // Overnight shift
 
@@ -183,14 +183,14 @@ export function calculateOvertimeHours(startTime: string, endTime: string): {
  * @param requestId - The request ID to update
  * @param date - The date of the request
  * @param hours - The hours in the current request
- * @returns Promise<{ requiresVpApproval: boolean, updatedRequest?: any }> - Whether VP approval is required and the updated request
+ * @returns Promise<{ requiresVpApproval: boolean, updatedRequest?: OvertimeRequest | null }> - Whether VP approval is required and the updated request
  */
 export async function checkAndUpdateVpApprovalStatus(
   employeeId: string,
   requestId: string,
   date: string,
   hours: number
-): Promise<{ requiresVpApproval: boolean; updatedRequest?: any }> {
+): Promise<{ requiresVpApproval: boolean; updatedRequest?: OvertimeRequest | null }> {
   try {
     // Get employee's company ID
     const { data: employeeData } = await supabase

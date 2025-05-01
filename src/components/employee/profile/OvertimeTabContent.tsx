@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileQuestion } from "lucide-react";
 import { OvertimeRequest } from "@/types/supabase-types"
-import { logger } from '@/utils/logger';;
+import logger from "@/lib/logger";
 
 interface OvertimeRecord {
   id: string;

@@ -18,7 +18,7 @@ import { Download, TrendingUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ShiftOvertimeTrend } from "@/types"
 import { toast } from "sonner"
-import { logger } from '@/utils/logger';
+import logger from "@/lib/logger"
 import {
   ChartContainer,
   ChartTooltip,

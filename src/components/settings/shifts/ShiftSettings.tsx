@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Loader2, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/contexts/auth"
-import { logger } from '@/utils/logger';
+import logger from '@/lib/logger';
 
 export function ShiftSettings() {
   const [shifts, setShifts] = useState<Shift[]>([])

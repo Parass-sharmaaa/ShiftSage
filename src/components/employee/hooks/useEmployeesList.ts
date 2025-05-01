@@ -1,9 +1,9 @@
-import { useState, useCallback } from "react";
+import { useState } from "react"
 import { toast } from "sonner";
 import { UserRole } from "@/types";
 import { Employee } from "@/pages/employee/hooks/useEmployeeManagement";
 import { useAuth } from "@/contexts/auth"
-import { logger } from '@/utils/logger';
+import logger from "@/lib/logger";
 import { useEmployees } from "@/hooks/useQueryHooks";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -12,7 +12,7 @@ export function useEmployeesList() {
   const { user } = useAuth();
 
   // Use department filter based on user role
-  const departmentFilter = user?.role === 'hr' ? user.department : undefined;
+  const departmentFilter = user?.role === "hr" ? user.department : undefined;
   
   // Use React Query hook for efficient, cached data fetching
   const { 
@@ -29,44 +29,33 @@ export function useEmployeesList() {
     // Ensure we have a properly formatted name
     const fullName = emp.firstName && emp.lastName 
       ? `${emp.firstName} ${emp.lastName}` 
-      : emp.name || emp.label || 'Unknown';
+      : (("name" in emp && emp.name) ? emp.name : (("label" in emp && emp.label) ? emp.label : "Unknown"));
       
     return {
       id: emp.id,
       name: fullName, // Use the properly formatted name
       email: emp.email,
       role: emp.role,
-      department: emp.department || '',
-      position: emp.position || '',
-      status: emp.status || 'Active',
-      shift: emp.shift || '',
-      residency: emp.residency || 'Resident',
-      worker_type: emp.workerType || 'Full-time',
+      department: "department" in emp && emp.department ? emp.department : "",
+      position: "position" in emp && emp.position ? emp.position : "",
+      status: "status" in emp && emp.status ? emp.status : "Active",
+      shift: "shift" in emp && emp.shift ? emp.shift : "",
+      residency: "residency" in emp && emp.residency ? emp.residency : "Resident",
+      worker_type: "workerType" in emp && emp.workerType ? emp.workerType : "Full-time",
     };
   }) || [];
 
-  const canCreateEmployees = user && ['app_owner', 'super_admin', 'hr'].includes(user.role);
-
-  // Function to manually refresh employee data if needed
-  const fetchEmployees = useCallback(async () => {
-    try {
-      await refetchEmployees();
-      logger.log(`Refreshed employees data`);
-    } catch (error) {
-      logger.error('Error refreshing employee data:', error);
-      toast.error('Failed to refresh employees');
-    }
-  }, [refetchEmployees]);
+  const canCreateEmployees = user && ["app_owner", "super_admin", "hr"].includes(user.role);
 
   const handleRoleChange = async (userId: string, newRole: UserRole) => {
     try {
-      logger.log('Handling role change:', { userId, newRole });
+      logger.debug("Handling role change", { userId, newRole });
       
       // Use direct Supabase call
       const { error } = await supabase
-        .from('employees')
+        .from("employees")
         .update({ role: newRole, updated_at: new Date().toISOString() })
-        .eq('id', userId);
+        .eq("id", userId);
       
       if (error) throw error;
       
@@ -75,20 +64,20 @@ export function useEmployeesList() {
       
       toast.success("User role updated successfully");
     } catch (error) {
-      logger.error("Error changing role:", String(error));
+      logger.error("Error changing role:", { error: String(error) });
       toast.error("Failed to update user role");
     }
   };
   
   const handleDepartmentChange = async (userId: string, newDepartment: string) => {
     try {
-      logger.log('Handling department change:', { userId, newDepartment });
+      logger.debug("Handling department change", { userId, newDepartment });
       
       // Use direct Supabase call
       const { error } = await supabase
-        .from('employees')
+        .from("employees")
         .update({ department: newDepartment, updated_at: new Date().toISOString() })
-        .eq('id', userId);
+        .eq("id", userId);
       
       if (error) throw error;
       
@@ -97,14 +86,14 @@ export function useEmployeesList() {
       
       toast.success("User department updated successfully");
     } catch (error) {
-      logger.error("Error changing department:", String(error));
+      logger.error("Error changing department:", { error: String(error) });
       toast.error("Failed to update department");
     }
   };
 
-  const addEmployee = async (employee: Omit<Employee, 'id'>) => {
+  const addEmployee = async (employee: Omit<Employee, "id">) => {
     try {
-      logger.log('Adding new employee:', employee);
+      logger.debug("Adding new employee", { employee });
       
       if (!canCreateEmployees) {
         toast.error("You don't have permission to create employees");
@@ -113,13 +102,13 @@ export function useEmployeesList() {
       
       if (!user?.companyId) {
         toast.error("Cannot add employee: Your user profile is missing a company association.");
-        logger.error('Error adding employee: Logged-in user does not have a companyId.');
+        logger.error("Error adding employee: Logged-in user does not have a companyId.");
         return;
       }
 
-      const nameParts = employee.name.split(' ');
+      const nameParts = employee.name.split(" ");
       const firstName = nameParts[0];
-      const lastName = nameParts.slice(1).join(' ');
+      const lastName = nameParts.slice(1).join(" ");
       
       const employeeData = {
         first_name: firstName,
@@ -129,24 +118,24 @@ export function useEmployeesList() {
         department: employee.department,
         position: employee.position,
         shift: employee.shift,
-        status: employee.status || 'Active',
-        residency: employee.residency || 'Resident',
-        worker_type: employee.worker_type || 'Full-time',
+        status: employee.status || "Active",
+        residency: employee.residency || "Resident",
+        worker_type: employee.worker_type || "Full-time",
         company_id: user.companyId,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       };
       
-      logger.log('Inserting employee data:', employeeData);
+      logger.debug("Inserting employee data", { employeeData });
       
       // Use direct Supabase call
       const { data, error } = await supabase
-        .from('employees')
+        .from("employees")
         .insert(employeeData)
         .select();
       
       if (error) {
-        logger.error('Supabase error details:', String(error));
+        logger.error("Supabase error details:", { error: String(error) });
         throw error;
       }
       
@@ -158,7 +147,7 @@ export function useEmployeesList() {
       }
     } catch (error: unknown) {
       // Properly type the error for the logger
-      logger.error("Error adding employee:", String(error));
+      logger.error("Error adding employee:", { error: String(error) });
       if (typeof error === "object" && error !== null && "message" in error && typeof (error as { message?: string }).message === "string") {
         const errMsg = (error as { message?: string }).message;
         if (errMsg.includes("row-level security policy")) {

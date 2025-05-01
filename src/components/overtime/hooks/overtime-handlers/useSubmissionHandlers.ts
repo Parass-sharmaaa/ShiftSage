@@ -7,7 +7,7 @@ import { useNavigationHandlers } from "./useNavigationHandlers";
 import { supabase } from "@/integrations/supabase/client";
 
 import { User } from '@/types'
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 interface SubmissionHandlersProps {
   user: User | null;
@@ -80,7 +80,7 @@ export function useSubmissionHandlers({
         handleSuccessNavigation();
       } else {
         // If prepare failed, try the legacy approach
-        logger.log("Prepare function failed, falling back to legacy submission");
+        logger.debug("Prepare function failed, falling back to legacy submission");
         await submitRequestToApi();
       }
       

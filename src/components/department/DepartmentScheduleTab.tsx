@@ -4,7 +4,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOvertime } from "@/contexts/overtime/useOvertime";
-import { logger } from "@/utils/logger";
+import logger from '@/lib/logger';
 
 interface Employee {
   id: string;
@@ -46,14 +46,14 @@ const DepartmentScheduleTabComponent = ({ department }: DepartmentScheduleTabPro
   const fetchEmployees = useCallback(async () => {
     // Skip if we've already fetched for this department (even if empty)
     if (department in employeeCache.current) {
-      logger.log("[DepartmentScheduleTab] Using cached employees for", department);
+      logger.debug("[DepartmentScheduleTab] Using cached employees for", { department });
       setEmployees(employeeCache.current[department]);
       setLoading(false);
       return;
     }
     
     setLoading(true);
-    logger.log("[DepartmentScheduleTab] Fetching employees for", department);
+    logger.debug("[DepartmentScheduleTab] Fetching employees for", { department });
     
     try {
       if (typeof department !== 'string') {

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react"
+import { useState, useMemo, forwardRef, useImperativeHandle } from "react"
 import {
   Bar,
   BarChart,
@@ -52,6 +52,10 @@ interface DepartmentData {
   hours: number;
 }
 
+interface DepartmentComparisonChartHandle {
+  download: () => void;
+}
+
 const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
@@ -67,14 +71,17 @@ const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
   return null;
 };
 
-const DepartmentComparisonChart = ({ 
+const DepartmentComparisonChart = forwardRef<DepartmentComparisonChartHandle, DepartmentComparisonChartProps>(
+  function DepartmentComparisonChart(
+    { 
   data, 
-  title = "Department Comparison", 
   description = "Overtime hours by department",
   standalone = false,
   showTabs = true,
   activeTab: forcedActiveTab
-}: DepartmentComparisonChartProps) => {
+    },
+    ref
+  ) {
   const { user } = useAuth();
   const [activeTabState, setActiveTabState] = useState("hours")
   
@@ -116,7 +123,7 @@ const DepartmentComparisonChart = ({
       return [...employeeData]
         .filter(emp => emp.hours > 0)
         .sort((a, b) => b.hours - a.hours)
-        .slice(0, 10); // Show top 10 employees
+        .slice(0, 5); // Show top 5 employees
     } else {
       // For hours tab, show department totals
       return data
@@ -124,7 +131,8 @@ const DepartmentComparisonChart = ({
           name: dept.department,
           hours: dept.hours
         }))
-        .sort((a, b) => b.hours - a.hours);
+        .sort((a, b) => b.hours - a.hours)
+        .slice(0, 5); // Show top 5 departments
     }
   }, [employeeData, data, activeTab]);
 
@@ -181,7 +189,7 @@ const DepartmentComparisonChart = ({
           <BarChart
             data={sortedData}
             layout="vertical"
-            margin={{ top: 20, right: 30, left: 40, bottom: 5 }}
+            margin={{ top: 20, right: 30, left: -60, bottom: 5 }}
           >
             <CartesianGrid strokeDasharray="3 3" horizontal={false} />
             <XAxis 
@@ -218,6 +226,10 @@ const DepartmentComparisonChart = ({
       </div>
     </>
   );
+    
+    useImperativeHandle(ref, () => ({
+      download: handleDownload
+    }));
   
   // If standalone mode is enabled, return just the chart content
   if (standalone) {
@@ -230,7 +242,7 @@ const DepartmentComparisonChart = ({
       <CardHeader className="pb-0">
         <div className="flex items-start justify-between">
           <div>
-            <CardTitle className="text-2xl font-bold">{title}</CardTitle>
+            <CardTitle className="text-2xl font-bold">Monthly Department Comparison</CardTitle>
             <CardDescription className="text-base mt-1">
               {description}
             </CardDescription>
@@ -250,7 +262,8 @@ const DepartmentComparisonChart = ({
         {chartContent}
       </CardContent>
     </Card>
-  )
+    );
 }
+);
 
-export default DepartmentComparisonChart
+export default DepartmentComparisonChart;

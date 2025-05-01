@@ -14,7 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { UserRole } from "@/types";
 import { useAuth } from "@/contexts/auth"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 const statuses = [
   'Active',
@@ -210,7 +210,7 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
       }
     }
 
-    logger.log("Submitting changed data:", changedData);
+    logger.debug("Submitting changed data", { changedData });
     if (Object.keys(changedData).length > 0) { 
       onSave({
         id: employee.id,

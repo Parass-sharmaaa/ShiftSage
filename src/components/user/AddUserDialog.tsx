@@ -24,7 +24,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/auth"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 interface User {
   id: string;
@@ -94,7 +94,7 @@ export const AddUserDialog = ({
           .limit(1);
           
         if (error) {
-          logger.error('Error fetching company ID:', error);
+          logger.error('Error fetching company ID:', { error });
           return;
         }
         
@@ -115,7 +115,7 @@ export const AddUserDialog = ({
     const fetchDepartments = async () => {
       setIsLoadingDepartments(true);
       try {
-        logger.log('Fetching departments for company ID:', companyId);
+        logger.debug('Fetching departments for company ID', { companyId });
         const { data, error } = await supabase
           .from('departments')
           .select('id, name, company_id')
@@ -126,7 +126,7 @@ export const AddUserDialog = ({
         }
         
         setDepartments(data || []);
-        logger.log('Fetched departments:', data?.length || 0);
+        logger.debug('Fetched departments', { count: data?.length || 0 });
         
         if (data && data.length > 0) {
           setNewUser(prev => ({

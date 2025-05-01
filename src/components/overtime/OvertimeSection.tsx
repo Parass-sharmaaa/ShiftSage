@@ -3,17 +3,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import OvertimeForm from "../overtime/OvertimeForm"
 import { Button } from "@/components/ui/button"
 import { OvertimeRequestsTable } from "./OvertimeRequestsTable"
 import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { useAuth } from "@/contexts/auth"
-import { Link } from "react-router-dom"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { ClockIcon, PlusCircleIcon } from "lucide-react"
 import { UserRole } from "@/types"
-import { logger } from '@/utils/logger';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { ClockIcon } from "lucide-react"
 
 export function OvertimeSection() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -22,7 +18,7 @@ export function OvertimeSection() {
   const [selectedRequests, setSelectedRequests] = useState<string[]>([])
   
   const { user } = useAuth()
-  const { overtimeRequests, loading, getAllRequests, getEmployeeMonthlyOvertimeHours } = useOvertime()
+  const { overtimeRequests, loading, getAllRequests } = useOvertime()
   const isPlantManager = user?.role === 'plant_manager'
   const isDepartmentHead = user?.role === 'department_head'
   const isSuperAdmin = user?.role === 'super_admin'

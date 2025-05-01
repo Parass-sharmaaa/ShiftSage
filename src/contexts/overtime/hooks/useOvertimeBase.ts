@@ -4,8 +4,8 @@ import { OvertimeRequest, User } from "@/types"
 import { supabase } from "@/integrations/supabase/client"
 
 import { toast } from "sonner"
-import { getValidColumnName, formatEmployeeName } from '@/utils/supabaseHelpers'
-import { logger } from '@/utils/logger';
+import { formatEmployeeName } from '@/utils/supabaseHelpers'
+import logger from '@/lib/logger';
 
 /**
  * Base hook for overtime data fetching and state management
@@ -61,13 +61,13 @@ export const useOvertimeBase = () => {
     try {
       // Skip fetching if no user is authenticated
       if (!user) {
-        logger.warn('[useOvertimeBase] No user available, skipping employee fetch');
+        logger.error('[useOvertimeBase] No user available, skipping employee fetch');
         setEmployees([]);
         return;
       }
       
       setLoading(true);
-      logger.log('[useOvertimeBase] Fetching employees from Supabase');
+      logger.info('[useOvertimeBase] Fetching employees from Supabase');
       
       // Direct query to Supabase without any filters to ensure we get all employees
       const { data, error } = await supabase
@@ -75,17 +75,17 @@ export const useOvertimeBase = () => {
         .select("*");
       
       if (error) {
-        logger.error('[useOvertimeBase] Supabase error fetching employees:', error);
+        logger.error('[useOvertimeBase] Supabase error fetching employees:', { error });
         toast.error(`Failed to load employees: ${error.message}`);
         setError("Failed to fetch employees");
         setEmployees([]);
         return;
       }
       
-      logger.log(`[useOvertimeBase] Successfully fetched ${data?.length || 0} employees from Supabase`);
+      logger.info(`[useOvertimeBase] Successfully fetched ${data?.length || 0} employees from Supabase`);
       
       if (!data || data.length === 0) {
-        logger.warn('[useOvertimeBase] No employees found in database');
+        logger.error('[useOvertimeBase] No employees found in database');
         setEmployees([]);
         return;
       }
@@ -110,15 +110,15 @@ export const useOvertimeBase = () => {
         residency: emp.residency
       }));
       
-      logger.log(`[useOvertimeBase] Formatted ${formattedEmployees.length} employees for UI`);
+      logger.info(`[useOvertimeBase] Formatted ${formattedEmployees.length} employees for UI`);
       setEmployees(formattedEmployees);
       
       // Log the first employee for debugging
       if (formattedEmployees.length > 0) {
-        logger.log('[useOvertimeBase] Sample employee:', formattedEmployees[0]);
+        logger.info('[useOvertimeBase] Sample employee:', formattedEmployees[0]);
       }
     } catch (error) {
-      logger.error('[useOvertimeBase] Error fetching employees:', error);
+      logger.error('[useOvertimeBase] Error fetching employees:', { error });
       toast.error("Failed to load employees. Please refresh the page.");
       setError("Error loading employees");
       setEmployees([]);
@@ -129,7 +129,7 @@ export const useOvertimeBase = () => {
   
   const getAllEmployees = async () => {
     try {
-      logger.log('[useOvertimeBase] Fetching all employees directly');
+      logger.info('[useOvertimeBase] Fetching all employees directly');
       
       // Direct query to get all employees
       const { data, error } = await supabase
@@ -137,12 +137,12 @@ export const useOvertimeBase = () => {
         .select("*");
       
       if (error) {
-        logger.error('[useOvertimeBase] Error fetching all employees:', error);
+        logger.error('[useOvertimeBase] Error fetching all employees:', { error });
         toast.error('Failed to load employees');
         return [];
       }
       
-      logger.log(`[useOvertimeBase] Found ${data?.length || 0} total employees`);
+      logger.info(`[useOvertimeBase] Found ${data?.length || 0} total employees`);
       
       // Format employee data for the dropdown
       const formattedEmployees = data?.map((emp) => ({
@@ -166,7 +166,7 @@ export const useOvertimeBase = () => {
       
       return formattedEmployees;
     } catch (error) {
-      logger.error('[useOvertimeBase] Error in getAllEmployees:', error);
+      logger.error('[useOvertimeBase] Error in getAllEmployees:', { error });
       toast.error('Failed to load employees');
       return [];
     }
@@ -174,7 +174,7 @@ export const useOvertimeBase = () => {
   
   const getDepartmentEmployees = async (department: string) => {
     try {
-      logger.log(`[useOvertimeBase] Fetching employees for department: ${department}`);
+      logger.info(`[useOvertimeBase] Fetching employees for department: ${department}`);
       
       // Direct query to get employees for a specific department
       const { data, error } = await supabase
@@ -183,12 +183,12 @@ export const useOvertimeBase = () => {
         .eq("department", department);
       
       if (error) {
-        logger.error(`[useOvertimeBase] Error fetching department employees:`, error);
+        logger.error(`[useOvertimeBase] Error fetching department employees:`, { error });
         toast.error(`Failed to load department employees`);
         return [];
       }
       
-      logger.log(`[useOvertimeBase] Found ${data?.length || 0} employees in department ${department}`);
+      logger.info(`[useOvertimeBase] Found ${data?.length || 0} employees in department ${department}`);
       
       // Format employee data for the dropdown
       const formattedEmployees = data?.map((emp) => ({
@@ -212,7 +212,7 @@ export const useOvertimeBase = () => {
       
       return formattedEmployees;
     } catch (error) {
-      logger.error(`[useOvertimeBase] Error in getDepartmentEmployees:`, error);
+      logger.error(`[useOvertimeBase] Error in getDepartmentEmployees:`, { error });
       toast.error(`Failed to load department employees`);
       return [];
     }
@@ -228,7 +228,7 @@ export const useOvertimeBase = () => {
   useEffect(() => {
     // Only fetch data if we have a user and haven't loaded initial data
     if (user && !initialLoadRef.current) {
-      logger.log('[useOvertimeBase] Initial data load triggered', { userId: user.id });
+      logger.info('[useOvertimeBase] Initial data load triggered', { userId: user.id });
       
       // Set flag immediately to prevent duplicate loading
       initialLoadRef.current = true;
@@ -240,7 +240,7 @@ export const useOvertimeBase = () => {
           // Add a small delay between API calls
           await new Promise(resolve => setTimeout(resolve, 300));
           await fetchOvertimeRequests();
-          logger.log('[useOvertimeBase] Initial data load completed successfully');
+          logger.info('[useOvertimeBase] Initial data load completed successfully');
         } catch (error) {
           logger.error('[useOvertimeBase] Error during initial data load:', error);
           toast.error('Failed to load application data. Please refresh the page.');

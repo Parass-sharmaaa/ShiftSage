@@ -1,5 +1,26 @@
 # Changelog
 
+## 2024-05-01
+- Audit page Monthly tab refactored: now shows one row per employee per month, with only minimal columns (Employee, Department, Month, Hours), correct sorting, search, and CSV export. No extra audit columns in monthly tab.
+- Added sortable headers to both Day-wise and Monthly tabs in the Audit page. All columns are now sortable by clicking the header, with clear direction indicators.
+- Made 'Filter by Month' visible for both Day-wise and Monthly tabs, and ensured the filter applies to both views.
+- Removed the search icon from the Day-wise search bar for consistency with the Monthly tab.
+- Cleaned all lint warnings and errors across the codebase, including:
+  - Removed unused imports, variables, and types in analytics, layout, employee, and index files
+  - Fixed React hook dependency warnings (useMemo, useEffect, etc.)
+  - Improved type safety (no 'any', safe property access, local type guards)
+  - Ensured stable references for date objects in dashboard (Index.tsx)
+  - No logic or functionality was changed during lint cleanup
+- Updated tracking files (functionality-breakdowns.md, shiftsage_test_cases.md) for QA traceability and documentation.
+- All changes follow modular, mobile-first, and best-practice guidelines as per project rules.
+
+
+## 2025-04-29
+
+### Project Rules & Maintenance
+- Added rule to `.cursorrules` to always ensure all lint errors are cleaned up before writing or editing any code, file, or functionality.
+- Added rule to `.cursorrules` to always update the `CHANGELOG.md` file with any changes (cleaning up, adding, editing, or removing things), and to place each entry under the date in UTC+5:30 (India time) with a clear description of what was changed.
+
 ## 2025-04-27
 
 ### Deployment Configuration
@@ -225,3 +246,4 @@
 - Ensured the comprehensive implementation with proper threshold checking logic was retained.
 - Updated documentation and test cases to reflect the changes.
 - Successfully verified the fix with a clean build.
+

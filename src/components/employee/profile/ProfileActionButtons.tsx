@@ -1,8 +1,7 @@
-
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { useCallback } from "react"
-import { logger } from '@/utils/logger';
+import logger from '@/lib/logger';
 
 interface ProfileActionButtonsProps {
   onClose: () => void;
@@ -12,7 +11,7 @@ export function ProfileActionButtons({ onClose }: ProfileActionButtonsProps) {
   // Use useCallback to memoize handlers and prevent unnecessary rerenders
   const handleExport = useCallback(() => {
     try {
-      logger.log('Exporting employee profile');
+      logger.error('Exporting employee profile');
       // Export logic implementation would go here
       
       toast.success("Employee profile exported successfully");
@@ -24,7 +23,7 @@ export function ProfileActionButtons({ onClose }: ProfileActionButtonsProps) {
 
   // Improved close handler that properly cleans up before closing
   const handleClose = useCallback(() => {
-    logger.log('Closing employee profile dialog');
+    logger.error('Closing employee profile dialog');
     
     try {
       // Directly invoke the passed onClose handler without setTimeout

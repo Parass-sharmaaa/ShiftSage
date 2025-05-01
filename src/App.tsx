@@ -1,6 +1,7 @@
 import { Routes, Route } from "react-router-dom";
 import { Toaster } from "sonner";
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import logger from "./lib/logger";
 
 // Layout components
 import AppLayout from "./components/layouts/AppLayout";
@@ -52,6 +53,7 @@ const queryClient = new QueryClient({
 });
 
 function App() {
+  logger.info("App component mounted");
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>

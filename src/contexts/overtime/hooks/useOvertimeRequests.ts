@@ -1,7 +1,7 @@
 import { OvertimeRequest } from "@/types"
 import { toast } from "sonner"
 import { supabase } from "@/integrations/supabase/client"
-import { logger } from "@/utils/logger"
+import logger from "@/lib/logger"
 
 /**
  * Hook for overtime request submission functionality
@@ -241,7 +241,7 @@ export const useOvertimeRequests = (
       const { data, error } = await query
 
       if (error) {
-        logger.error('Error fetching overtime requests:', error)
+        logger.error('Error fetching overtime requests:', { error: error.message })
         throw error
       }
 
@@ -270,7 +270,7 @@ export const useOvertimeRequests = (
 
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : String(err)
-      logger.error('Failed to fetch overtime requests:', errorMessage)
+      logger.error('Failed to fetch overtime requests:', { error: errorMessage }  )
       setError(`Failed to fetch overtime requests: ${errorMessage}`)
       return false
     } finally {

@@ -1,5 +1,6 @@
 // Supabase Edge Function to get overtime summary for all employees in a company/department
-import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
+// @ts-expect-error: Deno Edge Function import, valid in Supabase Edge runtime
+import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 
 serve(async (req) => {
   try {
@@ -21,7 +22,7 @@ serve(async (req) => {
       JOIN employees e ON o.employee_id = e.id
       WHERE e.company_id = $1
     `;
-    const params: any[] = [company_id];
+    const params: unknown[] = [company_id];
     if (department) {
       sql += ' AND e.department = $2';
       params.push(department);
@@ -31,7 +32,7 @@ serve(async (req) => {
       ORDER BY month, status;
     `;
 
-    // @ts-ignore
+    // @ts-expect-error: Deno.db.queryObject is not typed in the current Deno runtime, but is valid in Supabase Edge Functions
     const { data, error } = await Deno.db.queryObject({ text: sql, args: params });
     if (error) {
       return new Response(JSON.stringify({ error }), { status: 500 });
@@ -40,7 +41,10 @@ serve(async (req) => {
       headers: { 'Content-Type': 'application/json' },
       status: 200
     });
-  } catch (err: any) {
-    return new Response(JSON.stringify({ error: err.message }), { status: 500 });
+  } catch (err: unknown) {
+    if (err instanceof Error) {
+      return new Response(JSON.stringify({ error: err.message }), { status: 500 });
+    }
+    return new Response(JSON.stringify({ error: 'Unknown error' }), { status: 500 });
   }
 });

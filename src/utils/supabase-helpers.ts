@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { logger } from './logger';
+import logger from '@/lib/logger';
 
 /**
  * A utility to throttle Supabase API calls and prevent excessive requests
@@ -26,20 +26,20 @@ export async function throttledSupabaseRequest<T>(
 
   // If we already have a pending request for this key, return that instead of making a new one
   if (pendingRequests[requestKey]) {
-    logger.log(`Using existing pending request for ${requestKey}`);
+    logger.debug(`Using existing pending request for ${requestKey}`);
     return pendingRequests[requestKey] as Promise<T>;
   }
 
   // Wait if we have too many active requests
   while (activeRequests >= MAX_CONCURRENT_REQUESTS) {
-    logger.log(`Too many concurrent requests (${activeRequests}), waiting...`);
+    logger.debug(`Too many concurrent requests (${activeRequests}), waiting...`);
     await new Promise(resolve => setTimeout(resolve, 100));
   }
 
   // If we're making requests too quickly, delay this one but don't skip it
   if (timeSinceLastRequest < MIN_REQUEST_INTERVAL) {
     const delay = MIN_REQUEST_INTERVAL - timeSinceLastRequest;
-    logger.log(`Throttling request ${requestKey} for ${delay}ms`);
+    logger.debug(`Throttling request ${requestKey} for ${delay}ms`);
     await new Promise(resolve => setTimeout(resolve, delay));
   }
 

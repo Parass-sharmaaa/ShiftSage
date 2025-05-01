@@ -1,6 +1,6 @@
-import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { logger } from '@/utils/logger';
+import logger from '@/lib/logger';
 
 /**
  * Hook for fetching daily overtime records using the get_daily_overtime_records edge function
@@ -22,7 +22,7 @@ export function useDailyOvertimeRecords({
   return useQuery({
     queryKey: ['daily_overtime_records', companyId, department],
     queryFn: async () => {
-      logger.log(`[useDailyOvertimeRecords] Fetching records for company ${companyId}${department ? `, department: ${department}` : ''}`);
+      logger.info(`[useDailyOvertimeRecords] Fetching records for company ${companyId}${department ? `, department: ${department}` : ''}`);
       
       if (!companyId) {
         throw new Error('Company ID is required');
@@ -30,7 +30,7 @@ export function useDailyOvertimeRecords({
       
       try {
         // Now we can use a more efficient join query with the new UUID relationship
-        console.log('Fetching overtime records with employee join');
+        logger.debug('Fetching overtime records with employee join');
         
         // Build query to get overtime records with employee details
         let query = supabase
@@ -41,6 +41,9 @@ export function useDailyOvertimeRecords({
             hours, 
             status, 
             employee_id,
+            approver_name,
+            created_by_name,
+            submitted_at,
             employees!overtime_requests_employee_id_fkey(
               id,
               first_name,
@@ -62,16 +65,16 @@ export function useDailyOvertimeRecords({
         const { data: overtimeData, error: overtimeError } = await query;
         
         if (overtimeError) {
-          console.error('Error fetching overtime records:', overtimeError);
+          logger.error('Error fetching overtime records:', { error: overtimeError });
           throw new Error(`Failed to fetch overtime records: ${overtimeError.message}`);
         }
         
         if (!overtimeData || overtimeData.length === 0) {
-          console.log('No overtime records found for company:', companyId);
+          logger.debug('No overtime records found for company:', { companyId });
           return { data: {} };
         }
         
-        console.log(`Found ${overtimeData.length} overtime records for company ${companyId}`);
+        logger.info(`Found ${overtimeData.length} overtime records for company ${companyId}`);
         
         // Group the data by date
         const dailyRecords = {};
@@ -100,9 +103,9 @@ export function useDailyOvertimeRecords({
               department = emp?.department || 'Unknown';
             } else {
               // If it's a single object
-              firstName = (employeeData as any).first_name || '';
-              lastName = (employeeData as any).last_name || '';
-              department = (employeeData as any).department || 'Unknown';
+              firstName = (employeeData as Record<string, unknown>).first_name as string || '';
+              lastName = (employeeData as Record<string, unknown>).last_name as string || '';
+              department = (employeeData as Record<string, unknown>).department as string || 'Unknown';
             }
           }
           
@@ -114,7 +117,10 @@ export function useDailyOvertimeRecords({
             employee_name: employeeName,
             department: department,
             hours: record.hours || 0,
-            status: record.status || 'pending'
+            status: record.status || 'pending',
+            approver_name: record.approver_name || '',
+            created_by_name: record.created_by_name || '',
+            submitted_at: record.submitted_at || null
           });
         });
         
@@ -148,7 +154,7 @@ export function useEmployees({
   return useQuery({
     queryKey: ['employees', department, page, pageSize],
     queryFn: async () => {
-      logger.log(`[useEmployees] Fetching employees with department=${department}, page=${page}, pageSize=${pageSize}`);
+      logger.info(`[useEmployees] Fetching employees with department=${department}, page=${page}, pageSize=${pageSize}`);
       
       try {
         let query = supabase
@@ -240,7 +246,7 @@ export function useInfiniteEmployees({
   return useInfiniteQuery<EmployeesPage, Error>({
     queryKey: ['employees_infinite', department, pageSize],
     queryFn: async ({ pageParam }) => {
-      logger.log(`[useInfiniteEmployees] Fetching employees page ${pageParam} with pageSize=${pageSize}`);
+      logger.error(`[useInfiniteEmployees] Fetching employees page ${pageParam} with pageSize=${pageSize}`);
       
       try {
         let query = supabase
@@ -321,7 +327,7 @@ export function useOvertimeRequests({
   return useQuery({
     queryKey: ['overtime_requests', status, department, employeeId, startDate, endDate, page, pageSize],
     queryFn: async () => {
-      logger.log(`[useOvertimeRequests] Fetching overtime requests with filters`);
+      logger.error(`[useOvertimeRequests] Fetching overtime requests with filters`);
       
       try {
         // Start building the query with a join to get employee details

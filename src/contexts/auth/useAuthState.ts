@@ -6,7 +6,7 @@ import { Session } from "@supabase/supabase-js";
 import { AuthState } from "./types";
 import { useAuthActions } from "./useAuthActions";
 import { toast } from "sonner"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 export const useAuthState = (): [
   AuthState,

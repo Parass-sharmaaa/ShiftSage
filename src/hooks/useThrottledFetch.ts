@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { logger } from '@/utils/logger';
+import logger from '@/lib/logger';
 
 interface ThrottledFetchOptions {
   interval?: number; // Minimum time between fetches in ms (default: 5000ms)
@@ -46,12 +46,12 @@ export function useThrottledFetch<T>(
     // wait for the current fetch to complete instead of skipping
     if (fetchInProgress.current) {
       if (force) {
-        logger.log(`[useThrottledFetch:${key}] Waiting for in-progress fetch to complete before forcing refresh`);
+        logger.debug(`[useThrottledFetch:${key}] Waiting for in-progress fetch to complete before forcing refresh`);
         // Wait a bit and then try again
         await new Promise(resolve => setTimeout(resolve, 100));
         return fetchData(force);
       } else {
-        logger.log(`[useThrottledFetch:${key}] Fetch already in progress, using existing fetch`);
+        logger.debug(`[useThrottledFetch:${key}] Fetch already in progress, using existing fetch`);
         return;
       }
     }
@@ -62,7 +62,7 @@ export function useThrottledFetch<T>(
     // If not enough time has passed and this isn't forced, delay instead of skipping
     if (!force && timeSinceLastFetch < interval) {
       const delayTime = interval - timeSinceLastFetch;
-      logger.log(`[useThrottledFetch:${key}] Throttling fetch for ${delayTime}ms`);
+      logger.debug(`[useThrottledFetch:${key}] Throttling fetch for ${delayTime}ms`);
       await new Promise(resolve => setTimeout(resolve, delayTime));
     }
 

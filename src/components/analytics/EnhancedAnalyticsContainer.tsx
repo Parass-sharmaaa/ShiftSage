@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import DepartmentComparisonChart from './DepartmentComparisonChart'
 import MonthlyOvertimeBarChart from './MonthlyOvertimeBarChart'
@@ -14,18 +14,16 @@ import {
   useApprovalStatusData,
   useAnalyticsData
 } from "@/hooks/useAnalyticsQueryHooks"
-import { OvertimeRequest, DepartmentComparison } from "@/types"
 
 const EnhancedAnalyticsContainer = () => {
-  const [dateRange, setDateRange] = useState<{ start: string; end: string } | undefined>(undefined);
   const currentYear = new Date().getFullYear();
   
   // Use React Query hooks for data fetching with automatic caching and loading states
-  const { data: analyticsSummary, isLoading: isSummaryLoading } = useAnalyticsSummary(dateRange);
-  const { data: departmentComparison, isLoading: isDeptComparisonLoading } = useDepartmentComparison(dateRange);
+  const { data: analyticsSummaryData, isLoading: isSummaryLoading } = useAnalyticsSummary(undefined);
+  const { data: departmentComparisonData, isLoading: isDeptComparisonLoading } = useDepartmentComparison(undefined);
   const { data: monthlyData, isLoading: isMonthlyDataLoading } = useMonthlyOvertimeData(currentYear);
-  const { data: approvalStatusData, isLoading: isApprovalDataLoading } = useApprovalStatusData(dateRange);
-  const { overtimeRequests, employees, isLoading: isRequestsLoading } = useAnalyticsData(dateRange);
+  const { data: approvalStatusData, isLoading: isApprovalDataLoading } = useApprovalStatusData(undefined);
+  const { isLoading: isRequestsLoading } = useAnalyticsData(undefined);
   
   const isLoading = isSummaryLoading || isDeptComparisonLoading || isMonthlyDataLoading || isApprovalDataLoading || isRequestsLoading;
   
@@ -47,19 +45,6 @@ const EnhancedAnalyticsContainer = () => {
     )
   }
   
-  // Prepare data for charts by adding missing fields if needed
-  const preparedRequests: OvertimeRequest[] = overtimeRequests ? overtimeRequests.map(req => {
-    // Find the employee to get department info
-    const employee = employees?.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
-    
-    return {
-      ...req,
-      // Add required fields that might be missing
-      department: employee?.department || 'Unknown',
-      date: req.submittedAt || req.submitted_at || new Date().toISOString()
-    } as OvertimeRequest;
-  }) : [];
-  
   return (
     <div className="space-y-6">
       {/* Main Tabs - Using Shadcn UI Tabs component */}
@@ -77,7 +62,7 @@ const EnhancedAnalyticsContainer = () => {
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-6">
               <StatMetricCard
                 title="Avg. Hours Per Request"
-                value={analyticsSummary?.avgHoursPerRequest?.toFixed(1) || '0'}
+                value={analyticsSummaryData?.avgHoursPerRequest?.toFixed(1) || '0'}
                 trend={{
                   value: 0, // We don't have trend data in the new implementation yet
                   label: "from last month",
@@ -87,7 +72,7 @@ const EnhancedAnalyticsContainer = () => {
               />
               <StatMetricCard
                 title="Overtime Approval Rate"
-                value={`${(analyticsSummary?.approvalRate || 0).toFixed(1)}%`}
+                value={`${(analyticsSummaryData?.approvalRate || 0).toFixed(1)}%`}
                 trend={{
                   value: 0, // We don't have trend data in the new implementation yet
                   label: "since last month",
@@ -97,7 +82,7 @@ const EnhancedAnalyticsContainer = () => {
               />
               <StatMetricCard
                 title="Approved Requests"
-                value={analyticsSummary?.approvedRequests || 0}
+                value={analyticsSummaryData?.approvedRequests || 0}
                 trend={{
                   value: 0,
                   label: "this month",
@@ -107,7 +92,7 @@ const EnhancedAnalyticsContainer = () => {
               />
               <StatMetricCard
                 title="Total Overtime Hours"
-                value={analyticsSummary?.totalHours || 0}
+                value={analyticsSummaryData?.totalHours || 0}
                 trend={{
                   value: 0,
                   label: "this month",
@@ -123,7 +108,7 @@ const EnhancedAnalyticsContainer = () => {
                 <h3 className="text-lg font-medium mb-2">Department Comparison</h3>
                 <p className="text-sm text-muted-foreground mb-4">Overtime hours by department</p>
                 <DepartmentComparisonChart 
-                  data={(departmentComparison || []).map(dept => ({
+                  data={(departmentComparisonData || []).map(dept => ({
                     ...dept,
                     department: dept.department || 'Unknown',
                     hours: dept.hours || 0,
@@ -171,7 +156,7 @@ const EnhancedAnalyticsContainer = () => {
                 <h3 className="text-lg font-medium mb-2">Department Trends</h3>
                 <p className="text-sm text-muted-foreground mb-4">Overtime trends by department</p>
                 <DepartmentTrendlineChart 
-                  requests={(departmentComparison || []).map(dept => ({
+                  requests={(departmentComparisonData || []).map(dept => ({
                     id: `dept-${dept.department}-${dept.hours}`,
                     employee_id: 'sample-employee',
                     employee_name: 'Sample Employee',
@@ -231,7 +216,7 @@ const EnhancedAnalyticsContainer = () => {
                 <h3 className="text-lg font-medium mb-2">Department Trends</h3>
                 <p className="text-sm text-muted-foreground mb-4">Overtime trends by department</p>
                 <DepartmentTrendlineChart 
-                  requests={(departmentComparison || []).map(dept => ({
+                  requests={(departmentComparisonData || []).map(dept => ({
                     id: `dept-${dept.department}-${dept.hours}`,
                     employee_id: 'sample-employee',
                     employee_name: 'Sample Employee',

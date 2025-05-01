@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button"
 import { CostAnalysisData } from "@/types"
 import AnalyticsTabs from "./AnalyticsTabs"
 import { toast } from "sonner"
-import { logger } from '@/utils/logger';
+import logger from "@/lib/logger"
 import {
   ChartConfig,
   ChartContainer,
@@ -52,12 +52,12 @@ const CostAnalysisChart = ({ data }: CostAnalysisChartProps) => {
   
   // Calculate trend percentage (example - replace with actual calculation)
   const trendPercentage = data.length > 0 
-    ? Math.round((data[data.length - 1].cost / data[data.length - 1].budget - 1) * 100 * 10) / 10
+    ? Math.round((data[data.length - 1].actualCost / data[data.length - 1].budget - 1) * 100 * 10) / 10
     : 0;
     
   const handleDownload = () => {
     try {
-      logger.log("Downloading cost analysis chart data")
+      logger.info("Downloading cost analysis chart data")
       toast.success("Chart data downloaded successfully")
     } catch (error) {
       logger.error("Failed to download chart data:", error)

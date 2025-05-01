@@ -1,14 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/auth';
-import { OvertimeRequest, User, AnalyticsSummary, DepartmentComparison, ShiftOvertimeTrend, ProductivityMetric } from '@/types';
 import { useEmployees, useOvertimeRequests } from './useQueryHooks';
-import { logger } from '@/utils/logger';
+import logger from '@/lib/logger';
+import { ShiftOvertimeTrend, ProductivityMetric } from '@/types';
 
 /**
  * Hook to fetch analytics data using React Query
  */
-export const useAnalyticsData = (dateRange?: { start: string; end: string }) => {
+export const useAnalyticsData = () => {
   const { user } = useAuth();
   const companyId = user?.companyId;
   const role = user?.role;
@@ -22,12 +21,6 @@ export const useAnalyticsData = (dateRange?: { start: string; end: string }) => 
     department: role === 'department_head' ? department : undefined,
     companyId: companyId as string // Always filter by company
   } as { department?: string; page?: number; pageSize?: number; enabled?: boolean; companyId: string });
-  
-  // Create date filter for overtime requests if dateRange is provided
-  const dateFilter = dateRange ? {
-    startDate: dateRange.start,
-    endDate: dateRange.end
-  } : undefined;
   
   const { data: requestsData, isLoading: isRequestsLoading } = useOvertimeRequests({
     pageSize: 1000, // Use a large page size for analytics,
@@ -52,17 +45,24 @@ export const useAnalyticsData = (dateRange?: { start: string; end: string }) => 
 export const useDepartmentComparison = (dateRange?: { start: string; end: string }) => {
   const { user } = useAuth();
   // The useAnalyticsData hook already filters by department for department_head role
-  const { employees, overtimeRequests, isLoading } = useAnalyticsData(dateRange);
+  const { employees, overtimeRequests, isLoading } = useAnalyticsData();
   
   return useQuery({
     queryKey: ['departmentComparison', user?.companyId, user?.department, dateRange],
     queryFn: () => {
       try {
-        // Filter requests based on user context
+        // Only include requests from the current month
+        const now = new Date();
+        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+        const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
         const filteredRequests = overtimeRequests.filter(req => {
           // Only include approved requests
           if (req.status !== 'approved') return false;
-          
+          // Only include requests from the current month
+          const reqDate = new Date(req.date || req.submittedAt || req.submitted_at);
+          if (isNaN(reqDate.getTime())) return false;
+          if (reqDate < startOfMonth || reqDate > endOfMonth) return false;
           // For department heads, only show their department and company
           if (user?.role === 'department_head') {
             const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
@@ -70,27 +70,18 @@ export const useDepartmentComparison = (dateRange?: { start: string; end: string
               employee.department === user.department && 
               employee.companyId === user.companyId;
           }
-          
           // For other roles, filter by company
           if (user?.companyId) {
             const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
             return employee && employee.companyId === user.companyId;
           }
-          
           return true;
         });
         
-        // If we have no data, create sample data for better UX
+        // If we have no data, return an empty array (no sample data)
         if (filteredRequests.length === 0 || employees.length === 0) {
-          logger.log('[useDepartmentComparison] No data found, creating sample data');
-          
-          // Return sample data to ensure charts display something
-          return [
-            { department: user?.department || 'Engineering', hours: 32, perEmployee: 4.5 },
-            { department: 'Production', hours: 24, perEmployee: 3.2 },
-            { department: 'Marketing', hours: 16, perEmployee: 2.8 },
-            { department: 'Design', hours: 12, perEmployee: 2.4 }
-          ];
+          logger.debug('[useDepartmentComparison] No data found for current month');
+          return [];
         }
         
         const departmentData: { [key: string]: { hours: number, employees: Set<string>, employeeDetails: Map<string, { name: string, hours: number }> } } = {};
@@ -150,7 +141,7 @@ export const useDepartmentComparison = (dateRange?: { start: string; end: string
  */
 export const useAnalyticsSummary = (dateRange?: { start: string; end: string }) => {
   const { user } = useAuth();
-  const { employees, overtimeRequests, isLoading } = useAnalyticsData(dateRange);
+  const { employees, overtimeRequests, isLoading } = useAnalyticsData();
   
   return useQuery({
     queryKey: ['analyticsSummary', user?.companyId, user?.department, dateRange],
@@ -177,7 +168,7 @@ export const useAnalyticsSummary = (dateRange?: { start: string; end: string }) 
         
         // If we have no data, create sample data for better UX
         if (filteredRequests.length === 0) {
-          logger.log('[useAnalyticsSummary] No data found, creating sample data');
+          logger.debug('[useAnalyticsSummary] No data found, creating sample data');
           
           // Return sample data to ensure charts display something
           return {
@@ -453,7 +444,7 @@ export const useProductivityMetricsData = () => {
 export const useApprovalStatusData = (dateRange?: { start: string; end: string }) => {
   const { user } = useAuth();
   // The useAnalyticsData hook already filters by department for department_head role
-  const { employees, overtimeRequests, isLoading } = useAnalyticsData(dateRange);
+  const { employees, overtimeRequests, isLoading } = useAnalyticsData();
   
   return useQuery({
     queryKey: ['approvalStatusData', user?.companyId, dateRange],
@@ -469,7 +460,7 @@ export const useApprovalStatusData = (dateRange?: { start: string; end: string }
         
         // If we have no data, create sample data for better UX
         if (filteredRequests.length === 0) {
-          logger.log('[useApprovalStatusData] No data found, creating sample data');
+          logger.debug('[useApprovalStatusData] No data found, creating sample data');
           
           // Return sample data to ensure charts display something
           return [
@@ -487,7 +478,7 @@ export const useApprovalStatusData = (dateRange?: { start: string; end: string }
         };
         
         filteredRequests.forEach(req => {
-          if (req.status && statusCounts.hasOwnProperty(req.status)) {
+          if (req.status && Object.prototype.hasOwnProperty.call(statusCounts, req.status)) {
             statusCounts[req.status as keyof typeof statusCounts] += 1;
           }
         });
