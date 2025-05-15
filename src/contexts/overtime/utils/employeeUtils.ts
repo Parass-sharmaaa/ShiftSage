@@ -9,7 +9,11 @@ import logger from '@/lib/logger';
  * @returns Filtered array of employees belonging to the specified department
  */
 export const getDepartmentEmployees = (employees: User[], departmentId: string): User[] => {
-  return employees.filter(emp => emp.department === departmentId)
+  const departmentArr = Array.isArray(departmentId) ? departmentId : [departmentId];
+  return employees.filter(emp => {
+    const empDepartments = Array.isArray(emp.department) ? emp.department : [emp.department];
+    return empDepartments.some(dep => departmentArr.includes(dep));
+  });
 }
 
 /**

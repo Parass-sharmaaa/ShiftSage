@@ -29,7 +29,7 @@ export function NotificationBadge() {
         'postgres_changes',
         {
           event: '*',
-          schema: 'public',
+          schema: 'ShiftSage',
           table: 'notifications'
         },
         () => {

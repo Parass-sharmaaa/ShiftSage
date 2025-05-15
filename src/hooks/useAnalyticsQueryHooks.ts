@@ -14,20 +14,17 @@ export const useAnalyticsData = () => {
   const department = user?.department;
   
   // Use the optimized query hooks for employees and overtime requests
-  // For department_head role, we filter data to only show their department AND company
+  // For department_head role, we filter data to only show their department(s) AND company
   const { data: employeesData, isLoading: isEmployeesLoading } = useEmployees({
     pageSize: 1000, // Use a large page size for analytics
-    // Filter by both department and company for department_head
-    department: role === 'department_head' ? department : undefined,
-    companyId: companyId as string // Always filter by company
-  } as { department?: string; page?: number; pageSize?: number; enabled?: boolean; companyId: string });
+    department: role === 'department_head' ? department : undefined, // Pass full array or undefined
+  } as { department?: string | string[]; page?: number; pageSize?: number; enabled?: boolean });
   
   const { data: requestsData, isLoading: isRequestsLoading } = useOvertimeRequests({
     pageSize: 1000, // Use a large page size for analytics,
-    // Filter by both department and company for department_head
-    department: role === 'department_head' ? department : undefined,
-    companyId: companyId as string // Always filter by company
-  } as { status?: string; department?: string; employeeId?: string; startDate?: string; endDate?: string; page?: number; pageSize?: number; enabled?: boolean; companyId: string });
+    department: role === 'department_head' ? department : undefined, // Pass full array or undefined
+    companyId: companyId, // Pass companyId here
+  } as { status?: string; department?: string | string[]; employeeId?: string; companyId?: string; startDate?: string; endDate?: string; page?: number; pageSize?: number; enabled?: boolean }); // Removed companyId from cast
   
   const employees = employeesData?.employees || [];
   const overtimeRequests = requestsData?.requests || [];
@@ -44,95 +41,78 @@ export const useAnalyticsData = () => {
  */
 export const useDepartmentComparison = (dateRange?: { start: string; end: string }) => {
   const { user } = useAuth();
-  // The useAnalyticsData hook already filters by department for department_head role
-  const { employees, overtimeRequests, isLoading } = useAnalyticsData();
+  const { employees, overtimeRequests, isLoading } = useAnalyticsData(); // overtimeRequests are pre-filtered by department for dept heads
   
   return useQuery({
     queryKey: ['departmentComparison', user?.companyId, user?.department, dateRange],
     queryFn: () => {
       try {
-        // Only include requests from the current month
         const now = new Date();
-        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-        const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+        const startOfMonth = dateRange ? new Date(dateRange.start) : new Date(now.getFullYear(), now.getMonth(), 1);
+        const endOfMonth = dateRange ? new Date(dateRange.end) : new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
-        const filteredRequests = overtimeRequests.filter(req => {
-          // Only include approved requests
+        const approvedRequestsInDateRange = overtimeRequests.filter(req => {
           if (req.status !== 'approved') return false;
-          // Only include requests from the current month
           const reqDate = new Date(req.date || req.submittedAt || req.submitted_at);
-          if (isNaN(reqDate.getTime())) return false;
-          if (reqDate < startOfMonth || reqDate > endOfMonth) return false;
-          // For department heads, only show their department and company
-          if (user?.role === 'department_head') {
-            const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
-            return employee && 
-              employee.department === user.department && 
-              employee.companyId === user.companyId;
-          }
-          // For other roles, filter by company
-          if (user?.companyId) {
-            const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
-            return employee && employee.companyId === user.companyId;
-          }
-          return true;
+          if (isNaN(reqDate.getTime())) return false; // Basic date validation
+          // Requests are already filtered by company (if applicable) and department (for dept heads)
+          // by useAnalyticsData -> useOvertimeRequests.
+          // We only need to filter by date and status here.
+          return reqDate >= startOfMonth && reqDate <= endOfMonth;
         });
         
-        // If we have no data, return an empty array (no sample data)
-        if (filteredRequests.length === 0 || employees.length === 0) {
-          logger.debug('[useDepartmentComparison] No data found for current month');
+        if (approvedRequestsInDateRange.length === 0) {
+          logger.debug('[useDepartmentComparison] No approved requests found in date range for the given user context');
           return [];
         }
         
         const departmentData: { [key: string]: { hours: number, employees: Set<string>, employeeDetails: Map<string, { name: string, hours: number }> } } = {};
         
-        // Group by department
-        filteredRequests.forEach(req => {
-          // Find employee to get department info
-          const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
-          const department = employee?.department || 'Unknown';
+        approvedRequestsInDateRange.forEach(req => {
+          // Use the department from the overtime request itself for grouping
+          const requestDepartment = req.department || 'Unknown'; 
           
-          if (!departmentData[department]) {
-            departmentData[department] = { 
+          if (!departmentData[requestDepartment]) {
+            departmentData[requestDepartment] = { 
               hours: 0, 
               employees: new Set(),
-              employeeDetails: new Map() // Track individual employee hours
+              employeeDetails: new Map()
             };
           }
           
-          departmentData[department].hours += req.hours || 0;
+          departmentData[requestDepartment].hours += req.hours || 0;
+          // For per-employee stats, find the employee details
+          const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
           if (employee?.id) {
-            departmentData[department].employees.add(employee.id);
-            // Update employee hours
-            const currentHours = departmentData[department].employeeDetails.get(employee.id)?.hours || 0;
-            departmentData[department].employeeDetails.set(employee.id, {
+            departmentData[requestDepartment].employees.add(employee.id);
+            const currentHours = departmentData[requestDepartment].employeeDetails.get(employee.id)?.hours || 0;
+            departmentData[requestDepartment].employeeDetails.set(employee.id, {
               name: employee.firstName && employee.lastName ? `${employee.firstName} ${employee.lastName}` : 'Unknown Employee',
               hours: currentHours + (req.hours || 0)
             });
           }
         });
         
-        // Format for chart
         const result = Object.entries(departmentData)
-          .map(([department, data]) => ({
-            department,
+          .map(([dept, data]) => ({
+            department: dept,
             hours: data.hours,
             perEmployee: data.employees.size > 0 ? data.hours / data.employees.size : 0,
-            employees: Array.from(data.employeeDetails.values())
-              .map(emp => ({
-                name: emp.name,
-                hours: emp.hours
-              }))
-              .sort((a, b) => b.hours - a.hours) // Sort by hours in descending order
+            // For the "Per Employee" tab, these details will be used.
+            // The component displaying the chart will need to aggregate these top N employees across all departments if that's the view.
+            employeeBreakdown: Array.from(data.employeeDetails.values())
+              .map(emp => ({ name: emp.name, hours: emp.hours }))
+              .sort((a, b) => b.hours - a.hours)
           }))
           .sort((a, b) => b.hours - a.hours);
         
         return result;
-      } catch {
+      } catch (e) {
+        logger.error('[useDepartmentComparison] Error processing data:', e);
         return [];
       }
     },
-    enabled: !isLoading,
+    enabled: !isLoading && !!user, // Ensure user is loaded
   });
 };
 
@@ -151,9 +131,11 @@ export const useAnalyticsSummary = (dateRange?: { start: string; end: string }) 
         const filteredRequests = overtimeRequests.filter(req => {
           // For department heads, only show their department and company
           if (user?.role === 'department_head') {
+            const userDepartments = user.department || []; // Handles undefined and ensures it's string[]
             const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
-            return employee && 
-              employee.department === user.department && 
+            const empDepartments = employee && Array.isArray(employee.department) ? employee.department : employee && employee.department ? [employee.department] : [];
+            return employee &&
+              empDepartments.some(dep => userDepartments.includes(dep)) &&
               employee.companyId === user.companyId;
           }
           

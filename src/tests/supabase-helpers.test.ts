@@ -1,5 +1,5 @@
 import { throttledSupabaseRequest, safeAuthRequest } from '../utils/supabase-helpers';
-import { logger } from '../utils/logger';
+import logger from '@/lib/logger';
 
 
 // Mock the logger

@@ -18,7 +18,7 @@ export const userProfileToUser = (userProfile: unknown): User | null => {
       name: string;
       email: string;
       role: string;
-      department: string;
+      department: string | string[];
       companyId: string;
       companyName: string;
     };
@@ -27,7 +27,7 @@ export const userProfileToUser = (userProfile: unknown): User | null => {
       name: up.name,
       email: up.email,
       role: up.role,
-      department: up.department,
+      department: Array.isArray(up.department) ? up.department : (typeof up.department === 'string' && up.department ? [up.department] : []),
       companyId: up.companyId,
       companyName: up.companyName
     };

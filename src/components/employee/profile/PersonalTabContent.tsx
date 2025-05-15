@@ -1,19 +1,10 @@
 import { Database } from '@/types/supabase-types';
 
 interface PersonalTabContentProps {
-  employee: Pick<
-    Database['public']['Tables']['employees']['Row'],
-    |
-    'first_name' |
-    'last_name' |
-    'email' |
-    'position' |
-    'department' |
-    'status' |
-    'residency' |
-    'shift' |
-    'worker_type'
-  >;
+  employee: Omit<
+    Database['ShiftSage']['Tables']['employees']['Row'],
+    'department'
+  > & { department: string[] };
 }
 
 export function PersonalTabContent({ employee }: PersonalTabContentProps) {
@@ -36,7 +27,7 @@ export function PersonalTabContent({ employee }: PersonalTabContentProps) {
       
       <div className="space-y-1">
         <p className="text-sm text-muted-foreground">Department</p>
-        <p className="font-medium">{employee.department || 'N/A'}</p>
+        <p className="font-medium">{Array.isArray(employee.department) && employee.department.length > 0 ? employee.department.join(', ') : 'N/A'}</p>
       </div>
 
       <div className="space-y-1">

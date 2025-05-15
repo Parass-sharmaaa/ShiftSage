@@ -1,4 +1,3 @@
-
 import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList"
@@ -27,7 +26,7 @@ const ManagerView = ({ loading, pendingRequests, trendData }: ManagerViewProps) 
     const fetchCompanySettings = async () => {
       try {
         const { data, error } = await supabase
-          .from('company_settings')
+          .from('companies')
           .select('max_overtime_hours')
           .limit(1);
         

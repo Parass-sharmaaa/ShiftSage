@@ -16,23 +16,19 @@ export function useDailyOvertimeRecords({
   enabled = true,
 }: {
   companyId: string;
-  department?: string;
+  department?: string | string[];
   enabled?: boolean;
 }) {
   return useQuery({
     queryKey: ['daily_overtime_records', companyId, department],
     queryFn: async () => {
-      logger.info(`[useDailyOvertimeRecords] Fetching records for company ${companyId}${department ? `, department: ${department}` : ''}`);
+      logger.info(`[useDailyOvertimeRecords] Fetching records for company ${companyId}${department ? `, department: ${JSON.stringify(department)}` : ''}`);
       
       if (!companyId) {
         throw new Error('Company ID is required');
       }
       
       try {
-        // Now we can use a more efficient join query with the new UUID relationship
-        logger.debug('Fetching overtime records with employee join');
-        
-        // Build query to get overtime records with employee details
         let query = supabase
           .from('overtime_requests')
           .select(`
@@ -41,25 +37,27 @@ export function useDailyOvertimeRecords({
             hours, 
             status, 
             employee_id,
+            employee_name,
+            department,
             approver_name,
             created_by_name,
             submitted_at,
             employees!overtime_requests_employee_id_fkey(
-              id,
-              first_name,
-              last_name,
-              department,
               company_id
             )
           `)
           .eq('employees.company_id', companyId);
         
-        // Add department filter if provided
         if (department) {
-          query = query.eq('employees.department', department);
+          if (Array.isArray(department)) {
+            if (department.length > 0) {
+              query = query.in('department', department);
+            }
+          } else {
+            query = query.eq('department', department);
+          }
         }
         
-        // Filter to only approved records
         query = query.eq('status', 'approved');
         
         const { data: overtimeData, error: overtimeError } = await query;
@@ -70,14 +68,25 @@ export function useDailyOvertimeRecords({
         }
         
         if (!overtimeData || overtimeData.length === 0) {
-          logger.debug('No overtime records found for company:', { companyId });
+          logger.debug('No overtime records found for query criteria:', { companyId, department });
           return { data: {} };
         }
         
-        logger.info(`Found ${overtimeData.length} overtime records for company ${companyId}`);
+        logger.info(`Found ${overtimeData.length} overtime records for company ${companyId} and department filter ${JSON.stringify(department)}`);
         
-        // Group the data by date
-        const dailyRecords = {};
+        interface DailyOvertimeRecordEntry {
+          date: string; 
+          employee_id: string; 
+          employee_name: string;
+          department: string;
+          hours: number;
+          status: string;
+          approver_name: string;
+          created_by_name: string;
+          submitted_at: string | null; 
+        }
+
+        const dailyRecords: { [date: string]: DailyOvertimeRecordEntry[] } = {};
         
         overtimeData.forEach((record) => {
           const date = record.date;
@@ -85,37 +94,13 @@ export function useDailyOvertimeRecords({
             dailyRecords[date] = [];
           }
           
-          // Get employee details from the joined data
-          // Handle the nested employee data with proper typing
-          const employeeData = record.employees;
-          let firstName = '';
-          let lastName = '';
-          let department = 'Unknown';
-          
-          // Safely access the employee data
-          if (employeeData && typeof employeeData === 'object') {
-            // It could be an array or a single object, handle both cases
-            if (Array.isArray(employeeData)) {
-              // If it's an array, take the first item
-              const emp = employeeData[0];
-              firstName = emp?.first_name || '';
-              lastName = emp?.last_name || '';
-              department = emp?.department || 'Unknown';
-            } else {
-              // If it's a single object
-              firstName = (employeeData as Record<string, unknown>).first_name as string || '';
-              lastName = (employeeData as Record<string, unknown>).last_name as string || '';
-              department = (employeeData as Record<string, unknown>).department as string || 'Unknown';
-            }
-          }
-          
-          const employeeName = `${firstName} ${lastName}`.trim() || 'Unknown';
+          const employeeName = record.employee_name || 'Unknown';
           
           dailyRecords[date].push({
             date: record.date,
             employee_id: record.employee_id,
             employee_name: employeeName,
-            department: department,
+            department: record.department || 'Unknown',
             hours: record.hours || 0,
             status: record.status || 'pending',
             approver_name: record.approver_name || '',
@@ -146,7 +131,7 @@ export function useEmployees({
   pageSize = 10,
   enabled = true,
 }: {
-  department?: string;
+  department?: string | string[];
   page?: number;
   pageSize?: number;
   enabled?: boolean;
@@ -154,16 +139,22 @@ export function useEmployees({
   return useQuery({
     queryKey: ['employees', department, page, pageSize],
     queryFn: async () => {
-      logger.info(`[useEmployees] Fetching employees with department=${department}, page=${page}, pageSize=${pageSize}`);
+      logger.info(`[useEmployees] Fetching employees with department=${JSON.stringify(department)}, page=${page}, pageSize=${pageSize}`);
       
       try {
         let query = supabase
           .from('employees')
-          .select('*');
+          .select('*', { count: 'exact' });
         
         // Apply department filter if provided
         if (department) {
-          query = query.eq('department', department);
+          if (Array.isArray(department)) {
+            if (department.length > 0) {
+              query = query.in('department', department);
+            }
+          } else {
+            query = query.eq('department', department);
+          }
         }
         
         // Apply pagination
@@ -184,9 +175,14 @@ export function useEmployees({
           role: emp.role || 'employee',
           firstName: emp.first_name || '',
           lastName: emp.last_name || '',
+          name: `${emp.first_name || ''} ${emp.last_name || ''}`.trim(),
           department: emp.department || '',
           position: emp.position || '',
           companyId: emp.company_id,
+          status: emp.status || 'Active',
+          shift: emp.shift || '',
+          residency: emp.residency || 'Resident',
+          worker_type: emp.worker_type || 'Full-time'
         }));
         
         return {
@@ -220,7 +216,7 @@ export function useInfiniteEmployees({
   pageSize = 50,
   enabled = true,
 }: {
-  department?: string;
+  department?: string | string[];
   pageSize?: number;
   enabled?: boolean;
 }) {
@@ -255,7 +251,13 @@ export function useInfiniteEmployees({
         
         // Apply department filter if provided
         if (department) {
-          query = query.eq('department', department);
+          if (Array.isArray(department)) {
+            if (department.length > 0) {
+              query = query.in('department', department);
+            }
+          } else {
+            query = query.eq('department', department);
+          }
         }
         
         // Apply pagination
@@ -270,17 +272,26 @@ export function useInfiniteEmployees({
         }
         
         // Transform the data to match the User type
-        const employees = data.map(emp => ({
-          id: emp.id,
-          email: emp.email || '',
-          role: emp.role || 'employee',
-          firstName: emp.first_name || '',
-          lastName: emp.last_name || '',
-          name: `${emp.first_name || ''} ${emp.last_name || ''}`.trim(),
-          department: emp.department || '',
-          position: emp.position || '',
-          companyId: emp.company_id,
-        }));
+        const employees = data.map(emp_db => {
+          const constructedNameInf = `${emp_db.first_name || ''} ${emp_db.last_name || ''}`.trim();
+          // console.log(`DB fetch (inf): id=${emp_db.id}, first_name=${emp_db.first_name}, last_name=${emp_db.last_name}, constructedName=${constructedNameInf}`); // Temporary log
+
+          return {
+            id: emp_db.id,
+            email: emp_db.email || '',
+            role: emp_db.role || 'employee',
+            firstName: emp_db.first_name || '',
+            lastName: emp_db.last_name || '',
+            name: constructedNameInf,
+            department: emp_db.department || '',
+            position: emp_db.position || '',
+            companyId: emp_db.company_id,
+            status: emp_db.status || 'Active',
+            shift: emp_db.shift || '',
+            residency: emp_db.residency || 'FROM_DB_EMPTY_OR_NULL', // Changed default
+            worker_type: emp_db.worker_type || 'Full-time'
+          };
+        });
         
         return {
           employees,
@@ -309,6 +320,7 @@ export function useOvertimeRequests({
   status,
   department,
   employeeId,
+  companyId,
   startDate,
   endDate,
   page = 0,
@@ -316,8 +328,9 @@ export function useOvertimeRequests({
   enabled = true,
 }: {
   status?: string;
-  department?: string;
+  department?: string | string[];
   employeeId?: string;
+  companyId?: string;
   startDate?: string;
   endDate?: string;
   page?: number;
@@ -325,57 +338,62 @@ export function useOvertimeRequests({
   enabled?: boolean;
 }) {
   return useQuery({
-    queryKey: ['overtime_requests', status, department, employeeId, startDate, endDate, page, pageSize],
+    queryKey: ['overtimeRequests', status, department, employeeId, companyId, startDate, endDate, page, pageSize],
     queryFn: async () => {
-      logger.error(`[useOvertimeRequests] Fetching overtime requests with filters`);
-      
+      logger.info(`[useOvertimeRequests] Fetching with companyId=${companyId}, department=${JSON.stringify(department)}, page=${page}, pageSize=${pageSize}`);
       try {
-        // Start building the query with a join to get employee details
         let query = supabase
           .from('overtime_requests')
-          .select(`
-            *,
-            employees:employee_id (
-              id, first_name, last_name, department, company_id
-            )
-          `);
-        
-        // Apply filters
+          .select('*, employees!overtime_requests_employee_id_fkey(first_name, last_name, department, company_id)', { count: 'exact' });
+
         if (status) {
           query = query.eq('status', status);
         }
-        
+
+        // Apply companyId filter if provided, via the joined employees table
+        if (companyId) {
+          query = query.eq('employees.company_id', companyId);
+        }
+
+        // Apply department filter if provided
+        // This should filter on the overtime_requests.department column
+        if (department) {
+          if (Array.isArray(department)) {
+            if (department.length > 0) {
+              query = query.in('department', department);
+            }
+            // If department is an empty array, no filter applied.
+          } else {
+            query = query.eq('department', department);
+          }
+        }
+
         if (employeeId) {
           query = query.eq('employee_id', employeeId);
         }
-        
-        if (department) {
-          // Filter by department through the employees table
-          query = query.eq('employees.department', department);
-        }
-        
+
         if (startDate) {
           query = query.gte('date', startDate);
         }
-        
+
         if (endDate) {
           query = query.lte('date', endDate);
         }
-        
+
         // Apply pagination
         const from = page * pageSize;
         const to = from + pageSize - 1;
         query = query.range(from, to);
-        
+
         // Order by date descending (newest first)
         query = query.order('date', { ascending: false });
-        
+
         const { data, error, count } = await query;
-        
+
         if (error) {
           throw new Error(`Failed to fetch overtime requests: ${error.message}`);
         }
-        
+
         return {
           requests: data || [],
           totalCount: count || 0,

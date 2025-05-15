@@ -1,10 +1,4 @@
-
-import { Employee } from "@/pages/employee/hooks/useEmployeeManagement";
-import { EmployeeTable } from "../EmployeeTable";
-import { Skeleton } from "@/components/ui/skeleton";
-import { FileQuestion } from "lucide-react";
-import { AddEmployeeDialog } from "../AddEmployeeDialog";
-import { UserRole } from "@/types";
+import { Employee } from "@/pages/employee/hooks/useEmployeeManagement";import { EmployeeTable } from "../EmployeeTable";import { Skeleton } from "@/components/ui/skeleton";import { FileQuestion } from "lucide-react";import { AddEmployeeDialog } from "../AddEmployeeDialog";
 
 interface EmployeesListProps {
   users: Employee[];
@@ -13,12 +7,10 @@ interface EmployeesListProps {
   isNewUserDialogOpen: boolean;
   setIsNewUserDialogOpen: (open: boolean) => void;
   addEmployee: (employee: Omit<Employee, 'id'>) => Promise<void>;
-  handleRoleChange: (userId: string, newRole: UserRole) => void;
   handleDepartmentChange: (userId: string, newDepartment: string) => void;
   onViewProfile: (employee: Employee) => void;
   onEdit: (employee: Employee) => void;
   onViewOvertimeHistory: (employee: Employee) => void;
-  onChangeDepartment: (employee: Employee) => void;
   onChangeStatus: (employee: Employee) => void;
 }
 
@@ -29,12 +21,10 @@ export function EmployeesList({
   isNewUserDialogOpen,
   setIsNewUserDialogOpen,
   addEmployee,
-  handleRoleChange,
   handleDepartmentChange,
   onViewProfile,
   onEdit,
   onViewOvertimeHistory,
-  onChangeDepartment,
   onChangeStatus
 }: EmployeesListProps) {
   if (isLoading) {
@@ -70,12 +60,10 @@ export function EmployeesList({
   return (
     <EmployeeTable
       employees={users}
-      handleRoleChange={handleRoleChange}
       handleDepartmentChange={handleDepartmentChange}
       viewEmployeeProfile={onViewProfile}
       handleEditUser={onEdit}
       viewOvertimeHistory={onViewOvertimeHistory}
-      openChangeDepartmentDialog={onChangeDepartment}
       openChangeStatusDialog={onChangeStatus}
     />
   );

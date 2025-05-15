@@ -13,7 +13,8 @@ import {
   useAnalyticsData
 } from "@/hooks/useAnalyticsQueryHooks";
 import { Button } from "@/components/ui/button";
-import { Download, RefreshCw } from "lucide-react";
+import { Download, RefreshCw, Info } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Update the DashboardStats type to include trend data
 interface EnhancedDashboardStats extends DashboardStats {
@@ -76,7 +77,7 @@ const Index = () => {
       const reqDate = new Date(req.date || req.submittedAt || req.submitted_at);
       const isCurrentMonth = !isNaN(reqDate.getTime()) && reqDate >= startOfMonth && reqDate <= endOfMonth;
       const isDeptHead = user.role === 'department_head';
-      const isOwnDept = !isDeptHead || req.department === user.department;
+      const isOwnDept = !isDeptHead || (user.department && user.department.includes(req.department as string));
       return isCurrentMonth && isOwnDept;
     });
   }, [overtimeRequests, user, startOfMonth, endOfMonth]);
@@ -124,7 +125,7 @@ const Index = () => {
     if (!overtimeRequests || !user) return 0;
     return overtimeRequests.filter(req => {
       const isDeptHead = user.role === 'department_head';
-      const isOwnDept = !isDeptHead || req.department === user.department;
+      const isOwnDept = !isDeptHead || (user.department && user.department.includes(req.department as string));
       return isOwnDept && (req.status === 'pending' || req.status === 'pending_vp_approval');
     }).length;
   }, [overtimeRequests, user]);
@@ -138,7 +139,26 @@ const Index = () => {
               {/* Total Requests this month */}
               <div className="flex-1 min-w-[200px] flex">
                 <StatMetricCard
-                  title="Total Requests (Month)"
+                  title={<div className="flex items-center gap-1">Total Requests (Month)
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs text-xs">
+                          <div className="font-semibold mb-1">What is this?</div>
+                          <div>
+                            The total number of overtime requests submitted in the current month, regardless of status.<br /><br />
+                            <b>Notes:</b>
+                            <ul className="list-disc pl-4">
+                              <li>Includes all requests (pending, approved, rejected).</li>
+                              <li>Resets at the start of each month.</li>
+                            </ul>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>}
                   value={totalRequestsMonth}
                   icon="productivity"
                   trend={{
@@ -152,11 +172,30 @@ const Index = () => {
               
               {/* Requests Pending Approval - Clickable only for specific roles */}
               <div 
-                onClick={user?.role !== 'department_head' && user?.role !== 'hr' ? handlePendingRequestsClick : undefined} 
-                className={`flex-1 min-w-[200px] flex ${user?.role !== 'department_head' && user?.role !== 'hr' ? 'cursor-pointer transition-transform hover:scale-105' : ''}`}
+                onClick={user?.role !== 'department_head' ? handlePendingRequestsClick : undefined}
+                className={`flex-1 min-w-[200px] flex ${user?.role !== 'department_head' ? 'cursor-pointer transition-transform hover:scale-105' : ''}`}
               >
                 <StatMetricCard
-                  title="Pending Approval"
+                  title={<div className="flex items-center gap-1">Pending Approval
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs text-xs">
+                          <div className="font-semibold mb-1">What is this?</div>
+                          <div>
+                            The number of overtime requests currently awaiting approval.<br /><br />
+                            <b>Notes:</b>
+                            <ul className="list-disc pl-4">
+                              <li>Includes requests in 'pending' or 'pending_vp_approval' status.</li>
+                              <li>Click to view details (if you have access).</li>
+                            </ul>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>}
                   value={pendingRequestsAll}
                   icon="approval"
                   trend={{
@@ -171,7 +210,26 @@ const Index = () => {
               {/* Approval Rate this month */}
               <div className="flex-1 min-w-[200px] flex">
                 <StatMetricCard
-                  title="Approval Rate (Month)"
+                  title={<div className="flex items-center gap-1">Approval Rate (Month)
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs text-xs">
+                          <div className="font-semibold mb-1">What is this?</div>
+                          <div>
+                            The percentage of overtime requests approved out of all requests submitted this month.<br /><br />
+                            <b>Notes:</b>
+                            <ul className="list-disc pl-4">
+                              <li>Calculated as (approved / total) × 100.</li>
+                              <li>Resets at the start of each month.</li>
+                            </ul>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>}
                   value={`${approvalRateMonth.toFixed(1)}%`}
                   icon="check"
                   trend={{
@@ -186,7 +244,26 @@ const Index = () => {
               {/* Total Overtime Hours this month */}
               <div className="flex-1 min-w-[200px] flex">
                 <StatMetricCard
-                  title="Overtime Hours (Month)"
+                  title={<div className="flex items-center gap-1">Overtime Hours (Month)
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs text-xs">
+                          <div className="font-semibold mb-1">What is this?</div>
+                          <div>
+                            The total number of approved overtime hours for the current month.<br /><br />
+                            <b>Notes:</b>
+                            <ul className="list-disc pl-4">
+                              <li>Only approved requests are counted.</li>
+                              <li>Resets at the start of each month.</li>
+                            </ul>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>}
                   value={overtimeHoursMonth.toFixed(1)}
                   icon="hours"
                   trend={{
@@ -201,11 +278,33 @@ const Index = () => {
               {/* Week on Week Trend */}
               <div className="flex-1 min-w-[200px] flex">
                 <StatMetricCard
-                  title="Week on Week Trend"
+                  title={<div className="flex items-center gap-1">Week on Week Trend
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs text-xs">
+                          <div className="font-semibold mb-1">What is Week on Week Trend?</div>
+                          <div>
+                            This shows the percentage change in approved overtime hours between the last 7 days and the previous 7 days (within the current month).<br /><br />
+                            <b>How it works:</b><br />
+                            <ul className="list-disc pl-4">
+                              <li>Compares total approved overtime hours in the most recent week to the week before.</li>
+                              <li>If last week had 0 hours, trend is shown as 0%.</li>
+                              <li>Only approved requests are counted.</li>
+                              <li>Large swings can occur if there are very few requests.</li>
+                              <li>Trend resets at the start of each month.</li>
+                            </ul>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>}
                   value={`${weekOnWeekTrendMonth > 0 ? '+' : ''}${weekOnWeekTrendMonth.toFixed(1)}%`}
                   icon="productivity"
                   trend={{
-                    value: weekOnWeekTrendMonth,
+                    value: Number(weekOnWeekTrendMonth.toFixed(1)),
                     label: "change",
                     isPositive: weekOnWeekTrendMonth > 0
                   }}

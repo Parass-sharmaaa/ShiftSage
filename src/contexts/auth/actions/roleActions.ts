@@ -85,7 +85,7 @@ export const useRoleActions = (
           firstName: profileData.first_name || '',
           lastName: profileData.last_name || '',
           role: profileData.role || 'employee',
-          department: profileData.department || '',
+          department: profileData.department || [],
           position: profileData.position || '',
           shift: profileData.shift || '',
           avatar: profileData.avatar || '',

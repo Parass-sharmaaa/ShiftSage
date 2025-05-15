@@ -1,4 +1,3 @@
-
 import { useState, useMemo } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -19,9 +18,9 @@ import {
 import { UserRole } from "@/types";
 import { getStatusBadge } from "@/utils/statusUtils";
 import { Badge } from "@/components/ui/badge";
-import { Edit, MoreHorizontal, Move, Clock, ToggleRight, User, ArrowUpDown } from "lucide-react";
-import { RoleSelector } from "@/components/user/table/RoleSelector";
+import { Edit, MoreHorizontal, Clock, ToggleRight, User, ArrowUpDown } from "lucide-react";
 import { DepartmentSelector } from "@/components/user/table/DepartmentSelector";
+import { getRoleLabel } from "@/lib/utils";
 
 interface Employee {
   id: string;
@@ -40,23 +39,19 @@ type SortDirection = 'asc' | 'desc';
 
 interface EmployeeTableProps {
   employees: Employee[];
-  handleRoleChange: (userId: string, newRole: UserRole) => void;
   handleDepartmentChange: (userId: string, newDepartment: string) => void;
   viewEmployeeProfile: (employee: Employee) => void;
   handleEditUser: (employee: Employee) => void;
   viewOvertimeHistory: (employee: Employee) => void;
-  openChangeDepartmentDialog: (employee: Employee) => void;
   openChangeStatusDialog: (employee: Employee) => void;
 }
 
 export function EmployeeTable({
   employees,
-  handleRoleChange,
   handleDepartmentChange,
   viewEmployeeProfile,
   handleEditUser,
   viewOvertimeHistory,
-  openChangeDepartmentDialog,
   openChangeStatusDialog
 }: EmployeeTableProps) {
   // Add sorting state
@@ -164,10 +159,7 @@ export function EmployeeTable({
             </TableCell>
             <TableCell>{employee.email}</TableCell>
             <TableCell>
-              <RoleSelector 
-                role={employee.role} 
-                onChange={(value: UserRole) => handleRoleChange(employee.id, value)}
-              />
+              {getRoleLabel(employee.role)}
             </TableCell>
             <TableCell>
               <DepartmentSelector
@@ -180,13 +172,15 @@ export function EmployeeTable({
               {getStatusBadge(employee.status || 'Active')}
             </TableCell>
             <TableCell>
-              {employee.residency === 'Resident' ? (
-                <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-                  Resident
-                </Badge>
-              ) : employee.residency === 'Non-Resident' ? (
-                <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
-                  Non-Resident
+              {employee.residency ? (
+                <Badge variant="outline" className={
+                  employee.residency.trim().toLowerCase() === 'resident'
+                    ? "bg-green-50 text-green-700 border-green-200"
+                    : employee.residency.trim().toLowerCase() === 'non-resident'
+                    ? "bg-blue-50 text-blue-700 border-blue-200"
+                    : "bg-gray-50 text-gray-500 border-gray-200"
+                }>
+                  {employee.residency}
                 </Badge>
               ) : (
                 <Badge variant="outline" className="bg-gray-50 text-gray-500 border-gray-200">
@@ -215,10 +209,6 @@ export function EmployeeTable({
                     <DropdownMenuItem onClick={() => viewOvertimeHistory(employee)}>
                       <Clock className="mr-2 h-4 w-4" />
                       View overtime history
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => openChangeDepartmentDialog(employee)}>
-                      <Move className="mr-2 h-4 w-4" />
-                      Change department
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => openChangeStatusDialog(employee)}>
                       <ToggleRight className="mr-2 h-4 w-4" />

@@ -50,7 +50,7 @@ const DepartmentAnalytics = () => {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Department Analytics</h1>
         <p className="text-muted-foreground">
-          Overview of overtime metrics for {user.department}
+          Overview of overtime metrics for {Array.isArray(user.department) ? user.department.join(', ') : user.department}
         </p>
       </div>
       

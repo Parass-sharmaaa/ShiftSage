@@ -83,7 +83,7 @@ export function OvertimeTabContent({ employeeId }: { employeeId?: string }) {
       .channel(`overtime-tab-content-${employeeId}`)
       .on('postgres_changes', {
         event: '*',
-        schema: 'public',
+        schema: 'ShiftSage',
         table: 'overtime_requests',
         filter: `employee_id=eq.${employeeId}`
       }, () => {

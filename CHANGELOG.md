@@ -1,5 +1,59 @@
 # Changelog
 
+## 2025-05-15
+
+- Cleaned up all linter warnings across the codebase:
+  - Fixed `src/components/employee/hooks/useEmployeesList.ts`: Added `EmployeeData` interface to replace `any` type for employees.
+  - Fixed `src/components/employee/sections/EmployeesList.tsx`: Removed unused `onChangeDepartment` prop.
+  - Fixed `src/pages/employee/hooks/useEmployeeManagement.ts`: Added `EmployeeFromQueryHook` interface to replace `any` type and removed unused `useEffect` import.
+  - Fixed `src/components/ui/form.tsx`: Replaced generic `any` types with proper React Hook Form types (`FieldValues` and `unknown`) in form components.
+  - All changes were made without affecting functionality, ensuring no regressions or breaking changes.
+
+- Employee name and residency display logic fixed to always show correct values from Supabase, including case-insensitive handling for residency badges.
+- All department and shift fetches now filter for is_del = 'N', so deleted items are hidden everywhere (including settings tabs, add/edit dialogs, and employee forms).
+- Department and shift deletion now performs a soft delete (sets is_del = 'Y') instead of hard delete.
+- Add/Edit Employee and EditEmployeeForm now only show departments and shifts with is_del = 'N'.
+- Fixed Add Department dialog to always use companyId from logged-in user, preventing 'Company ID is required' error for super admins.
+- General bugfixes and UI consistency improvements for department/shift management and employee data display.
+- All StatMetricCard dashboard cards now support tooltips with detailed, user-friendly explanations and edge cases for each metric.
+- Fixed linter error by updating StatMetricCard to accept React.ReactNode for the title prop, enabling tooltips and icons in card headers.
+- Week on Week Trend and all stat card trend values are now consistently formatted to one decimal place for clarity.
+- General UI/UX improvements for dashboard metric cards, including accessibility and clarity enhancements.
+
+
+## 2025-05-14
+
+- Fully migrated `profiles.department` to `text[]` and refactored all logic to support multi-department users across the app.
+- Fixed filtering and data fetching in hooks (`useEmployees`, `useOvertimeRequests`, `useDailyOvertimeRecords`, etc.) to support `string | string[]` and `.in()` queries.
+- Resolved Audit Page issues: employee names now display correctly and records are properly filtered for each department head.
+- Fixed Monthly Department Comparison chart: both "Hours" and "Per Employee" tabs now render data correctly for single- and multi-department users.
+- Cleaned up type usage, fallback logic (e.g., `user.department[0]`), and display formatting (e.g., `.join(', ')`) for multi-department contexts across components.
+- Performed lint cleanup and removed unused variables/imports throughout the codebase.
+
+
+## 2025-05-13
+- Migrated `department` column in `profiles` table from `text` to `text[]` (array of strings) in Supabase (schema: ShiftSage).
+- Refactored entire codebase to support `department: string[]` for profiles:
+  - Updated all type definitions and interfaces to use `string[]` for department.
+  - Updated all forms and selectors to support multi-select (checkboxes) for departments.
+  - Updated all logic, upserts, and fetches to handle department as an array.
+  - Updated all display logic to show departments as comma-separated lists.
+  - Updated all filtering and comparison logic to use `.includes()` or `.some()` for arrays.
+  - Updated edge cases and added TODOs where manual review is needed for complex usages.
+- Cleaned up and tested all affected files for compatibility and regressions.
+- Updated the Supabase types in `src/integrations/supabase/types.ts` to set `get_user_department` return type to `string[]` (array of department names) to support multi-department logic after changing the `department` column in the `profiles` table to `text[]`.
+- Deleted `src/scripts/check-profile.js`, a developer utility script for manually checking user profiles, as it is not used by any application logic or user flows.
+- Deleted `src/createVipinProfile.ts` and `src/scripts/createProfile.js` as part of codebase cleanup. These files were only used for manual seeding of a hardcoded super admin profile and are not required for any application logic, user flows, or authentication. No impact on app functionality or user management.
+- Updated `src/utils/typeAdapters.ts` to ensure the `userProfileToUser` function always returns `department` as a `string[]` (array), fixing a type mismatch and ensuring full compatibility with the new department array migration in the `profiles` table.
+
+
+## 2025-05-12
+
+- Removed all `ShiftSage.` schema prefixes from `.from()` and `.rpc()` calls throughout the codebase to use only table names, ensuring compatibility with Supabase schema configuration.
+- Automated the department dropdown in `ReportGenerator.tsx` to fetch department names dynamically from Supabase, removing all hardcoded department values.
+- Removed the following report types from the report generator UI: 'Cost Analysis', 'Schedule Compliance', and 'Employee Overtime'. Only 'Daily Overtime Summary' and 'Department Allocation' remain as selectable reports.
+- No other logic or UI was changed.
+
 ## 2024-05-01
 - Audit page Monthly tab refactored: now shows one row per employee per month, with only minimal columns (Employee, Department, Month, Hours), correct sorting, search, and CSV export. No extra audit columns in monthly tab.
 - Added sortable headers to both Day-wise and Monthly tabs in the Audit page. All columns are now sortable by clicking the header, with clear direction indicators.
@@ -246,4 +300,3 @@
 - Ensured the comprehensive implementation with proper threshold checking logic was retained.
 - Updated documentation and test cases to reflect the changes.
 - Successfully verified the fix with a clean build.
-

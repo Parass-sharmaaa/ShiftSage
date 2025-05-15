@@ -31,9 +31,11 @@ export function OvertimeSection() {
       return allRequests.filter(req => req.vp_approval_required === false);
     }
     
-    // For Department Head - only show requests from their department
-    if (isDepartmentHead) {
-      return overtimeRequests.filter(req => req.department === user?.department);
+    // For Department Head - only show requests from their department(s)
+    if (isDepartmentHead && user?.department && user.department.length > 0) {
+      return overtimeRequests.filter(req => 
+        user.department!.includes(req.department) // req.department is string
+      );
     }
     
     // For Super Admin - show ONLY requests where vp_approval_required is true
@@ -58,7 +60,7 @@ export function OvertimeSection() {
       // Department filter should be pre-filtered for department heads
       const matchesDepartment = isDepartmentHead 
         ? true 
-        : departmentFilter === "all" || request.department === departmentFilter
+        : departmentFilter === "all" || (Array.isArray(request.department) ? request.department.includes(departmentFilter) : request.department === departmentFilter)
       
       return matchesSearch && matchesStatus && matchesDepartment
     }).sort((a, b) => {
@@ -72,7 +74,8 @@ export function OvertimeSection() {
   // Memoize unique departments - for department heads, this should only show their department
   const departments = useMemo(() => {
     if (isDepartmentHead && user?.department) {
-      return [user.department];
+      const userDept = Array.isArray(user.department) ? user.department[0] : user.department;
+      return [userDept];
     }
     
     const deptSet = new Set<string>();
@@ -186,7 +189,7 @@ export function OvertimeSection() {
             ? "View and manage high threshold overtime requests"
             : isPlantManager
               ? "View and manage all overtime requests"
-              : `View and manage overtime requests for ${user?.department} department`}
+              : `View and manage overtime requests for ${user?.department?.join(', ')} department(s)`}
         </CardDescription>
       </CardHeader>
       <CardContent>

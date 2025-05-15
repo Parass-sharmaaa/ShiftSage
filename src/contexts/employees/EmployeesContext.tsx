@@ -43,7 +43,17 @@ export function EmployeesProvider({ children }: { children: React.ReactNode }) {
   });
   
   // Extract employees and total count from query data
-  const employees = useMemo(() => data?.pages ? data.pages.flatMap(page => page.employees) : [], [data]);
+  const employees = useMemo(() =>
+    data?.pages
+      ? data.pages.flatMap(page =>
+          page.employees.map(emp => ({
+            ...emp,
+            department: Array.isArray(emp.department) ? emp.department : (emp.department ? [emp.department] : [])
+          }))
+        )
+      : [],
+    [data]
+  );
   const totalCount = data?.pages?.[0]?.totalCount || 0;
   const error = queryError ? (queryError as Error).message : null;
   
@@ -67,7 +77,7 @@ export function EmployeesProvider({ children }: { children: React.ReactNode }) {
 
   // Function to get employees by department
   const getEmployeesByDepartment = (department: string) => {
-    return employees.filter(emp => emp.department === department);
+    return employees.filter(emp => Array.isArray(emp.department) ? emp.department.includes(department) : emp.department === department);
   };
 
   return (

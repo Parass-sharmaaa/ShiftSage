@@ -1,4 +1,3 @@
-
 import { Card, CardContent } from "@/components/ui/card";
 import { Employee } from "@/pages/employee/hooks/useEmployeeManagement";
 import { EmployeesList } from "./sections/EmployeesList";
@@ -27,7 +26,6 @@ export function EmployeesSection({
     canCreateEmployees,
     isNewUserDialogOpen,
     setIsNewUserDialogOpen,
-    handleRoleChange,
     handleDepartmentChange,
     addEmployee
   } = useEmployeesList();
@@ -75,7 +73,6 @@ export function EmployeesSection({
             isNewUserDialogOpen={isNewUserDialogOpen}
             setIsNewUserDialogOpen={setIsNewUserDialogOpen}
             addEmployee={addEmployee}
-            handleRoleChange={handleRoleChange}
             handleDepartmentChange={handleDepartmentChange}
             onViewProfile={handleViewProfile}
             onEdit={handleEdit}

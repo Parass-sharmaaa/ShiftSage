@@ -7,12 +7,32 @@ import logger from "@/lib/logger";
 import { useEmployees } from "@/hooks/useQueryHooks";
 import { supabase } from "@/integrations/supabase/client";
 
+// Define interface for employee data returned from useEmployees hook
+interface EmployeeData {
+  id: string;
+  name?: string;
+  email?: string;
+  role?: string;
+  department?: string;
+  position?: string;
+  status?: string;
+  shift?: string;
+  residency?: string;
+  worker_type?: string;
+  firstName?: string;
+  lastName?: string;
+}
+
 export function useEmployeesList() {
   const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
   const { user } = useAuth();
 
   // Use department filter based on user role
-  const departmentFilter = user?.role === "hr" ? user.department : undefined;
+  // If HR user has multiple departments, this will use the first one for filtering.
+  // If all departments for an HR user should be considered, this logic or the underlying useEmployees hook would need changes.
+  const departmentFilter = user?.role === "hr" && Array.isArray(user.department) && user.department.length > 0 
+    ? user.department[0] 
+    : (user?.role === "hr" && typeof user.department === 'string' ? user.department : undefined);
   
   // Use React Query hook for efficient, cached data fetching
   const { 
@@ -25,57 +45,30 @@ export function useEmployeesList() {
   });
 
   // Format employees data for the UI with proper name handling
-  const users = employeesData?.employees?.map(emp => {
-    // Ensure we have a properly formatted name
-    const fullName = emp.firstName && emp.lastName 
-      ? `${emp.firstName} ${emp.lastName}` 
-      : (("name" in emp && emp.name) ? emp.name : (("label" in emp && emp.label) ? emp.label : "Unknown"));
-      
+  const users: Employee[] = employeesData?.employees?.map((emp: EmployeeData) => { // Using EmployeeData type instead of any
     return {
       id: emp.id,
-      name: fullName, // Use the properly formatted name
-      email: emp.email,
-      role: emp.role,
-      department: "department" in emp && emp.department ? emp.department : "",
-      position: "position" in emp && emp.position ? emp.position : "",
-      status: "status" in emp && emp.status ? emp.status : "Active",
-      shift: "shift" in emp && emp.shift ? emp.shift : "",
-      residency: "residency" in emp && emp.residency ? emp.residency : "Resident",
-      worker_type: "workerType" in emp && emp.workerType ? emp.workerType : "Full-time",
+      name: (typeof emp.name === 'string' && emp.name) ? emp.name : 'Unknown',
+      email: (emp.email as string) || '',
+      role: emp.role as UserRole, // Assuming emp.role is already UserRole compatible from useEmployees
+      department: (emp.department as string) || '',
+      position: (emp.position as string) || '',
+      status: (emp.status as string) || 'Active',
+      shift: (emp.shift as string) || '',
+      residency: (emp.residency as string) || 'FROM_HOOK_EMPTY_OR_NULL', // Changed default
+      worker_type: (emp.worker_type as string) || 'Full-time',
     };
   }) || [];
 
   const canCreateEmployees = user && ["app_owner", "super_admin", "hr"].includes(user.role);
 
-  const handleRoleChange = async (userId: string, newRole: UserRole) => {
-    try {
-      logger.debug("Handling role change", { userId, newRole });
-      
-      // Use direct Supabase call
-      const { error } = await supabase
-        .from("employees")
-        .update({ role: newRole, updated_at: new Date().toISOString() })
-        .eq("id", userId);
-      
-      if (error) throw error;
-      
-      // Refresh the cache after update
-      await refetchEmployees();
-      
-      toast.success("User role updated successfully");
-    } catch (error) {
-      logger.error("Error changing role:", { error: String(error) });
-      toast.error("Failed to update user role");
-    }
-  };
-  
   const handleDepartmentChange = async (userId: string, newDepartment: string) => {
     try {
       logger.debug("Handling department change", { userId, newDepartment });
       
       // Use direct Supabase call
       const { error } = await supabase
-        .from("employees")
+        .from('employees')
         .update({ department: newDepartment, updated_at: new Date().toISOString() })
         .eq("id", userId);
       
@@ -130,7 +123,7 @@ export function useEmployeesList() {
       
       // Use direct Supabase call
       const { data, error } = await supabase
-        .from("employees")
+        .from('employees')
         .insert(employeeData)
         .select();
       
@@ -167,7 +160,6 @@ export function useEmployeesList() {
     canCreateEmployees,
     isNewUserDialogOpen,
     setIsNewUserDialogOpen,
-    handleRoleChange,
     handleDepartmentChange,
     addEmployee
   };

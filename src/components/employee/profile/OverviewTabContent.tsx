@@ -1,7 +1,7 @@
 import { Database } from '@/types/supabase-types';
 
 // Define the correct type using the database schema
-type EmployeeRow = Database['public']['Tables']['employees']['Row'];
+type EmployeeRow = Database['ShiftSage']['Tables']['employees']['Row'];
 
 interface OverviewTabContentProps {
   employee: Pick<

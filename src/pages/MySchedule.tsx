@@ -242,7 +242,7 @@ const MySchedule = () => {
           
           <div className="mt-4 text-sm text-muted-foreground">
             <p>Your assigned shift: {user.shift} Shift</p>
-            <p>Department: {user.department}</p>
+            <p>Department: {Array.isArray(user.department) ? user.department.join(', ') : user.department}</p>
             <p>Position: {user.position || 'Not assigned'}</p>
           </div>
         </CardContent>

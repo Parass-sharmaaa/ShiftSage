@@ -7,7 +7,7 @@ import logger from "@/lib/logger"
  * Hook for overtime request submission functionality
  */
 export const useOvertimeRequests = (
-  user: { id: string; companyId?: string; email?: string; name?: string; department?: string } | null,
+  user: { id: string; companyId?: string; email?: string; name?: string; department?: string[] } | null,
   setOvertimeRequests: React.Dispatch<React.SetStateAction<OvertimeRequest[]>>,
   setLoading: React.Dispatch<React.SetStateAction<boolean>>,
   setError: React.Dispatch<React.SetStateAction<string | null>>
@@ -88,7 +88,7 @@ export const useOvertimeRequests = (
       const requestData = {
         employee_id: employeeId,
         employee_name: user.name || 'Unknown',
-        department: user.department || 'Unknown',
+        department: user.department && user.department.length > 0 ? user.department[0] : 'Unknown',
         date: request.date,
         hours: request.hours,
         start_time: request.startTime,
@@ -234,8 +234,10 @@ export const useOvertimeRequests = (
         .order('submitted_at', { ascending: false })
 
       // Filter based on user role and department
-      if (user.department) {
-        query = query.eq('department', user.department)
+      if (user.department && user.department.length > 0) {
+        // Assuming 'overtime_requests.department' is a single text field,
+        // and we want to fetch requests where this field is one of the user's departments.
+        query = query.in('department', user.department)
       }
 
       const { data, error } = await query
