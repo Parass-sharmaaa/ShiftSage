@@ -72,8 +72,8 @@ export async function throttledSelect<T>(
 ): Promise<{ data: T[] | null; error: unknown }> {
   const requestKey = `select:${table}:${query}:${JSON.stringify(options)}`;
   return throttledSupabaseRequest(requestKey, async () => {
-    // Add await to ensure we return a Promise with the proper structure
-    return await supabase.from(table).select(query, options);
+    const schemaTable = table;
+    return await supabase.from(schemaTable).select(query, options);
   });
 }
 

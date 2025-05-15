@@ -59,6 +59,7 @@ export function Sidebar({ className }: React.HTMLAttributes<HTMLDivElement>) {
   
   // HR links
   const hrLinks = [
+    { path: "/pending-requests", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Pending Requests" },
     { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
     { path: "/reports", icon: <FileTextIcon className="h-4 w-4" />, label: "Reports" },
     { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Company Settings" },

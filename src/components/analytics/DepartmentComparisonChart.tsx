@@ -93,46 +93,65 @@ const DepartmentComparisonChart = forwardRef<DepartmentComparisonChartHandle, De
     { id: "per_employee", label: "Per Employee" }
   ]
 
-  // Process data to show employee-wise overtime
+  // Process data for the "Per Employee" tab
   const employeeData = useMemo<EmployeeData[]>(() => {
     if (!data?.length || activeTab !== "per_employee") return [];
 
-    // For department heads, show only their department's employees
-    if (user?.role === "department_head") {
-      const deptData = data.find(d => d.department === user.department);
-      return deptData?.employees?.map(emp => ({
-        name: emp.name,
-        hours: emp.hours,
-        department: deptData.department
-      })) || [];
+    const relevantEmployeeBreakdowns: { name: string; hours: number; department?: string }[] = [];
+
+    if (user?.role === "department_head" && user.department && Array.isArray(user.department)) {
+      // Collect employeeBreakdown from all departments the user manages
+      user.department.forEach(userDeptName => {
+        const deptSpecificData = data.find(d => d.department === userDeptName);
+        if (deptSpecificData && deptSpecificData.employeeBreakdown) {
+          deptSpecificData.employeeBreakdown.forEach(emp => {
+            relevantEmployeeBreakdowns.push({ ...emp, department: deptSpecificData.department });
+          });
+        }
+      });
+    } else {
+      // For other roles or if user.department is not an array (e.g. single admin view)
+      // Flatten all employeeBreakdowns from the input data
+      data.forEach(deptData => {
+        if (deptData.employeeBreakdown) {
+          deptData.employeeBreakdown.forEach(emp => {
+            relevantEmployeeBreakdowns.push({ ...emp, department: deptData.department });
+          });
+        }
+      });
     }
 
-    // For other roles (admin/company_owner), show all employees
-    return data.flatMap(dept => 
-      dept.employees?.map(emp => ({
-        name: emp.name,
-        hours: emp.hours,
-        department: dept.department
-      })) || []
-    );
+    // Aggregate hours for employees who might appear in multiple department breakdowns
+    const aggregatedEmployees: { [name: string]: EmployeeData } = {};
+    relevantEmployeeBreakdowns.forEach(emp => {
+      if (!aggregatedEmployees[emp.name]) {
+        aggregatedEmployees[emp.name] = { name: emp.name, hours: 0, department: emp.department }; // Keep first department seen for simplicity
+      }
+      aggregatedEmployees[emp.name].hours += emp.hours;
+    });
+
+    return Object.values(aggregatedEmployees);
+
   }, [data, user, activeTab]);
   
-  // Sort employees by overtime hours in descending order
+  // Sort data for chart display (Top 5)
   const sortedData = useMemo<(EmployeeData | DepartmentData)[]>(() => {
     if (activeTab === "per_employee") {
       return [...employeeData]
-        .filter(emp => emp.hours > 0)
+        .filter(emp => emp.hours > 0) // Ensure hours are positive
         .sort((a, b) => b.hours - a.hours)
-        .slice(0, 5); // Show top 5 employees
+        .slice(0, 10); // Show top 10 employees for more detail, or keep 5
     } else {
-      // For hours tab, show department totals
+      // For "hours" tab, process department totals from the input 'data'
+      // The input 'data' from useDepartmentComparison is already {department, hours, perEmployee, employeeBreakdown}
       return data
         .map(dept => ({
-          name: dept.department,
-          hours: dept.hours
+          name: dept.department, // This is the department name
+          hours: dept.hours       // This is the total hours for that department
         }))
+        .filter(dept => dept.hours > 0) // Ensure hours are positive
         .sort((a, b) => b.hours - a.hours)
-        .slice(0, 5); // Show top 5 departments
+        .slice(0, 10); // Show top 10 departments, or keep 5
     }
   }, [employeeData, data, activeTab]);
 

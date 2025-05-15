@@ -165,7 +165,6 @@ export function useApprovalHandlers(
     }
     
     if (!comment?.trim()) {
-      toast.error("Please provide a reason for rejection");
       return false;
     }
     

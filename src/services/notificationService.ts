@@ -3,8 +3,8 @@ import type { Database } from '@/types/supabase-types'
 import { NotificationConfiguration, NotificationRecipient } from '@/integrations/supabase/types'
 
 // Type for basic notification from database
-type Notification = Database['public']['Tables']['notifications']['Row']
-type NotificationInsert = Database['public']['Tables']['notifications']['Insert']
+type Notification = Database['ShiftSage']['Tables']['notifications']['Row']
+type NotificationInsert = Database['ShiftSage']['Tables']['notifications']['Insert']
 
 // Extended type that includes metadata
 interface NotificationWithMetadata extends Omit<NotificationInsert, 'id'> {
@@ -180,19 +180,19 @@ export class NotificationService {
     }
 
     // Always send to super admin
-    const { data: superAdmin, error } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from('profiles')
-      .select('id')
+      .select('id, email, role')
       .eq('role', 'super-admin')
-      .single()
+      .single();
 
-    if (error) {
-      return
+    if (profileError) {
+      return;
     }
 
-    if (superAdmin) {
+    if (profile) {
       await this.createNotification({
-        user_id: superAdmin.id,
+        user_id: profile.id,
         title: 'Overtime Threshold Exceeded',
         message,
         metadata: metadataObj,

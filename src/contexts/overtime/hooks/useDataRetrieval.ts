@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client"
  * Hook for overtime data retrieval functionality
  */
 export const useDataRetrieval = (
-  user: { id: string; name?: string; role?: string; department?: string } | null,
+  user: { id: string; name?: string; role?: string; department?: string[] } | null,
   overtimeRequests: OvertimeRequest[],
 ) => {  
   const getOvertimeRequestById = (id: string) => {
@@ -68,9 +68,10 @@ export const useDataRetrieval = (
     }
 
     if (user?.role === 'department_head') {
+      // Department head sees pending requests from any of their departments
       return overtimeRequests.filter(request =>
         request.status?.toLowerCase() === 'pending' &&
-        request.department === user.department
+        user.department?.includes(request.department) // request.department is string
       );
     }
 
@@ -78,9 +79,11 @@ export const useDataRetrieval = (
   };
   
   const getDepartmentRequests = () => {
-    if (!user || !user.department) return [];
-    // Include all requests from the department, regardless of status or threshold
-    return overtimeRequests.filter(request => request.department === user.department);
+    if (!user || !user.department || user.department.length === 0) return [];
+    // Include all requests from any of the user's departments, regardless of status or threshold
+    return overtimeRequests.filter(request => 
+      user.department?.includes(request.department) // request.department is string
+    );
   };
   
   const getDashboardStats = () => {
@@ -89,9 +92,11 @@ export const useDataRetrieval = (
     // Determine which requests to show based on role
     let relevantRequests = overtimeRequests;
     
-    if (user.role?.toLowerCase() === 'department_head' && user.department) {
-      // Department head should only see requests from their department
-      relevantRequests = overtimeRequests.filter(req => req.department === user.department);
+    if (user.role?.toLowerCase() === 'department_head' && user.department && user.department.length > 0) {
+      // Department head should only see requests from their department(s)
+      relevantRequests = overtimeRequests.filter(req => 
+        user.department?.includes(req.department) // req.department is string
+      );
     } else if (!['super_admin', 'hr'].includes(user.role?.toLowerCase() || '')) {
       // Other roles see only their own requests
       relevantRequests = getUserRequests();

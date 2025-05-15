@@ -1,10 +1,9 @@
-
 import { Clock, BarChart, MousePointerClick, CheckCircle, AlertTriangle } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
 interface StatMetricCardProps {
-  title: string
+  title: React.ReactNode
   value: string | number
   trend?: {
     value: number
@@ -56,7 +55,7 @@ const StatMetricCard = ({ title, value, trend, icon, className }: StatMetricCard
       <CardContent className="p-6">
         <div className="flex items-center gap-2 mb-2 text-sm text-muted-foreground">
           {getIcon()}
-          <span>{title}</span>
+          {title}
         </div>
         
         <div className="flex flex-col">

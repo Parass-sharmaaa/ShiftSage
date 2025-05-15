@@ -71,7 +71,7 @@ export const useOvertimeBase = () => {
       
       // Direct query to Supabase without any filters to ensure we get all employees
       const { data, error } = await supabase
-        .from("employees")
+        .from('employees')
         .select("*");
       
       if (error) {
@@ -133,7 +133,7 @@ export const useOvertimeBase = () => {
       
       // Direct query to get all employees
       const { data, error } = await supabase
-        .from("employees")
+        .from('employees')
         .select("*");
       
       if (error) {
@@ -178,7 +178,7 @@ export const useOvertimeBase = () => {
       
       // Direct query to get employees for a specific department
       const { data, error } = await supabase
-        .from("employees")
+        .from('employees')
         .select("*")
         .eq("department", department);
       

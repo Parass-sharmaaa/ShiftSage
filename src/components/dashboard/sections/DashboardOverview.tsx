@@ -30,7 +30,7 @@ const DashboardOverview = ({
 }: DashboardOverviewProps) => {
   const navigate = useNavigate()
   // Updated role check to use valid roles
-  const isManager = user.role === 'plant_manager' || user.role === 'super_admin'
+  const isManager = user.role === 'plant_manager' || user.role === 'super_admin' || user.role === 'hr'
   
   return (
     <>

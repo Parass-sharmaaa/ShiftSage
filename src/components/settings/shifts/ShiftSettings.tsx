@@ -32,6 +32,7 @@ export function ShiftSettings() {
         .from('shifts')
         .select('*')
         .eq('company_id', user.companyId)
+        .eq('is_del', 'N')
         .order('name', { ascending: true })
       if (error) throw error
       // Map to our type format
@@ -75,10 +76,10 @@ export function ShiftSettings() {
   // Event handler for deleting a shift
   const handleDeleteShift = async (shiftId: string) => {
     try {
-      // Delete shift from Supabase
+      // Soft delete shift in Supabase
       const { error } = await supabase
         .from('shifts')
-        .delete()
+        .update({ is_del: 'Y' })
         .eq('id', shiftId)
       
       if (error) throw error

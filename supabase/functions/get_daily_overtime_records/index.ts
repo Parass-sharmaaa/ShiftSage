@@ -23,12 +23,23 @@ serve(async (req: Request) => {
       );
     }
 
+console.log('Edge Function Booted');
+   // @ts-expect-error: Deno.env is available in Supabase Edge runtime
+console.log('SUPABASE_URL:', Deno.env.get('SUPABASE_URL') ? '[set]' : '[missing]');
+   // @ts-expect-error: Deno.env is available in Supabase Edge runtime
+console.log('SUPABASE_ANON_KEY:', Deno.env.get('SUPABASE_ANON_KEY') ? '[set]' : '[missing]');
+    
     // Create a Supabase client with the project URL and anon key
     const supabaseClient = createClient(
       // @ts-expect-error: Deno.env is available in Supabase Edge runtime
       Deno.env.get('SUPABASE_URL') ?? '',
       // @ts-expect-error: Deno.env is available in Supabase Edge runtime
-      Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      {
+        db: {
+          schema: 'ShiftSage'
+        }
+      }
     );
 
     // Build the query to get daily overtime records
@@ -47,7 +58,12 @@ serve(async (req: Request) => {
 
     // Add department filter if provided
     if (department) {
-      query = query.eq('department', department);
+      if (Array.isArray(department) && department.length > 0) {
+        query = query.in('department', department);
+      } else if (typeof department === 'string') {
+        query = query.eq('department', department);
+      }
+      // If department is an empty array or other type, no department filter is applied
     }
 
     // Execute the query

@@ -28,7 +28,7 @@ export const DepartmentSelector = ({ department, onChange }: DepartmentSelectorP
     try {
       setIsLoading(true);
       setHasError(false);
-      let query = supabase.from('departments').select('name');
+      let query = supabase.from('departments').select('name').eq('is_del', 'N');
       
       // Filter by company_id if available
       if (user?.companyId) {

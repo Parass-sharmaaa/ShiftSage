@@ -40,12 +40,20 @@ const Audit = () => {
   // Fetch daily overtime records for the user's company (and department if department_head)
   const companyId = user?.company_id;
   const userRole = user?.role;
-  const userDept = user?.department;
   
-  // Only pass department if department_head
+  // Normalize user.department to always be string[]
+  const userAuthDept = user?.department;
+  const userDept = useMemo(() => {
+    if (typeof userAuthDept === 'string') {
+      return userAuthDept.split(',').map(d => d.trim()).filter(d => d);
+    }
+    return Array.isArray(userAuthDept) ? userAuthDept : [];
+  }, [userAuthDept]);
+  
+  // Only pass department if department_head and userDept has entries
   const { data: overtimeRecordsResponse, isLoading, error, refetch } = useDailyOvertimeRecords({ 
     companyId: companyId || '', // Empty string if undefined
-    department: userRole === 'department_head' ? userDept : undefined,
+    department: userRole === 'department_head' && userDept.length > 0 ? userDept : undefined,
     enabled: !!companyId // Only run query if companyId exists
   });
   
@@ -145,8 +153,10 @@ const Audit = () => {
       })
       // Add department filtering for department_head
       .filter((rec) => {
-        if (userRole === 'department_head') {
-          return rec.department === userDept;
+        if (userRole === 'department_head' && userDept && userDept.length > 0) {
+          // rec.department is a string from overtime_requests records or joined employees
+          // userDept is guaranteed to be string[] here
+          return userDept.includes(rec.department);
         }
         return true;
       })
@@ -219,8 +229,10 @@ const Audit = () => {
   // Group by employee+month for monthly data (flattened)
   const monthlyRows: EmployeeMonthRow[] = useMemo(() => {
     const filteredDayWiseData = dayWiseData.filter(record => {
-      if (userRole === 'department_head') {
-        return record.department === userDept;
+      if (userRole === 'department_head' && userDept && userDept.length > 0) {
+        // record.department is a string
+        // userDept is guaranteed to be string[] here
+        return userDept.includes(record.department);
       }
       return true;
     });

@@ -1,4 +1,3 @@
-
 import { User, OvertimeRequest, Shift, DashboardStats, OvertimeByDepartment } from '@/types'
 
 /**
@@ -31,22 +30,38 @@ export function useOvertimeDataRetrieval(
       )
     }
     
-    if (user.department) {
+    // For roles like department_head or plant_manager who might have multiple departments
+    if ((user.role === 'department_head' || user.role === 'plant_manager') && user.department && user.department.length > 0) {
       return overtimeRequests.filter(request => 
         request.status === 'pending' && 
-        request.department === user.department
-      )
+        user.department!.includes(request.department) // request.department is string
+      );
+    }
+    
+    // Fallback for other users with a department, or if the above roles only have one/no department (though covered by length check)
+    // This part might need more specific role-based logic if other roles can have departments and view pending items.
+    // For now, if it's not a multi-dept role as above, and they have a department, filter by the first one.
+    // This maintains some of the original structure if user.department was ever a single string for some roles.
+    if (user.department && user.department.length > 0) { 
+      const userDept = user.department[0]; // Default to first department if not a specific multi-dept role from above
+      return overtimeRequests.filter(request => 
+        request.status === 'pending' && 
+        request.department === userDept 
+      );
     }
     
     return []
   }
   
   /**
-   * Get all overtime requests for the current user's department
+   * Get all overtime requests for the current user's department(s)
    */
   const getDepartmentRequests = (): OvertimeRequest[] => {
-    if (!user || !user.department) return []
-    return overtimeRequests.filter(request => request.department === user.department)
+    if (!user || !user.department || user.department.length === 0) return [];
+    // Returns requests if their single department string is in the user's department array
+    return overtimeRequests.filter(request => 
+      user.department!.includes(request.department) // request.department is string
+    );
   }
   
   /**
@@ -110,7 +125,7 @@ export function useOvertimeDataRetrieval(
    * Get employees in a specific department
    */
   const getDepartmentEmployees = (departmentId: string): User[] => {
-    return employees.filter(employee => employee.department === departmentId)
+    return employees.filter(employee => Array.isArray(employee.department) ? employee.department.includes(departmentId) : employee.department === departmentId)
   }
   
   /**

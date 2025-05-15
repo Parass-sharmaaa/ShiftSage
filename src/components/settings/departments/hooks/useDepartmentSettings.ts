@@ -8,8 +8,8 @@ export function useDepartmentSettings() {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [, setError] = useState<string | null>(null);
-  const [companyId] = useState<string | null>(null);
   const { user } = useAuth();
+  const companyId = user?.companyId || null;
 
   // Fetch departments based on user role and company
   const fetchDepartments = useCallback(async () => {
@@ -24,7 +24,8 @@ export function useDepartmentSettings() {
       // Get departments
       const { data: departmentData, error: departmentsError } = await supabase
         .from('departments')
-        .select('*');
+        .select('*')
+        .eq('is_del', 'N');
       
       if (departmentsError) {
         throw departmentsError;
@@ -157,7 +158,7 @@ export function useDepartmentSettings() {
       // Proceed with deletion
       const { error } = await supabase
         .from('departments')
-        .delete()
+        .update({ is_del: 'Y' })
         .eq('id', id);
       
       if (error) {
@@ -167,7 +168,6 @@ export function useDepartmentSettings() {
       
       // Update state to remove the deleted department
       setDepartments(prev => prev.filter(dept => dept.id !== id));
-      toast.success('Department deleted successfully');
       return true;
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : 'An unexpected error occurred');

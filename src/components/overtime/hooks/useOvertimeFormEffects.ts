@@ -77,10 +77,11 @@ export function useOvertimeFormEffects({
         // Get employees from the centralized context based on user role
         let employeesToUse: User[] = [];
         
-        if (user.role === 'department_head' && user.department) {
-          logger.info(`[useOvertimeFormEffects] Getting employees for department: ${user.department}`);
-          employeesToUse = getEmployeesByDepartment(user.department);
-          logger.info(`[useOvertimeFormEffects] Got ${employeesToUse.length} department employees from context`);
+        if (user.role === 'department_head' && user.department && user.department.length > 0) {
+          const primaryDepartment = user.department[0];
+          logger.info(`[useOvertimeFormEffects] Getting employees for department: ${primaryDepartment} (Primary for DH with ${user.department.length} depts)`);
+          employeesToUse = getEmployeesByDepartment(primaryDepartment);
+          logger.info(`[useOvertimeFormEffects] Got ${employeesToUse.length} department employees from context for ${primaryDepartment}`);
         } else if (['plant_manager', 'hr', 'super_admin'].includes(user.role)) {
           logger.info('[useOvertimeFormEffects] Using all employees from context');
           employeesToUse = contextEmployees;

@@ -1,16 +1,17 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { format as formatDate } from "date-fns"
-import { CalendarIcon, Download, FileText, PieChart, Clock, Calendar as CalendarIcon2, Users } from "lucide-react"
+import { CalendarIcon, Download, FileText, PieChart } from "lucide-react"
 import { toast } from "sonner"
 import { exportReportAsPDF } from '@/utils/reportUtils';
 import DailyOvertimeReport from './DailyOvertimeReport';
 import DepartmentAllocationReport from './DepartmentAllocationReport';
 import { useAuth } from "@/contexts/auth";
+import { supabase } from "@/integrations/supabase/client"
 
 interface ReportType {
   id: string
@@ -21,9 +22,6 @@ interface ReportType {
 const reportTypes: ReportType[] = [
   { id: "daily-overtime", label: "Daily Overtime Summary", icon: <FileText className="h-4 w-4 mr-2" /> },
   { id: "department-allocation", label: "Department Allocation", icon: <PieChart className="h-4 w-4 mr-2" /> },
-  { id: "employee-overtime", label: "Employee Overtime", icon: <Users className="h-4 w-4 mr-2" /> },
-  { id: "cost-analysis", label: "Cost Analysis", icon: <Clock className="h-4 w-4 mr-2" /> },
-  { id: "schedule-compliance", label: "Schedule Compliance", icon: <CalendarIcon2 className="h-4 w-4 mr-2" /> },
 ]
 
 const ReportGenerator = () => {
@@ -34,6 +32,21 @@ const ReportGenerator = () => {
   const [department, setDepartment] = useState("all")
   const [reportFormat, setReportFormat] = useState("pdf")
   const [selectedReports, setSelectedReports] = useState<string[]>(["daily-overtime", "department-allocation"])
+  const [departments, setDepartments] = useState<string[]>([])
+
+  // Fetch departments from Supabase
+  useEffect(() => {
+    const fetchDepartments = async () => {
+      const { data, error } = await supabase
+        .from('departments')
+        .select('name')
+        .order('name')
+      if (!error && data) {
+        setDepartments(data.map((d: { name: string }) => d.name))
+      }
+    }
+    fetchDepartments()
+  }, [])
 
   const toggleReportType = (reportId: string) => {
     setSelectedReports(current => 
@@ -169,11 +182,9 @@ const ReportGenerator = () => {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Departments</SelectItem>
-            <SelectItem value="production">Production</SelectItem>
-            <SelectItem value="logistics">Logistics</SelectItem>
-            <SelectItem value="customer-service">Customer Service</SelectItem>
-            <SelectItem value="warehouse">Warehouse</SelectItem>
-            <SelectItem value="administration">Administration</SelectItem>
+            {departments.map((dept) => (
+              <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>

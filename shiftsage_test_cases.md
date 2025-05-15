@@ -17,6 +17,8 @@ This document defines **best-case, worst-case, and edge-case test scenarios** fo
    - All actions executed are traceable to the impersonator.
 4. **Analytics dashboard loads**
    - Shows total registered companies, usage stats, last activity.
+   - All relevant charts are displayed and functional.
+   - Dashboard/Home page cards display accurate and relevant data.
 5. **No unauthorized access to internal company data (employee-level OT)**
 
 ### ❌ Worst Case Scenarios
@@ -28,6 +30,7 @@ This document defines **best-case, worst-case, and edge-case test scenarios** fo
    - API timeout or invalid email format → Error log generated.
 4. **Accessing company-specific settings (Plant threshold)**
    - Not allowed → should be greyed out or return 403 Forbidden.
+5. **Attempting to access the Settings page is blocked or redirects appropriately.**
 
 ### 🧪 Edge Cases
 1. **App Owner impersonates another App Owner**

@@ -1,8 +1,9 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { toast } from "sonner";
 import { UserRole } from "@/types";
 import { supabase } from "@/integrations/supabase/client"
 import logger from '@/lib/logger';
+import { useEmployees } from "@/hooks/useQueryHooks";
 
 // Type definition for Employee
 export interface Employee {
@@ -18,6 +19,22 @@ export interface Employee {
   worker_type: string;
 }
 
+// Define interface for employee data returned from useEmployees hook
+interface EmployeeFromQueryHook {
+  id: string;
+  email?: string;
+  role?: string;
+  firstName?: string;
+  lastName?: string;
+  name?: string;
+  department?: string;
+  position?: string;
+  status?: string;
+  shift?: string;
+  residency?: string;
+  worker_type?: string;
+}
+
 export function useEmployeeManagement() {
   // State management
   const [activeTab, setActiveTab] = useState("employees");
@@ -27,49 +44,46 @@ export function useEmployeeManagement() {
   const [isChangeDeptDialogOpen, setIsChangeDeptDialogOpen] = useState(false);
   const [isChangeStatusDialogOpen, setIsChangeStatusDialogOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<null | Employee>(null);
-  const [users, setUsers] = useState<Employee[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  
+  // Use useEmployees hook for data, loading state, and refetch
+  const { 
+    data: employeeData, 
+    isLoading, 
+    refetch: refetchEmployeeListFromQueryHook 
+  } = useEmployees({
+    pageSize: 1000, // Fetch a large number, assuming no client-side pagination in this hook
+    // department: undefined, // Or pass relevant filters if needed
+    enabled: true // Ensure it's enabled
+  });
 
-  // Fetch employees from Supabase
-  useEffect(() => {
-    async function fetchEmployees() {
-      try {
-        setIsLoading(true);
-        
-        const { data, error } = await supabase
-          .from('employees')
-          .select('*');
-          
-        if (error) {
-          throw error;
-        }
-        
-        // Transform the data to match the Employee type
-        const employees = data?.map(emp => ({
-          id: emp.id,
-          name: `${emp.first_name} ${emp.last_name}`,
-          email: emp.email,
-          role: emp.role as UserRole,
-          department: emp.department || '',
-          position: emp.position || '',
-          status: emp.status || 'Active',
-          shift: emp.shift || '',
-          residency: emp.residency || 'Resident',
-          worker_type: emp.worker_type || 'Full-time'
-        })) || [];
-        
-        setUsers(employees);
-        logger.debug('Loaded employees from Supabase', { count: employees.length });
-      } catch (error) {
-        logger.error('Error loading employees', { error });
-        toast.error('Failed to load employees');
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    
-    fetchEmployees();
-  }, []);
+  // Transform employeeData for consistency if necessary, or use directly
+  // The Employee type in this file might differ slightly from useEmployees's return.
+  // For now, let's assume useEmployees returns data compatible with the Employee interface here
+  // or can be easily mapped.
+  const users: Employee[] = useMemo(() => {
+    if (!employeeData?.employees) return [];
+    // Assuming employeeData.employees is an array of objects that need mapping
+    // to the local Employee interface if they are different.
+    // If they are already compatible, this mapping can be simplified or removed.
+    return employeeData.employees.map((emp: EmployeeFromQueryHook) => {
+      const fName = emp.firstName || '';
+      const lName = emp.lastName || '';
+      const calculatedName = `${fName} ${lName}`.trim(); // Ensures empty string if both are empty
+
+      return {
+        id: emp.id,
+        name: calculatedName, // Use the directly calculated name
+        email: emp.email as string || '',
+        role: emp.role as UserRole,
+        department: emp.department as string || '',
+        position: emp.position as string || '',
+        status: emp.status as string || 'Active', 
+        shift: emp.shift as string || '',
+        residency: emp.residency as string || 'Resident', 
+        worker_type: emp.worker_type as string || 'Full-time' 
+      };
+    });
+  }, [employeeData]);
 
   // Employee action handlers
   const viewEmployeeProfile = useCallback((employee: Employee) => {
@@ -126,10 +140,8 @@ export function useEmployeeManagement() {
         })
         .eq('id', updatedEmployee.id);
       if (error) throw error;
-      // Update local state
-      setUsers(users.map(user => 
-        user.id === updatedEmployee.id ? updatedEmployee : user
-      ));
+      // Refetch to update the list from source
+      await refetchEmployeeListFromQueryHook();
       setIsEditDialogOpen(false);
       toast.success("Employee information updated successfully");
     } catch {
@@ -145,10 +157,8 @@ export function useEmployeeManagement() {
         .update({ department: newDepartment })
         .eq('id', userId);
       if (error) throw error;
-      // Update local state
-      setUsers(users.map(user => 
-        user.id === userId ? { ...user, department: newDepartment } : user
-      ));
+      // Refetch to update the list from source
+      await refetchEmployeeListFromQueryHook();
       setIsChangeDeptDialogOpen(false);
       toast.success(`Department changed to ${newDepartment} successfully`);
     } catch {
@@ -164,10 +174,8 @@ export function useEmployeeManagement() {
         .update({ status: newStatus })
         .eq('id', userId);
       if (error) throw error;
-      // Update local state
-      setUsers(users.map(user => 
-        user.id === userId ? { ...user, status: newStatus } : user
-      ));
+      // Refetch from the source to ensure consistency
+      await refetchEmployeeListFromQueryHook();
       setIsChangeStatusDialogOpen(false);
       toast.success(`Status changed to ${newStatus} successfully`);
     } catch {
@@ -184,8 +192,8 @@ export function useEmployeeManagement() {
           .delete()
           .eq('id', userId);
         if (error) throw error;
-        // Update local state
-        setUsers(users.filter(user => user.id !== userId));
+        // Refetch to update the list from source
+        await refetchEmployeeListFromQueryHook();
         toast.success("Employee deleted successfully");
       }
     } catch {

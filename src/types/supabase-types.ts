@@ -1,6 +1,6 @@
 // Define Database schema types for Supabase
 export type Database = {
-  public: {
+  ShiftSage: {
     Tables: {
       companies: {
         Row: {
@@ -293,6 +293,6 @@ export type Database = {
 };
 
 // Export individual types for easier use
-export type OvertimeRequest = Database['public']['Tables']['overtime_requests']['Row'];
-export type OvertimeRequestInsert = Database['public']['Tables']['overtime_requests']['Insert'];
-export type OvertimeRequestUpdate = Database['public']['Tables']['overtime_requests']['Update'];
+export type OvertimeRequest = Database['ShiftSage']['Tables']['overtime_requests']['Row'];
+export type OvertimeRequestInsert = Database['ShiftSage']['Tables']['overtime_requests']['Insert'];
+export type OvertimeRequestUpdate = Database['ShiftSage']['Tables']['overtime_requests']['Update'];

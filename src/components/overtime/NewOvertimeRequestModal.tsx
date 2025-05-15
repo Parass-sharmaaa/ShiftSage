@@ -17,7 +17,7 @@ interface NewOvertimeRequestModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   userRole: UserRole;
-  userDepartment?: string;
+  userDepartment?: string[];
   companyId?: string | null;
 }
 
@@ -63,11 +63,11 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     }
   }, [open]);
 
-  // Fetch employees: department_head sees only their department, others see all
+  // Fetch employees: department_head sees only their department(s), others see all
   const { data: employeesData = [] } = useEmployees({
-    department: userRole === "department_head" ? userDepartment : undefined,
+    department: userRole === "department_head" ? userDepartment : undefined, // Pass the whole array
     page: 0,
-    pageSize: 100,
+    pageSize: 100, // Consider a larger size or pagination if many employees
   });
   // Get employees from the paginated response with proper typing
   const employees: User[] = useMemo(() => {
@@ -274,7 +274,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       
       // Insert the data and return the inserted record
       const { error: insertError, data } = await supabase
-        .from("overtime_requests")
+        .from('overtime_requests')
         .insert(overtimeData)
         .select();
       

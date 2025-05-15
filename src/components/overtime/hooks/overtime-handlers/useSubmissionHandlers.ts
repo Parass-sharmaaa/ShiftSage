@@ -179,7 +179,7 @@ export function useSubmissionHandlers({
               const submissionProps: DirectSubmissionProps = {
                 employeeId: selectedEmployeeId,
                 employeeName: employeeData.name,
-                department: employeeData.department || user.department || '',
+                department: employeeData.department || (user.department && user.department.length > 0 ? user.department[0] : '') || '',
                 date,
                 hours,
                 justification,
@@ -214,7 +214,7 @@ export function useSubmissionHandlers({
           const submissionProps: DirectSubmissionProps = {
             employeeId: selectedEmployeeId,
             employeeName: employeeName || "Unknown Employee",
-            department: user.department || '',
+            department: (user.department && user.department.length > 0 ? user.department[0] : '') || '',
             date,
             hours,
             justification,

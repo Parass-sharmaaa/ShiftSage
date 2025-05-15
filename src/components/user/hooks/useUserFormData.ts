@@ -21,7 +21,7 @@ export const useUserFormData = (open: boolean) => {
       // Fetch departments
       const { data: departmentsData, error: deptsError } = await supabase
         .from('departments')
-        .select('name')
+        .select('id, name')
         .order('name');
 
       if (deptsError) {
@@ -34,7 +34,7 @@ export const useUserFormData = (open: boolean) => {
       // Fetch shifts
       const { data: shiftsData, error: shiftsError } = await supabase
         .from('shifts')
-        .select('name')
+        .select('id, name')
         .order('name');
 
       if (shiftsError) {
@@ -47,9 +47,8 @@ export const useUserFormData = (open: boolean) => {
       // Fetch status values from actual employee records
       const { data: statusData, error: statusError } = await supabase
         .from('employees')
-        .select('status')
-        .not('status', 'is', null)
-        .order('status');
+        .select('id, name, email, role, department, position, shift, status, residency, worker_type')
+        .order('name');
       
       if (statusError) {
         logger.error("Error fetching statuses:", { error: statusError.message });
@@ -64,9 +63,8 @@ export const useUserFormData = (open: boolean) => {
       // Fetch residency values from actual employee records
       const { data: residencyData, error: residencyError } = await supabase
         .from('employees')
-        .select('residency')
-        .not('residency', 'is', null)
-        .order('residency');
+        .select('id, name, email, role, department, position, shift, status, residency, worker_type')
+        .order('name');
       
       if (residencyError) {
         logger.error("Error fetching residency options:", { error: residencyError.message });

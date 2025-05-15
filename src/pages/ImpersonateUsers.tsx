@@ -21,7 +21,7 @@ type ProfileUser = {
   first_name?: string;
   last_name?: string;
   role?: string;
-  department?: string;
+  department?: string[];
   position?: string;
 };
 
@@ -42,7 +42,8 @@ const ImpersonateUsersPage = () => {
       // We only want to fetch from profiles table
       const { data } = await supabase
         .from('profiles')
-        .select('id, email, name, first_name, last_name, role, department, position');
+        .select('*')
+        .order('created_at', { ascending: false });
       if (!data) {
         toast.error('Failed to load user profiles');
         setUsers([]);
@@ -62,7 +63,7 @@ const ImpersonateUsersPage = () => {
     (user.name && user.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
     (user.email && user.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
     (user.role && user.role.toLowerCase().includes(searchTerm.toLowerCase())) ||
-    (user.department && user.department.toLowerCase().includes(searchTerm.toLowerCase()))
+    (Array.isArray(user.department) && user.department.some(dep => dep.toLowerCase().includes(searchTerm.toLowerCase())))
   );
 
   const handleImpersonate = (userId: string) => {
@@ -115,7 +116,7 @@ const ImpersonateUsersPage = () => {
                   <TableCell className="font-medium">{user.name || `${user.first_name || ''} ${user.last_name || ''}`}</TableCell>
                   <TableCell>{user.email}</TableCell>
                   <TableCell>{user.role}</TableCell>
-                  <TableCell>{user.department}</TableCell>
+                  <TableCell>{Array.isArray(user.department) ? user.department.join(', ') : user.department || ''}</TableCell>
                   <TableCell className="text-right">
                     <Button
                       variant="outline"

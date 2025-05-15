@@ -43,7 +43,6 @@ const PendingRequests = () => {
     try {
       logger.debug('Manually refreshing pending requests');
       await refreshRequests();
-      toast.success('Refreshed successfully');
     } catch (error) {
       logger.error('Error manually refreshing:', error);
       toast.error('Failed to refresh. Please try again.');
@@ -55,25 +54,16 @@ const PendingRequests = () => {
   const allRequests = overtimeRequests || [];
   let filteredRequests: typeof allRequests = [];
 
-  if (user?.role === 'plant_manager') {
+  if (user?.role === 'plant_manager' || user?.role === 'hr') {
     filteredRequests = allRequests.filter(req => 
-      // Only show requests from department heads
       req.created_by_role?.toLowerCase() === 'department_head' && 
-      // Only show pending requests
       req.status === 'pending' &&
-      // Hide requests that require VP approval
       !req.vp_approval_required
     );
   } else if (user?.role === 'super_admin') {
-    // Super admin should only see:
-    // 1. Requests that require VP approval (threshold exceeded)
-    // 2. Requests created by plant managers
     filteredRequests = allRequests.filter(req => 
-      // Show requests that require VP approval
       (req.status === 'pending' && req.vp_approval_required) ||
-      // Or requests from plant managers
       (req.created_by_role?.toLowerCase() === 'plant_manager' && req.status === 'pending') ||
-      // Or requests already in VP approval status
       req.status === 'pending_vp_approval'
     );
   }
@@ -96,7 +86,7 @@ const PendingRequests = () => {
         </Button>
       </div>
       
-      {user?.role === 'plant_manager' && (
+      {(user?.role === 'plant_manager' || user?.role === 'hr') && (
         <Alert variant="default" className="bg-blue-50 border-blue-200">
           <InfoIcon className="h-4 w-4 text-blue-600" />
           <AlertTitle>Overtime Approval Thresholds</AlertTitle>
@@ -110,7 +100,7 @@ const PendingRequests = () => {
       
 
       
-      {(user?.role === 'plant_manager' || user?.role === 'super_admin') ? (
+      {(user?.role === 'plant_manager' || user?.role === 'hr' || user?.role === 'super_admin') ? (
         <RequestTable 
           requests={filteredRequests} 
           showActions={true} 

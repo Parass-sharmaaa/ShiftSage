@@ -48,7 +48,7 @@ export const useApprovals = (
       return true
       
     } catch (err: unknown) {
-      logger.error("Error approving overtime request:", err)
+      logger.error("Error approving overtime request:", { error: err })
       setError("Failed to approve overtime request")
       return false
     } finally {
@@ -96,7 +96,7 @@ export const useApprovals = (
       return true
       
     } catch (err: unknown) {
-      logger.error("Error rejecting overtime request:", err)
+      logger.error("Error rejecting overtime request:", { error: err })
       setError("Failed to reject overtime request")
       return false
     } finally {

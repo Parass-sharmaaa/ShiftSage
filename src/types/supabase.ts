@@ -8,7 +8,7 @@ export type Json =
   | Json[]
 
 export interface Database {
-  public: {
+  ShiftSage: {
     Tables: {
       companies: {
         Row: {
@@ -200,7 +200,7 @@ export interface Database {
           avatar: string | null
           company_id: string | null
           created_at: string
-          department: string | null
+          department: string[]
           email: string
           first_name: string | null
           id: string
@@ -217,7 +217,7 @@ export interface Database {
           avatar?: string | null
           company_id?: string | null
           created_at?: string
-          department?: string | null
+          department?: string[]
           email: string
           first_name?: string | null
           id: string
@@ -234,7 +234,7 @@ export interface Database {
           avatar?: string | null
           company_id?: string | null
           created_at?: string
-          department?: string | null
+          department?: string[]
           email?: string
           first_name?: string | null
           id?: string
@@ -299,8 +299,8 @@ export interface Database {
 }
 
 // Helper types for common tables
-export type Tables = Database['public']['Tables']
-export type Functions = Database['public']['Functions']
+export type Tables = Database['ShiftSage']['Tables']
+export type Functions = Database['ShiftSage']['Functions']
 
 export type Company = Tables['companies']['Row']
 export type CompanyInsert = Tables['companies']['Insert']
