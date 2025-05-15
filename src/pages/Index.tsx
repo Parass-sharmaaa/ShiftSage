@@ -139,7 +139,7 @@ const Index = () => {
               {/* Total Requests this month */}
               <div className="flex-1 min-w-[200px] flex">
                 <StatMetricCard
-                  title={<div className="flex items-center gap-1">Total Requests (Month)
+                  title={<div className="flex items-center gap-1 whitespace-nowrap">Total Requests (Month)
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -176,7 +176,7 @@ const Index = () => {
                 className={`flex-1 min-w-[200px] flex ${user?.role !== 'department_head' ? 'cursor-pointer transition-transform hover:scale-105' : ''}`}
               >
                 <StatMetricCard
-                  title={<div className="flex items-center gap-1">Pending Approval
+                  title={<div className="flex items-center gap-1 whitespace-nowrap">Pending Approval
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -210,7 +210,7 @@ const Index = () => {
               {/* Approval Rate this month */}
               <div className="flex-1 min-w-[200px] flex">
                 <StatMetricCard
-                  title={<div className="flex items-center gap-1">Approval Rate (Month)
+                  title={<div className="flex items-center gap-1 whitespace-nowrap">Approval Rate (Month)
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -244,7 +244,7 @@ const Index = () => {
               {/* Total Overtime Hours this month */}
               <div className="flex-1 min-w-[200px] flex">
                 <StatMetricCard
-                  title={<div className="flex items-center gap-1">Overtime Hours (Month)
+                  title={<div className="flex items-center gap-1 whitespace-nowrap">Overtime Hours (Month)
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -278,7 +278,7 @@ const Index = () => {
               {/* Week on Week Trend */}
               <div className="flex-1 min-w-[200px] flex">
                 <StatMetricCard
-                  title={<div className="flex items-center gap-1">Week on Week Trend
+                  title={<div className="flex items-center gap-1 whitespace-nowrap">Week-on-Week Trend (Hours)
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -341,17 +341,6 @@ const Index = () => {
                 <div className="flex items-center justify-between p-4 border-b">
                   <div className="flex items-center gap-2">
                     <h3 className="text-lg font-medium">Monthly Overtime</h3>
-                    <Button 
-                      variant="ghost" 
-                      size="sm"
-                      className="h-8 w-8 p-0"
-                      onClick={() => {
-                        // Force a refresh of the analytics data
-                        window.location.reload();
-                      }}
-                    >
-                      <RefreshCw className="h-4 w-4" />
-                    </Button>
                   </div>
                 </div>
                 <div className="p-4 relative">
