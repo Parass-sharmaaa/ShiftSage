@@ -145,7 +145,7 @@ const Index = () => {
                         <TooltipTrigger asChild>
                           <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
                         </TooltipTrigger>
-                        <TooltipContent className="max-w-xs text-xs">
+                        <TooltipContent className="max-w-xs text-xs whitespace-normal px-4 py-2">
                           <div className="font-semibold mb-1">What is this?</div>
                           <div>
                             The total number of overtime requests submitted in the current month, regardless of status.<br /><br />
@@ -182,7 +182,7 @@ const Index = () => {
                         <TooltipTrigger asChild>
                           <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
                         </TooltipTrigger>
-                        <TooltipContent className="max-w-xs text-xs">
+                        <TooltipContent className="max-w-xs text-xs whitespace-normal px-4 py-2">
                           <div className="font-semibold mb-1">What is this?</div>
                           <div>
                             The number of overtime requests currently awaiting approval.<br /><br />
@@ -216,7 +216,7 @@ const Index = () => {
                         <TooltipTrigger asChild>
                           <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
                         </TooltipTrigger>
-                        <TooltipContent className="max-w-xs text-xs">
+                        <TooltipContent className="max-w-xs text-xs whitespace-normal px-4 py-2">
                           <div className="font-semibold mb-1">What is this?</div>
                           <div>
                             The percentage of overtime requests approved out of all requests submitted this month.<br /><br />
@@ -250,7 +250,7 @@ const Index = () => {
                         <TooltipTrigger asChild>
                           <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
                         </TooltipTrigger>
-                        <TooltipContent className="max-w-xs text-xs">
+                        <TooltipContent className="max-w-xs text-xs whitespace-normal px-4 py-2">
                           <div className="font-semibold mb-1">What is this?</div>
                           <div>
                             The total number of approved overtime hours for the current month.<br /><br />
@@ -284,7 +284,7 @@ const Index = () => {
                         <TooltipTrigger asChild>
                           <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
                         </TooltipTrigger>
-                        <TooltipContent className="max-w-xs text-xs">
+                        <TooltipContent className="max-w-xs text-xs whitespace-normal px-4 py-2">
                           <div className="font-semibold mb-1">What is Week on Week Trend?</div>
                           <div>
                             This shows the percentage change in approved overtime hours between the last 7 days and the previous 7 days (within the current month).<br /><br />
