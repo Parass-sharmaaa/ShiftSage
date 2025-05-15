@@ -1,4 +1,3 @@
-
 import {
   Select,
   SelectContent,
@@ -12,7 +11,7 @@ import { useAuth } from "@/contexts/auth";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Info } from "lucide-react"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 interface DepartmentSelectorProps {
   department: string;
@@ -29,7 +28,7 @@ export const DepartmentSelector = ({ department, onChange }: DepartmentSelectorP
     try {
       setIsLoading(true);
       setHasError(false);
-      let query = supabase.from('departments').select('name');
+      let query = supabase.from('departments').select('name').eq('is_del', 'N');
       
       // Filter by company_id if available
       if (user?.companyId) {

@@ -1,4 +1,6 @@
+// @ts-expect-error: Deno Edge Function import, valid in Supabase Edge runtime
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
+// @ts-expect-error: Deno Edge Function import, valid in Supabase Edge runtime
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
 
 interface DailyOvertimeRecord {
@@ -21,10 +23,23 @@ serve(async (req: Request) => {
       );
     }
 
+console.log('Edge Function Booted');
+   // @ts-expect-error: Deno.env is available in Supabase Edge runtime
+console.log('SUPABASE_URL:', Deno.env.get('SUPABASE_URL') ? '[set]' : '[missing]');
+   // @ts-expect-error: Deno.env is available in Supabase Edge runtime
+console.log('SUPABASE_ANON_KEY:', Deno.env.get('SUPABASE_ANON_KEY') ? '[set]' : '[missing]');
+    
     // Create a Supabase client with the project URL and anon key
     const supabaseClient = createClient(
+      // @ts-expect-error: Deno.env is available in Supabase Edge runtime
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+      // @ts-expect-error: Deno.env is available in Supabase Edge runtime
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      {
+        db: {
+          schema: 'ShiftSage'
+        }
+      }
     );
 
     // Build the query to get daily overtime records
@@ -43,7 +58,12 @@ serve(async (req: Request) => {
 
     // Add department filter if provided
     if (department) {
-      query = query.eq('department', department);
+      if (Array.isArray(department) && department.length > 0) {
+        query = query.in('department', department);
+      } else if (typeof department === 'string') {
+        query = query.eq('department', department);
+      }
+      // If department is an empty array or other type, no department filter is applied
     }
 
     // Execute the query
@@ -60,19 +80,19 @@ serve(async (req: Request) => {
     // Group the data by date
     const dailyRecords: Record<string, DailyOvertimeRecord[]> = {};
     
-    data.forEach((record: any) => {
-      const date = record.date;
+    data.forEach((record) => {
+      const r = record as DailyOvertimeRecord;
+      const date = r.date;
       if (!dailyRecords[date]) {
         dailyRecords[date] = [];
       }
-      
       dailyRecords[date].push({
-        date: record.date,
-        employee_id: record.employee_id,
-        employee_name: record.employee_name,
-        department: record.department,
-        hours: record.hours,
-        status: record.status
+        date: r.date,
+        employee_id: r.employee_id,
+        employee_name: r.employee_name,
+        department: r.department,
+        hours: r.hours,
+        status: r.status
       });
     });
 

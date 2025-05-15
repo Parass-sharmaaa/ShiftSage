@@ -186,4 +186,21 @@ This file tracks the breakdown of core components and implementation steps for e
   - Step 1 complete: Code updated in useOvertimeFormHandlers.ts to call navigate(-1) after resetForm for relevant roles.
   - Step 2 pending: QA verification.
 
+### Feature: Audit Page - Monthly Tab
+- **Status:** Complete
+- **Core Components/Logic:**
+  - `EmployeeMonthRow` type
+  - `monthlyRows` useMemo for flattened data
+  - Updated table rendering for one row per employee per month
+- **Implementation Steps:**
+  1. Refactor data aggregation to flatten by employee+month
+  2. Update table to show Employee, Department, Month, Hours
+  3. Update CSV download logic
+  4. Update search and pagination
+- **Progress:**
+  - [x] Data logic refactored
+  - [x] Table rendering updated
+  - [x] CSV and search/pagination updated
+  - [x] Lint cleanup complete
+
 *(This section will be populated as we implement new features)* 

@@ -15,7 +15,7 @@ interface EmployeeProfileProps {
     name: string
     email: string
     role: string
-    department: string
+    department: string[]
     shift: string
     position: string
     phone?: string
@@ -68,6 +68,7 @@ export function EmployeeProfile({ employee, onClose }: EmployeeProfileProps) {
     worker_type: 'worker_type' in employee && typeof (employee as Record<string, unknown>).worker_type === 'string'
       ? (employee as Record<string, string>).worker_type
       : '',
+    department: Array.isArray(employee.department) ? employee.department : (employee.department ? [employee.department as unknown as string] : []),
   };
 
   return (

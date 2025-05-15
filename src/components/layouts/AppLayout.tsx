@@ -1,22 +1,36 @@
-import { useState, useEffect } from "react";
+import React, { useEffect } from 'react'
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import TopNavbar from "../layout/TopNavbar";
 import Sidebar from "../layout/Sidebar";
 import { useAuth } from "@/contexts/auth";
 import { Loader2 } from "lucide-react"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 export function AppLayout() {
   const { isAuthenticated, user, isLoadingAuth } = useAuth();
-  const [isMounted, setIsMounted] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
+  // Map route to page title
+  const routeTitleMap: Record<string, string> = {
+    "/": "Dashboard",
+    "/dashboard": "Dashboard",
+    "/employees": "Employee Management",
+    "/overtime": "Overtime",
+    "/my-requests": "My Overtime Requests",
+    "/audit": "Overtime Audit",
+    "/settings": "System Settings",
+    "/companies": "Companies",
+    "/impersonate": "Impersonate Users",
+    "/reports": "Reports",
+    "/pending-requests": "Pending Approvals",
+    // Add more as needed
+  };
+  const pageTitle = routeTitleMap[location.pathname] || "ShiftSage";
+
   useEffect(() => {
-    setIsMounted(true);
-    
     // Log auth state for debugging
-    logger.verbose("AppLayout: Auth state:", { 
+    logger.error("AppLayout: Auth state:", { 
       isAuthenticated, 
       isLoadingAuth,
       userRole: user?.role,
@@ -64,7 +78,7 @@ export function AppLayout() {
       <div className="flex h-screen">
         <Sidebar />
         <div className="flex-1 flex flex-col min-h-0">
-          <TopNavbar />
+          <TopNavbar pageTitle={pageTitle} />
           <main className="flex-1 overflow-y-auto">
             <Outlet />
           </main>

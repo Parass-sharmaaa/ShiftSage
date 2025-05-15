@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Eye, EyeOff } from "lucide-react"
 import { toast } from "sonner"
-import { logger } from '@/utils/logger';
+import logger from "@/lib/logger"
 
 export function RegisterForm() {
   const [name, setName] = useState("")

@@ -118,14 +118,14 @@ const mockContextValue: OvertimeContextType = {
   // Mock functions with unused parameters - this is expected in test mocks
   getOvertimeRequestById: () => mockOvertimeRequests[0],
   getUserRequests: () => mockOvertimeRequests,
-  getPendingRequests: (maxOvertime?: number) => mockOvertimeRequests,
+  getPendingRequests: () => mockOvertimeRequests,
   getDepartmentRequests: () => mockOvertimeRequests,
   getDashboardStats: () => ({}),
   getAllEmployees: async () => mockEmployees,
   getDepartmentEmployees: async () => [],
   getShifts: () => [],
   getAllRequests: () => [],
-  refreshRequests: async () => {},
+  refreshRequests: async () => true,
   submitOvertimeRequest: async () => true,
   submitDepartmentOvertimeRequest: async () => true,
   prepareOvertimeRequest: async () => true,
@@ -160,8 +160,8 @@ describe('EmployeeOvertimeAnalytics', () => {
       </OvertimeContext.Provider>
     );
 
-    // Use type assertion to fix TypeScript error
-    expect(screen.getByText('Loading employee data...') as HTMLElement).toBeInTheDocument();
+    // Use toBeTruthy instead of toBeInTheDocument
+    expect(screen.getByText('Loading employee data...')).toBeTruthy();
   });
 
   it('should render employee overtime data when loaded', async () => {
@@ -183,8 +183,8 @@ describe('EmployeeOvertimeAnalytics', () => {
     });
 
     // Check that the component renders the employee data
-    expect(screen.getByText('Overtime Analytics') as HTMLElement).toBeInTheDocument();
-    expect(screen.getByText('Monthly Breakdown') as HTMLElement).toBeInTheDocument();
+    expect(screen.getByText('Overtime Analytics')).toBeTruthy();
+    expect(screen.getByText('Monthly Breakdown')).toBeTruthy();
   });
 
   it('should only fetch employee data once to prevent infinite loops', async () => {
@@ -236,6 +236,6 @@ describe('EmployeeOvertimeAnalytics', () => {
     // Should show no data message
     const noDataCells = screen.getAllByRole('cell', { name: /no data available/i });
     expect(noDataCells.length).toBeGreaterThan(0);
-    noDataCells.forEach((cell) => expect(cell as HTMLElement).toBeInTheDocument());
+    noDataCells.forEach((cell) => expect(cell).toBeTruthy());
   });
 });

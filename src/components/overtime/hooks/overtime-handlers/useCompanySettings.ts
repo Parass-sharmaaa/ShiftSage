@@ -1,11 +1,10 @@
-
 import { supabase } from "@/integrations/supabase/client"
-import { logger } from '@/utils/logger';;
+import logger from "@/lib/logger"
 
 export async function getCompanyMaxOvertimeHours(): Promise<number> {
   try {
     const { data: settingsData, error } = await supabase
-      .from('company_settings')
+      .from('companies')
       .select('max_overtime_hours')
       .limit(1);
     

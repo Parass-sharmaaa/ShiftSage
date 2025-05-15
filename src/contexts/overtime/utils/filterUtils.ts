@@ -23,7 +23,11 @@ export const filterDepartmentRequests = (
   overtimeRequests: OvertimeRequest[], 
   department: string
 ): OvertimeRequest[] => {
-  return overtimeRequests.filter(request => request.department === department)
+  const departmentArr = Array.isArray(department) ? department : [department];
+  return overtimeRequests.filter(request => {
+    const reqDepartments = Array.isArray(request.department) ? request.department : [request.department];
+    return reqDepartments.some(dep => departmentArr.includes(dep));
+  });
 }
 
 /**
@@ -38,30 +42,31 @@ export const filterPendingRequests = (
 ): OvertimeRequest[] => {
   if (!user) return [];
   
-  // For super_admin, show ALL pending requests regardless of VP approval requirement
+  // For super_admin, show only requests that require VP approval
   if (user.role === 'super_admin') {
     return overtimeRequests.filter(req => 
-      req.status?.toLowerCase() === 'pending_vp_approval' || 
-      req.status?.toLowerCase() === 'pending'
+      req.vp_approval_required === true && 
+      (req.status?.toLowerCase() === 'pending_vp_approval' || req.status?.toLowerCase() === 'pending')
     );
   }
   
-  // For plant_manager, show normal pending requests from their departments
-  // but exclude those that require VP approval
+  // For plant_manager, show only requests that explicitly don't require VP approval
   if (user.role === 'plant_manager') {
+    // Plant manager should see requests from ALL their departments
+    if (!user.department || user.department.length === 0) return []; // No departments, no requests
     return overtimeRequests.filter(req => 
       req.status?.toLowerCase() === 'pending' && 
-      req.department === user.department &&
-      !req.vpApprovalRequired
+      user.department.includes(req.department as string) && // req.department is string
+      req.vp_approval_required === false
     );
   }
   
-  // For department_head, show all pending requests in their department
-  // They'll see requests they submitted too, but won't be able to approve them
+  // For department_head, show all pending requests in their department(s)
   if (user.role === 'department_head') {
+    if (!user.department || user.department.length === 0) return []; // No departments, no requests
     return overtimeRequests.filter(req => 
       req.status?.toLowerCase() === 'pending' && 
-      req.department === user.department
+      user.department.includes(req.department as string) // req.department is string
     );
   }
   

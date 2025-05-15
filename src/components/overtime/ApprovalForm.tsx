@@ -38,7 +38,7 @@ export function ApprovalForm({ request, type }: ApprovalFormProps) {
   
   // Check if the current user is the submitter of the request
   const isRequestSubmitter = user?.id === request.submittedById || 
-                            user?.id === request.employee_id
+                            user?.id === request.employeeId
   
   // Department heads cannot approve their own requests
   const cannotApproveSelfSubmitted = isDepartmentHead && isRequestSubmitter
@@ -60,7 +60,7 @@ export function ApprovalForm({ request, type }: ApprovalFormProps) {
     setIsLoading(true)
     
     try {
-      let success = false;
+      let success = null;
       
       if (type === 'approve') {
         // Use the correct approval function based on the request and user role
@@ -75,8 +75,6 @@ export function ApprovalForm({ request, type }: ApprovalFormProps) {
       
       if (success) {
         navigate('/pending-requests');
-      } else {
-        toast.error("Failed to process the request", { duration: 1500 });
       }
     } catch {
       toast.error("An error occurred while processing the request", { duration: 1500 });
@@ -91,36 +89,34 @@ export function ApprovalForm({ request, type }: ApprovalFormProps) {
 
   return (
     <form onSubmit={handleSubmit}>
-      <Card className="max-w-2xl mx-auto">
+      <Card>
         <CardHeader>
           <CardTitle>{title}</CardTitle>
           <CardDescription>
-            Review overtime request details and provide comments
+            Review the request details and provide your {type === 'approve' ? 'approval' : 'rejection'} comment
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {requiresVPApproval && (
-            <Alert variant="warning" className="bg-amber-50 border-amber-200">
-              <div className="flex items-center gap-2">
-                <ShieldAlert className="h-4 w-4 text-amber-600" />
-                <AlertTitle>VP Approval Required</AlertTitle>
-              </div>
-              <AlertDescription className="text-sm mt-1">
-                This request exceeds the monthly overtime threshold and requires Super Admin approval.
-                {!isSuperAdmin && " You don't have the necessary permissions to approve this request."}
+          {/* Show warning for VP approval required */}
+          {requiresVPApproval && !isSuperAdmin && type === 'approve' && (
+            <Alert variant="warning">
+              <ShieldAlert className="h-4 w-4" />
+              <AlertTitle>VP Approval Required</AlertTitle>
+              <AlertDescription>
+                This request exceeds the standard overtime threshold and requires VP approval.
+                Only Super Admins can approve this request.
               </AlertDescription>
             </Alert>
           )}
           
+          {/* Show warning for self-submitted requests */}
           {cannotApproveSelfSubmitted && type === 'approve' && (
-            <Alert variant="destructive" className="bg-red-50 border-red-200">
-              <div className="flex items-center gap-2">
-                <UserX className="h-4 w-4 text-red-600" />
-                <AlertTitle>Cannot Approve Own Request</AlertTitle>
-              </div>
-              <AlertDescription className="text-sm mt-1">
-                As a department head, you cannot approve requests you've submitted yourself. 
-                These requests need to be approved by a plant manager.
+            <Alert variant="destructive">
+              <UserX className="h-4 w-4" />
+              <AlertTitle>Cannot Approve Own Request</AlertTitle>
+              <AlertDescription>
+                You cannot approve requests that you have submitted yourself.
+                Please have another authorized person review this request.
               </AlertDescription>
             </Alert>
           )}
@@ -129,7 +125,7 @@ export function ApprovalForm({ request, type }: ApprovalFormProps) {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <h3 className="text-sm font-medium text-muted-foreground">Employee</h3>
-                <p className="text-base">{request.employeeName || request.employee_name}</p>
+                <p className="text-base">{request.employeeName}</p>
               </div>
               <div>
                 <h3 className="text-sm font-medium text-muted-foreground">Department</h3>
@@ -158,7 +154,7 @@ export function ApprovalForm({ request, type }: ApprovalFormProps) {
             </div>
           </div>
           
-          <div className="space-y-2">
+          <div>
             <Label htmlFor="comment">Your Comment</Label>
             <Textarea
               id="comment"

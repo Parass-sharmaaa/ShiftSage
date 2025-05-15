@@ -6,26 +6,25 @@ import { OvertimeByDepartment, OvertimeTrend, DashboardStats } from "@/types";
  * @param requests - Array of overtime requests
  * @returns Dashboard statistics including totals and trends
  */
-export function calculateDashboardStats(requests: OvertimeRequest[]): DashboardStats {
+export const calculateDashboardStats = (requests: OvertimeRequest[]): DashboardStats => {
   const totalRequests = requests.length;
-  const pendingRequests = requests.filter(req => req.status === 'pending').length;
+  const pendingRequests = requests.filter(req => req.status === 'pending' || req.status === 'pending_vp_approval').length;
   const approvedRequests = requests.filter(req => req.status === 'approved').length;
   const rejectedRequests = requests.filter(req => req.status === 'rejected').length;
   
-  const totalHours = requests.reduce((total, req) => total + req.hours, 0);
   const approvedHours = requests
     .filter(req => req.status === 'approved')
-    .reduce((total, req) => total + req.hours, 0);
-  
+    .reduce((sum, req) => sum + (req.hours || 0), 0);
+
   return {
     totalRequests,
     pendingRequests,
     approvedRequests,
     rejectedRequests,
-    totalHours,
+    totalHours: approvedHours,
     approvedHours
   };
-}
+};
 
 /**
  * Calculate overtime distribution by department

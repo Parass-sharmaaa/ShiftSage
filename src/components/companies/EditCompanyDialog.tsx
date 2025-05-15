@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -11,7 +10,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { Company } from "@/types";
 import { CompanyForm, CompanyFormData } from "./CompanyForm"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
+import { UserRole } from "@/types";
 
 interface EditCompanyDialogProps {
   company: Company | null;
@@ -35,7 +35,7 @@ export const EditCompanyDialog = ({
         name: company.name,
         contact_person: company.contact_person || "",
         contact_email: company.contact_email || "",
-        contact_role: company.contact_role || "app_owner",
+        contact_role: (company.contact_role || "app_owner") as UserRole,
         domains: company.domains || [],
       });
     }
@@ -54,13 +54,13 @@ export const EditCompanyDialog = ({
           name: data.name,
           contact_person: data.contact_person || null,
           contact_email: data.contact_email,
-          contact_role: data.contact_role,
+          contact_role: data.contact_role as UserRole,
           domains: data.domains || []
         })
         .eq('id', company.id);
       
       if (error) {
-        logger.error('Error updating company:', error);
+        logger.error('Error updating company:', { error: error.message });
         toast.error('Failed to update company');
         return;
       }
@@ -71,7 +71,7 @@ export const EditCompanyDialog = ({
         name: data.name,
         contact_person: data.contact_person || null,
         contact_email: data.contact_email,
-        contact_role: data.contact_role,
+        contact_role: data.contact_role as UserRole,
         domains: data.domains || []
       };
       

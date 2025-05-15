@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useForm } from 'react-hook-form'
 import { supabase } from '@/integrations/supabase/client'
-import { logger } from '@/utils/logger';
+import logger from '@/lib/logger';
 
 interface NotificationRecipient {
   type: 'role' | 'user'
@@ -50,7 +50,7 @@ export function NotificationConfig() {
 
   const loadConfig = useCallback(async () => {
     const { data } = await supabase
-      .from('notification_configurations')
+      .from('notifications')
       .select('*')
       .eq('is_active', true)
       .single()
@@ -59,7 +59,7 @@ export function NotificationConfig() {
       setValue('threshold_hours', data.threshold_hours)
 
       const { data: recipients } = await supabase
-        .from('notification_recipients')
+        .from('notifications')
         .select('*')
         .eq('configuration_id', data.id)
 

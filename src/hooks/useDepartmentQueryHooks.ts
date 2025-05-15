@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/auth';
 import { OvertimeRequest } from '@/types';
 import { useEmployees, useOvertimeRequests } from './useQueryHooks';
-import { logger } from '@/utils/logger';
+import logger from '@/lib/logger';
 
 type DateRangeFilter = {
   start: string;
@@ -16,13 +16,15 @@ type DateRangeFilter = {
 export const useDepartmentData = (dateRange?: DateRangeFilter) => {
   // DEBUG: Log the user object and department
   const { user } = useAuth();
-  const department = user?.department;
-  logger.log('[useDepartmentData] user:', user);
-  logger.log('[useDepartmentData] department:', department);
+  const department = Array.isArray(user?.department) ? user.department : (typeof user?.department === 'string' && user?.department ? [user.department] : []);
+  logger.debug('[useDepartmentData] user:', { user });
+  logger.debug('[useDepartmentData] department:', { department });
   
   // Fetch employees for the specific department
+  // Only pass a single department string to useEmployees, since employees table expects string
+  const departmentString = Array.isArray(department) && department.length > 0 ? department[0] : undefined;
   const { data: employeesData, isLoading: isEmployeesLoading, error: employeesError } = useEmployees({
-    department,
+    department: departmentString,
     pageSize: 100, // Reasonable page size for department employees
   });
   
@@ -35,33 +37,36 @@ export const useDepartmentData = (dateRange?: DateRangeFilter) => {
   const allRequests = requestsData?.requests || [];
 
   // DEBUG: Log loading and error states
-  logger.log('[useDepartmentData] isEmployeesLoading:', isEmployeesLoading);
-  logger.log('[useDepartmentData] isRequestsLoading:', isRequestsLoading);
-  logger.log('[useDepartmentData] employeesError:', employeesError);
-  logger.log('[useDepartmentData] requestsError:', requestsError);
-  logger.log('[useDepartmentData] employees:', employees);
-  logger.log('[useDepartmentData] allRequests:', allRequests);
+  logger.debug('[useDepartmentData] isEmployeesLoading:', { isEmployeesLoading });
+  logger.debug('[useDepartmentData] isRequestsLoading:', { isRequestsLoading });
+  logger.debug('[useDepartmentData] employeesError:', { employeesError });
+  logger.debug('[useDepartmentData] requestsError:', { requestsError });
+  logger.debug('[useDepartmentData] employees:', { employees });
+  logger.debug('[useDepartmentData] allRequests:', { allRequests });
 
   // Filter requests by department (using employee lookup if needed)
   return useQuery({
     queryKey: ['departmentData', department, dateRange],
     queryFn: () => {
-      logger.log(`[useDepartmentData] Processing data for department: ${department}`);
-      logger.log('[useDepartmentData] employees in queryFn:', employees);
-      logger.log('[useDepartmentData] allRequests in queryFn:', allRequests);
+      logger.debug(`[useDepartmentData] Processing data for department: ${department}`);
+      logger.debug('[useDepartmentData] employees in queryFn:', { employees });
+      logger.debug('[useDepartmentData] allRequests in queryFn:', { allRequests });
 
       // Filter requests by department
       // First try direct department field, then lookup via employee
       const departmentRequests = allRequests.filter(req => {
-        // If request has department field and it matches
-        if ((req as any).department && (req as any).department === department) {
-          return true;
+        // If request has department field and it matches any of the user's departments
+        const userDepartments = department;
+        let reqDepartments: string[] = [];
+        if (typeof req === 'object' && req !== null && 'department' in req) {
+          const d = (req as { department?: string | string[] }).department;
+          if (Array.isArray(d)) reqDepartments = d;
+          else if (typeof d === 'string' && d) reqDepartments = [d];
         }
-        // Otherwise, find employee and check their department
-        const employee = employees.find(emp => 
-          emp.id === req.employeeId || emp.id === req.employee_id
-        );
-        return employee?.department === department;
+        // If either side is empty, skip
+        if (!userDepartments.length || !reqDepartments.length) return false;
+        // Check for intersection
+        return reqDepartments.some(dep => userDepartments.includes(dep));
       });
 
       // Apply date range filter if provided
@@ -85,12 +90,21 @@ export const useDepartmentData = (dateRange?: DateRangeFilter) => {
         const employee = employees.find(emp => 
           emp.id === req.employeeId || emp.id === req.employee_id
         );
-        
+        let reqDepartment: string[] = [];
+        if (typeof req === 'object' && req !== null && 'department' in req) {
+          const d = (req as { department?: string | string[] }).department;
+          if (Array.isArray(d)) reqDepartment = d;
+          else if (typeof d === 'string' && d) reqDepartment = [d];
+        } else if (employee && Array.isArray(employee.department)) {
+          reqDepartment = employee.department;
+        } else if (employee && typeof employee.department === 'string' && employee.department) {
+          reqDepartment = [employee.department];
+        }
+        if (reqDepartment.length === 0 && department.length > 0) reqDepartment = department;
         return {
           ...req,
-          // Ensure these fields exist for component compatibility
-          department: (req as any).department || employee?.department || department || 'Unknown',
-          date: (req as any).date || req.submittedAt || req.submitted_at || new Date().toISOString()
+          department: reqDepartment,
+          date: typeof req === 'object' && req !== null && 'date' in req ? (req as { date?: string }).date : req.submittedAt || req.submitted_at || new Date().toISOString()
         } as OvertimeRequest;
       });
       
@@ -112,7 +126,7 @@ export const useDepartmentData = (dateRange?: DateRangeFilter) => {
           { name: 'Pending', value: pendingRequests.length }
         ]
       };
-      logger.log('[useDepartmentData] Final computed departmentData:', result);
+      logger.debug('[useDepartmentData] Final computed departmentData:', { result });
       return result;
     },
     enabled: !!department && !isEmployeesLoading && !isRequestsLoading,

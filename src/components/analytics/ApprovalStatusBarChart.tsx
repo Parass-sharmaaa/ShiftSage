@@ -4,9 +4,8 @@ import { OvertimeRequest } from "@/types";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { logger } from '@/utils/logger';
+import logger from '@/lib/logger';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { ChartConfig } from "@/components/ui/chart";
 
 interface ApprovalStatusBarChartProps {
   requests: OvertimeRequest[];
@@ -24,7 +23,7 @@ const ApprovalStatusBarChart = ({
     // Check if we have valid requests data
     if (!requests || requests.length === 0) {
       // Create sample data if no requests exist
-      logger.log('[ApprovalStatusBarChart] No data found, creating sample data');
+      logger.info('[ApprovalStatusBarChart] No data found, creating sample data');
       
       // Return sample data with the last 7 days
       const sampleData = [];
@@ -46,15 +45,15 @@ const ApprovalStatusBarChart = ({
       return sampleData;
     }
     
-    // Get the last 30 days
+    // Get the last 30 days (including today)
     const today = new Date();
     const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(today.getDate() - 30);
+    thirtyDaysAgo.setDate(today.getDate() - 29); // 29 days ago, so range is 30 days including today
     
     // Create a map of dates
     const dateMap: Record<string, { date: string; approved: number; rejected: number }> = {};
     
-    // Initialize the last 30 days
+    // Initialize the last 30 days (including today)
     for (let i = 0; i < 30; i++) {
       const date = new Date(thirtyDaysAgo);
       date.setDate(thirtyDaysAgo.getDate() + i);
@@ -78,9 +77,9 @@ const ApprovalStatusBarChart = ({
         } else if (request.status === 'rejected') {
           dateMap[dateStr].rejected += 1;
         }
-      } catch (error) {
+      } catch {
         // Skip invalid dates
-        logger.error('[ApprovalStatusBarChart] Invalid date:', requestDate);
+        logger.error('[ApprovalStatusBarChart] Invalid date:', { error: requestDate });
       }
     });
     
@@ -115,7 +114,7 @@ const ApprovalStatusBarChart = ({
       document.body.removeChild(link);
       
       toast.success('Data downloaded successfully');
-      logger.log('Downloaded approval status chart data');
+      logger.info('Downloaded approval status chart data');
     } catch (error) {
       logger.error('Failed to download chart data:', error);
       toast.error('Failed to download data');
@@ -124,18 +123,6 @@ const ApprovalStatusBarChart = ({
   
   // Check if we have any data to display
   const hasData = chartData.some(item => item.approved > 0 || item.rejected > 0);
-  
-  // Define chart config for the stacked bar chart
-  const chartConfig = {
-    approved: {
-      label: "Approved",
-      color: "hsl(var(--chart-1))",
-    },
-    rejected: {
-      label: "Rejected",
-      color: "hsl(var(--chart-3))",
-    },
-  } satisfies ChartConfig;
 
   return (
     <Card className="w-full">

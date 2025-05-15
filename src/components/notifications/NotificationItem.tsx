@@ -4,7 +4,7 @@ import { Trash, Check } from 'lucide-react';
 import { NotificationService } from '@/services/notificationService';
 import type { Database } from '@/types/supabase-types';
 
-type Notification = Database['public']['Tables']['notifications']['Row'];
+type Notification = Database['ShiftSage']['Tables']['notifications']['Row'];
 
 interface NotificationItemProps {
   notification: Notification;

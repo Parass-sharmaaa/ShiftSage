@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Download, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useQueryClient } from "@tanstack/react-query";
 
 // Types for overtime data
 type DayWiseData = {
@@ -26,12 +25,10 @@ type EmployeeMonthlyData = {
   months: Record<string, number>;
 };
 
-type SortDirection = 'asc' | 'desc';
 type SortField = 'date' | 'employeeName' | 'department' | 'hours' | 'totalHours';
 
 const EmployeeOvertimeAnalytics = () => {
   const { user } = useAuth();
-  const queryClient = useQueryClient();
   
   // Fetch daily overtime records for the user's company (and department if department_head)
   const companyId = user?.company_id;
@@ -59,7 +56,6 @@ const EmployeeOvertimeAnalytics = () => {
 
   // Sorting/filter state
   const [sortField, setSortField] = useState<SortField>('date');
-  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
 
   const monthOptions = [
@@ -123,8 +119,8 @@ const EmployeeOvertimeAnalytics = () => {
     }
     
     return overtimeRecords
-      .filter((rec: any) => rec.status === 'approved')
-      .filter((rec: any) => {
+      .filter((rec: unknown): rec is { status: string } => typeof rec === 'object' && rec !== null && 'status' in rec && rec.status === 'approved')
+      .filter((rec: { date: string; status: string }): boolean => {
         if (selectedMonth === 'all') return true;
         try {
           const month = new Date(rec.date).getMonth();
@@ -134,7 +130,7 @@ const EmployeeOvertimeAnalytics = () => {
           return false;
         }
       })
-      .map((rec: any) => ({
+      .map((rec: { date: string; status: string; employee_id: string; employee_name?: string; department?: string; hours?: number }): DayWiseData => ({
         date: rec.date,
         employeeId: rec.employee_id,
         employeeName: rec.employee_name || 'Unknown',
@@ -147,23 +143,17 @@ const EmployeeOvertimeAnalytics = () => {
   const sortedDayWiseData = useMemo(() => {
     return [...dayWiseData].sort((a, b) => {
       if (sortField === 'date') {
-        return sortDirection === 'asc'
-          ? new Date(a.date).getTime() - new Date(b.date).getTime()
-          : new Date(b.date).getTime() - new Date(a.date).getTime();
+        return new Date(a.date).getTime() - new Date(b.date).getTime();
       } else if (sortField === 'employeeName') {
-        return sortDirection === 'asc'
-          ? a.employeeName.localeCompare(b.employeeName)
-          : b.employeeName.localeCompare(a.employeeName);
+        return a.employeeName.localeCompare(b.employeeName);
       } else if (sortField === 'department') {
-        return sortDirection === 'asc'
-          ? a.department.localeCompare(b.department)
-          : b.department.localeCompare(a.department);
+        return a.department.localeCompare(b.department);
       } else if (sortField === 'hours') {
-        return sortDirection === 'asc' ? a.hours - b.hours : b.hours - a.hours;
+        return a.hours - b.hours;
       }
       return 0;
     });
-  }, [dayWiseData, sortField, sortDirection]);
+  }, [dayWiseData, sortField]);
 
   // Monthly totals per employee
   const monthlyData = useMemo(() => {
@@ -187,7 +177,7 @@ const EmployeeOvertimeAnalytics = () => {
   }, [dayWiseData]);
 
   // Function to handle table download
-  const handleDownload = (data: Record<string, unknown>[], filename: string) => {
+  const handleDownload = (data: DayWiseData[] | EmployeeMonthlyData[], filename: string) => {
     try {
       // Convert data to CSV format
       let csvContent = '';
@@ -195,18 +185,22 @@ const EmployeeOvertimeAnalytics = () => {
       // For day-wise data
       if (filename.includes('day-wise')) {
         csvContent = 'Date,Employee,Department,Hours\n';
-        data.forEach(item => {
-          csvContent += `${item.date},${item.employeeName},${item.department},${item.hours}\n`;
+        data.forEach((item: DayWiseData | EmployeeMonthlyData) => {
+          if ('date' in item) {
+            csvContent += `${item.date},${item.employeeName},${item.department},${item.hours}\n`;
+          }
         });
       } 
       // For monthly data
       else {
         csvContent = 'Employee,Total Hours,Monthly Breakdown\n';
-        data.forEach(item => {
-          const monthlyBreakdown = Object.entries(item.months)
-            .map(([month, hours]) => `${month}: ${hours}`)
-            .join('; ');
-          csvContent += `${item.employeeName},${item.totalHours},"${monthlyBreakdown}"\n`;
+        data.forEach((item: DayWiseData | EmployeeMonthlyData) => {
+          if ('months' in item) {
+            const monthlyBreakdown = Object.entries(item.months)
+              .map(([month, hours]) => `${month}: ${hours}`)
+              .join('; ');
+            csvContent += `${item.employeeName},${item.totalHours},"${monthlyBreakdown}"\n`;
+          }
         });
       }
       
@@ -307,7 +301,7 @@ const EmployeeOvertimeAnalytics = () => {
             <Button 
               variant="outline" 
               size="sm" 
-              onClick={() => handleDownload(sortedDayWiseData as any, 'day-wise-overtime')}
+              onClick={() => handleDownload(sortedDayWiseData, 'day-wise-overtime')}
               disabled={sortedDayWiseData.length === 0}
             >
               <Download className="mr-2 h-4 w-4" />
@@ -364,7 +358,7 @@ const EmployeeOvertimeAnalytics = () => {
             <Button 
               variant="outline" 
               size="sm" 
-              onClick={() => handleDownload(monthlyData as any, 'monthly-overtime-totals')}
+              onClick={() => handleDownload(monthlyData, 'monthly-overtime-totals')}
               disabled={monthlyData.length === 0}
             >
               <Download className="mr-2 h-4 w-4" />

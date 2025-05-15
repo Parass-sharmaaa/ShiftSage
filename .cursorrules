@@ -43,6 +43,14 @@
         {
             "description": "Document all known errors and their fixes in the breakdown file or dedicated notes.",
             "pattern": "**/*"
+        },
+        {
+            "description": "Always ensure all lint errors are cleaned up before writing or editing any code, file, or functionality.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Always update the CHANGELOG.md file with any changes (cleaning up, adding, editing, or removing things). Each entry must be placed at the top of the file under the date in UTC+5:30 (India time), with a clear description of what was changed.",
+            "pattern": "**/*"
         }
     ],
     "lint_cleanup_strategy": [

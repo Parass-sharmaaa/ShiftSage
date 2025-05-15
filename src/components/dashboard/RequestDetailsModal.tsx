@@ -39,7 +39,6 @@ export function RequestDetailsModal({
     try {
       setIsLoading(true);
       await approveOvertimeRequest(request.id, "");
-      toast.success('Request approved successfully');
       if (onApprove) onApprove(request.id);
       onClose();
     } catch (error) {
@@ -56,7 +55,6 @@ export function RequestDetailsModal({
     try {
       setIsLoading(true);
       await rejectOvertimeRequest(request.id, "");
-      toast.success('Request rejected successfully');
       if (onReject) onReject(request.id);
       onClose();
     } catch (error) {

@@ -8,15 +8,14 @@ import {
   PieChartIcon, 
   UsersIcon, 
   SettingsIcon,
-  BuildingIcon,
   PanelLeftCloseIcon,
-  PanelLeftIcon,
   FileTextIcon,
   ShieldCheck,
   Crown,
-  Building
+  Building,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import ShiftSageLogo from "@/images/Shift-Sage.png"
 
 export function Sidebar({ className }: React.HTMLAttributes<HTMLDivElement>) {
   const { user } = useAuth()
@@ -60,6 +59,7 @@ export function Sidebar({ className }: React.HTMLAttributes<HTMLDivElement>) {
   
   // HR links
   const hrLinks = [
+    { path: "/pending-requests", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Pending Requests" },
     { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
     { path: "/reports", icon: <FileTextIcon className="h-4 w-4" />, label: "Reports" },
     { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Company Settings" },
@@ -85,34 +85,27 @@ export function Sidebar({ className }: React.HTMLAttributes<HTMLDivElement>) {
       collapsed ? "w-16" : "w-64",
       className
     )}>
+      <NavLink to="/" className="flex items-center justify-center py-4 focus:outline-none" aria-label="Go to home page">
+        <img src={ShiftSageLogo} alt="ShiftSage Logo" className={`transition-all ${collapsed ? "h-8 w-8" : "h-10 w-10 mr-2"}`} />
+        {!collapsed && <span className="font-bold text-xl">ShiftSage</span>}
+      </NavLink>
       <div className="space-y-4">
         <div className={cn("px-4 py-2", collapsed && "px-2")}>
-          {!collapsed ? (
-            <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center justify-between mb-2">
+            {!collapsed && (
               <h2 className="text-lg font-semibold tracking-tight">
                 Main Menu
               </h2>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={toggleSidebar}
-                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              >
-                <PanelLeftCloseIcon className="h-4 w-4" />
-              </Button>
-            </div>
-          ) : (
-            <div className="flex justify-center mb-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={toggleSidebar}
-                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              >
-                <PanelLeftIcon className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleSidebar}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            >
+              <PanelLeftCloseIcon className="h-4 w-4" />
+            </Button>
+          </div>
           <div className="space-y-1">
             {/* Common links for all users */}
             {commonLinks.map((link) => (

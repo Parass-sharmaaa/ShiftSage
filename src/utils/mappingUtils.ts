@@ -44,7 +44,7 @@ export function userProfileToUser(profile: UserProfile | null): User | null {
     name: profile.name,
     firstName: profile.firstName,
     lastName: profile.lastName,
-    department: profile.department,
+    department: Array.isArray(profile.department) ? profile.department : (profile.department ? [profile.department as unknown as string] : []),
     position: profile.position,
     avatar: profile.avatar,
     isActive: profile.isActive,

@@ -18,7 +18,7 @@ import { Download, TrendingUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ShiftOvertimeTrend } from "@/types"
 import { toast } from "sonner"
-import { logger } from '@/utils/logger';
+import logger from "@/lib/logger"
 import {
   ChartConfig,
   ChartContainer,
@@ -49,7 +49,7 @@ const chartConfig: ChartConfig = {
 
 const OvertimeTrendsChart = React.memo(({ data, isLoading = false }: OvertimeTrendsChartProps) => {
   // Reduce logging to prevent console spam
-  logger.log("OvertimeTrendsChart rendering");
+  logger.info("OvertimeTrendsChart rendering");
   
   // Memoize the formatted data to prevent unnecessary recalculations
   const formattedData = React.useMemo(() => {
@@ -72,10 +72,10 @@ const OvertimeTrendsChart = React.memo(({ data, isLoading = false }: OvertimeTre
   
   const handleDownload = () => {
     try {
-      logger.log("Downloading overtime trends chart data", chartData);
+      logger.info("Downloading overtime trends chart data", {chartData});
       toast.success("Chart data downloaded successfully");
     } catch (error) {
-      logger.error("Failed to download chart data:", error);
+      logger.error("Failed to download chart data:", { error: error.message });
       toast.error("Failed to download chart data");
     }
   };

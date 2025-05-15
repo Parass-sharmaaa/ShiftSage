@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts'
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend, TooltipProps } from 'recharts'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Download } from 'lucide-react'
@@ -7,10 +7,12 @@ import { toast } from 'sonner'
 import { exportReportAsPDF } from '@/utils/reportUtils'
 import { supabase } from '@/integrations/supabase/client'
 import { format as formatDate } from 'date-fns';
+import { ValueType, NameType } from 'recharts/types/component/DefaultTooltipContent'
 
 // Department colors
 const COLORS = [
-  '#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#A28CFF', '#FF6699', '#33CC99', '#FF6666', '#FFCC00', '#66CCCC'
+  '#4F46E5', '#38BDF8', '#8B5CF6', '#EC4899', '#F97316', '#A3E635',
+  '#F59E42', '#F43F5E', '#10B981', '#6366F1', '#FBBF24', '#3B82F6',
 ];
 
 interface DepartmentData {
@@ -27,22 +29,29 @@ interface DepartmentAllocationReportProps {
   department?: string;
 }
 
-interface CustomTooltipProps {
-  active?: boolean;
-  payload?: Record<string, unknown>[];
-}
-
-const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
+const CustomTooltip = ({ active, payload }: TooltipProps<ValueType, NameType>) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-white p-2 border rounded shadow">
-        <span className="font-semibold">{(payload[0] as { name?: string }).name}</span>
-        <br />
-        Hours: <span className="font-bold">{(payload[0] as { value?: number }).value}</span>
+      <div className="bg-white p-4 border rounded-md shadow-md">
+        <p className="font-bold mb-2">{payload[0].name}</p>
+        <div className="flex items-center justify-between gap-4">
+          <span>Hours:</span>
+          <span className="font-medium">{payload[0].value}</span>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <span>Percentage:</span>
+          <span className="font-medium">{payload[0].payload.percentage}%</span>
+        </div>
+        {payload[0].payload.avgPerEmployee !== null && (
+          <div className="flex items-center justify-between gap-4">
+            <span>Avg/Employee:</span>
+            <span className="font-medium">{payload[0].payload.avgPerEmployee}h</span>
+          </div>
+        )}
       </div>
-    );
+    )
   }
-  return null;
+  return null
 }
 
 const DepartmentAllocationReport = ({ exportMode = false, startDate, endDate, department }: DepartmentAllocationReportProps) => {
@@ -52,71 +61,98 @@ const DepartmentAllocationReport = ({ exportMode = false, startDate, endDate, de
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
-      let query = supabase
-        .from('overtime_requests')
-        .select('department, hours, date')
-        .neq('status', 'rejected');
-      if (department && department !== 'all') {
-        query = query.eq('department', department);
+      try {
+        // First get all departments to ensure we have complete list
+        const { data: departments, error: deptError } = await supabase
+          .from('departments')
+          .select('name')
+          .order('name')
+        
+        if (deptError || !departments) {
+          console.error('Error fetching departments:', deptError)
+          toast.error('Failed to fetch departments')
+          setLoading(false)
+          return
+        }
+
+        // Fetch all employees to calculate per-employee averages
+        const { data: employees, error: empError } = await supabase
+          .from('employees')
+          .select('department')
+          .not('department', 'is', null)
+        
+        if (empError) {
+          console.error('Error fetching employees:', empError)
+          toast.error('Failed to fetch employee data')
+          setLoading(false)
+          return
+        }
+
+        // Count employees per department
+        const empCountMap: Record<string, number> = {}
+        employees?.forEach(emp => {
+          if (!emp.department) return
+          empCountMap[emp.department] = (empCountMap[emp.department] || 0) + 1
+        })
+
+        // Now fetch overtime requests
+        let query = supabase
+          .from('overtime_requests')
+          .select('department, hours')
+          .eq('status', 'approved') // Only show approved requests
+
+        if (department && department !== 'all') {
+          query = query.eq('department', department)
+        }
+        if (startDate) {
+          query = query.gte('date', formatDate(startDate, 'yyyy-MM-dd'))
+        }
+        if (endDate) {
+          query = query.lte('date', formatDate(endDate, 'yyyy-MM-dd'))
+        }
+
+        const { data: overtimeRequests, error: overtimeError } = await query
+
+        if (overtimeError || !overtimeRequests) {
+          console.error('Error fetching overtime requests:', overtimeError)
+          toast.error('Failed to fetch overtime data')
+          setData([])
+          setLoading(false)
+          return
+        }
+
+        // Aggregate hours by department
+        const deptHours: Record<string, number> = {}
+        overtimeRequests.forEach(req => {
+          if (!req.department) return
+          deptHours[req.department] = (deptHours[req.department] || 0) + Number(req.hours || 0)
+        })
+
+        // Calculate total hours for percentage calculation
+        const totalHours = Object.values(deptHours).reduce((sum, hours) => sum + hours, 0)
+
+        // Prepare data for chart
+        const chartData: DepartmentData[] = departments
+          .map(dept => {
+            const hours = deptHours[dept.name] || 0
+            const empCount = empCountMap[dept.name] || 0
+            return {
+              name: dept.name,
+              value: Number(hours.toFixed(1)),
+              percentage: totalHours ? Number(((hours / totalHours) * 100).toFixed(1)) : 0,
+              avgPerEmployee: empCount ? Number((hours / empCount).toFixed(1)) : null
+            }
+          })
+          .filter(d => d.value > 0) // Only show departments with overtime
+          .sort((a, b) => b.value - a.value) // Sort by hours in descending order
+
+        setData(chartData)
+      } catch (error) {
+        console.error('Error in fetchData:', error)
+        toast.error('An error occurred while fetching data')
+      } finally {
+        setLoading(false)
       }
-      if (startDate) {
-        query = query.gte('date', formatDate(startDate, 'yyyy-MM-dd'));
-      }
-      if (endDate) {
-        query = query.lte('date', formatDate(endDate, 'yyyy-MM-dd'));
-      }
-      const { data: overtimeRequests, error: overtimeError } = await query;
-      if (overtimeError || !overtimeRequests) {
-        setLoading(false);
-        setData([]);
-        return;
-      }
-      // Fetch all departments
-      const { data: departments, error: deptError } = await supabase
-        .from('departments')
-        .select('name');
-      if (deptError || !departments) {
-        setLoading(false);
-        setData([]);
-        return;
-      }
-      // Fetch all employees
-      const { data: employees, error: empError } = await supabase
-        .from('employees')
-        .select('department');
-      if (empError || !employees) {
-        setLoading(false);
-        setData([]);
-        return;
-      }
-      // Count employees per department
-      const empCountMap: Record<string, number> = {};
-      (employees as { department: string }[]).forEach(emp => {
-        if (!emp.department) return;
-        if (!empCountMap[emp.department]) empCountMap[emp.department] = 0;
-        empCountMap[emp.department] += 1;
-      });
-      // Aggregate hours by department
-      const deptMap: Record<string, number> = {};
-      (overtimeRequests as { department: string; hours: number }[]).forEach(req => {
-        if (!req.department) return;
-        if (!deptMap[req.department]) deptMap[req.department] = 0;
-        deptMap[req.department] += Number(req.hours) || 0;
-      });
-      // Prepare data for chart
-      const total = Object.values(deptMap).reduce((sum, v) => sum + (typeof v === 'number' ? v : 0), 0);
-      const chartData: DepartmentData[] = (departments as { name: string }[]).map(dept => {
-        const value = deptMap[dept.name] || 0;
-        const empCount = empCountMap[dept.name] || 0;
-        return {
-          name: dept.name,
-          value,
-          percentage: total ? Number(((value / total) * 100).toFixed(1)) : 0,
-          avgPerEmployee: empCount > 0 ? Number((value / empCount).toFixed(1)) : null,
-        };
-      }).filter(d => d.value > 0);
-      setData(chartData);
-      setLoading(false);
     };
     fetchData();
   }, [startDate, endDate, department]);
@@ -126,17 +162,17 @@ const DepartmentAllocationReport = ({ exportMode = false, startDate, endDate, de
     toast.success('Report exported successfully');
   };
 
-  const totalHours = data.reduce((sum, item) => sum + (typeof item.value === 'number' ? item.value : 0), 0);
-
   if (loading) return <div className="p-8 text-center">Loading...</div>;
   if (!data.length) return <div className="p-8 text-center text-muted-foreground">No overtime data available.</div>;
+
+  const totalHours = data.reduce((sum, item) => sum + item.value, 0);
 
   return (
     <div className="space-y-6" id={exportMode ? 'department-allocation-report-gen' : undefined}>
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight">Department Allocation</h2>
-          <p className="text-muted-foreground">Overtime distribution by department</p>
+          <p className="text-muted-foreground">Approved overtime distribution by department</p>
         </div>
         {!exportMode && (
           <Button onClick={handleExport} variant="outline" className="flex items-center gap-2">

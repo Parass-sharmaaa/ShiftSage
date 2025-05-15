@@ -1,4 +1,3 @@
-
 // Mock the useOvertimeData hook with the correct path
 jest.mock('@/contexts/overtime/hooks/useOvertimeData', () => ({
   useOvertimeData: () => ({
@@ -7,7 +6,7 @@ jest.mock('@/contexts/overtime/hooks/useOvertimeData', () => ({
     getAllRequests: jest.fn(() => []),
     getOvertimeRequestById: jest.fn(() => ({})),
     getUserRequests: jest.fn(() => []),
-    getPendingRequests: jest.fn((maxOvertime?: number) => []),
+    getPendingRequests: jest.fn(() => []),
     getDepartmentRequests: jest.fn(() => []),
     getDashboardStats: jest.fn(() => ({})),
     getDepartmentEmployees: jest.fn(() => []),
@@ -34,6 +33,7 @@ import { MemoryRouter } from 'react-router-dom';
 import Analytics from '@/pages/Analytics';
 import { OvertimeProvider } from '@/contexts/overtime';
 import { AuthProvider } from '@/contexts/auth';
+import logger from '@/lib/logger';
 
 // Mock the necessary dependencies
 jest.mock('@/contexts/overtime', () => {
@@ -74,7 +74,7 @@ jest.mock('@/contexts/overtime', () => {
       getAllRequests: jest.fn(() => []),
       getOvertimeRequestById: jest.fn(() => ({})),
       getUserRequests: jest.fn(() => []),
-      getPendingRequests: jest.fn((maxOvertime?: number) => []),
+      getPendingRequests: jest.fn(() => []),
       getDepartmentRequests: jest.fn(() => []),
       getDashboardStats: jest.fn(() => ({})),
       getDepartmentEmployees: jest.fn(() => []),
@@ -109,6 +109,19 @@ jest.mock('@/contexts/auth', () => {
   };
 });
 
+// Helper function to render components with necessary providers and router
+const renderWithProvidersAndRouter = (component: React.ReactNode) => {
+  return render(
+    <MemoryRouter>
+      <AuthProvider>
+        <OvertimeProvider>
+          {component}
+        </OvertimeProvider>
+      </AuthProvider>
+    </MemoryRouter>
+  );
+};
+
 describe('Analytics Component', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -140,7 +153,7 @@ describe('Analytics Component', () => {
     
     // Wait for any async operations to complete
     await waitFor(() => {
-      expect(screen.getByText('Company Analytics')).toBeInTheDocument();
+      expect(screen.getByText('Overtime Analytics')).toBeInTheDocument();
     }, { timeout: 10000 });
     
     // Check that the page only renders a reasonable number of times
@@ -149,7 +162,7 @@ describe('Analytics Component', () => {
     expect(renderCount).toBeLessThan(10);
     
     // Check that key elements are present in the DOM
-    expect(screen.getByText('Company Analytics')).toBeInTheDocument();
+    expect(screen.getByText('Overtime Analytics')).toBeInTheDocument();
     expect(screen.getByText('Comprehensive analysis of overtime metrics across the organization')).toBeInTheDocument();
   }, 15000);
   
@@ -170,7 +183,7 @@ describe('Analytics Component', () => {
     
     // Wait for the component to stabilize
     await waitFor(() => {
-      expect(screen.getByText('Company Analytics')).toBeInTheDocument();
+      expect(screen.getByText('Overtime Analytics')).toBeInTheDocument();
     });
     
     // Check that useEffect isn't called too many times
@@ -181,16 +194,35 @@ describe('Analytics Component', () => {
     
     // Wait for DOM to stabilize
     await waitFor(() => {
-      expect(screen.getByText('Company Analytics')).toBeInTheDocument();
+      expect(screen.getByText('Overtime Analytics')).toBeInTheDocument();
     });
     
     // In test environments, React might cause more renders than in production
     // We just want to make sure it's not in an infinite loop
     const additionalCalls = useEffectSpy.mock.calls.length - callCount;
-    console.log(`Additional useEffect calls: ${additionalCalls}`);
+    logger.debug('Additional useEffect calls in test', { additionalCalls });
     // Skip this assertion as it's causing test flakiness with the new chart components
     // expect(additionalCalls).toBeLessThan(50);
     
     useEffectSpy.mockRestore();
+  });
+
+  test('renders analytics title and description', async () => {
+    renderWithProvidersAndRouter(<Analytics />);
+
+    // Wait for loading to complete and data to be displayed
+    await waitFor(() => {
+      expect(screen.getByText('Overtime Analytics')).toBeInTheDocument();
+      expect(screen.getByText('Comprehensive analysis of overtime metrics across the organization')).toBeInTheDocument();
+    });
+  });
+
+  test('renders refresh button', async () => {
+    renderWithProvidersAndRouter(<Analytics />);
+
+    // Wait for loading to complete and check for the refresh button
+    await waitFor(() => {
+      expect(screen.getByText('Refresh Data')).toBeInTheDocument();
+    });
   });
 });

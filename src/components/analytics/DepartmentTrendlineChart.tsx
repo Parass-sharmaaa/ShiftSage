@@ -1,11 +1,11 @@
 import React, { useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { OvertimeRequest } from "@/types";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { logger } from '@/utils/logger';
+import logger from '@/lib/logger';
 
 interface DepartmentTrendlineChartProps {
   requests: OvertimeRequest[];
@@ -13,31 +13,17 @@ interface DepartmentTrendlineChartProps {
   description?: string;
 }
 
-// Define chart colors for departments
-const DEPARTMENT_COLORS = {
-  'Engineering': 'hsl(var(--chart-1))',
-  'Production': 'hsl(var(--chart-2))',
-  'Design': 'hsl(var(--chart-3))',
-  'Marketing': 'hsl(var(--chart-4))',
-  'Sales': 'hsl(var(--chart-5))',
-  'HR': 'hsl(var(--chart-6))',
-  'Finance': 'hsl(var(--chart-7))',
-  'Operations': 'hsl(var(--chart-8))',
-  'Quality': 'hsl(var(--chart-9))',
-  'IT': 'hsl(var(--chart-10))'
-};
-
 const DepartmentTrendlineChart = ({
   requests,
   title = "Overtime Trends",
   description = "Approved overtime requests by department"
 }: DepartmentTrendlineChartProps) => {
   // Process data for the chart
-  const { chartData, departments, trendPercentage } = useMemo(() => {
+  const { chartData, departments } = useMemo(() => {
     // Check if we have valid requests data
     if (!requests || requests.length === 0) {
       // Create sample data if no requests exist
-      logger.log('[DepartmentTrendlineChart] No data found, creating sample data');
+      logger.info('[DepartmentTrendlineChart] No data found, creating sample data');
       
       // Create sample departments
       const sampleDepartments = ['Engineering', 'Production', 'Design', 'Marketing'];
@@ -55,20 +41,17 @@ const DepartmentTrendlineChart = ({
       
       // Generate sample chart data
       const sampleData = months.map(month => {
-        const dataPoint: Record<string, any> = { month };
-        
+        const dataPoint: Record<string, number> = { month };
         // Add random values for each department
         sampleDepartments.forEach(dept => {
           dataPoint[dept] = Math.floor(Math.random() * 20) + 5; // 5-25 hours
         });
-        
         return dataPoint;
       });
       
       return {
         chartData: sampleData,
-        departments: sampleDepartments,
-        trendPercentage: 12.5 // Sample trend percentage
+        departments: sampleDepartments
       };
     }
     
@@ -127,31 +110,22 @@ const data: DepartmentChartEntry[] = months.map(month => {
   return entry;
 });
     
-    // Calculate trend percentage (simplified example)
-    let trendPercentage = 3.7; // Default value
-    if (data.length >= 2) {
-      const firstMonth = data[0];
-      const lastMonth = data[data.length - 1];
-      
-      let firstTotal = 0;
-      let lastTotal = 0;
-      
-      uniqueDepartments.forEach(dept => {
-        firstTotal += firstMonth[dept] || 0;
-        lastTotal += lastMonth[dept] || 0;
-      });
-      
-      if (firstTotal > 0) {
-        trendPercentage = parseFloat((((lastTotal - firstTotal) / firstTotal) * 100).toFixed(1));
-      }
-    }
-    
     return { 
       chartData: data, 
-      departments: uniqueDepartments,
-      trendPercentage: trendPercentage
+      departments: uniqueDepartments
     };
   }, [requests]);
+  
+  // Dynamically generate a color palette for departments
+  const departmentColors = useMemo(() => {
+    const count = departments.length;
+    return departments.reduce((acc, dept, idx) => {
+      // Use HSL for visually distinct colors
+      const hue = Math.round((idx * 360) / count);
+      acc[dept] = `hsl(${hue}, 70%, 50%)`;
+      return acc;
+    }, {} as Record<string, string>);
+  }, [departments]);
   
   const handleDownload = () => {
     try {
@@ -179,7 +153,7 @@ const data: DepartmentChartEntry[] = months.map(month => {
       document.body.removeChild(link);
       
       toast.success('Data downloaded successfully');
-      logger.log('Downloaded department trends chart data');
+      logger.info('Downloaded department trends chart data');
     } catch (error) {
       logger.error('Failed to download chart data:', error);
       toast.error('Failed to download data');
@@ -214,13 +188,13 @@ const data: DepartmentChartEntry[] = months.map(month => {
                 <YAxis />
                 <Tooltip />
                 <Legend />
-                {departments.map((dept, index) => (
+                {departments.map((dept) => (
                   <Line
                     key={dept}
                     type="monotone"
                     dataKey={dept}
                     name={dept}
-                    stroke={DEPARTMENT_COLORS[dept as keyof typeof DEPARTMENT_COLORS] || `hsl(${index * 36}, 70%, 50%)`}
+                    stroke={departmentColors[dept]}
                     activeDot={{ r: 8 }}
                   />
                 ))}

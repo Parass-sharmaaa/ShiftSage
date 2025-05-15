@@ -1,25 +1,24 @@
-import React, { useState, useMemo, useRef, useEffect } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useEmployees, useDailyOvertimeRecords } from "@/hooks/useQueryHooks";
 import { supabase } from "@/integrations/supabase/client";
-import { format, isThisMonth } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { UserRole, User } from "@/types";
 import { useAuth } from "@/contexts/auth/useAuth";
-import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
-import { Command, CommandInput, CommandList, CommandItem, CommandEmpty } from "@/components/ui/command";
-import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
+import { toast } from "@/components/ui/use-toast";
+import { toast as sonnerToast } from "sonner";
+import { calculateOvertimeHours, getCompanyOvertimeThreshold } from "@/utils/overtimeUtils";
 
 interface NewOvertimeRequestModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   userRole: UserRole;
-  userDepartment?: string;
+  userDepartment?: string[];
   companyId?: string | null;
-  companyMaxHours: number;
 }
 
 export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = ({
@@ -28,7 +27,6 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
   userRole,
   userDepartment,
   companyId,
-  companyMaxHours,
 }) => {
   // Get current user from auth context - must be at top level
   const { user } = useAuth();
@@ -40,7 +38,17 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
   const [reason, setReason] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [employeeSearch, setEmployeeSearch] = useState("");
+
+  // Fetch company threshold
+  const { data: companyThreshold } = useQuery({
+    queryKey: ['companyThreshold', companyId],
+    queryFn: async () => {
+      if (!companyId) return null;
+      return getCompanyOvertimeThreshold(companyId);
+    },
+    enabled: !!companyId
+  });
 
   // Reset form values when modal is opened
   useEffect(() => {
@@ -55,11 +63,11 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     }
   }, [open]);
 
-  // Fetch employees: department_head sees only their department, others see all
+  // Fetch employees: department_head sees only their department(s), others see all
   const { data: employeesData = [] } = useEmployees({
-    department: userRole === "department_head" ? userDepartment : undefined,
+    department: userRole === "department_head" ? userDepartment : undefined, // Pass the whole array
     page: 0,
-    pageSize: 100,
+    pageSize: 100, // Consider a larger size or pagination if many employees
   });
   // Get employees from the paginated response with proper typing
   const employees: User[] = useMemo(() => {
@@ -68,6 +76,26 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     return 'employees' in employeesData ? employeesData.employees : [];
   }, [employeesData]);
 
+  // Group employees by department
+  const groupedEmployees = useMemo(() => {
+    if (!employees || employees.length === 0) return {};
+    return employees.reduce((acc, employee) => {
+      // Ensure department is an array and handle cases where it might be a string or undefined
+      const departments = Array.isArray(employee.department) 
+        ? employee.department 
+        : typeof employee.department === 'string' 
+          ? [employee.department] 
+          : ['Undefined Department'];
+      
+      departments.forEach(dept => {
+        if (!acc[dept]) {
+          acc[dept] = [];
+        }
+        acc[dept].push(employee);
+      });
+      return acc;
+    }, {} as Record<string, User[]>);
+  }, [employees]);
 
   // Fetch daily overtime records directly - more efficient than a separate hook
   const { data: overtimeRecordsResponse } = useDailyOvertimeRecords({
@@ -112,41 +140,117 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
 
   // Calculate total hours for this request
   const totalHours = useMemo(() => {
-    if (!fromDate || !startTime || !endTime) return 0;
-    const start = new Date(`${fromDate}T${startTime}`);
-    const end = new Date(`${fromDate}T${endTime}`);
-    return Math.max(0, (end.getTime() - start.getTime()) / (1000 * 60 * 60));
-  }, [fromDate, startTime, endTime]);
+    if (!startTime || !endTime) return 0;
+    
+    const { hours, error } = calculateOvertimeHours(startTime, endTime);
+    if (error) {
+      toast({
+        variant: "destructive",
+        description: error
+      });
+      return 0;
+    }
+    return hours;
+  }, [startTime, endTime]);
 
   // Check if selected employee is over max hours
-  const overMax = selectedEmployee && overtimeStats[selectedEmployee.id] + totalHours > companyMaxHours;
+  const overMax = selectedEmployee && overtimeStats[selectedEmployee.id] + totalHours > (companyThreshold || 104);
 
-  const handleSubmit = async () => {
-    if (!selectedEmployee || !fromDate || !startTime || !endTime || !reason) {
-      setError("All fields are required.");
-      return;
-    }
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     
     try {
+      // Validate required fields
+      if (!selectedEmployee || !fromDate || !startTime || !endTime || !reason) {
+        toast({
+          variant: "destructive",
+          title: "Validation Error",
+          description: "Please fill in all required fields"
+        });
+        return;
+      }
+
+      // Parse times for validation
+      const [startHour, startMin] = startTime.split(':').map(Number);
+      const [endHour, endMin] = endTime.split(':').map(Number);
+      const startMinutes = startHour * 60 + startMin;
+      const endMinutes = endHour * 60 + endMin;
+      
+      // Validate time range
+      if (startMinutes === endMinutes) {
+        toast({
+          variant: "destructive",
+          title: "Validation Error",
+          description: "Start and end time cannot be the same"
+        });
+        return;
+      }
+
+      // For same-day shifts, ensure end time is after start time
+      if (endMinutes < startMinutes) {
+        // This is an overnight shift - no validation needed
+      } else if (endMinutes - startMinutes < 30) {
+        toast({
+          variant: "destructive",
+          title: "Validation Error",
+          description: "Minimum overtime duration is 30 minutes"
+        });
+        return;
+      }
+
+      // Validate hours
+      const hoursNum = totalHours;
+      if (isNaN(hoursNum) || hoursNum <= 0 || hoursNum > 24) {
+        toast({
+          variant: "destructive",
+          title: "Validation Error",
+          description: "Invalid overtime hours (must be between 0 and 24)"
+        });
+        return;
+      }
+
+      // Validate date is not in the past
+      const selectedDate = new Date(fromDate);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      // If selected date is today, ensure start time hasn't passed
+      if (selectedDate.getTime() === today.getTime()) {
+        const now = new Date();
+        const currentHour = now.getHours();
+        const currentMinute = now.getMinutes();
+        
+        const [startHour, startMin] = startTime.split(':').map(Number);
+        const startTimeInMinutes = startHour * 60 + startMin;
+        const currentTimeInMinutes = currentHour * 60 + currentMinute;
+        
+        if (startTimeInMinutes < currentTimeInMinutes) {
+          toast({
+            variant: "destructive",
+            title: "Validation Error",
+            description: "Cannot create overtime request for a time that has already passed"
+          });
+          return;
+        }
+      } else if (selectedDate < today) {
+        toast({
+          variant: "destructive",
+          title: "Validation Error",
+          description: "Cannot create overtime request for past dates"
+        });
+        return;
+      }
+
       setSubmitting(true);
       setError(null);
       
       // Format date for consistency
       const formattedDate = new Date(fromDate).toISOString().split('T')[0];
       
-      // Calculate hours more precisely
-      const startDateTime = new Date(`${fromDate}T${startTime}`);
-      const endDateTime = new Date(`${fromDate}T${endTime}`);
-      const hours = (endDateTime.getTime() - startDateTime.getTime()) / (1000 * 60 * 60);
-      
-      // Round to 2 decimal places
-      const roundedHours = Number((Math.round(hours * 100) / 100).toFixed(2));
-      
       // Special handling for super admin requests - they are auto-approved
       // For other roles, if over max hours, approval goes to super_admin
       const isSuperAdmin = user?.role === 'super_admin';
       const status = isSuperAdmin ? 'approved' : 'pending';
-      const approvalRole = overMax ? 'super_admin' : undefined;
       
       // Create employee name from selected employee
       const employeeName = `${selectedEmployee.firstName || ''} ${selectedEmployee.lastName || ''}`.trim();
@@ -168,33 +272,39 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         employee_name: employeeName,
         department: selectedEmployee.department || '',
         date: formattedDate,
-        hours: roundedHours,
+        hours: totalHours,
         start_time: startTime,
         end_time: endTime,
         justification: reason,
         status: status, // 'approved' for super_admin, 'pending' for others
         submitted_at: currentTimestamp,
-        vp_approval_required: false,
-        created_by_id: user?.id || null, // Add the creator's ID as a foreign key
-        created_by_name: currentUserName, // Use the properly formatted name
-        created_by_role: user?.role || null
+        vp_approval_required: overMax, // Set to true if over threshold
+        created_by_id: user?.id || null,
+        created_by_name: currentUserName,
+        created_by_role: user?.role || null,
+        // Add approver fields if super admin is creating the request
+        ...(isSuperAdmin ? {
+          approver_id: user?.id || null,
+          approver_name: currentUserName,
+          approver_comment: 'Auto-approved by Super Admin'
+        } : {})
       };
       
-      console.log('Submitting overtime request:', overtimeData);
+      console.debug('Submitting overtime request:', { overtimeData });
       
       // Insert the data and return the inserted record
       const { error: insertError, data } = await supabase
-        .from("overtime_requests")
+        .from('overtime_requests')
         .insert(overtimeData)
         .select();
       
       if (insertError) {
-        console.error('Error submitting overtime request:', insertError);
+        console.error('Error submitting overtime request:', { error: insertError });
         setError(`Failed to submit overtime request: ${insertError.message}`);
         return;
       }
       
-      console.log('Overtime request submitted successfully:', data);
+      console.debug('Overtime request submitted successfully:', { data });
       
       // Reset form values
       setSelectedEmployee(null);
@@ -205,9 +315,20 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       
       // Close the modal
       onOpenChange(false);
+      
+      sonnerToast("Overtime request submitted successfully");
+
+      // Warning message for over threshold
+      if (overMax) {
+        sonnerToast(`Overtime Threshold Exceeded: This request exceeds the company's overtime threshold of ${companyThreshold} hours. ${
+            user?.role !== 'super_admin' 
+              ? 'It will require Super Admin approval.' 
+              : 'As a Super Admin, your request will be auto-approved.'
+        }`);
+      }
     } catch (error) {
-      console.error('Error in handleSubmit:', error);
-      setError(`An unexpected error occurred: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      console.error('Error submitting overtime request:', { error });
+      sonnerToast("Error: Failed to submit overtime request");
     } finally {
       setSubmitting(false);
     }
@@ -245,22 +366,32 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
                 </SelectValue>
               </SelectTrigger>
               <SelectContent className="max-h-[300px] overflow-y-auto">
-                {employees.length === 0 ? (
-                  <div className="p-2 text-center text-muted-foreground">No employees found</div>
-                ) : (
-                  employees.map((employee) => (
-                    <SelectItem
-                      key={employee.id}
-                      value={employee.id}
-                      className="flex items-center justify-between"
-                    >
-                      <span>{employee.firstName || ''} {employee.lastName || ''}</span>
-                      <span className="text-xs text-muted-foreground">
-                        ({(overtimeStats[employee.id] || 0).toFixed(1)}h this month)
-                      </span>
-                    </SelectItem>
-                  ))
-                )}
+                {/* Search bar at the top of the dropdown */}
+                <div className="sticky top-0 z-10 bg-background p-2 border-b">
+                  <Input
+                    placeholder="Search employees..."
+                    value={employeeSearch}
+                    onChange={e => setEmployeeSearch(e.target.value)}
+                    className="w-full"
+                  />
+                </div>
+                {Object.entries(groupedEmployees).map(([department, empList]) => (
+                  <SelectGroup key={department}>
+                    <SelectLabel className="text-xs font-semibold text-muted-foreground pl-2 py-1.5">
+                      {department}
+                    </SelectLabel>
+                    {empList
+                      .filter(emp => emp.name?.toLowerCase().includes(employeeSearch.toLowerCase()) || emp.email?.toLowerCase().includes(employeeSearch.toLowerCase()))
+                      .map(emp => (
+                        <SelectItem key={emp.id} value={emp.id}>
+                          <div className="flex flex-col">
+                            <span>{emp.name}</span>
+                            <span className="text-xs text-muted-foreground">{emp.email}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                  </SelectGroup>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -268,7 +399,13 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
           <div className="flex gap-2">
             <div className="flex-1">
               <label className="block mb-1 font-medium">From Date</label>
-              <Input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+              <Input 
+                type="date" 
+                value={fromDate} 
+                onChange={(e) => setFromDate(e.target.value)}
+                // Set minimum date to today
+                min={new Date().toISOString().split('T')[0]}
+              />
             </div>
             <div className="flex-1">
               <label className="block mb-1 font-medium">Start Time</label>
@@ -291,8 +428,12 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
           </div>
           {/* Warning if over max */}
           {overMax && (
-            <div className="text-sm text-red-600 font-semibold border border-red-200 rounded-lg p-2 bg-red-50">
-              Employee has crossed {companyMaxHours} hours for the month. {user?.role !== 'super_admin' ? 'Approval will go to the Super Admin.' : 'As a Super Admin, your request will be auto-approved.'}
+            <div className="text-sm text-amber-600 font-semibold border border-amber-200 rounded-lg p-2 bg-amber-50">
+              Employee has crossed {companyThreshold} hours for the month. {
+                user?.role !== 'super_admin' 
+                  ? 'Approval will go to the Super Admin.' 
+                  : 'As a Super Admin, your request will be auto-approved.'
+              }
             </div>
           )}
           {error && <div className="text-red-600 text-sm">{error}</div>}
@@ -302,7 +443,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
             Cancel
           </Button>
           <Button variant="default" onClick={handleSubmit} disabled={submitting}>
-            Submit
+            Submit Request
           </Button>
          </DialogFooter>
       </DialogContent>

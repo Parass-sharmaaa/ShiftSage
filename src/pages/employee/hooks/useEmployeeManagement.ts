@@ -1,8 +1,9 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { toast } from "sonner";
 import { UserRole } from "@/types";
 import { supabase } from "@/integrations/supabase/client"
-// Logger import removed as it's not being used;
+import logger from '@/lib/logger';
+import { useEmployees } from "@/hooks/useQueryHooks";
 
 // Type definition for Employee
 export interface Employee {
@@ -18,6 +19,22 @@ export interface Employee {
   worker_type: string;
 }
 
+// Define interface for employee data returned from useEmployees hook
+interface EmployeeFromQueryHook {
+  id: string;
+  email?: string;
+  role?: string;
+  firstName?: string;
+  lastName?: string;
+  name?: string;
+  department?: string;
+  position?: string;
+  status?: string;
+  shift?: string;
+  residency?: string;
+  worker_type?: string;
+}
+
 export function useEmployeeManagement() {
   // State management
   const [activeTab, setActiveTab] = useState("employees");
@@ -27,77 +44,74 @@ export function useEmployeeManagement() {
   const [isChangeDeptDialogOpen, setIsChangeDeptDialogOpen] = useState(false);
   const [isChangeStatusDialogOpen, setIsChangeStatusDialogOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<null | Employee>(null);
-  const [users, setUsers] = useState<Employee[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  
+  // Use useEmployees hook for data, loading state, and refetch
+  const { 
+    data: employeeData, 
+    isLoading, 
+    refetch: refetchEmployeeListFromQueryHook 
+  } = useEmployees({
+    pageSize: 1000, // Fetch a large number, assuming no client-side pagination in this hook
+    // department: undefined, // Or pass relevant filters if needed
+    enabled: true // Ensure it's enabled
+  });
 
-  // Fetch employees from Supabase
-  useEffect(() => {
-    async function fetchEmployees() {
-      try {
-        setIsLoading(true);
-        
-        const { data, error } = await supabase
-          .from('employees')
-          .select('*');
-          
-        if (error) {
-          throw error;
-        }
-        
-        // Transform the data to match the Employee type
-        const employees = data?.map(emp => ({
-          id: emp.id,
-          name: `${emp.first_name} ${emp.last_name}`,
-          email: emp.email,
-          role: emp.role as UserRole,
-          department: emp.department || '',
-          position: emp.position || '',
-          status: emp.status || 'Active',
-          shift: emp.shift || '',
-          residency: emp.residency || 'Resident',
-          worker_type: emp.worker_type || 'Full-time'
-        })) || [];
-        
-        setUsers(employees);
-        // logger.log('Loaded employees from Supabase:', employees.length);
-      } catch {
-        // logger.error('Error loading employees:', _error);
-        toast.error('Failed to load employees');
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    
-    fetchEmployees();
-  }, []);
+  // Transform employeeData for consistency if necessary, or use directly
+  // The Employee type in this file might differ slightly from useEmployees's return.
+  // For now, let's assume useEmployees returns data compatible with the Employee interface here
+  // or can be easily mapped.
+  const users: Employee[] = useMemo(() => {
+    if (!employeeData?.employees) return [];
+    // Assuming employeeData.employees is an array of objects that need mapping
+    // to the local Employee interface if they are different.
+    // If they are already compatible, this mapping can be simplified or removed.
+    return employeeData.employees.map((emp: EmployeeFromQueryHook) => {
+      const fName = emp.firstName || '';
+      const lName = emp.lastName || '';
+      const calculatedName = `${fName} ${lName}`.trim(); // Ensures empty string if both are empty
+
+      return {
+        id: emp.id,
+        name: calculatedName, // Use the directly calculated name
+        email: emp.email as string || '',
+        role: emp.role as UserRole,
+        department: emp.department as string || '',
+        position: emp.position as string || '',
+        status: emp.status as string || 'Active', 
+        shift: emp.shift as string || '',
+        residency: emp.residency as string || 'Resident', 
+        worker_type: emp.worker_type as string || 'Full-time' 
+      };
+    });
+  }, [employeeData]);
 
   // Employee action handlers
   const viewEmployeeProfile = useCallback((employee: Employee) => {
-    // logger.log('Opening employee profile dialog:', employee);
+    logger.debug('Opening employee profile dialog', { employee });
     setSelectedEmployee(employee);
     setIsProfileDialogOpen(true);
   }, []);
 
   const handleEditUser = useCallback((employee: Employee) => {
-    // logger.log('Opening edit employee dialog:', employee);
+    logger.debug('Opening edit employee dialog', { employee });
     setSelectedEmployee(employee);
     setIsEditDialogOpen(true);
   }, []);
 
   const viewOvertimeHistory = useCallback((employee: Employee) => {
-    // logger.log('Opening overtime history dialog:', employee);
+    logger.debug('Opening overtime history dialog', { employee });
     setSelectedEmployee(employee);
     setIsOvertimeDialogOpen(true);
   }, []);
 
   const openChangeDepartmentDialog = useCallback((employee: Employee) => {
-    // logger.log('Opening change department dialog:', employee);
+    logger.debug('Opening change department dialog', { employee });
     setSelectedEmployee(employee);
     setIsChangeDeptDialogOpen(true);
   }, []);
 
   const openChangeStatusDialog = useCallback((employee: Employee) => {
-    // logger.log('Opening change status dialog:', employee);
+    logger.debug('Opening change status dialog', { employee });
     setSelectedEmployee(employee);
     setIsChangeStatusDialogOpen(true);
   }, []);
@@ -105,7 +119,7 @@ export function useEmployeeManagement() {
   // Data update handlers
   const saveEditedUser = async (updatedEmployee: Employee) => {
     try {
-      // logger.log('Saving edited employee:', updatedEmployee);
+      logger.debug('Saving edited employee', { updatedEmployee });
       // Split the name into first and last name
       const nameParts = updatedEmployee.name.split(' ');
       const firstName = nameParts[0];
@@ -126,54 +140,45 @@ export function useEmployeeManagement() {
         })
         .eq('id', updatedEmployee.id);
       if (error) throw error;
-      // Update local state
-      setUsers(users.map(user => 
-        user.id === updatedEmployee.id ? updatedEmployee : user
-      ));
+      // Refetch to update the list from source
+      await refetchEmployeeListFromQueryHook();
       setIsEditDialogOpen(false);
       toast.success("Employee information updated successfully");
     } catch {
-      // logger.error('Error updating employee:', _error);
       toast.error('Failed to update employee information');
     }
   };
 
   const saveDepartmentChange = async (userId: string, newDepartment: string) => {
     try {
-      // logger.log('Saving department change:', { userId, newDepartment });
+      logger.debug('Saving department change', { userId, newDepartment });
       const { error } = await supabase
         .from('employees')
         .update({ department: newDepartment })
         .eq('id', userId);
       if (error) throw error;
-      // Update local state
-      setUsers(users.map(user => 
-        user.id === userId ? { ...user, department: newDepartment } : user
-      ));
+      // Refetch to update the list from source
+      await refetchEmployeeListFromQueryHook();
       setIsChangeDeptDialogOpen(false);
       toast.success(`Department changed to ${newDepartment} successfully`);
     } catch {
-      // logger.error('Error changing department:', _error);
       toast.error('Failed to change department');
     }
   };
 
   const saveStatusChange = async (userId: string, newStatus: string) => {
     try {
-      // logger.log('Saving status change:', { userId, newStatus });
+      logger.debug('Saving status change', { userId, newStatus });
       const { error } = await supabase
         .from('employees')
         .update({ status: newStatus })
         .eq('id', userId);
       if (error) throw error;
-      // Update local state
-      setUsers(users.map(user => 
-        user.id === userId ? { ...user, status: newStatus } : user
-      ));
+      // Refetch from the source to ensure consistency
+      await refetchEmployeeListFromQueryHook();
       setIsChangeStatusDialogOpen(false);
       toast.success(`Status changed to ${newStatus} successfully`);
     } catch {
-      // logger.error('Error changing status:', _error);
       toast.error('Failed to change status');
     }
   };
@@ -181,25 +186,24 @@ export function useEmployeeManagement() {
   const deleteUser = async (userId: string) => {
     try {
       if (confirm("Are you sure you want to delete this employee?")) {
-        // logger.log('Deleting user:', userId);
+        logger.debug('Deleting user', { userId });
         const { error } = await supabase
           .from('employees')
           .delete()
           .eq('id', userId);
         if (error) throw error;
-        // Update local state
-        setUsers(users.filter(user => user.id !== userId));
+        // Refetch to update the list from source
+        await refetchEmployeeListFromQueryHook();
         toast.success("Employee deleted successfully");
       }
     } catch {
-      // logger.error('Error deleting employee:', _error);
       toast.error('Failed to delete employee');
     }
   };
 
   // Dialog state handlers
   const handleProfileDialogClose = (open: boolean) => {
-    // logger.log('Profile dialog state change:', open);
+    logger.debug('Profile dialog state change', { open });
     if (!open) {
       setSelectedEmployee(null);
     }
@@ -207,7 +211,7 @@ export function useEmployeeManagement() {
   };
 
   const handleEditDialogClose = (open: boolean) => {
-    // logger.log('Edit dialog state change:', open);
+    logger.debug('Edit dialog state change', { open });
     if (!open) {
       setSelectedEmployee(null);
     }
@@ -215,7 +219,7 @@ export function useEmployeeManagement() {
   };
 
   const handleOvertimeDialogClose = (open: boolean) => {
-    // logger.log('Overtime dialog state change:', open);
+    logger.debug('Overtime dialog state change', { open });
     if (!open) {
       setSelectedEmployee(null);
     }
@@ -223,7 +227,7 @@ export function useEmployeeManagement() {
   };
 
   const handleChangeDeptDialogClose = (open: boolean) => {
-    // logger.log('Change department dialog state change:', open);
+    logger.debug('Change department dialog state change', { open });
     if (!open) {
       setSelectedEmployee(null);
     }
@@ -231,7 +235,7 @@ export function useEmployeeManagement() {
   };
 
   const handleChangeStatusDialogClose = (open: boolean) => {
-    // logger.log('Change status dialog state change:', open);
+    logger.debug('Change status dialog state change', { open });
     if (!open) {
       setSelectedEmployee(null);
     }

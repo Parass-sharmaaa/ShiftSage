@@ -93,7 +93,7 @@ export const TableSchemas = {
     role: "text (NOT NULL, DEFAULT 'employee'::text)",
     avatar: "text",
     is_active: "boolean (NOT NULL, DEFAULT true)",
-    department: "text",
+    department: "text[]",
     position: "text",
     shift: "text",
     worker_type: "text",

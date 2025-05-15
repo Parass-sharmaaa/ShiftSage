@@ -12,12 +12,11 @@ import { CardSkeleton } from "@/components/ui/skeleton-list"
 const DepartmentAnalytics = () => {
   const { user } = useAuth()
   const [activeTab, setActiveTab] = useState("overview")
-  const [dateRange, setDateRange] = useState<{ start: string; end: string } | undefined>(undefined)
   
   // Use React Query hooks for efficient, cache-aware data fetching
-  const { data: departmentData, isLoading: isDepartmentLoading, error: departmentError } = useDepartmentData(dateRange)
-  const { data: overtimeTrend, isLoading: isTrendLoading } = useDepartmentOvertimeTrend(dateRange)
-  const { data: employeeAnalysis, isLoading: isEmployeeAnalysisLoading } = useDepartmentEmployeeAnalysis(dateRange)
+  const { data: departmentData, isLoading: isDepartmentLoading, error: departmentError } = useDepartmentData(undefined)
+  const { data: overtimeTrend, isLoading: isTrendLoading } = useDepartmentOvertimeTrend(undefined)
+  const { isLoading: isEmployeeAnalysisLoading } = useDepartmentEmployeeAnalysis(undefined)
   
   const isLoading = isDepartmentLoading || isTrendLoading || isEmployeeAnalysisLoading
   
@@ -51,7 +50,7 @@ const DepartmentAnalytics = () => {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Department Analytics</h1>
         <p className="text-muted-foreground">
-          Overview of overtime metrics for {user.department}
+          Overview of overtime metrics for {Array.isArray(user.department) ? user.department.join(', ') : user.department}
         </p>
       </div>
       

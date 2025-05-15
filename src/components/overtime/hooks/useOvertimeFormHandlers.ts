@@ -5,7 +5,7 @@ import { useNavigationHandlers } from "./overtime-handlers/useNavigationHandlers
 import { useOvertime } from "@/contexts/overtime/useOvertime";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom"
-import { logger } from '@/utils/logger';;
+import logger from "@/lib/logger";
 
 interface UseOvertimeFormHandlersProps {
   user: User | null;

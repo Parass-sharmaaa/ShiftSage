@@ -1,4 +1,3 @@
-
 import { memo, useMemo } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts"
@@ -6,6 +5,7 @@ import { OvertimeTrend } from "@/types"
 import { Skeleton } from "@/components/ui/skeleton"
 import { eachMonthOfInterval, startOfMonth, endOfMonth, addMonths, format } from "date-fns"
 import { toast } from "sonner"
+import logger from '@/lib/logger'
 
 interface OvertimeStatisticsProps {
   data: OvertimeTrend[]
@@ -14,7 +14,6 @@ interface OvertimeStatisticsProps {
 
 // Custom tooltip component for consistent styling
 import { TooltipProps } from "recharts"
-import { logger } from '@/utils/logger';;
 const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
   if (active && payload && payload.length) {
     return (
@@ -31,7 +30,7 @@ const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>)
 };
 
 const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = false }: OvertimeStatisticsProps) {
-  logger.log("OvertimeStatistics rendering with data:", data);
+  logger.debug("OvertimeStatistics rendering with data", { data });
 
   // Memoize the sorted data to prevent unnecessary re-calculations
   const chartData = useMemo(() => {
@@ -44,7 +43,7 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
         end: endOfMonth(now)
       })
       
-      logger.log("Processing months:", months.map(m => format(m, "MMM")));
+      logger.debug("Processing months", { months: months.map(m => format(m, "MMM")) });
       
       // Create a map of month abbreviation to hours from the input data
       const monthHoursMap: Record<string, number> = {}
@@ -74,7 +73,7 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
             
             if (monthStr && hours > 0) {
               monthHoursMap[monthStr] = (monthHoursMap[monthStr] || 0) + hours;
-              logger.log(`Added ${hours} hours for month ${monthStr}`);
+              logger.debug(`Added ${hours} hours for month ${monthStr}`);
             }
           }
         });
@@ -89,7 +88,7 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
         };
       });
       
-      logger.log("Final chart data:", formattedData);
+      logger.debug("Final chart data:", { formattedData });
       return formattedData;
     } catch (error) {
       logger.error("Error generating chart data:", error)
@@ -100,7 +99,7 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
   
   // Check if we have any data with hours > 0
   const hasData = chartData.some(item => item.hours > 0);
-  logger.log("Has data:", hasData);
+  logger.debug("Has data:", { hasData });
   
   return (
     <Card>

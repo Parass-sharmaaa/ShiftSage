@@ -3,7 +3,7 @@ import { NotificationService } from '@/services/notificationService'
 import { BellIcon } from '@heroicons/react/24/outline'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/auth'
-import { logger } from '@/utils/logger';
+import logger from '@/lib/logger';
 
 export function NotificationBadge() {
   const [unreadCount, setUnreadCount] = useState(0)
@@ -29,7 +29,7 @@ export function NotificationBadge() {
         'postgres_changes',
         {
           event: '*',
-          schema: 'public',
+          schema: 'ShiftSage',
           table: 'notifications'
         },
         () => {

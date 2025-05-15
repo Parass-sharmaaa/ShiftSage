@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client"
 import { OvertimeRequest, OvertimeStatus } from "@/types"
 import { toast } from "sonner"
-import { logger } from '@/utils/logger';
+import logger from '@/lib/logger';
 
 // Cache for overtime requests
 let requestsCache: OvertimeRequest[] | null = null;
@@ -14,17 +14,17 @@ export const fetchOvertimeRequests = async () => {
     // Return cached data if available and not expired
     const now = Date.now();
     if (requestsCache && lastFetchTime && now - lastFetchTime < CACHE_EXPIRY_MS) {
-      logger.log("Using cached overtime requests");
+      logger.debug("Using cached overtime requests");
       return requestsCache;
     }
     
-    logger.log("Fetching overtime requests...")
+    logger.debug("Fetching overtime requests...")
     const { data, error } = await supabase
       .from('overtime_requests')
       .select('*')
     
     if (error) {
-      logger.error('Error fetching overtime requests:', error)
+      logger.error('Error fetching overtime requests:', { error: error.message })
       toast.error('Failed to load overtime requests', {
         description: error.message || 'Please try again or contact support',
       })
@@ -32,7 +32,7 @@ export const fetchOvertimeRequests = async () => {
     }
     
     if (data) {
-      logger.log("Successfully fetched overtime requests:", data.length)
+      logger.debug("Successfully fetched overtime requests:", { count: data.length })
       
       // Transform and cache the data
       const transformedData = data.map(item => ({
@@ -60,8 +60,8 @@ export const fetchOvertimeRequests = async () => {
         approverName: item.approverName, // Camel case alias
         approver_comment: item.approverComment,
         approverComment: item.approverComment, // Camel case alias
-        vp_approval_required: false,
-        vpApprovalRequired: false // Camel case alias
+        vp_approval_required: item.vp_approval_required || false, // Required by type
+        vpApprovalRequired: item.vp_approval_required || false // Camel case alias
       }));
       
       requestsCache = transformedData;
@@ -83,7 +83,7 @@ export const fetchOvertimeRequests = async () => {
 // Function to invalidate cache
 const invalidateCache = () => {
   try {
-    logger.log("Invalidating overtime requests cache")
+    logger.debug("Invalidating overtime requests cache")
     requestsCache = null;
     lastFetchTime = null;
   } catch (error) {
@@ -110,7 +110,7 @@ export const fetchEmployeeActiveShiftTimes = async (employeeId: string): Promise
       .maybeSingle();
     
     if (shiftError) {
-      logger.error('Error fetching employee shift:', shiftError);
+      logger.error('Error fetching employee shift:', { error: shiftError.message });
       return { start_time: null, end_time: null };
     }
     
@@ -148,7 +148,7 @@ export const submitOvertimeRequest = async (
   }
 ) => {
   try {
-    logger.log("Submitting overtime request:", { userId, userName, request });
+    logger.debug("Submitting overtime request:", { userId, userName, request });
     
     // Get shift times if not provided or override with shift times if requested
     let start_time = request.startTime;
@@ -177,7 +177,7 @@ export const submitOvertimeRequest = async (
       .select();
     
     if (error) {
-      logger.error('Error submitting request:', error);
+      logger.error('Error submitting request:', { error: error.message });
       toast.error('Failed to submit request', {
         description: error.message || 'Please try again',
       });
@@ -186,7 +186,7 @@ export const submitOvertimeRequest = async (
     
     // Invalidate cache after successful submission
     invalidateCache();
-    logger.log("Request submitted successfully:", data);
+    logger.debug("Request submitted successfully:", { data });
     
     return data;
   } catch (error) {
@@ -207,7 +207,7 @@ export const updateRequestStatus = async (
   comment: string
 ) => {
   try {
-    logger.log(`Updating request ${requestId} to status ${status}`)
+    logger.debug(`Updating request ${requestId} to status ${status}`)
     const { error } = await supabase
       .from('overtime_requests')
       .update({
@@ -220,7 +220,7 @@ export const updateRequestStatus = async (
       .eq('id', requestId)
     
     if (error) {
-      logger.error(`Error ${status} request:`, error)
+      logger.error(`Error ${status} request:`, { error: error.message })
       toast.error(`Failed to ${status} request`, {
         description: error.message || 'Please try again',
       })
@@ -229,7 +229,7 @@ export const updateRequestStatus = async (
     
     // Invalidate cache after successful update
     invalidateCache();
-    logger.log("Request updated successfully")
+    logger.debug("Request updated successfully");
     
     return true
   } catch (error) {

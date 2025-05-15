@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { UserProfile, UserRole } from "@/types";
 import { User as SupabaseUser } from "@supabase/supabase-js";
 import { toast } from "sonner"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 export const useProfileFetching = (logout: () => Promise<void>) => {
   const fetchUserProfile = async (supabaseUser: SupabaseUser) => {
@@ -13,12 +13,13 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
       });
       
       if (rpcError || !rpcData || rpcData.length === 0) {
+        logger.error('Profile RPC error:', { rpcError });
         toast.error('Profile not found. Please contact support.');
         await logout();
         return null;
       }
       
-      logger.log('Fetched user role:', rpcData[0].role);
+      logger.info('Fetched user role:', rpcData[0].role);
       
       // Since we have the profile basics from the RPC, now get company information
       const userRole = (rpcData[0].role as UserRole) || 'employee';
@@ -47,7 +48,9 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
             }
           }
         }
-      } catch { /* no-op */ }
+      } catch (error) {
+        logger.error('Error fetching company info:', { error });
+      }
       
       // Now fetch additional profile data - this works because we have our own profile in RLS
       const { data: profileDetails, error: profileDetailsError } = await supabase
@@ -64,7 +67,7 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         firstName: '',
         lastName: '',
         role: userRole,
-        department: '',
+        department: [],
         position: '',
         shift: '',
         avatar: '',
@@ -81,7 +84,14 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         userProfile.firstName = profileDetails.first_name || '';
         userProfile.lastName = profileDetails.last_name || '';
         userProfile.name = `${profileDetails.first_name || ''} ${profileDetails.last_name || ''}`.trim() || userProfile.name;
-        userProfile.department = profileDetails.department || '';
+        // Handle department as array
+        if (Array.isArray(profileDetails.department)) {
+          userProfile.department = profileDetails.department;
+        } else if (typeof profileDetails.department === 'string' && profileDetails.department) {
+          userProfile.department = [profileDetails.department];
+        } else {
+          userProfile.department = [];
+        }
         userProfile.position = profileDetails.position || '';
         userProfile.shift = profileDetails.shift || '';
         userProfile.avatar = profileDetails.avatar || '';
@@ -92,7 +102,8 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
       }
       
       return userProfile;
-    } catch {
+    } catch (error) {
+      logger.error('Unexpected error fetching profile:', { error });
       toast.error('An unexpected error occurred. Please try again.');
       await logout();
       return null;

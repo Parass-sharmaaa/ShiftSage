@@ -11,7 +11,7 @@ import { useAuth } from "@/contexts/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 
 interface Holiday {
@@ -35,7 +35,7 @@ export function HolidaySettings() {
 
   const fetchHolidays = useCallback(async () => {
     if (!user?.companyId) {
-      logger.log("DEBUG: No company ID found in user object", user);
+      logger.debug("DEBUG: No company ID found in user object", { user });
       toast.error("No company ID associated with your account");
       setLoading(false);
       return;
@@ -47,8 +47,8 @@ export function HolidaySettings() {
       startDate.setFullYear(startDate.getFullYear() - 1); // 1 year ago
       const endDate = new Date();
       endDate.setFullYear(endDate.getFullYear() + 1); // 1 year into future
-      logger.log("DEBUG: Fetching holidays for company:", user.companyId);
-      logger.log("DEBUG: Date range:", format(startDate, 'yyyy-MM-dd'), "to", format(endDate, 'yyyy-MM-dd'));
+      logger.debug("DEBUG: Fetching holidays for company", { companyId: user.companyId });
+      logger.debug("DEBUG: Date range", { start: format(startDate, 'yyyy-MM-dd'), end: format(endDate, 'yyyy-MM-dd') });
       const { data: rpcData, error: rpcError } = await supabase
         .rpc('get_company_holidays', { 
           company_id_param: user.companyId,
@@ -56,9 +56,7 @@ export function HolidaySettings() {
           end_date: format(endDate, 'yyyy-MM-dd')
         });
       if (rpcError) {
-        logger.error('Error with RPC function:', rpcError);
-        setFetchError(`RPC error: ${rpcError.message}`);
-        logger.log("DEBUG: RPC failed, trying direct query with date range");
+        logger.debug('DEBUG: RPC failed, trying direct query with date range');
         const { data: directData, error: directError } = await supabase
           .from('holidays')
           .select('*')
@@ -67,27 +65,27 @@ export function HolidaySettings() {
           .lte('date', format(endDate, 'yyyy-MM-dd'))
           .order('date');
         if (directError) {
-          logger.error('Error with direct query:', directError);
+          logger.error('Error with direct query:', { error: directError });
           toast.error("Failed to load holidays");
           setFetchError(`Direct query error: ${directError.message}`);
           setLoading(false);
           return;
         }
-        logger.log("DEBUG: Fetched holidays via direct query:", directData);
+        logger.debug("DEBUG: Fetched holidays via direct query", { count: directData?.length });
         setHolidays(directData || []);
       } else {
-        logger.log("DEBUG: Fetched holidays via RPC:", rpcData);
+        logger.debug("DEBUG: Fetched holidays via RPC", { count: rpcData?.length });
         setHolidays(rpcData || []);
       }
       if (rpcData && rpcData.length > 0) {
-        logger.log("DEBUG: First holiday date:", rpcData[0].date, "Last holiday date:", rpcData[rpcData.length-1].date);
+        logger.debug("DEBUG: First holiday date", { first: rpcData[0]?.date, last: rpcData[rpcData.length-1]?.date });
       } else {
-        logger.log("DEBUG: No holidays were returned from the database");
+        logger.debug("DEBUG: No holidays were returned from the database");
       }
       
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
-      logger.error('Exception in fetchHolidays:', errorMessage);
+      logger.error('Exception in fetchHolidays:', { error: errorMessage });
       toast.error("An unexpected error occurred");
       setFetchError(`Exception: ${errorMessage}`);
     } finally {
@@ -97,7 +95,7 @@ export function HolidaySettings() {
 
   // Add useEffect to fetch holidays when component mounts
   useEffect(() => {
-    logger.log('HolidaySettings component mounted, fetching holidays...');
+    logger.debug('HolidaySettings component mounted, fetching holidays...');
     fetchHolidays();
   }, [user?.companyId, fetchHolidays]); // Re-fetch when company ID changes or fetchHolidays changes
 
@@ -126,7 +124,6 @@ export function HolidaySettings() {
         .eq('company_id', user.companyId);
 
       if (error) {
-        logger.error('Error deleting holiday:', error);
         toast.error("Failed to delete holiday");
       } else {
         toast.success("Holiday deleted successfully");
@@ -153,7 +150,7 @@ export function HolidaySettings() {
         created_by: user.id
       };
 
-      logger.log("DEBUG: Saving holiday data:", holidayData);
+      logger.debug("DEBUG: Saving holiday data", { holidayData });
 
       let response;
       if (isEditing && currentHoliday.id) {

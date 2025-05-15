@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { OvertimeRequest, OvertimeTrend, DashboardStats } from "@/types";
 import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics";
 import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList";

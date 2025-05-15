@@ -10,7 +10,7 @@ import { DeleteDepartmentDialog } from "./components/DeleteDepartmentDialog";
 import { Department } from "@/types";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/auth"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 export function DepartmentSettings() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -49,7 +49,7 @@ export function DepartmentSettings() {
     }
     
     setIsSubmitting(true);
-    logger.log("Attempting to delete department:", selectedDepartment.id);
+    logger.debug("Attempting to delete department", { departmentId: selectedDepartment.id });
     
     try {
       const success = await deleteDepartment(selectedDepartment.id);

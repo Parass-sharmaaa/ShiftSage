@@ -1,7 +1,6 @@
-
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 export const useUserFormData = (open: boolean) => {
   const [dbDepartments, setDbDepartments] = useState<string[]>([]);
@@ -22,11 +21,11 @@ export const useUserFormData = (open: boolean) => {
       // Fetch departments
       const { data: departmentsData, error: deptsError } = await supabase
         .from('departments')
-        .select('name')
+        .select('id, name')
         .order('name');
 
       if (deptsError) {
-        logger.error("Error fetching departments:", deptsError);
+        logger.error("Error fetching departments:", { error: deptsError.message });
       } else if (departmentsData && departmentsData.length > 0) {
         const deptNames = departmentsData.map(d => d.name);
         setDbDepartments(deptNames);
@@ -35,11 +34,11 @@ export const useUserFormData = (open: boolean) => {
       // Fetch shifts
       const { data: shiftsData, error: shiftsError } = await supabase
         .from('shifts')
-        .select('name')
+        .select('id, name')
         .order('name');
 
       if (shiftsError) {
-        logger.error("Error fetching shifts:", shiftsError);
+        logger.error("Error fetching shifts:", { error: shiftsError.message });
       } else if (shiftsData && shiftsData.length > 0) {
         const shiftNames = shiftsData.map(s => s.name);
         setDbShifts(shiftNames);
@@ -48,12 +47,11 @@ export const useUserFormData = (open: boolean) => {
       // Fetch status values from actual employee records
       const { data: statusData, error: statusError } = await supabase
         .from('employees')
-        .select('status')
-        .not('status', 'is', null)
-        .order('status');
+        .select('id, name, email, role, department, position, shift, status, residency, worker_type')
+        .order('name');
       
       if (statusError) {
-        logger.error("Error fetching statuses:", statusError);
+        logger.error("Error fetching statuses:", { error: statusError.message });
       } else if (statusData && statusData.length > 0) {
         // Extract unique statuses
         const uniqueStatuses = [...new Set(statusData.map(item => item.status))];
@@ -65,12 +63,11 @@ export const useUserFormData = (open: boolean) => {
       // Fetch residency values from actual employee records
       const { data: residencyData, error: residencyError } = await supabase
         .from('employees')
-        .select('residency')
-        .not('residency', 'is', null)
-        .order('residency');
+        .select('id, name, email, role, department, position, shift, status, residency, worker_type')
+        .order('name');
       
       if (residencyError) {
-        logger.error("Error fetching residency options:", residencyError);
+        logger.error("Error fetching residency options:", { error: residencyError.message });
       } else if (residencyData && residencyData.length > 0) {
         // Extract unique residency options
         const uniqueResidency = [...new Set(residencyData.map(item => item.residency))];

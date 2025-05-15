@@ -5,10 +5,6 @@ import RecentActivity from "@/components/dashboard/RecentActivity"
 import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics"
 import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import OvertimeForm from "@/components/overtime/OvertimeForm"
-import { PlusCircleIcon } from "lucide-react"
 import { DashboardStats, OvertimeByDepartment, OvertimeTrend, OvertimeRequest, User } from "@/types"
 
 interface DashboardOverviewProps {
@@ -34,7 +30,7 @@ const DashboardOverview = ({
 }: DashboardOverviewProps) => {
   const navigate = useNavigate()
   // Updated role check to use valid roles
-  const isManager = user.role === 'plant_manager' || user.role === 'super_admin'
+  const isManager = user.role === 'plant_manager' || user.role === 'super_admin' || user.role === 'hr'
   
   return (
     <>

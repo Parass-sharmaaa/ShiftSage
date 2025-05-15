@@ -1,6 +1,7 @@
 import * as React from "react"
 import * as LabelPrimitive from "@radix-ui/react-label"
 import { Slot } from "@radix-ui/react-slot"
+import { FormProvider as RHFFormProvider, type UseFormReturn, FieldValues } from "react-hook-form"
 
 
 import { cn } from "@/lib/utils"
@@ -104,12 +105,22 @@ const FormMessage = React.forwardRef<
 })
 FormMessage.displayName = "FormMessage"
 
-const Form = React.forwardRef<
-  HTMLFormElement,
-  React.FormHTMLAttributes<HTMLFormElement>
->(({ className, ...props }, ref) => (
-  <form ref={ref} className={cn(className)} {...props} />
-))
+// Define a type for the props our Form component will accept
+// It will take all methods and properties from UseFormReturn
+// And it must accept children.
+type FormProps<TFieldValues extends FieldValues = FieldValues, TContext = unknown> = 
+  UseFormReturn<TFieldValues, TContext> & {
+  children: React.ReactNode;
+};
+
+
+// The Form component now becomes the FormProvider from react-hook-form
+const Form = <TFieldValues extends FieldValues = FieldValues, TContext = unknown>({ 
+  children, 
+  ...methods 
+}: FormProps<TFieldValues, TContext>) => {
+  return <RHFFormProvider {...methods}>{children}</RHFFormProvider>;
+};
 Form.displayName = "Form"
 
 export {

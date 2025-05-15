@@ -1,8 +1,7 @@
-
 import { OvertimeRequest, OvertimeStatus, User } from '@/types'
 import { toast } from "sonner"
+import logger from '@/lib/logger';
 import { checkEmployeeOvertimeEligibility } from './eligibilityUtils'
-import { logger } from '@/utils/logger';
 
 export const handleSubmitOvertimeRequest = async (
   user: User | null,
@@ -17,7 +16,7 @@ export const handleSubmitOvertimeRequest = async (
       return false
     }
 
-    logger.log("Submitting overtime request for user:", user.id)
+    logger.info("Submitting overtime request for user:", { userId: user.id })
     const newRequest: OvertimeRequest = {
       id: `${Date.now()}`,
       employeeId: user.id,
@@ -28,7 +27,7 @@ export const handleSubmitOvertimeRequest = async (
     }
     
     setOvertimeRequests(prev => [newRequest, ...prev])
-    logger.log("Request submitted successfully:", newRequest.id)
+    logger.info("Request submitted successfully:", { requestId: newRequest.id })
     
     toast.success("Request submitted", {
       description: "Your overtime request has been submitted successfully"
@@ -58,7 +57,7 @@ export const handleUpdateRequestStatus = async (
       return false
     }
 
-    logger.log("Updating request status:", { requestId, status })
+    logger.info("Updating request status:", { requestId, status })
     setOvertimeRequests(prev => 
       prev.map(req => 
         req.id === requestId
@@ -75,7 +74,7 @@ export const handleUpdateRequestStatus = async (
     )
     
     const action = status === 'approved' ? 'approved' : 'rejected'
-    logger.log(`Request ${requestId} ${action} successfully`)
+    logger.info(`Request ${requestId} ${action} successfully`)
     
     toast.success(`Request ${action}`, {
       description: `The overtime request has been ${action} successfully`
@@ -105,7 +104,7 @@ export const submitDepartmentOvertimeRequest = async (
       return false
     }
 
-    logger.log("Submitting department overtime requests:", requests.length)
+    logger.info("Submitting department overtime requests:", { count: requests.length })
     const newRequestPromises = requests.map(async request => {
       try {
         const employee = employees.find(emp => emp.id === request.employeeId)
@@ -119,7 +118,7 @@ export const submitDepartmentOvertimeRequest = async (
         
         // Check if eligible
         if (!eligibility.eligible) {
-          logger.warn(`Employee ${request.employeeId} not eligible for overtime: ${eligibility.reason}`)
+          logger.error(`Employee ${request.employeeId} not eligible for overtime: ${eligibility.reason}`)
           toast.warning(`Employee ${request.employeeName} not eligible for overtime: ${eligibility.reason}`)
           return null
         }
@@ -149,12 +148,12 @@ export const submitDepartmentOvertimeRequest = async (
     const newRequests = (await Promise.all(newRequestPromises)).filter(Boolean) as OvertimeRequest[]
     
     if (newRequests.length === 0) {
-      logger.warn("No valid overtime requests to submit")
+      logger.error("No valid overtime requests to submit")
       return false
     }
     
     setOvertimeRequests(prev => [...newRequests, ...prev])
-    logger.log("Department requests submitted successfully:", newRequests.length)
+    logger.info("Department requests submitted successfully:", { count: newRequests.length })
     
     toast.success("Requests submitted", {
       description: `${newRequests.length} overtime requests have been submitted`
@@ -184,14 +183,14 @@ export const approveOvertimeRequestAsVP = async (
     }
     
     if (user.role !== 'super_admin') {
-      logger.error("Unauthorized VP approval attempt:", user.role)
+      logger.error("Unauthorized VP approval attempt:", { role: user.role })
       toast.error("Unauthorized", {
         description: "Only Super Admin users can approve these requests"
       })
       return false
     }
 
-    logger.log("Approving overtime request as VP:", requestId)
+    logger.info("Approving overtime request as VP:", { requestId })
     setOvertimeRequests(prev => 
       prev.map(req => 
         req.id === requestId
@@ -207,7 +206,7 @@ export const approveOvertimeRequestAsVP = async (
       )
     )
     
-    logger.log(`VP request ${requestId} approved successfully`)
+    logger.info(`VP request ${requestId} approved successfully`)
     toast.success("Request approved", {
       description: "The overtime request exceeding 104 hours has been approved"
     })

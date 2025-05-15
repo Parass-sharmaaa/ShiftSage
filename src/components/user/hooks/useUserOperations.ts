@@ -1,11 +1,9 @@
-
-
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { UserRole } from "@/types";
 
 import { User } from "@/types"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 export const useUserOperations = (users: User[], setUsers: React.Dispatch<React.SetStateAction<User[]>>) => {
   const handleRoleChange = async (userId: string, newRole: UserRole) => {

@@ -7,7 +7,7 @@ export type Json =
   | Json[]
 
 export type Database = {
-  public: {
+  ShiftSage: {
     Tables: {
       companies: {
         Row: {
@@ -417,7 +417,7 @@ export type Database = {
           avatar: string | null
           company_id: string | null
           created_at: string
-          department: string | null
+          department: string[]
           email: string
           first_name: string | null
           id: string
@@ -434,7 +434,7 @@ export type Database = {
           avatar?: string | null
           company_id?: string | null
           created_at?: string
-          department?: string | null
+          department?: string[]
           email: string
           first_name?: string | null
           id: string
@@ -451,7 +451,7 @@ export type Database = {
           avatar?: string | null
           company_id?: string | null
           created_at?: string
-          department?: string | null
+          department?: string[]
           email?: string
           first_name?: string | null
           id?: string
@@ -634,7 +634,7 @@ export type Database = {
       }
       get_user_department: {
         Args: { user_id: string } | Record<PropertyKey, never>
-        Returns: string
+        Returns: string[]
       }
       get_user_role: {
         Args: { user_id: string } | Record<PropertyKey, never>
@@ -650,7 +650,7 @@ export type Database = {
   }
 }
 
-type DefaultSchema = Database[Extract<keyof Database, "public">]
+type DefaultSchema = Database[Extract<keyof Database, "ShiftSage">]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends

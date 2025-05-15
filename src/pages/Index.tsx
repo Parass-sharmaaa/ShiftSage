@@ -1,5 +1,5 @@
-import { useEffect, useState, useMemo } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useEffect, useState, useMemo, useRef } from "react";
+import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/contexts/auth";
 import { useOvertime } from "@/contexts/overtime/useOvertime";
 import { useNavigate } from "react-router-dom";
@@ -13,7 +13,8 @@ import {
   useAnalyticsData
 } from "@/hooks/useAnalyticsQueryHooks";
 import { Button } from "@/components/ui/button";
-import { Download, RefreshCw } from "lucide-react";
+import { Download, RefreshCw, Info } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Update the DashboardStats type to include trend data
 interface EnhancedDashboardStats extends DashboardStats {
@@ -27,7 +28,6 @@ import { DashboardStats } from "@/types";
 const Index = () => {
   const { user } = useAuth();
   const { getDashboardStats } = useOvertime();
-  const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<EnhancedDashboardStats>({
     totalRequests: 0,
     pendingRequests: 0,
@@ -43,14 +43,11 @@ const Index = () => {
   useEffect(() => {
     const loadStats = async () => {
       if (!user) return;
-      setLoading(true);
       try {
         const dashboardStats = getDashboardStats();
         setStats(dashboardStats as EnhancedDashboardStats);
       } catch (error) {
         console.error('Error loading dashboard stats:', error);
-      } finally {
-        setLoading(false);
       }
     };
     
@@ -59,19 +56,61 @@ const Index = () => {
 
   const navigate = useNavigate();
 
-  // Get week-on-week trend from stats
-  const weekOnWeekTrend = stats.totalHoursTrend || 5.2; // Use 5.2% as fallback
-
   // Handle click on pending requests card
   const handlePendingRequestsClick = () => {
     navigate('/pending-requests');
   };
 
   // Get department comparison data from React Query cache
-  const { data: departmentComparisonData, isLoading: isDeptComparisonLoading } = useDepartmentComparison();
+  const { data: departmentComparisonData } = useDepartmentComparison();
   
   // Analytics data hooks
-  const { overtimeRequests, isLoading: isAnalyticsLoading } = useAnalyticsData();
+  const { overtimeRequests } = useAnalyticsData();
+
+  // Wrap 'now' in useMemo for stable reference
+  const now = useMemo(() => new Date(), []);
+  const startOfMonth = useMemo(() => new Date(now.getFullYear(), now.getMonth(), 1), [now]);
+  const endOfMonth = useMemo(() => new Date(now.getFullYear(), now.getMonth() + 1, 0), [now]);
+  const currentMonthRequests = useMemo(() => {
+    if (!overtimeRequests || !user) return [];
+    return overtimeRequests.filter(req => {
+      const reqDate = new Date(req.date || req.submittedAt || req.submitted_at);
+      const isCurrentMonth = !isNaN(reqDate.getTime()) && reqDate >= startOfMonth && reqDate <= endOfMonth;
+      const isDeptHead = user.role === 'department_head';
+      const isOwnDept = !isDeptHead || (user.department && user.department.includes(req.department as string));
+      return isCurrentMonth && isOwnDept;
+    });
+  }, [overtimeRequests, user, startOfMonth, endOfMonth]);
+
+  // Calculate card values for the current month
+  const totalRequestsMonth = currentMonthRequests.length;
+  const approvedRequestsMonth = currentMonthRequests.filter(req => req.status === 'approved').length;
+  const overtimeHoursMonth = currentMonthRequests.filter(req => req.status === 'approved').reduce((sum, req) => sum + (req.hours || 0), 0);
+  const approvalRateMonth = totalRequestsMonth > 0 ? (approvedRequestsMonth / totalRequestsMonth) * 100 : 0;
+
+  // Calculate week-on-week trend for the current month and department
+  const weekOnWeekTrendMonth = useMemo(() => {
+    // Get the last two weeks in the current month
+    const week1Start = new Date(now);
+    week1Start.setDate(now.getDate() - 13); // 2 weeks ago
+    if (week1Start < startOfMonth) week1Start.setTime(startOfMonth.getTime());
+    const week2Start = new Date(now);
+    week2Start.setDate(now.getDate() - 6); // 1 week ago
+    if (week2Start < startOfMonth) week2Start.setTime(startOfMonth.getTime());
+
+    const week1 = currentMonthRequests.filter(req => {
+      const reqDate = new Date(req.date || req.submittedAt || req.submitted_at);
+      return reqDate >= week1Start && reqDate < week2Start;
+    });
+    const week2 = currentMonthRequests.filter(req => {
+      const reqDate = new Date(req.date || req.submittedAt || req.submitted_at);
+      return reqDate >= week2Start && reqDate <= now;
+    });
+    const week1Hours = week1.filter(req => req.status === 'approved').reduce((sum, req) => sum + (req.hours || 0), 0);
+    const week2Hours = week2.filter(req => req.status === 'approved').reduce((sum, req) => sum + (req.hours || 0), 0);
+    if (week1Hours === 0) return 0;
+    return ((week2Hours - week1Hours) / week1Hours) * 100;
+  }, [currentMonthRequests, startOfMonth, now]);
 
   // Filter approved requests for the monthly overtime chart
   const approvedOvertimeRequests = useMemo(() => {
@@ -79,6 +118,18 @@ const Index = () => {
     return overtimeRequests.filter(req => req.status === 'approved');
   }, [overtimeRequests]);
   
+  const departmentComparisonChartRef = useRef<{ download: () => void }>(null);
+
+  // Calculate pending requests for all time, filtered by department if department head
+  const pendingRequestsAll = useMemo(() => {
+    if (!overtimeRequests || !user) return 0;
+    return overtimeRequests.filter(req => {
+      const isDeptHead = user.role === 'department_head';
+      const isOwnDept = !isDeptHead || (user.department && user.department.includes(req.department as string));
+      return isOwnDept && (req.status === 'pending' || req.status === 'pending_vp_approval');
+    }).length;
+  }, [overtimeRequests, user]);
+
   return (
     <div className="container mx-auto p-6">
       <section className="mb-10">
@@ -88,8 +139,27 @@ const Index = () => {
               {/* Total Requests this month */}
               <div className="flex-1 min-w-[200px] flex">
                 <StatMetricCard
-                  title="Total Requests this month"
-                  value={stats.totalRequests || 0}
+                  title={<div className="flex items-center gap-1 whitespace-nowrap">Total Requests (Month)
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs text-xs whitespace-normal px-4 py-2">
+                          <div className="font-semibold mb-1">What is this?</div>
+                          <div>
+                            The total number of overtime requests submitted in the current month, regardless of status.<br /><br />
+                            <b>Notes:</b>
+                            <ul className="list-disc pl-4">
+                              <li>Includes all requests (pending, approved, rejected).</li>
+                              <li>Resets at the start of each month.</li>
+                            </ul>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>}
+                  value={totalRequestsMonth}
                   icon="productivity"
                   trend={{
                     value: Math.abs(stats.totalHoursTrend || 10),
@@ -102,12 +172,31 @@ const Index = () => {
               
               {/* Requests Pending Approval - Clickable only for specific roles */}
               <div 
-                onClick={user?.role !== 'department_head' && user?.role !== 'hr' ? handlePendingRequestsClick : undefined} 
-                className={`flex-1 min-w-[200px] flex ${user?.role !== 'department_head' && user?.role !== 'hr' ? 'cursor-pointer transition-transform hover:scale-105' : ''}`}
+                onClick={user?.role !== 'department_head' ? handlePendingRequestsClick : undefined}
+                className={`flex-1 min-w-[200px] flex ${user?.role !== 'department_head' ? 'cursor-pointer transition-transform hover:scale-105' : ''}`}
               >
                 <StatMetricCard
-                  title="Requests Pending Approval"
-                  value={stats.pendingRequests || 0}
+                  title={<div className="flex items-center gap-1 whitespace-nowrap">Pending Approval
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs text-xs whitespace-normal px-4 py-2">
+                          <div className="font-semibold mb-1">What is this?</div>
+                          <div>
+                            The number of overtime requests currently awaiting approval.<br /><br />
+                            <b>Notes:</b>
+                            <ul className="list-disc pl-4">
+                              <li>Includes requests in 'pending' or 'pending_vp_approval' status.</li>
+                              <li>Click to view details (if you have access).</li>
+                            </ul>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>}
+                  value={pendingRequestsAll}
                   icon="approval"
                   trend={{
                     value: Math.abs(stats.pendingTrend || 4),
@@ -121,8 +210,27 @@ const Index = () => {
               {/* Approval Rate this month */}
               <div className="flex-1 min-w-[200px] flex">
                 <StatMetricCard
-                  title="Approval Rate this month"
-                  value={`${((stats.approvedRequests / (stats.totalRequests || 1)) * 100).toFixed(1)}%`}
+                  title={<div className="flex items-center gap-1 whitespace-nowrap">Approval Rate (Month)
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs text-xs whitespace-normal px-4 py-2">
+                          <div className="font-semibold mb-1">What is this?</div>
+                          <div>
+                            The percentage of overtime requests approved out of all requests submitted this month.<br /><br />
+                            <b>Notes:</b>
+                            <ul className="list-disc pl-4">
+                              <li>Calculated as (approved / total) × 100.</li>
+                              <li>Resets at the start of each month.</li>
+                            </ul>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>}
+                  value={`${approvalRateMonth.toFixed(1)}%`}
                   icon="check"
                   trend={{
                     value: Math.abs(stats.approvalRateTrend || 0.4),
@@ -136,8 +244,27 @@ const Index = () => {
               {/* Total Overtime Hours this month */}
               <div className="flex-1 min-w-[200px] flex">
                 <StatMetricCard
-                  title="Total Overtime Hours this month"
-                  value={stats.totalHours.toFixed(1)}
+                  title={<div className="flex items-center gap-1 whitespace-nowrap">Overtime Hours (Month)
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs text-xs whitespace-normal px-4 py-2">
+                          <div className="font-semibold mb-1">What is this?</div>
+                          <div>
+                            The total number of approved overtime hours for the current month.<br /><br />
+                            <b>Notes:</b>
+                            <ul className="list-disc pl-4">
+                              <li>Only approved requests are counted.</li>
+                              <li>Resets at the start of each month.</li>
+                            </ul>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>}
+                  value={overtimeHoursMonth.toFixed(1)}
                   icon="hours"
                   trend={{
                     value: Math.abs(stats.totalHoursTrend || 0),
@@ -151,13 +278,35 @@ const Index = () => {
               {/* Week on Week Trend */}
               <div className="flex-1 min-w-[200px] flex">
                 <StatMetricCard
-                  title="Week on Week Trend"
-                  value={`${weekOnWeekTrend > 0 ? '+' : ''}${weekOnWeekTrend}%`}
+                  title={<div className="flex items-center gap-1 whitespace-nowrap">Week-on-Week Trend (Hours)
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs text-xs whitespace-normal px-4 py-2">
+                          <div className="font-semibold mb-1">What is Week on Week Trend?</div>
+                          <div>
+                            This shows the percentage change in approved overtime hours between the last 7 days and the previous 7 days (within the current month).<br /><br />
+                            <b>How it works:</b><br />
+                            <ul className="list-disc pl-4">
+                              <li>Compares total approved overtime hours in the most recent week to the week before.</li>
+                              <li>If last week had 0 hours, trend is shown as 0%.</li>
+                              <li>Only approved requests are counted.</li>
+                              <li>Large swings can occur if there are very few requests.</li>
+                              <li>Trend resets at the start of each month.</li>
+                            </ul>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>}
+                  value={`${weekOnWeekTrendMonth > 0 ? '+' : ''}${weekOnWeekTrendMonth.toFixed(1)}%`}
                   icon="productivity"
                   trend={{
-                    value: weekOnWeekTrend,
+                    value: Number(weekOnWeekTrendMonth.toFixed(1)),
                     label: "change",
-                    isPositive: weekOnWeekTrend > 0
+                    isPositive: weekOnWeekTrendMonth > 0
                   }}
                   className="w-full h-full flex flex-col justify-center"
                 />
@@ -169,15 +318,17 @@ const Index = () => {
               {/* Department Comparison Chart */}
               <div className="border rounded-lg overflow-hidden">
                 <div className="flex items-center justify-between p-4 border-b">
-                  <h3 className="text-lg font-medium">Department Comparison</h3>
-                  <Button variant="outline" size="icon">
-                    <Download className="h-4 w-4" />
-                  </Button>
+                  <h3 className="text-lg font-medium">Monthly Department Comparison</h3>
                 </div>
-                
-                <div className="p-4">
+                <div className="p-4 relative">
+                  <div className="absolute right-4 top-0">
+                    <Button variant="ghost" size="icon" onClick={() => departmentComparisonChartRef.current?.download()}>
+                      <Download className="h-4 w-4" />
+                    </Button>
+                  </div>
                   {departmentComparisonData && (
                     <DepartmentComparisonChart
+                      ref={departmentComparisonChartRef}
                       data={departmentComparisonData}
                       standalone={true}
                     />
@@ -190,35 +341,25 @@ const Index = () => {
                 <div className="flex items-center justify-between p-4 border-b">
                   <div className="flex items-center gap-2">
                     <h3 className="text-lg font-medium">Monthly Overtime</h3>
+                  </div>
+                </div>
+                <div className="p-4 relative">
+                  <div className="absolute right-4 top-0">
                     <Button 
                       variant="ghost" 
-                      size="sm"
-                      className="h-8 w-8 p-0"
+                      size="icon"
                       onClick={() => {
-                        // Force a refresh of the analytics data
-                        window.location.reload();
+                        // Create a temporary element to trigger the download
+                        const tempButton = document.createElement('button');
+                        tempButton.setAttribute('data-download-monthly-chart', 'true');
+                        document.body.appendChild(tempButton);
+                        tempButton.click();
+                        document.body.removeChild(tempButton);
                       }}
                     >
-                      <RefreshCw className="h-4 w-4" />
+                      <Download className="h-4 w-4" />
                     </Button>
                   </div>
-                  <Button 
-                    variant="outline" 
-                    size="icon"
-                    onClick={() => {
-                      // Create a temporary element to trigger the download
-                      const tempButton = document.createElement('button');
-                      tempButton.setAttribute('data-download-monthly-chart', 'true');
-                      document.body.appendChild(tempButton);
-                      tempButton.click();
-                      document.body.removeChild(tempButton);
-                    }}
-                  >
-                    <Download className="h-4 w-4" />
-                  </Button>
-                </div>
-                
-                <div className="p-4">
                   {approvedOvertimeRequests.length > 0 ? (
                     <MonthlyOvertimeBarChart
                       requests={approvedOvertimeRequests}
@@ -242,11 +383,7 @@ const Index = () => {
               <div className="border rounded-lg overflow-hidden bg-card">
                 <div className="flex items-center justify-between p-4">
                   <h3 className="text-lg font-medium">Trend per Department</h3>
-                  <Button variant="ghost" size="icon">
-                    <Download className="h-4 w-4" />
-                  </Button>
                 </div>
-                
                 <div>
                   {overtimeRequests && overtimeRequests.length > 0 ? (
                     <DepartmentTrendlineChart
@@ -267,11 +404,7 @@ const Index = () => {
               <div className="border rounded-lg overflow-hidden bg-card">
                 <div className="flex items-center justify-between p-4">
                   <h3 className="text-lg font-medium">Approved vs Rejected</h3>
-                  <Button variant="ghost" size="icon">
-                    <Download className="h-4 w-4" />
-                  </Button>
                 </div>
-                
                 <div>
                   {overtimeRequests && overtimeRequests.length > 0 ? (
                     <ApprovalStatusBarChart

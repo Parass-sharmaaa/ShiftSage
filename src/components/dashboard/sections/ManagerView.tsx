@@ -1,4 +1,3 @@
-
 import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList"
@@ -9,7 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { ShieldAlert } from "lucide-react"
 import { useEffect, useState } from "react"
 import { supabase } from "@/integrations/supabase/client"
-import { logger } from '@/utils/logger';
+import logger from "@/lib/logger"
 
 interface ManagerViewProps {
   loading: boolean
@@ -27,12 +26,12 @@ const ManagerView = ({ loading, pendingRequests, trendData }: ManagerViewProps) 
     const fetchCompanySettings = async () => {
       try {
         const { data, error } = await supabase
-          .from('company_settings')
+          .from('companies')
           .select('max_overtime_hours')
           .limit(1);
         
         if (error) {
-          logger.error('Error fetching company settings:', error);
+          logger.error('Error fetching company settings:', { error: error.message });
           return;
         }
         

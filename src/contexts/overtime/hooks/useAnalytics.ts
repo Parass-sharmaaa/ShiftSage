@@ -1,5 +1,5 @@
 import { OvertimeRequest, AnalyticsSummary, User } from '@/types'
-import { logger } from '@/utils/logger';
+import logger from '@/lib/logger';
 
 /**
  * Hook to provide analytics functionality for the overtime context

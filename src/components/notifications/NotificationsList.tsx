@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '@/contexts/auth/AuthContext';
+import { useAuth } from '@/contexts/auth';
 import { NotificationService } from '@/services/notificationService';
 import { NotificationItem } from './NotificationItem';
 import type { Database } from '@/types/supabase-types'
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
-type Notification = Database['public']['Tables']['notifications']['Row'];
+type Notification = Database['ShiftSage']['Tables']['notifications']['Row'];
 
 /**
  * Component to display a list of notifications for the current user

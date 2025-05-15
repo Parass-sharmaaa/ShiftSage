@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { useAuth } from "@/contexts/auth"
 
@@ -6,24 +6,17 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { AlertCircle, RefreshCw } from "lucide-react"
 import EnhancedAnalyticsContainer from "@/components/analytics/EnhancedAnalyticsContainer"
 import { Button } from '@/components/ui/button';
-import { logger } from '@/utils/logger';
+import logger from '@/lib/logger';
 import { toast } from 'sonner';
 
 const AnalyticsComponent = () => {
   const { user } = useAuth()
   const { 
-    getProductivityMetrics,
-    getAnalyticsSummary,
-    getDepartmentComparison,
-    // These data fetchers are disabled to reduce Supabase API calls
-    // getShiftOvertimeTrends,
-    // getResidencyData,
     refreshRequests,
     loading, 
     error 
   } = useOvertime()
   
-  const [chartsReady, setChartsReady] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
   
@@ -32,11 +25,10 @@ const AnalyticsComponent = () => {
   const loadData = async () => {
     try {
       setIsRefreshing(true);
-      logger.log('Loading analytics data directly without throttling');
+      logger.debug('Loading analytics data directly without throttling');
       
       await refreshRequests();
       
-      setChartsReady(true);
       toast.success('Analytics data refreshed');
     } catch (err) {
       logger.error("Error loading analytics data:", err);
@@ -62,44 +54,6 @@ const AnalyticsComponent = () => {
     
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  
-  const productivityMetrics = useMemo(() => {
-    const rawData = getProductivityMetrics();
-    return Array.isArray(rawData) ? rawData : [];
-  }, [getProductivityMetrics]);
-
-  const analyticsData = useMemo(() => {
-    const summaryData = getAnalyticsSummary ? getAnalyticsSummary() : {};
-    return {
-      totalHours: (summaryData as { totalHours?: number }).totalHours || 0,
-      averageHours: (summaryData as { averageHours?: number }).averageHours || 0,
-      changePercent: (summaryData as { changePercent?: number }).changePercent || 0,
-      avgOvertimeHoursPerEmployee: (summaryData as { avgOvertimeHoursPerEmployee?: number }).avgOvertimeHoursPerEmployee || 0,
-      avgOvertimeHoursTrend: (summaryData as { avgOvertimeHoursTrend?: number }).avgOvertimeHoursTrend || 0,
-      overtimeApprovalRate: (summaryData as { overtimeApprovalRate?: number }).overtimeApprovalRate || 0,
-      overtimeApprovalRateTrend: (summaryData as { overtimeApprovalRateTrend?: number }).overtimeApprovalRateTrend || 0,
-      approvedRequestsThisMonth: (summaryData as { approvedRequestsThisMonth?: number }).approvedRequestsThisMonth || 0,
-      employeesExceeding104Hours: (summaryData as { employeesExceeding104Hours?: number }).employeesExceeding104Hours || 0,
-      productivityIndex: (summaryData as { productivityIndex?: number }).productivityIndex || 0,
-      productivityIndexTrend: (summaryData as { productivityIndexTrend?: number }).productivityIndexTrend || 0,
-    };
-  }, [getAnalyticsSummary]);
-
-  const departmentComparison = useMemo(() => {
-    const rawData = getDepartmentComparison();
-    return Array.isArray(rawData) ? rawData : [];
-  }, [getDepartmentComparison]);
-
-  // These data fetchers are disabled to reduce Supabase API calls
-  // const shiftOvertimeTrends = useMemo(() => {
-  //   const rawData = getShiftOvertimeTrends();
-  //   return Array.isArray(rawData) ? rawData : [];
-  // }, [getShiftOvertimeTrends]);
-
-  // const residencyData = useMemo(() => {
-  //   const rawData = getResidencyData();
-  //   return Array.isArray(rawData) ? rawData : [];
-  // }, [getResidencyData]);
   
   if (error) {
     return (
@@ -149,12 +103,7 @@ const AnalyticsComponent = () => {
         </Button>
       </div>
       
-      <EnhancedAnalyticsContainer 
-        productivityMetrics={productivityMetrics}
-        analyticsSummary={analyticsData}
-        departmentComparison={departmentComparison}
-        chartsReady={chartsReady}
-      />
+      <EnhancedAnalyticsContainer />
     </div>
   )
 }

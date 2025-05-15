@@ -1,11 +1,11 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from 'react'
 import { useOvertime } from "@/contexts/overtime/useOvertime";
 import RequestTable from "@/components/dashboard/RequestTable";
-import { AlertTriangle, InfoIcon, RefreshCw } from "lucide-react";
+import { InfoIcon, RefreshCw } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { logger } from "@/utils/logger";
+import logger from '@/lib/logger';
 import { toast } from "sonner";
 
 const PendingRequests = () => {
@@ -22,7 +22,7 @@ const PendingRequests = () => {
       
       setIsLoading(true);
       try {
-        logger.log('Loading pending requests on mount');
+        logger.debug('Loading pending requests on mount');
         await refreshRequests();
       } catch (error) {
         logger.error('Error loading pending requests:', error);
@@ -38,9 +38,10 @@ const PendingRequests = () => {
   
   // Handle manual refresh with visual feedback
   const handleManualRefresh = async () => {
+    if (isManualRefreshing) return; // Prevent multiple clicks
     setIsManualRefreshing(true);
     try {
-      logger.log('Manually refreshing pending requests');
+      logger.debug('Manually refreshing pending requests');
       await refreshRequests();
     } catch (error) {
       logger.error('Error manually refreshing:', error);
@@ -53,14 +54,17 @@ const PendingRequests = () => {
   const allRequests = overtimeRequests || [];
   let filteredRequests: typeof allRequests = [];
 
-  if (user?.role === 'plant_manager') {
-    filteredRequests = allRequests.filter(
-      req => req.created_by_role?.toLowerCase() === 'department_head' && req.status === 'pending'
+  if (user?.role === 'plant_manager' || user?.role === 'hr') {
+    filteredRequests = allRequests.filter(req => 
+      req.created_by_role?.toLowerCase() === 'department_head' && 
+      req.status === 'pending' &&
+      !req.vp_approval_required
     );
   } else if (user?.role === 'super_admin') {
-    // Super admin should see ALL pending requests regardless of who created them
-    filteredRequests = allRequests.filter(
-      req => req.status === 'pending' || req.status === 'pending_vp_approval'
+    filteredRequests = allRequests.filter(req => 
+      (req.status === 'pending' && req.vp_approval_required) ||
+      (req.created_by_role?.toLowerCase() === 'plant_manager' && req.status === 'pending') ||
+      req.status === 'pending_vp_approval'
     );
   }
 
@@ -68,9 +72,8 @@ const PendingRequests = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Pending Approvals</h1>
+          {/* Remove the <h1 className="text-2xl font-bold tracking-tight">Pending Approvals</h1> heading */}
         </div>
-        
         <Button
           onClick={handleManualRefresh}
           variant="outline"
@@ -83,7 +86,7 @@ const PendingRequests = () => {
         </Button>
       </div>
       
-      {user?.role === 'plant_manager' && (
+      {(user?.role === 'plant_manager' || user?.role === 'hr') && (
         <Alert variant="default" className="bg-blue-50 border-blue-200">
           <InfoIcon className="h-4 w-4 text-blue-600" />
           <AlertTitle>Overtime Approval Thresholds</AlertTitle>
@@ -97,7 +100,7 @@ const PendingRequests = () => {
       
 
       
-      {(user?.role === 'plant_manager' || user?.role === 'super_admin') ? (
+      {(user?.role === 'plant_manager' || user?.role === 'hr' || user?.role === 'super_admin') ? (
         <RequestTable 
           requests={filteredRequests} 
           showActions={true} 

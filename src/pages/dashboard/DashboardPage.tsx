@@ -5,7 +5,7 @@ import DashboardHeader from "@/components/dashboard/sections/DashboardHeader";
 import DashboardContent from "@/components/dashboard/sections/DashboardContent";
 
 import { OvertimeByDepartment, OvertimeTrend, OvertimeRequest, ProductivityMetric, DepartmentComparison, ShiftOvertimeTrend, ResidencyData } from "@/types"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);

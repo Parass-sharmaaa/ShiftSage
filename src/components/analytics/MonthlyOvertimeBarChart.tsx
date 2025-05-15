@@ -1,11 +1,12 @@
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { OvertimeRequest } from "@/types";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { logger } from '@/utils/logger';
+import logger from '@/lib/logger';
+
 
 interface ChartDataItem {
   month: string;
@@ -27,10 +28,10 @@ const MonthlyOvertimeBarChart = ({
   standalone = false
 }: MonthlyOvertimeBarChartProps) => {
   // Process data for the chart - with stable reference to prevent re-renders
-  const { chartData, trendPercentage } = useMemo(() => {
+  const { chartData } = useMemo(() => {
     // We only need to log once to avoid infinite console output
     if (requests.length > 0) {
-      logger.log(`Processing ${requests.length} approved requests for monthly chart`);
+      logger.error(`Processing ${requests.length} approved requests for monthly chart`);
     }
     
     // All requests passed in should already be approved with hours > 0
@@ -58,7 +59,7 @@ const MonthlyOvertimeBarChart = ({
     
     // Only log months once to avoid infinite console spam
     if (months.length > 0 && requests.length > 0) {
-      logger.log('Months in our window:', months);
+      logger.error('Months in our window:', {months});
     }
     
     // Process and aggregate the data by month
@@ -80,13 +81,13 @@ const MonthlyOvertimeBarChart = ({
           monthlyData[month] = (monthlyData[month] || 0) + (req.hours || 0);
         }
       } catch (error) {
-        logger.error('Error processing date:', error);
+        console.error('Error processing date:', error);
       }
     });
     
     // Only log aggregated data once if we have valid data
     if (Object.values(monthlyData).some(v => v > 0)) {
-      logger.log('Monthly aggregated data:', monthlyData);
+      logger.error('Monthly aggregated data:', monthlyData);
     }
     
     // No sample data - only use real data from the cache
@@ -98,22 +99,10 @@ const MonthlyOvertimeBarChart = ({
       fullLabel: month // Keep the full label for tooltips
     }));
     
-    // Calculate trend percentage
-    let trendValue = 0;
-    if (data.length >= 2) {
-      const lastTwoMonths = data.slice(-2);
-      const previousMonth = lastTwoMonths[0].hours;
-      const currentMonth = lastTwoMonths[1].hours;
-      
-      if (previousMonth > 0) {
-        trendValue = parseFloat((((currentMonth - previousMonth) / previousMonth) * 100).toFixed(1));
-      }
-    }
-    
-    return { chartData: data, trendPercentage: trendValue };
+    return { chartData: data };
   }, [requests]);
   
-  const handleDownload = () => {
+  const handleDownload = useCallback(() => {
     try {
       // Create CSV content
       const headers = ['Month', 'Hours'];
@@ -134,12 +123,12 @@ const MonthlyOvertimeBarChart = ({
       document.body.removeChild(link);
       
       toast.success('Data downloaded successfully');
-      logger.log('Downloaded monthly overtime chart data');
+      logger.error('Downloaded monthly overtime chart data');
     } catch (error) {
-      logger.error('Failed to download chart data:', error);
+      console.error('Failed to download chart data:', error);
       toast.error('Failed to download data');
     }
-  };
+  }, [chartData]);
   
   // Listen for download button clicks from parent component
   useEffect(() => {
@@ -155,7 +144,7 @@ const MonthlyOvertimeBarChart = ({
     return () => {
       document.body.removeEventListener('click', handleExternalDownload);
     };
-  }, []);
+  }, [handleDownload]);
   
   // Check if we have any data to display
   const hasData = chartData.some(item => item.hours > 0);
@@ -168,7 +157,7 @@ const MonthlyOvertimeBarChart = ({
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={chartData}
-              margin={{ top: 20, right: 30, left: 20, bottom: 30 }}
+              margin={{ top: 25, right: 30, left: 20, bottom: -30 }}
             >
               <XAxis dataKey="month" />
               <YAxis />

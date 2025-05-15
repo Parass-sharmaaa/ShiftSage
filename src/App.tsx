@@ -1,6 +1,7 @@
 import { Routes, Route } from "react-router-dom";
 import { Toaster } from "sonner";
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import logger from "./lib/logger";
 
 // Layout components
 import AppLayout from "./components/layouts/AppLayout";
@@ -52,96 +53,96 @@ const queryClient = new QueryClient({
 });
 
 function App() {
+  logger.info("App component mounted");
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <EmployeesProvider>
           <OvertimeProvider>
             <Toaster position="bottom-right" richColors />
-        <Routes>
-          {/* Public routes - no auth required */}
-          <Route path="/login" element={
-            <AuthGuard requireAuth={false}>
-              <Login />
-            </AuthGuard>
-          } />
-          <Route path="/register" element={
-            <AuthGuard requireAuth={false}>
-              <Register />
-            </AuthGuard>
-          } />
-          <Route path="/forgot-password" element={
-            <AuthGuard requireAuth={false}>
-              <ForgotPassword />
-            </AuthGuard>
-          } />
-          <Route path="/reset-password" element={
-            <AuthGuard requireAuth={false}>
-              <ResetPassword />
-            </AuthGuard>
-          } />
-          
-          {/* Protected routes - require authentication */}
-          <Route 
-            path="/" 
-            element={
-              <AuthGuard>
-                <AppLayout />
-              </AuthGuard>
-            }
-          >
-            <Route index element={<Index />} />
-            <Route path="dashboard" element={<Dashboard />} />
-            <Route path="request/:requestId" element={<RequestDetails />} />
-            <Route path="approve/:requestId" element={<ApproveRequest />} />
-            <Route path="reject/:requestId" element={<RejectRequest />} />
-            <Route path="overtime" element={
-              <AuthGuard allowedRoles={['plant_manager', 'department_head', 'super_admin']}>
-                <Overtime />
-              </AuthGuard>
-            } />
-            <Route path="my-requests" element={
-              <AuthGuard allowedRoles={['employee', 'department_head', 'plant_manager', 'hr']}>
-                <MyRequests />
-              </AuthGuard>
-            } />
-            <Route path="pending-requests" element={<PendingRequests />} />
-            <Route path="schedule" element={<MySchedule />} />
-            {/* Department page route removed as requested */}
-            
-            {/* Routes requiring specific roles */}
-            <Route path="employees" element={
-              <AuthGuard allowedRoles={['hr', 'super_admin', 'app_owner']}>
-                <EmployeeManagement />
-              </AuthGuard>
-            } />
-            <Route path="overtime-requests" element={<OvertimeRequests />} />
-            <Route path="audit" element={<Audit />} />
-            <Route path="settings" element={<Settings />} />
-            
-            {/* App owner specific routes */}
-            <Route path="companies" element={
-              <AuthGuard allowedRoles={['app_owner']}>
-                <Companies />
-              </AuthGuard>
-            } />
-            <Route path="impersonate" element={
-              <AuthGuard allowedRoles={['app_owner']}>
-                <ImpersonateUsers />
-              </AuthGuard>
-            } />
-            <Route path="users" element={
-              <AuthGuard allowedRoles={['hr', 'super_admin']}>
-                <UserManagement />
-              </AuthGuard>
-            } />
-            <Route path="reports" element={
-              <AuthGuard allowedRoles={['hr', 'super_admin']}>
-                <DashboardReports />
-              </AuthGuard>
-            } />
-          </Route>
-        </Routes>
+            <Routes>
+              {/* Public routes - no auth required */}
+              <Route path="/login" element={
+                <AuthGuard requireAuth={false}>
+                  <Login />
+                </AuthGuard>
+              } />
+              <Route path="/register" element={
+                <AuthGuard requireAuth={false}>
+                  <Register />
+                </AuthGuard>
+              } />
+              <Route path="/forgot-password" element={
+                <AuthGuard requireAuth={false}>
+                  <ForgotPassword />
+                </AuthGuard>
+              } />
+              <Route path="/reset-password" element={
+                <AuthGuard requireAuth={false}>
+                  <ResetPassword />
+                </AuthGuard>
+              } />
+              
+              {/* Protected routes - require authentication */}
+              <Route 
+                path="/" 
+                element={
+                  <AuthGuard>
+                    <AppLayout />
+                  </AuthGuard>
+                }
+              >
+                <Route index element={<Index />} />
+                <Route path="dashboard" element={<Dashboard />} />
+                <Route path="request/:requestId" element={<RequestDetails />} />
+                <Route path="approve/:requestId" element={<ApproveRequest />} />
+                <Route path="reject/:requestId" element={<RejectRequest />} />
+                <Route path="overtime" element={
+                  <AuthGuard allowedRoles={['plant_manager', 'department_head', 'super_admin']}>
+                    <Overtime />
+                  </AuthGuard>
+                } />
+                <Route path="my-requests" element={
+                  <AuthGuard allowedRoles={['employee', 'department_head', 'plant_manager', 'hr']}>
+                    <MyRequests />
+                  </AuthGuard>
+                } />
+                <Route path="pending-requests" element={<PendingRequests />} />
+                <Route path="schedule" element={<MySchedule />} />
+                
+                {/* Routes requiring specific roles */}
+                <Route path="employees" element={
+                  <AuthGuard allowedRoles={['hr', 'super_admin', 'app_owner']}>
+                    <EmployeeManagement />
+                  </AuthGuard>
+                } />
+                <Route path="overtime-requests" element={<OvertimeRequests />} />
+                <Route path="audit" element={<Audit />} />
+                <Route path="settings" element={<Settings />} />
+                
+                {/* App owner specific routes */}
+                <Route path="companies" element={
+                  <AuthGuard allowedRoles={['app_owner']}>
+                    <Companies />
+                  </AuthGuard>
+                } />
+                <Route path="impersonate" element={
+                  <AuthGuard allowedRoles={['app_owner']}>
+                    <ImpersonateUsers />
+                  </AuthGuard>
+                } />
+                <Route path="users" element={
+                  <AuthGuard allowedRoles={['hr', 'super_admin']}>
+                    <UserManagement />
+                  </AuthGuard>
+                } />
+                <Route path="reports" element={
+                  <AuthGuard allowedRoles={['hr', 'super_admin']}>
+                    <DashboardReports />
+                  </AuthGuard>
+                } />
+              </Route>
+            </Routes>
           </OvertimeProvider>
         </EmployeesProvider>
       </AuthProvider>

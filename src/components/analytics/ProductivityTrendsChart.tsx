@@ -17,7 +17,7 @@ import { Download, TrendingUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ProductivityMetric } from "@/types"
 import { toast } from "sonner"
-import { logger } from '@/utils/logger';
+import logger from "@/lib/logger"
 import {
   ChartConfig,
   ChartContainer,
@@ -49,10 +49,10 @@ const ProductivityTrendsChart = ({ data }: ProductivityTrendsChartProps) => {
   
   const handleDownload = () => {
     try {
-      logger.log("Downloading productivity chart data")
+      logger.info("Downloading productivity chart data")
       toast.success("Chart data downloaded successfully")
     } catch (error) {
-      logger.error("Failed to download chart data:", error)
+      logger.error("Failed to download chart data:", { error: error.message })
       toast.error("Failed to download chart data")
     }
   }

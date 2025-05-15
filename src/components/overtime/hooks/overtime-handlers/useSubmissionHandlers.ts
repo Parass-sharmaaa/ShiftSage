@@ -7,7 +7,7 @@ import { useNavigationHandlers } from "./useNavigationHandlers";
 import { supabase } from "@/integrations/supabase/client";
 
 import { User } from '@/types'
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 interface SubmissionHandlersProps {
   user: User | null;
@@ -80,7 +80,7 @@ export function useSubmissionHandlers({
         handleSuccessNavigation();
       } else {
         // If prepare failed, try the legacy approach
-        logger.log("Prepare function failed, falling back to legacy submission");
+        logger.debug("Prepare function failed, falling back to legacy submission");
         await submitRequestToApi();
       }
       
@@ -179,7 +179,7 @@ export function useSubmissionHandlers({
               const submissionProps: DirectSubmissionProps = {
                 employeeId: selectedEmployeeId,
                 employeeName: employeeData.name,
-                department: employeeData.department || user.department || '',
+                department: employeeData.department || (user.department && user.department.length > 0 ? user.department[0] : '') || '',
                 date,
                 hours,
                 justification,
@@ -214,7 +214,7 @@ export function useSubmissionHandlers({
           const submissionProps: DirectSubmissionProps = {
             employeeId: selectedEmployeeId,
             employeeName: employeeName || "Unknown Employee",
-            department: user.department || '',
+            department: (user.department && user.department.length > 0 ? user.department[0] : '') || '',
             date,
             hours,
             justification,

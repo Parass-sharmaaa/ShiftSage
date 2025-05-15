@@ -5,26 +5,18 @@ import {
   DialogDescription, 
   DialogHeader, 
   DialogTitle,
-  DialogTrigger,
   DialogFooter
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from "@/components/ui/select";
-import { UserRole } from "@/types";
-import { toast } from "sonner";
+import {   Select,   SelectContent,   SelectItem,   SelectTrigger,   SelectValue } from "@/components/ui/select";import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/auth"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
+import { Employee as ImportedEmployeeType } from "@/pages/employee/hooks/useEmployeeManagement"; // Import the correct Employee type
 
 // Define standard residency types
 const residencyTypes = [
@@ -34,24 +26,23 @@ const residencyTypes = [
 ];
 
 // Define assignable roles, excluding super_admin and app_owner
-const assignableRoles: UserRole[] = [
-  'department_head',
-  'plant_manager',
-  'hr',
-  'employee'
-];
+// const assignableRoles: UserRole[] = [
+//   'department_head',
+//   'plant_manager',
+//   'hr',
+//   'employee'
+// ];
 
-interface Employee {
+// This local Employee interface is for the dialog's internal state management (e.g. for multi-department selection)
+interface DialogEmployeeState {
   id: string;
   name: string;
   email: string;
-  role: UserRole;
   department: string;
   position: string;
   shift: string;
   status: string;
   residency: string;
-  password?: string;
   worker_type: string;
 }
 
@@ -64,7 +55,8 @@ interface Department {
 interface AddEmployeeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAddEmployee: (employee: Omit<Employee, 'id'>) => void;
+  // onAddEmployee now uses Omit<ImportedEmployeeType, 'id'> which expects department: string
+  onAddEmployee: (employee: Omit<ImportedEmployeeType, 'id'>) => void; 
 }
 
 export const AddEmployeeDialog = ({
@@ -73,14 +65,13 @@ export const AddEmployeeDialog = ({
   onAddEmployee
 }: AddEmployeeDialogProps) => {
   const { user } = useAuth();
-  const [newEmployee, setNewEmployee] = useState({
+  // Internal state still uses DialogEmployeeState with department: string[]
+  const [newEmployee, setNewEmployee] = useState<Omit<DialogEmployeeState, 'id'>>({
     name: '',
     email: '',
-    role: 'employee' as UserRole,
     department: '',
     shift: 'Morning',
     position: '',
-    password: '',
     status: 'Active',
     residency: 'Resident',
     worker_type: 'Full-time'
@@ -90,7 +81,6 @@ export const AddEmployeeDialog = ({
   const [emailError, setEmailError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [isLoadingDepartments, setIsLoadingDepartments] = useState(false);
   const [companyId, setCompanyId] = useState<string | null>(null);
   const [shifts, setShifts] = useState<string[]>([]);
   const [isLoadingShifts, setIsLoadingShifts] = useState(false);
@@ -114,7 +104,7 @@ export const AddEmployeeDialog = ({
           .limit(1);
           
         if (error) {
-          logger.error('Error fetching company ID:', error);
+          logger.error('Error fetching company ID:', { error });
           return;
         }
         
@@ -134,33 +124,31 @@ export const AddEmployeeDialog = ({
     if (!companyId || !open) return;
     
     const fetchDepartments = async () => {
-      setIsLoadingDepartments(true);
       try {
-        logger.log('Fetching departments for company ID:', companyId);
+        logger.debug('Fetching departments for company ID', { companyId });
         const { data, error } = await supabase
           .from('departments')
           .select('id, name, company_id')
-          .eq('company_id', companyId);
+          .eq('company_id', companyId)
+          .eq('is_del', 'N');
           
         if (error) {
           throw error;
         }
         
         setDepartments(data || []);
-        logger.log('Fetched departments:', data?.length || 0);
+        logger.debug('Fetched departments', { count: data?.length || 0 });
         
         // Set default department if available
         if (data && data.length > 0) {
           setNewEmployee(prev => ({
             ...prev, 
-            department: data[0].name
+            department: data[0].name // Set to the first department name (string)
           }));
         }
       } catch (error) {
         logger.error('Error fetching departments:', error);
         toast.error('Failed to load departments');
-      } finally {
-        setIsLoadingDepartments(false);
       }
     };
     
@@ -176,7 +164,8 @@ export const AddEmployeeDialog = ({
       try {
         const { data, error } = await supabase
           .from('shifts')
-          .select('name')
+          .select('id, name')
+          .eq('is_del', 'N')
           .order('name');
           
         if (error) {
@@ -207,14 +196,22 @@ export const AddEmployeeDialog = ({
   useEffect(() => {
     if (!open) return;
     
+    let initialDepartment = '';
+    if (departments.length > 0 && departments[0] && typeof departments[0].name === 'string') {
+      initialDepartment = departments[0].name;
+    }
+
+    let initialShift = 'Morning';
+    if (shifts.length > 0 && typeof shifts[0] === 'string') {
+      initialShift = shifts[0];
+    }
+
     setNewEmployee({
       name: '',
       email: '',
-      role: 'employee',
-      department: departments.length > 0 ? departments[0].name : '',
-      shift: shifts.length > 0 ? shifts[0] : 'Morning',
+      department: initialDepartment, 
+      shift: initialShift,
       position: '',
-      password: '',
       status: 'Active',
       residency: 'Resident',
       worker_type: 'Full-time'
@@ -265,9 +262,9 @@ export const AddEmployeeDialog = ({
 
   const createNewEmployee = async () => {
     try {
-      // Check if required fields are filled
-      if (!newEmployee.name.trim() || !newEmployee.email.trim() || !newEmployee.position.trim()) {
-        toast.error("Please fill all required fields");
+      // Check if required fields are filled (Position is no longer required)
+      if (!newEmployee.name.trim() || !newEmployee.email.trim()) {
+        toast.error("Please fill all required fields (Full Name, Email)");
         return;
       }
       
@@ -277,7 +274,21 @@ export const AddEmployeeDialog = ({
       }
       
       setIsSubmitting(true);
-      onAddEmployee(newEmployee);
+      
+      // Construct the payload conforming to Omit<ImportedEmployeeType, 'id'>
+      const employeePayload: Omit<ImportedEmployeeType, 'id'> = {
+        name: newEmployee.name,
+        email: newEmployee.email,
+        role: 'employee',
+        department: newEmployee.department,
+        position: newEmployee.position,
+        shift: newEmployee.shift,
+        status: newEmployee.status,
+        residency: newEmployee.residency,
+        worker_type: newEmployee.worker_type,
+      };
+      
+      onAddEmployee(employeePayload);
       
     } catch (error) {
       logger.error("Error in createNewEmployee:", error);
@@ -289,18 +300,20 @@ export const AddEmployeeDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger asChild>
-        <Button variant="outline">Add New Employee</Button>
-      </DialogTrigger>
       <DialogContent className="max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add New Employee</DialogTitle>
           <DialogDescription>
-            Create a new employee account with the appropriate role and department.
+            Create a new employee account with the appropriate department.
           </DialogDescription>
         </DialogHeader>
-        
-        <div className="grid gap-4 pt-4">
+        <form
+          onSubmit={e => {
+            e.preventDefault();
+            createNewEmployee();
+          }}
+          className="grid gap-4 pt-4"
+        >
           <div className="grid gap-2">
             <Label htmlFor="name">Full Name *</Label>
             <Input 
@@ -332,60 +345,16 @@ export const AddEmployeeDialog = ({
                 </AlertDescription>
               </Alert>
             )}
-            {acceptedDomains.length > 0 && (
-              <p className="text-xs text-muted-foreground mt-1">
-                Accepted domains: {acceptedDomains.join(', ')}
-              </p>
-            )}
           </div>
           
           <div className="grid gap-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="role">Role</Label>
             <Input 
-              id="password" 
-              type="password"
-              value={newEmployee.password || ''}
-              onChange={(e) => setNewEmployee({...newEmployee, password: e.target.value})}
-              placeholder="Create password for employee"
+              id="role"
+              value="Employee"
+              readOnly
+              className="bg-muted"
             />
-            <p className="text-xs text-muted-foreground mt-1">
-              Optional. Creates a user account that will require email verification.
-            </p>
-          </div>
-          
-          <div className="grid gap-2">
-            <Label htmlFor="role">Role *</Label>
-            <Select 
-              value={newEmployee.role}
-              onValueChange={(value: UserRole) => setNewEmployee({...newEmployee, role: value})}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select role" />
-              </SelectTrigger>
-              <SelectContent>
-                {/* Filter assignable roles based on current user's permissions */}
-                {assignableRoles
-                  .filter(role => {
-                    if (!user) return false;
-                    // Super Admin/App Owner can assign any role from the assignable list
-                    if (user.role === 'super_admin' || user.role === 'app_owner') {
-                      return true;
-                    }
-                    // HR can assign any role from the list except HR itself
-                    if (user.role === 'hr') {
-                      return role !== 'hr';
-                    }
-                    // Other roles likely cannot add users
-                    return false;
-                  })
-                  .map(role => (
-                    <SelectItem key={role} value={role}>
-                      {/* Simple formatting for display */}
-                      {role.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                    </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           </div>
           
           <div className="grid gap-2">
@@ -406,37 +375,28 @@ export const AddEmployeeDialog = ({
             </Select>
           </div>
           
+          {/* Department Select Dropdown */}
           <div className="grid gap-2">
             <Label htmlFor="department">Department</Label>
-            <Select 
+            <Select
               value={newEmployee.department}
-              onValueChange={(value: string) => setNewEmployee({...newEmployee, department: value})}
-              disabled={isLoadingDepartments || departments.length === 0}
+              onValueChange={(value: string) => setNewEmployee({ ...newEmployee, department: value })}
             >
-              <SelectTrigger>
-                <SelectValue 
-                  placeholder={
-                    isLoadingDepartments ? "Loading departments..." : 
-                    departments.length === 0 ? "No departments available" : 
-                    "Select department"
-                  } 
-                />
+              <SelectTrigger id="department">
+                <SelectValue placeholder="Select department" />
               </SelectTrigger>
               <SelectContent>
-                {departments.map(dept => (
-                  <SelectItem key={dept.id} value={dept.name}>{dept.name}</SelectItem>
+                {departments.map((dept) => (
+                  <SelectItem key={dept.id} value={dept.name}>
+                    {dept.name}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {departments.length === 0 && !isLoadingDepartments && (
-              <p className="text-xs text-amber-600 mt-1">
-                No departments found. Please create departments in settings first.
-              </p>
-            )}
           </div>
           
           <div className="grid gap-2">
-            <Label htmlFor="position">Position *</Label>
+            <Label htmlFor="position">Position</Label>
             <Input 
               id="position"
               value={newEmployee.position}
@@ -479,23 +439,22 @@ export const AddEmployeeDialog = ({
               </SelectContent>
             </Select>
           </div>
-        </div>
-        
-        <DialogFooter className="pt-4">
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-            Cancel
-          </Button>
-          <Button onClick={createNewEmployee} disabled={isSubmitting}>
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Creating...
-              </>
-            ) : (
-              "Create Employee"
-            )}
-          </Button>
-        </DialogFooter>
+          <DialogFooter className="pt-4">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                "Create Employee"
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

@@ -3,17 +3,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import OvertimeForm from "../overtime/OvertimeForm"
 import { Button } from "@/components/ui/button"
 import { OvertimeRequestsTable } from "./OvertimeRequestsTable"
 import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { useAuth } from "@/contexts/auth"
-import { Link } from "react-router-dom"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { ClockIcon, PlusCircleIcon } from "lucide-react"
 import { UserRole } from "@/types"
-import { logger } from '@/utils/logger';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { ClockIcon } from "lucide-react"
 
 export function OvertimeSection() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -22,52 +18,34 @@ export function OvertimeSection() {
   const [selectedRequests, setSelectedRequests] = useState<string[]>([])
   
   const { user } = useAuth()
-  const { overtimeRequests, loading, getAllRequests, getEmployeeMonthlyOvertimeHours } = useOvertime()
+  const { overtimeRequests, loading, getAllRequests } = useOvertime()
   const isPlantManager = user?.role === 'plant_manager'
   const isDepartmentHead = user?.role === 'department_head'
   const isSuperAdmin = user?.role === 'super_admin'
   
   // Get the appropriate requests based on user role
   const baseRequests = useMemo(() => {
-    // For Plant Manager - show all overtime requests
+    // For Plant Manager - show ONLY requests where vp_approval_required is explicitly false
     if (isPlantManager && typeof getAllRequests === 'function') {
-      return getAllRequests();
+      const allRequests = getAllRequests();
+      return allRequests.filter(req => req.vp_approval_required === false);
     }
     
-    // For Department Head - only show requests from their department
-    if (isDepartmentHead) {
-      return overtimeRequests.filter(req => req.department === user?.department);
+    // For Department Head - only show requests from their department(s)
+    if (isDepartmentHead && user?.department && user.department.length > 0) {
+      return overtimeRequests.filter(req => 
+        user.department!.includes(req.department) // req.department is string
+      );
     }
     
-    // For Super Admin - only show requests created by plant manager or exceeding threshold
+    // For Super Admin - show ONLY requests where vp_approval_required is true
     if (isSuperAdmin && typeof getAllRequests === 'function') {
       const allRequests = getAllRequests();
-      const THRESHOLD_HOURS = 104; // TODO: Replace with dynamic threshold from config/context
-
-      return allRequests.filter(req => {
-        // Check if the request was created by a plant manager
-        const isCreatedByPlantManager = req.created_by_role?.toLowerCase() === 'plant_manager';
-
-        // Check if the employee's total hours for the request's month exceed the threshold
-        const requestDate = req.date ? new Date(req.date) : new Date();
-        const requestMonth = requestDate.getMonth();
-        const requestYear = requestDate.getFullYear();
-        const employeeIdForThresholdCheck = req.employeeId || req.submittedById;
-        let exceedsThreshold = false;
-        if (employeeIdForThresholdCheck && typeof getEmployeeMonthlyOvertimeHours === 'function') {
-          const employeeMonthlyHours = getEmployeeMonthlyOvertimeHours(employeeIdForThresholdCheck, requestMonth, requestYear);
-          exceedsThreshold = employeeMonthlyHours > THRESHOLD_HOURS;
-        } else {
-          logger.warn(`Could not determine employee ID for threshold check for request ID: ${req.id}`);
-        }
-
-        // Only include if created by plant manager, exceeds threshold, or explicitly requires VP approval
-        return isCreatedByPlantManager || exceedsThreshold || req.vp_approval_required === true;
-      });
+      return allRequests.filter(req => req.vp_approval_required === true);
     }
     
     return overtimeRequests;
-  }, [overtimeRequests, isPlantManager, isDepartmentHead, isSuperAdmin, getAllRequests, user?.department, getEmployeeMonthlyOvertimeHours]);
+  }, [overtimeRequests, isPlantManager, isDepartmentHead, isSuperAdmin, getAllRequests, user?.department]);
   
   // Memoize filtered and sorted results
   const filteredRequests = useMemo(() => {
@@ -82,7 +60,7 @@ export function OvertimeSection() {
       // Department filter should be pre-filtered for department heads
       const matchesDepartment = isDepartmentHead 
         ? true 
-        : departmentFilter === "all" || request.department === departmentFilter
+        : departmentFilter === "all" || (Array.isArray(request.department) ? request.department.includes(departmentFilter) : request.department === departmentFilter)
       
       return matchesSearch && matchesStatus && matchesDepartment
     }).sort((a, b) => {
@@ -96,7 +74,8 @@ export function OvertimeSection() {
   // Memoize unique departments - for department heads, this should only show their department
   const departments = useMemo(() => {
     if (isDepartmentHead && user?.department) {
-      return [user.department];
+      const userDept = Array.isArray(user.department) ? user.department[0] : user.department;
+      return [userDept];
     }
     
     const deptSet = new Set<string>();
@@ -210,7 +189,7 @@ export function OvertimeSection() {
             ? "View and manage high threshold overtime requests"
             : isPlantManager
               ? "View and manage all overtime requests"
-              : `View and manage overtime requests for ${user?.department} department`}
+              : `View and manage overtime requests for ${user?.department?.join(', ')} department(s)`}
         </CardDescription>
       </CardHeader>
       <CardContent>

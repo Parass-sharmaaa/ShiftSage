@@ -2,16 +2,9 @@ import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from "@/components/ui/select"
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 interface Department {
   id: string;
@@ -22,14 +15,14 @@ interface ChangeDepartmentProps {
   employee: {
     id: string
     name: string
-    department: string
+    department: string[]
   }
-  onSave: (id: string, newDepartment: string, reason: string) => void
+  onSave: (id: string, newDepartment: string[], reason: string) => void
   onCancel: () => void
 }
 
 export function ChangeDepartment({ employee, onSave, onCancel }: ChangeDepartmentProps) {
-  const [newDepartment, setNewDepartment] = useState(employee.department)
+  const [newDepartment, setNewDepartment] = useState<string[]>(employee.department)
   const [reason, setReason] = useState("")
   const [departments, setDepartments] = useState<Department[]>([]);
   const [isLoadingDepartments, setIsLoadingDepartments] = useState(false);
@@ -56,7 +49,7 @@ export function ChangeDepartment({ employee, onSave, onCancel }: ChangeDepartmen
   }, []);
   
   const handleSubmit = () => {
-    if (newDepartment === employee.department) {
+    if (JSON.stringify(newDepartment) === JSON.stringify(employee.department)) {
       toast.info("Please select a different department.");
       return;
     }
@@ -79,26 +72,31 @@ export function ChangeDepartment({ employee, onSave, onCancel }: ChangeDepartmen
         <div className="space-y-2">
           <Label>Current Department</Label>
           <div className="p-2 border rounded-md bg-muted">
-            {employee.department}
+            {employee.department.join(', ')}
           </div>
         </div>
         
         <div className="space-y-2">
-          <Label htmlFor="new-department">New Department</Label>
-          <Select 
-            value={newDepartment} 
-            onValueChange={setNewDepartment}
-            disabled={isLoadingDepartments}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder={isLoadingDepartments ? "Loading..." : "Select department"} />
-            </SelectTrigger>
-            <SelectContent>
-              {departments.map(dept => (
-                <SelectItem key={dept.id} value={dept.name}>{dept.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Label htmlFor="new-department">New Departments</Label>
+          <div className="flex flex-wrap gap-2">
+            {departments.map(dept => (
+              <label key={dept.id} className="flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={newDepartment.includes(dept.name)}
+                  onChange={() => {
+                    setNewDepartment((prev) =>
+                      prev.includes(dept.name)
+                        ? prev.filter((d) => d !== dept.name)
+                        : [...prev, dept.name]
+                    );
+                  }}
+                  disabled={isLoadingDepartments}
+                />
+                <span>{dept.name}</span>
+              </label>
+            ))}
+          </div>
         </div>
         
         <div className="space-y-2">
@@ -117,7 +115,7 @@ export function ChangeDepartment({ employee, onSave, onCancel }: ChangeDepartmen
         <Button variant="outline" onClick={onCancel}>Cancel</Button>
         <Button 
           onClick={handleSubmit} 
-          disabled={newDepartment === employee.department || !reason.trim()}
+          disabled={JSON.stringify(newDepartment) === JSON.stringify(employee.department) || !reason.trim()}
         >
           Change Department
         </Button>

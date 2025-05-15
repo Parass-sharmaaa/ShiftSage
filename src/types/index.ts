@@ -13,7 +13,7 @@ export interface User {
   name?: string;
   firstName?: string;
   lastName?: string;
-  department?: string;
+  department?: string[];
   position?: string;
   avatar?: string;
   isActive?: boolean;
@@ -46,7 +46,7 @@ export interface UserProfile extends User {
   name: string;
   firstName: string;
   lastName: string;
-  department: string;
+  department: string[];
   position: string;
   shift: string;
   avatar: string;
@@ -91,7 +91,7 @@ export interface OvertimeRequest {
   created_by_role?: string;
 }
 
-export type OvertimeStatus = "pending" | "approved" | "rejected" | "pending_vp_approval";
+export type OvertimeStatus = "pending" | "approved" | "rejected";
 
 // Update Shift interface to include company_id
 export interface Shift {
@@ -189,14 +189,7 @@ export interface DepartmentComparison {
   department: string;
   hours: number;
   perEmployee: number;
-  color?: string; // Add color property
-}
-
-export interface ShiftOvertimeTrend {
-  month: string;
-  morningShift: number;
-  afternoonShift: number;
-  nightShift: number;
+  employeeBreakdown?: Array<{ name: string; hours: number }>;
 }
 
 export interface ResidencyData {

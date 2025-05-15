@@ -4,10 +4,9 @@ import { useDailyOvertimeRecords } from "@/hooks/useQueryHooks";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Download, RefreshCw, Search } from "lucide-react";
+import { Download, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useQueryClient } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
@@ -19,33 +18,42 @@ type DayWiseData = {
   employeeName: string;
   department: string;
   hours: number;
+  createdByName?: string | null;
+  approverName?: string | null;
+  dateCreated?: string | null;
 };
 
-type EmployeeMonthlyData = {
+// New type for flattened monthly rows
+// Each row is one employee for one month
+export type EmployeeMonthRow = {
   employeeId: string;
   employeeName: string;
   department: string;
-  totalHours: number;
-  months: Record<string, number>;
+  month: string; // e.g., "Jan 2024"
+  hours: number;
 };
-
-type SortDirection = 'asc' | 'desc';
-type SortField = 'date' | 'employeeName' | 'department' | 'hours' | 'totalHours';
 
 const Audit = () => {
   const { user } = useAuth();
-  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("day-wise");
   
   // Fetch daily overtime records for the user's company (and department if department_head)
   const companyId = user?.company_id;
   const userRole = user?.role;
-  const userDept = user?.department;
   
-  // Only pass department if department_head
+  // Normalize user.department to always be string[]
+  const userAuthDept = user?.department;
+  const userDept = useMemo(() => {
+    if (typeof userAuthDept === 'string') {
+      return userAuthDept.split(',').map(d => d.trim()).filter(d => d);
+    }
+    return Array.isArray(userAuthDept) ? userAuthDept : [];
+  }, [userAuthDept]);
+  
+  // Only pass department if department_head and userDept has entries
   const { data: overtimeRecordsResponse, isLoading, error, refetch } = useDailyOvertimeRecords({ 
     companyId: companyId || '', // Empty string if undefined
-    department: userRole === 'department_head' ? userDept : undefined,
+    department: userRole === 'department_head' && userDept.length > 0 ? userDept : undefined,
     enabled: !!companyId // Only run query if companyId exists
   });
   
@@ -62,8 +70,6 @@ const Audit = () => {
   };
 
   // Sorting/filter state
-  const [sortField, setSortField] = useState<SortField>('date');
-  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [currentDayWisePage, setCurrentDayWisePage] = useState<number>(1);
@@ -131,8 +137,11 @@ const Audit = () => {
     }
     
     return overtimeRecords
-      .filter((rec: any) => rec.status === 'approved')
-      .filter((rec: any) => {
+      .filter((rec: unknown): rec is { date: string; status?: string; department?: string; employee_id?: string; employee_name?: string; employees?: unknown; hours?: number } => {
+        if (typeof rec !== 'object' || rec === null) return false;
+        return 'status' in rec && typeof (rec as { status?: string }).status === 'string';
+      })
+      .filter((rec) => {
         if (selectedMonth === 'all') return true;
         try {
           const month = new Date(rec.date).getMonth();
@@ -142,160 +151,152 @@ const Audit = () => {
           return false;
         }
       })
-      .map((rec: any) => {
+      // Add department filtering for department_head
+      .filter((rec) => {
+        if (userRole === 'department_head' && userDept && userDept.length > 0) {
+          // rec.department is a string from overtime_requests records or joined employees
+          // userDept is guaranteed to be string[] here
+          return userDept.includes(rec.department);
+        }
+        return true;
+      })
+      .map((rec) => {
         // Handle nested employee data structure
         let employeeName = rec.employee_name || 'Unknown';
         let department = rec.department || 'Unknown';
-        
         // If employees data is available in the nested structure
         if (rec.employees) {
           const employeeData = rec.employees;
           if (Array.isArray(employeeData) && employeeData.length > 0) {
             const emp = employeeData[0];
-            const firstName = emp?.first_name || '';
-            const lastName = emp?.last_name || '';
+            if (typeof emp === 'object' && emp !== null) {
+              const empObj = emp as { first_name?: string; last_name?: string; department?: string };
+              const firstName = empObj.first_name || '';
+              const lastName = empObj.last_name || '';
             employeeName = `${firstName} ${lastName}`.trim() || employeeName;
-            department = emp?.department || department;
-          } else if (typeof employeeData === 'object') {
-            const firstName = employeeData.first_name || '';
-            const lastName = employeeData.last_name || '';
+              department = empObj.department || department;
+            }
+          } else if (typeof employeeData === 'object' && employeeData !== null) {
+            const firstName = 'first_name' in employeeData ? (employeeData as { first_name?: string }).first_name || '' : '';
+            const lastName = 'last_name' in employeeData ? (employeeData as { last_name?: string }).last_name || '' : '';
             employeeName = `${firstName} ${lastName}`.trim() || employeeName;
-            department = employeeData.department || department;
+            department = 'department' in employeeData ? (employeeData as { department?: string }).department || department : department;
           }
         }
-        
+        type RecWithOptionalFields = {
+          created_by_name?: string | null;
+          approver_name?: string | null;
+          submitted_at?: string | null;
+          [key: string]: unknown;
+        };
+        const recTyped = rec as RecWithOptionalFields;
         return {
           date: rec.date,
           employeeId: rec.employee_id,
           employeeName: employeeName,
           department: department,
           hours: rec.hours || 0,
+          createdByName: recTyped.created_by_name ?? null,
+          approverName: recTyped.approver_name ?? null,
+          dateCreated: recTyped.submitted_at ?? null,
         };
       });
-  }, [overtimeRecords, selectedMonth]);
+  }, [overtimeRecords, selectedMonth, userRole, userDept]);
 
-  // Sorting logic
+  // Add state for sorting for both tabs
+  const [dayWiseSortField, setDayWiseSortField] = useState<keyof DayWiseData>('date');
+  const [dayWiseSortDirection, setDayWiseSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [monthlySortField, setMonthlySortField] = useState<keyof EmployeeMonthRow>('employeeName');
+  const [monthlySortDirection, setMonthlySortDirection] = useState<'asc' | 'desc'>('asc');
+
+  // Update sortedDayWiseData to use sorting
   const sortedDayWiseData = useMemo(() => {
-    return [...dayWiseData].sort((a, b) => {
-      if (sortField === 'date') {
-        return sortDirection === 'asc'
-          ? new Date(a.date).getTime() - new Date(b.date).getTime()
-          : new Date(b.date).getTime() - new Date(a.date).getTime();
-      } else if (sortField === 'hours') {
-        return sortDirection === 'asc' ? a.hours - b.hours : b.hours - a.hours;
-      } else if (sortField === 'employeeName') {
-        return sortDirection === 'asc'
-          ? a.employeeName.localeCompare(b.employeeName)
-          : b.employeeName.localeCompare(a.employeeName);
-      } else if (sortField === 'department') {
-        return sortDirection === 'asc'
-          ? a.department.localeCompare(b.department)
-          : b.department.localeCompare(a.department);
+    const sorted = [...dayWiseData].sort((a, b) => {
+      let aValue = a[dayWiseSortField];
+      let bValue = b[dayWiseSortField];
+      // For string fields, compare case-insensitively
+      if (typeof aValue === 'string' && typeof bValue === 'string') {
+        aValue = aValue.toLowerCase();
+        bValue = bValue.toLowerCase();
       }
+      if (aValue < bValue) return dayWiseSortDirection === 'asc' ? -1 : 1;
+      if (aValue > bValue) return dayWiseSortDirection === 'asc' ? 1 : -1;
       return 0;
     });
-  }, [dayWiseData, sortField, sortDirection]);
+    return sorted;
+  }, [dayWiseData, dayWiseSortField, dayWiseSortDirection]);
 
-  // Group by employee for monthly data
-  const monthlyData: EmployeeMonthlyData[] = useMemo(() => {
-    if (!overtimeRecords || overtimeRecords.length === 0) {
-      return [];
-    }
-    
-    const employeeMap: Record<string, EmployeeMonthlyData> = {};
-    
-    overtimeRecords
-      .filter((rec: any) => rec.status === 'approved')
-      .filter((rec: any) => {
-        if (selectedMonth === 'all') return true;
-        try {
-          const month = new Date(rec.date).getMonth();
-          return month === parseInt(selectedMonth);
-        } catch (e) {
-          console.error('Error parsing date:', rec.date, e);
-          return false;
-        }
-      })
-      .forEach((rec: any) => {
-        const employeeId = rec.employee_id;
-        const hours = rec.hours || 0;
-        
-        if (!employeeId) return;
-        
-        // Create month label
-        let monthLabel = 'Unknown';
-        try {
-          const date = new Date(rec.date);
-          monthLabel = `${date.toLocaleString('default', { month: 'short' })}-${date.getFullYear()}`;
-        } catch (e) {
-          console.error('Error parsing date for monthly label:', rec.date, e);
-        }
-        
-        // Initialize employee record if not exists
-        if (!employeeMap[employeeId]) {
-          employeeMap[employeeId] = {
-            employeeId,
-            employeeName: rec.employee_name || 'Unknown',
-            department: rec.department || 'Unknown',
-            totalHours: 0,
-            months: {}
-          };
-        }
-        
-        // Add hours to total
-        employeeMap[employeeId].totalHours += hours;
-        
-        // Add hours to month
-        if (!employeeMap[employeeId].months[monthLabel]) {
-          employeeMap[employeeId].months[monthLabel] = 0;
-        }
-        employeeMap[employeeId].months[monthLabel] += hours;
-      });
-    
-    return Object.values(employeeMap);
-  }, [overtimeRecords, selectedMonth]);
-
-  // Sorting logic for monthly data
-  const sortedMonthlyData = useMemo(() => {
-    return [...monthlyData].sort((a, b) => {
-      if (sortField === 'employeeName') {
-        return sortDirection === 'asc'
-          ? a.employeeName.localeCompare(b.employeeName)
-          : b.employeeName.localeCompare(a.employeeName);
-      } else if (sortField === 'department') {
-        return sortDirection === 'asc'
-          ? a.department.localeCompare(b.department)
-          : b.department.localeCompare(a.department);
-      } else if (sortField === 'totalHours') {
-        return sortDirection === 'asc' ? a.totalHours - b.totalHours : b.totalHours - a.totalHours;
+  // Group by employee+month for monthly data (flattened)
+  const monthlyRows: EmployeeMonthRow[] = useMemo(() => {
+    const filteredDayWiseData = dayWiseData.filter(record => {
+      if (userRole === 'department_head' && userDept && userDept.length > 0) {
+        // record.department is a string
+        // userDept is guaranteed to be string[] here
+        return userDept.includes(record.department);
       }
+      return true;
+    });
+
+    const rowMap = new Map<string, EmployeeMonthRow>();
+
+    filteredDayWiseData.forEach(record => {
+      const dateObj = new Date(record.date);
+      const month = dateObj.toLocaleString('default', { month: 'short', year: 'numeric' });
+      const key = `${record.employeeId}__${month}`;
+      if (!rowMap.has(key)) {
+        rowMap.set(key, {
+          employeeId: record.employeeId,
+          employeeName: record.employeeName,
+          department: record.department,
+          month,
+          hours: 0,
+        });
+      }
+      rowMap.get(key)!.hours += record.hours;
+    });
+
+    return Array.from(rowMap.values()).sort((a, b) => {
+      if (a.employeeName < b.employeeName) return -1;
+      if (a.employeeName > b.employeeName) return 1;
+      return new Date(b.month).getTime() - new Date(a.month).getTime();
+    });
+  }, [dayWiseData, userRole, userDept]);
+
+  // Update sortedMonthlyRows to use sorting
+  const sortedMonthlyRows = useMemo(() => {
+    const sorted = [...monthlyRows].sort((a, b) => {
+      let aValue = a[monthlySortField];
+      let bValue = b[monthlySortField];
+      if (typeof aValue === 'string' && typeof bValue === 'string') {
+        aValue = aValue.toLowerCase();
+        bValue = bValue.toLowerCase();
+      }
+      if (aValue < bValue) return monthlySortDirection === 'asc' ? -1 : 1;
+      if (aValue > bValue) return monthlySortDirection === 'asc' ? 1 : -1;
       return 0;
     });
-  }, [monthlyData, sortField, sortDirection]);
+    return sorted;
+  }, [monthlyRows, monthlySortField, monthlySortDirection]);
 
   // Function to handle CSV download
-  const handleDownload = (data: DayWiseData[] | EmployeeMonthlyData[], filename: string) => {
+  const handleDownload = (data: DayWiseData[] | EmployeeMonthRow[], filename: string) => {
     try {
       let csvContent = '';
-      
       // For day-wise data
       if (data.length > 0 && 'date' in data[0]) {
-        csvContent = 'Date,Employee,Department,Hours\n';
+        csvContent = 'Overtime date,Date created,Employee,Department,Hours,Created By,Approver\n';
         data.forEach(item => {
-          csvContent += `${item.date},${item.employeeName},${item.department},${item.hours}\n`;
+          const dateCreated = item.dateCreated ? new Date(item.dateCreated).toLocaleString() : '-';
+          csvContent += `"${item.date}","${dateCreated}","${item.employeeName}","${item.department}","${item.hours}","${item.createdByName || '-'}","${item.approverName || '-'}"\n`;
         });
       } 
-      // For monthly data
-      else {
-        csvContent = 'Employee,Total Hours,Monthly Breakdown\n';
-        data.forEach(item => {
-          const monthlyBreakdown = Object.entries(item.months)
-            .map(([month, hours]) => `${month}: ${hours}`)
-            .join('; ');
-          csvContent += `${item.employeeName},${item.totalHours},"${monthlyBreakdown}"\n`;
+      // For monthly data (flattened)
+      else if (data.length > 0 && 'month' in data[0]) {
+        csvContent = 'Employee,Department,Month,Hours\n';
+        (data as EmployeeMonthRow[]).forEach(item => {
+          csvContent += `"${item.employeeName}","${item.department}","${item.month}","${item.hours}"\n`;
         });
       }
-      
       // Create a blob and download link
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -306,7 +307,6 @@ const Audit = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
       toast.success(`Downloaded ${filename}.csv successfully`);
     } catch (error) {
       toast.error('Failed to download data');
@@ -349,45 +349,29 @@ const Audit = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header with filter and month selection */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Overtime Audit</h2>
+      {/* Tabs and Refresh button in a single row */}
+      <div className="flex items-center justify-between w-full mb-4">
+        <div className="flex-1">
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsList className="inline-flex">
+              <TabsTrigger value="day-wise">Day Wise</TabsTrigger>
+              <TabsTrigger value="monthly">Monthly</TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleRefresh}
-            disabled={isLoading}
-            className="mr-2"
-          >
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Refresh Data
-          </Button>
-          <span className="text-sm font-medium">Filter by Month:</span>
-          <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Select month" />
-            </SelectTrigger>
-            <SelectContent>
-              {monthOptions.map((month) => (
-                <SelectItem key={month.value} value={month.value}>
-                  {month.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleRefresh}
+          disabled={isLoading}
+          className="ml-2"
+        >
+          <RefreshCw className="mr-2 h-4 w-4" />
+          Refresh Data
+        </Button>
       </div>
-
-      {/* Tabs for Day-wise and Monthly views */}
+      {/* Tab Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-2 max-w-md">
-          <TabsTrigger value="day-wise">Day Wise</TabsTrigger>
-          <TabsTrigger value="monthly">Monthly</TabsTrigger>
-        </TabsList>
-
         {/* Day-wise Tab Content */}
         <TabsContent value="day-wise">
           <Card>
@@ -398,7 +382,7 @@ const Audit = () => {
               <Button 
                 variant="outline" 
                 size="sm" 
-                onClick={() => handleDownload(sortedDayWiseData as any, 'day-wise-overtime')}
+                onClick={() => handleDownload(sortedDayWiseData as DayWiseData[], 'day-wise-overtime')}
                 disabled={sortedDayWiseData.length === 0}
               >
                 <Download className="mr-2 h-4 w-4" />
@@ -406,9 +390,8 @@ const Audit = () => {
               </Button>
             </CardHeader>
             <CardContent>
-              <div className="mb-4 flex items-center">
+              <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-2">
                 <div className="relative flex-1 max-w-sm">
-                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
                     placeholder="Search by employee, department, or date..."
                     value={searchQuery}
@@ -419,21 +402,60 @@ const Audit = () => {
                     }}
                   />
                 </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium whitespace-nowrap">Filter by Month:</span>
+                  <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                    <SelectTrigger className="w-[180px]">
+                      <SelectValue placeholder="Select month" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {monthOptions.map((month) => (
+                        <SelectItem key={month.value} value={month.value}>
+                          {month.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
               <div className="overflow-x-auto rounded-2xl shadow-md min-h-[440px]">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Employee</TableHead>
-                      <TableHead>Department</TableHead>
-                      <TableHead>Hours</TableHead>
+                      <TableHead className="cursor-pointer select-none" onClick={() => {
+                        if (dayWiseSortField === 'date') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
+                        else { setDayWiseSortField('date'); setDayWiseSortDirection('asc'); }
+                      }}>Overtime date {dayWiseSortField === 'date' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
+                      <TableHead className="cursor-pointer select-none" onClick={() => {
+                        if (dayWiseSortField === 'dateCreated') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
+                        else { setDayWiseSortField('dateCreated'); setDayWiseSortDirection('asc'); }
+                      }}>Date created {dayWiseSortField === 'dateCreated' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
+                      <TableHead className="cursor-pointer select-none" onClick={() => {
+                        if (dayWiseSortField === 'employeeName') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
+                        else { setDayWiseSortField('employeeName'); setDayWiseSortDirection('asc'); }
+                      }}>Employee {dayWiseSortField === 'employeeName' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
+                      <TableHead className="cursor-pointer select-none" onClick={() => {
+                        if (dayWiseSortField === 'department') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
+                        else { setDayWiseSortField('department'); setDayWiseSortDirection('asc'); }
+                      }}>Department {dayWiseSortField === 'department' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
+                      <TableHead className="cursor-pointer select-none" onClick={() => {
+                        if (dayWiseSortField === 'hours') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
+                        else { setDayWiseSortField('hours'); setDayWiseSortDirection('asc'); }
+                      }}>Hours {dayWiseSortField === 'hours' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
+                      <TableHead className="cursor-pointer select-none" onClick={() => {
+                        if (dayWiseSortField === 'createdByName') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
+                        else { setDayWiseSortField('createdByName'); setDayWiseSortDirection('asc'); }
+                      }}>Created By {dayWiseSortField === 'createdByName' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
+                      <TableHead className="cursor-pointer select-none" onClick={() => {
+                        if (dayWiseSortField === 'approverName') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
+                        else { setDayWiseSortField('approverName'); setDayWiseSortDirection('asc'); }
+                      }}>Approver {dayWiseSortField === 'approverName' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {sortedDayWiseData.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={4} className="text-center py-4">No overtime records found</TableCell>
+                        <TableCell colSpan={7} className="text-center py-4">No overtime records found</TableCell>
                       </TableRow>
                     ) : (
                       sortedDayWiseData
@@ -443,16 +465,21 @@ const Audit = () => {
                           return (
                             row.employeeName.toLowerCase().includes(query) ||
                             row.department.toLowerCase().includes(query) ||
-                            row.date.toLowerCase().includes(query)
+                            row.date.toLowerCase().includes(query) ||
+                            (row.createdByName?.toLowerCase().includes(query) ?? false) ||
+                            (row.approverName?.toLowerCase().includes(query) ?? false)
                           );
                         })
                         .slice((currentDayWisePage - 1) * rowsPerPage, currentDayWisePage * rowsPerPage)
                         .map((row, idx) => (
                           <TableRow key={idx}>
                             <TableCell>{row.date}</TableCell>
+                            <TableCell>{row.dateCreated ? new Date(row.dateCreated).toLocaleString() : '-'}</TableCell>
                             <TableCell>{row.employeeName}</TableCell>
                             <TableCell>{row.department}</TableCell>
                             <TableCell>{row.hours}</TableCell>
+                            <TableCell>{row.createdByName || '-'}</TableCell>
+                            <TableCell>{row.approverName || '-'}</TableCell>
                           </TableRow>
                         ))
                     )}
@@ -467,7 +494,9 @@ const Audit = () => {
                   return (
                     row.employeeName.toLowerCase().includes(query) ||
                     row.department.toLowerCase().includes(query) ||
-                    row.date.toLowerCase().includes(query)
+                    row.date.toLowerCase().includes(query) ||
+                    (row.createdByName?.toLowerCase().includes(query) ?? false) ||
+                    (row.approverName?.toLowerCase().includes(query) ?? false)
                   );
                 });
                 const total = filtered.length;
@@ -493,7 +522,9 @@ const Audit = () => {
                       return (
                         row.employeeName.toLowerCase().includes(query) ||
                         row.department.toLowerCase().includes(query) ||
-                        row.date.toLowerCase().includes(query)
+                        row.date.toLowerCase().includes(query) ||
+                        (row.createdByName?.toLowerCase().includes(query) ?? false) ||
+                        (row.approverName?.toLowerCase().includes(query) ?? false)
                       );
                     }).length / rowsPerPage)) }).map((_, i) => (
                       <PaginationItem key={i}>
@@ -514,7 +545,9 @@ const Audit = () => {
                           return (
                             row.employeeName.toLowerCase().includes(query) ||
                             row.department.toLowerCase().includes(query) ||
-                            row.date.toLowerCase().includes(query)
+                            row.date.toLowerCase().includes(query) ||
+                            (row.createdByName?.toLowerCase().includes(query) ?? false) ||
+                            (row.approverName?.toLowerCase().includes(query) ?? false)
                           );
                         }).length / rowsPerPage))))}
                         className={currentDayWisePage === Math.max(1, Math.ceil(sortedDayWiseData.filter(row => {
@@ -523,7 +556,9 @@ const Audit = () => {
                           return (
                             row.employeeName.toLowerCase().includes(query) ||
                             row.department.toLowerCase().includes(query) ||
-                            row.date.toLowerCase().includes(query)
+                            row.date.toLowerCase().includes(query) ||
+                            (row.createdByName?.toLowerCase().includes(query) ?? false) ||
+                            (row.approverName?.toLowerCase().includes(query) ?? false)
                           );
                         }).length / rowsPerPage)) ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
                       />
@@ -546,19 +581,18 @@ const Audit = () => {
               <Button 
                 variant="outline" 
                 size="sm" 
-                onClick={() => handleDownload(sortedMonthlyData as any, 'monthly-overtime')}
-                disabled={sortedMonthlyData.length === 0}
+                onClick={() => handleDownload(sortedMonthlyRows as EmployeeMonthRow[], 'monthly-overtime')}
+                disabled={sortedMonthlyRows.length === 0}
               >
                 <Download className="mr-2 h-4 w-4" />
                 Download
               </Button>
             </CardHeader>
             <CardContent>
-              <div className="mb-4 flex items-center">
+              <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-2">
                 <div className="relative flex-1 max-w-sm">
-                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Search by employee or department..."
+                    placeholder="Search by employee, department, or month..."
                     value={searchQuery}
                     onChange={(e) => {
                       setSearchQuery(e.target.value);
@@ -566,43 +600,67 @@ const Audit = () => {
                     }}
                   />
                 </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium whitespace-nowrap">Filter by Month:</span>
+                  <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                    <SelectTrigger className="w-[180px]">
+                      <SelectValue placeholder="Select month" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {monthOptions.map((month) => (
+                        <SelectItem key={month.value} value={month.value}>
+                          {month.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
               <div className="overflow-x-auto rounded-2xl shadow-md min-h-[440px]">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Employee</TableHead>
-                      <TableHead>Department</TableHead>
-                      <TableHead>Total Hours</TableHead>
-                      <TableHead>Months</TableHead>
+                      <TableHead className="cursor-pointer select-none" onClick={() => {
+                        if (monthlySortField === 'employeeName') setMonthlySortDirection(monthlySortDirection === 'asc' ? 'desc' : 'asc');
+                        else { setMonthlySortField('employeeName'); setMonthlySortDirection('asc'); }
+                      }}>Employee {monthlySortField === 'employeeName' ? (monthlySortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
+                      <TableHead className="cursor-pointer select-none" onClick={() => {
+                        if (monthlySortField === 'department') setMonthlySortDirection(monthlySortDirection === 'asc' ? 'desc' : 'asc');
+                        else { setMonthlySortField('department'); setMonthlySortDirection('asc'); }
+                      }}>Department {monthlySortField === 'department' ? (monthlySortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
+                      <TableHead className="cursor-pointer select-none" onClick={() => {
+                        if (monthlySortField === 'month') setMonthlySortDirection(monthlySortDirection === 'asc' ? 'desc' : 'asc');
+                        else { setMonthlySortField('month'); setMonthlySortDirection('asc'); }
+                      }}>Month {monthlySortField === 'month' ? (monthlySortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
+                      <TableHead className="cursor-pointer select-none" onClick={() => {
+                        if (monthlySortField === 'hours') setMonthlySortDirection(monthlySortDirection === 'asc' ? 'desc' : 'asc');
+                        else { setMonthlySortField('hours'); setMonthlySortDirection('asc'); }
+                      }}>Hours {monthlySortField === 'hours' ? (monthlySortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {sortedMonthlyData.length === 0 ? (
+                    {sortedMonthlyRows.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={4} className="text-center py-4">No overtime records found</TableCell>
                       </TableRow>
                     ) : (
-                      sortedMonthlyData
+                      sortedMonthlyRows
                         .filter(row => {
                           if (!searchQuery.trim()) return true;
                           const query = searchQuery.toLowerCase();
                           return (
                             row.employeeName.toLowerCase().includes(query) ||
-                            row.department.toLowerCase().includes(query)
+                            row.department.toLowerCase().includes(query) ||
+                            row.month.toLowerCase().includes(query)
                           );
                         })
                         .slice((currentMonthlyPage - 1) * rowsPerPage, currentMonthlyPage * rowsPerPage)
-                        .map((row, idx) => (
-                          <TableRow key={idx}>
+                        .map((row) => (
+                          <TableRow key={`${row.employeeId}-${row.month}`}>
                             <TableCell>{row.employeeName}</TableCell>
                             <TableCell>{row.department}</TableCell>
-                            <TableCell>{row.totalHours}</TableCell>
-                            <TableCell>
-                              {Object.entries(row.months).map(([month, hours]) => (
-                                <span key={month} className="mr-2">{month}: {hours}</span>
-                              ))}
-                            </TableCell>
+                            <TableCell>{row.month}</TableCell>
+                            <TableCell>{row.hours}</TableCell>
                           </TableRow>
                         ))
                     )}
@@ -611,12 +669,13 @@ const Audit = () => {
               </div>
               {/* Row count info */}
               {(() => {
-                const filtered = sortedMonthlyData.filter(row => {
+                const filtered = sortedMonthlyRows.filter(row => {
                   if (!searchQuery.trim()) return true;
                   const query = searchQuery.toLowerCase();
                   return (
                     row.employeeName.toLowerCase().includes(query) ||
-                    row.department.toLowerCase().includes(query)
+                    row.department.toLowerCase().includes(query) ||
+                    row.month.toLowerCase().includes(query)
                   );
                 });
                 const total = filtered.length;
@@ -636,12 +695,13 @@ const Audit = () => {
                         className={currentMonthlyPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
                       />
                     </PaginationItem>
-                    {Array.from({ length: Math.max(1, Math.ceil(sortedMonthlyData.filter(row => {
+                    {Array.from({ length: Math.max(1, Math.ceil(sortedMonthlyRows.filter(row => {
                       if (!searchQuery.trim()) return true;
                       const query = searchQuery.toLowerCase();
                       return (
                         row.employeeName.toLowerCase().includes(query) ||
-                        row.department.toLowerCase().includes(query)
+                        row.department.toLowerCase().includes(query) ||
+                        row.month.toLowerCase().includes(query)
                       );
                     }).length / rowsPerPage)) }).map((_, i) => (
                       <PaginationItem key={i}>
@@ -656,20 +716,22 @@ const Audit = () => {
                     ))}
                     <PaginationItem>
                       <PaginationNext 
-                        onClick={() => setCurrentMonthlyPage(prev => Math.min(prev + 1, Math.max(1, Math.ceil(sortedMonthlyData.filter(row => {
+                        onClick={() => setCurrentMonthlyPage(prev => Math.min(prev + 1, Math.max(1, Math.ceil(sortedMonthlyRows.filter(row => {
                           if (!searchQuery.trim()) return true;
                           const query = searchQuery.toLowerCase();
                           return (
                             row.employeeName.toLowerCase().includes(query) ||
-                            row.department.toLowerCase().includes(query)
+                            row.department.toLowerCase().includes(query) ||
+                            row.month.toLowerCase().includes(query)
                           );
                         }).length / rowsPerPage))))}
-                        className={currentMonthlyPage === Math.max(1, Math.ceil(sortedMonthlyData.filter(row => {
+                        className={currentMonthlyPage === Math.max(1, Math.ceil(sortedMonthlyRows.filter(row => {
                           if (!searchQuery.trim()) return true;
                           const query = searchQuery.toLowerCase();
                           return (
                             row.employeeName.toLowerCase().includes(query) ||
-                            row.department.toLowerCase().includes(query)
+                            row.department.toLowerCase().includes(query) ||
+                            row.month.toLowerCase().includes(query)
                           );
                         }).length / rowsPerPage)) ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
                       />

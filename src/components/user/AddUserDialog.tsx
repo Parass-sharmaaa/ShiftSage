@@ -24,14 +24,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/auth"
-import { logger } from '@/utils/logger';;
+import logger from '@/lib/logger';
 
 interface User {
   id: string;
   name: string;
   email: string;
   role: UserRole;
-  department: string;
+  department: string[];
   position: string;
   shift: string;
   status: string;
@@ -61,7 +61,7 @@ export const AddUserDialog = ({
     name: '',
     email: '',
     role: 'department_head' as UserRole,
-    department: '',
+    department: [],
     shift: 'Morning',
     position: '',
     password: '',
@@ -73,7 +73,6 @@ export const AddUserDialog = ({
   const [emailError, setEmailError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [isLoadingDepartments, setIsLoadingDepartments] = useState(false);
   const [companyId, setCompanyId] = useState<string | null>(null);
   const [shifts, setShifts] = useState<string[]>([]);
   const [isLoadingShifts, setIsLoadingShifts] = useState(false);
@@ -88,18 +87,18 @@ export const AddUserDialog = ({
           return;
         }
         
-        const { data, error } = await supabase
+        const { data: companies, error: companiesError } = await supabase
           .from('companies')
-          .select('id')
-          .limit(1);
+          .select('id, name')
+          .order('name');
           
-        if (error) {
-          logger.error('Error fetching company ID:', error);
+        if (companiesError) {
+          logger.error('Error fetching company ID:', { error: companiesError });
           return;
         }
         
-        if (data && data.length > 0) {
-          setCompanyId(data[0].id);
+        if (companies && companies.length > 0) {
+          setCompanyId(companies[0].id);
         }
       } catch (error) {
         logger.error('Error in fetchCompanyId:', error);
@@ -113,32 +112,29 @@ export const AddUserDialog = ({
     if (!companyId || !open) return;
     
     const fetchDepartments = async () => {
-      setIsLoadingDepartments(true);
       try {
-        logger.log('Fetching departments for company ID:', companyId);
-        const { data, error } = await supabase
+        logger.debug('Fetching departments for company ID', { companyId });
+        const { data: departments, error: departmentsError } = await supabase
           .from('departments')
           .select('id, name, company_id')
-          .eq('company_id', companyId);
+          .order('name');
           
-        if (error) {
-          throw error;
+        if (departmentsError) {
+          throw departmentsError;
         }
         
-        setDepartments(data || []);
-        logger.log('Fetched departments:', data?.length || 0);
+        setDepartments(departments);
+        logger.debug('Fetched departments', { count: departments?.length || 0 });
         
-        if (data && data.length > 0) {
+        if (departments && departments.length > 0) {
           setNewUser(prev => ({
             ...prev, 
-            department: data[0].name
+            department: [departments[0].name]
           }));
         }
       } catch (error) {
         logger.error('Error fetching departments:', error);
         toast.error('Failed to load departments');
-      } finally {
-        setIsLoadingDepartments(false);
       }
     };
     
@@ -152,17 +148,17 @@ export const AddUserDialog = ({
     const fetchShifts = async () => {
       setIsLoadingShifts(true);
       try {
-        const { data, error } = await supabase
+        const { data: shifts, error: shiftsError } = await supabase
           .from('shifts')
-          .select('name')
+          .select('id, name')
           .order('name');
           
-        if (error) {
-          throw error;
+        if (shiftsError) {
+          throw shiftsError;
         }
         
-        if (data && data.length > 0) {
-          const shiftNames = data.map(shift => shift.name);
+        if (shifts && shifts.length > 0) {
+          const shiftNames = shifts.map(shift => shift.name);
           setShifts(shiftNames);
           // Set default shift if available
           setNewUser(prev => ({
@@ -188,7 +184,7 @@ export const AddUserDialog = ({
       name: '',
       email: '',
       role: 'department_head',
-      department: departments.length > 0 ? departments[0].name : '',
+      department: departments.length > 0 ? [departments[0].name] : [],
       shift: shifts.length > 0 ? shifts[0] : 'Morning',
       position: '',
       password: '',
@@ -200,13 +196,14 @@ export const AddUserDialog = ({
     setIsSubmitting(false);
     
     async function fetchCompanyDomains() {
-      const { data, error } = await supabase
+      const { data: companies, error: companiesError } = await supabase
         .from('companies')
-        .select('domains')
-        .limit(1);
+        .select('id, name')
+        .order('name');
         
-      if (!error && data && data.length > 0) {
-        setAcceptedDomains(data[0].domains || []);
+      if (!companiesError && companies && companies.length > 0) {
+        const firstCompany = companies[0] as { id: string; name: string; company_id?: string; domains?: string[] };
+        setAcceptedDomains(Array.isArray(firstCompany?.domains) ? firstCompany.domains : []);
       }
     }
     
@@ -255,7 +252,7 @@ export const AddUserDialog = ({
         name: '',
         email: '',
         role: 'department_head',
-        department: departments.length > 0 ? departments[0].name : '',
+        department: departments.length > 0 ? [departments[0].name] : [],
         shift: shifts.length > 0 ? shifts[0] : 'Morning',
         position: '',
         password: '',
@@ -357,35 +354,32 @@ export const AddUserDialog = ({
             </Select>
           </div>
           
-          <div className="grid gap-2">
-            <Label htmlFor="department">Department</Label>
-            <Select 
-              value={newUser.department}
-              onValueChange={(value: string) => setNewUser({...newUser, department: value})}
-              disabled={isLoadingDepartments}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={isLoadingDepartments ? "Loading departments..." : "Select department"} />
-              </SelectTrigger>
-              <SelectContent>
-                {departments.length > 0 ? (
-                  departments.map(dept => (
-                    <SelectItem key={dept.id} value={dept.name}>{dept.name}</SelectItem>
-                  ))
-                ) : (
-                  <SelectItem value="" disabled>No departments found</SelectItem>
-                )}
-              </SelectContent>
-            </Select>
-            {departments.length === 0 && !isLoadingDepartments && (
-              <p className="text-xs text-amber-600 mt-1">
-                No departments found. Please create departments in settings first.
-              </p>
-            )}
+          {/* Department Multi-Select */}
+          <div className="space-y-2">
+            <Label>Departments</Label>
+            <div className="flex flex-wrap gap-2">
+              {departments.map((dept) => (
+                <label key={dept.id} className="flex items-center gap-1">
+                  <input
+                    type="checkbox"
+                    checked={newUser.department.includes(dept.name)}
+                    onChange={() => {
+                      setNewUser((prev) => ({
+                        ...prev,
+                        department: prev.department.includes(dept.name)
+                          ? prev.department.filter((d) => d !== dept.name)
+                          : [...prev.department, dept.name],
+                      }));
+                    }}
+                  />
+                  <span>{dept.name}</span>
+                </label>
+              ))}
+            </div>
           </div>
           
           <div className="grid gap-2">
-            <Label htmlFor="position">Position *</Label>
+            <Label htmlFor="position">Position</Label>
             <Input 
               id="position"
               value={newUser.position}

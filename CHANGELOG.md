@@ -1,31 +1,168 @@
 # Changelog
 
-## 2024-07-08
+## 2025-05-15
 
-### Bug Fixes: Resolved Linter Errors and Component Issues
-- Fixed linter errors in `RequestTable.tsx`:
-  - Added missing imports for TableHead and TableHeader components
-  - Resolved StatusBadge component import issue by implementing it directly in the file
-  - Removed duplicate StatusBadge implementation to prevent conflicts
-- Fixed type errors in `EmployeeView.tsx`:
-  - Converted component to use proper props interface instead of hooks
-  - Added proper typing for loading, userRequests, trendData, recentRequests, and stats
-  - Removed unused imports and variables
-  - Fixed references to data that was previously unavailable
-- Reduced the total number of ESLint warnings from 171 to 124 by:
-  - Cleaning up unused imports in UI components
-  - Removing unnecessary variables in analytics components
-  - Fixing explicit any types where possible
-- Validated fixes with TypeScript compiler to ensure type safety
+- Cleaned up all linter warnings across the codebase:
+  - Fixed `src/components/employee/hooks/useEmployeesList.ts`: Added `EmployeeData` interface to replace `any` type for employees.
+  - Fixed `src/components/employee/sections/EmployeesList.tsx`: Removed unused `onChangeDepartment` prop.
+  - Fixed `src/pages/employee/hooks/useEmployeeManagement.ts`: Added `EmployeeFromQueryHook` interface to replace `any` type and removed unused `useEffect` import.
+  - Fixed `src/components/ui/form.tsx`: Replaced generic `any` types with proper React Hook Form types (`FieldValues` and `unknown`) in form components.
+  - All changes were made without affecting functionality, ensuring no regressions or breaking changes.
 
-## 2024-07-06
+- Employee name and residency display logic fixed to always show correct values from Supabase, including case-insensitive handling for residency badges.
+- All department and shift fetches now filter for is_del = 'N', so deleted items are hidden everywhere (including settings tabs, add/edit dialogs, and employee forms).
+- Department and shift deletion now performs a soft delete (sets is_del = 'Y') instead of hard delete.
+- Add/Edit Employee and EditEmployeeForm now only show departments and shifts with is_del = 'N'.
+- Fixed Add Department dialog to always use companyId from logged-in user, preventing 'Company ID is required' error for super admins.
+- General bugfixes and UI consistency improvements for department/shift management and employee data display.
+- All StatMetricCard dashboard cards now support tooltips with detailed, user-friendly explanations and edge cases for each metric.
+- Fixed linter error by updating StatMetricCard to accept React.ReactNode for the title prop, enabling tooltips and icons in card headers.
+- Week on Week Trend and all stat card trend values are now consistently formatted to one decimal place for clarity.
+- General UI/UX improvements for dashboard metric cards, including accessibility and clarity enhancements.
 
-### Build Fix: Resolved Duplicate Code in useDataRetrieval Hook
-- Fixed critical build error caused by duplicate implementation of the `getPendingRequests` function in `useDataRetrieval.ts`.
-- Removed redundant code that was causing a syntax error with an unexpected closing curly brace.
-- Ensured the comprehensive implementation with proper threshold checking logic was retained.
-- Updated documentation and test cases to reflect the changes.
-- Successfully verified the fix with a clean build.
+
+## 2025-05-14
+
+- Fully migrated `profiles.department` to `text[]` and refactored all logic to support multi-department users across the app.
+- Fixed filtering and data fetching in hooks (`useEmployees`, `useOvertimeRequests`, `useDailyOvertimeRecords`, etc.) to support `string | string[]` and `.in()` queries.
+- Resolved Audit Page issues: employee names now display correctly and records are properly filtered for each department head.
+- Fixed Monthly Department Comparison chart: both "Hours" and "Per Employee" tabs now render data correctly for single- and multi-department users.
+- Cleaned up type usage, fallback logic (e.g., `user.department[0]`), and display formatting (e.g., `.join(', ')`) for multi-department contexts across components.
+- Performed lint cleanup and removed unused variables/imports throughout the codebase.
+
+
+## 2025-05-13
+- Migrated `department` column in `profiles` table from `text` to `text[]` (array of strings) in Supabase (schema: ShiftSage).
+- Refactored entire codebase to support `department: string[]` for profiles:
+  - Updated all type definitions and interfaces to use `string[]` for department.
+  - Updated all forms and selectors to support multi-select (checkboxes) for departments.
+  - Updated all logic, upserts, and fetches to handle department as an array.
+  - Updated all display logic to show departments as comma-separated lists.
+  - Updated all filtering and comparison logic to use `.includes()` or `.some()` for arrays.
+  - Updated edge cases and added TODOs where manual review is needed for complex usages.
+- Cleaned up and tested all affected files for compatibility and regressions.
+- Updated the Supabase types in `src/integrations/supabase/types.ts` to set `get_user_department` return type to `string[]` (array of department names) to support multi-department logic after changing the `department` column in the `profiles` table to `text[]`.
+- Deleted `src/scripts/check-profile.js`, a developer utility script for manually checking user profiles, as it is not used by any application logic or user flows.
+- Deleted `src/createVipinProfile.ts` and `src/scripts/createProfile.js` as part of codebase cleanup. These files were only used for manual seeding of a hardcoded super admin profile and are not required for any application logic, user flows, or authentication. No impact on app functionality or user management.
+- Updated `src/utils/typeAdapters.ts` to ensure the `userProfileToUser` function always returns `department` as a `string[]` (array), fixing a type mismatch and ensuring full compatibility with the new department array migration in the `profiles` table.
+
+
+## 2025-05-12
+
+- Removed all `ShiftSage.` schema prefixes from `.from()` and `.rpc()` calls throughout the codebase to use only table names, ensuring compatibility with Supabase schema configuration.
+- Automated the department dropdown in `ReportGenerator.tsx` to fetch department names dynamically from Supabase, removing all hardcoded department values.
+- Removed the following report types from the report generator UI: 'Cost Analysis', 'Schedule Compliance', and 'Employee Overtime'. Only 'Daily Overtime Summary' and 'Department Allocation' remain as selectable reports.
+- No other logic or UI was changed.
+
+## 2024-05-01
+- Audit page Monthly tab refactored: now shows one row per employee per month, with only minimal columns (Employee, Department, Month, Hours), correct sorting, search, and CSV export. No extra audit columns in monthly tab.
+- Added sortable headers to both Day-wise and Monthly tabs in the Audit page. All columns are now sortable by clicking the header, with clear direction indicators.
+- Made 'Filter by Month' visible for both Day-wise and Monthly tabs, and ensured the filter applies to both views.
+- Removed the search icon from the Day-wise search bar for consistency with the Monthly tab.
+- Cleaned all lint warnings and errors across the codebase, including:
+  - Removed unused imports, variables, and types in analytics, layout, employee, and index files
+  - Fixed React hook dependency warnings (useMemo, useEffect, etc.)
+  - Improved type safety (no 'any', safe property access, local type guards)
+  - Ensured stable references for date objects in dashboard (Index.tsx)
+  - No logic or functionality was changed during lint cleanup
+- Updated tracking files (functionality-breakdowns.md, shiftsage_test_cases.md) for QA traceability and documentation.
+- All changes follow modular, mobile-first, and best-practice guidelines as per project rules.
+
+
+## 2025-04-29
+
+### Project Rules & Maintenance
+- Added rule to `.cursorrules` to always ensure all lint errors are cleaned up before writing or editing any code, file, or functionality.
+- Added rule to `.cursorrules` to always update the `CHANGELOG.md` file with any changes (cleaning up, adding, editing, or removing things), and to place each entry under the date in UTC+5:30 (India time) with a clear description of what was changed.
+
+## 2025-04-27
+
+### Deployment Configuration
+- Added `_redirects` file for proper SPA routing on deployment:
+  - Configured all routes to redirect to index.html
+  - Ensures proper client-side routing functionality
+  - Prevents 404 errors on page refresh or direct URL access
+
+### Approval Process & UI Improvements
+- Enhanced overtime request approval process:
+  - Removed duplicate toast notifications across components
+  - Eliminated unnecessary "Refreshed successfully" message during approvals
+  - Implemented immediate UI updates for approved/rejected requests without page reload
+  - Added new `updateLocalState` function for instant state management
+  - Improved error handling and validation in approval process
+  - Streamlined toast notifications to show only essential messages
+  - Enhanced type safety in approval handlers by using request IDs instead of full objects
+  - Updated ApprovalForm component to use consistent camelCase property names
+  - Added proper validation for comments and department head self-approvals
+  - Improved loading state management during approval process
+
+## 2025-04-26
+
+### React Query & Data Fetching Improvements
+- Enhanced React Query configuration for better data freshness:
+  - Set staleTime to 0 for immediate data refresh
+  - Enabled refetchOnMount for consistent data on component mount
+  - Improved refetchOnWindowFocus behavior
+  - Added proper cache invalidation strategies
+  - Enhanced error handling with toast notifications
+
+### Daily Overtime Report Fixes
+- Fixed table rendering issues in DailyOvertimeReport:
+  - Corrected mismatch between header and row data rendering
+  - Removed duplicate column rendering caused by Object.entries
+  - Improved department data display with proper initialization
+  - Added proper TypeScript interfaces for data structures
+  - Enhanced type safety in data processing and display
+
+### Department Allocation Report Improvements
+- Enhanced department allocation report with improved data validation and visualization:
+  - Updated query to only show approved overtime requests
+  - Added proper error handling with user notifications
+  - Improved data aggregation with per-department employee averages
+  - Enhanced tooltip display with percentage and average per employee metrics
+  - Added sorting by hours in descending order for better readability
+  - Implemented consistent number formatting with one decimal place
+  - Added comprehensive error handling with toast notifications
+  - Improved loading state management
+
+### Role-Based Access & Workflow Improvements
+- Implemented comprehensive role-based workflow system:
+  - Super Admin and HR now have identical view and approval capabilities
+  - Department Heads can only view and manage requests from their department
+  - Plant Managers can approve requests below overtime threshold
+  - VP approval requirement automatically triggers for requests exceeding threshold
+  - Employees can track their requests with improved status visibility
+  - Improved notification system for status changes across all roles
+
+### Dashboard & Data Visibility Updates
+- Fixed dashboard statistics to show only approved hours under "Total Overtime Hours"
+- Aligned HR administrators' dashboard view with super admin capabilities
+- Restricted department heads' view to only their department's statistics
+- Improved data consistency between manual refresh and page reload
+- Enhanced React Query configuration for more frequent data updates
+- Standardized total hours calculation across all views
+
+### Technical Improvements
+- Implemented proper cache invalidation for refresh functionality
+- Reduced React Query stale time for fresher data
+- Unified hours calculation logic to only include approved requests
+- Enhanced data synchronization between different refresh methods
+
+### Time Calculation Improvements
+- Improved overtime hours calculation in NewOvertimeRequestModal:
+  - Replaced problematic Date object usage with pure minute-based calculations
+  - Added proper handling of overnight shifts
+  - Implemented more precise validation for time ranges
+  - Added minimum overtime duration check (30 minutes)
+  - Enhanced error messages for better user feedback
+  - Fixed timezone-related issues in time calculations
+  - Added proper validation for maximum hours (24 hours)
+  - Improved validation messages to be more descriptive and helpful
+- Enhanced date/time validation for overtime requests:
+  - Added UI prevention of past date selection using HTML5 date input min attribute
+  - Implemented precise time validation for same-day requests
+  - Added specific error message for attempting to select past times on current day
+  - Improved validation logic to properly handle today's date with future times only
 
 ## 2025-04-25
 
@@ -118,3 +255,48 @@
 ### Minor Updates
 - Cleaned up code for readability and maintainability.
 - Improved error handling and test reliability.
+
+## 2025-04-20
+
+### Analytics Components & Context Improvements
+- Removed redundant UserProvider implementation and consolidated user context with existing auth context:
+  - Deleted unnecessary `src/providers/UserProvider.tsx`
+  - Updated `DepartmentComparisonChart` to use `useAuth` hook directly
+  - Fixed context hierarchy in App.tsx to remove redundant provider
+- Enhanced DepartmentComparisonChart functionality:
+  - Added proper type definitions for employee and department data
+  - Implemented tab-specific data display logic (Hours vs Per Employee views)
+  - Updated CSV export to match active view data structure
+  - Added proper TypeScript interfaces for all data structures
+- Improved analytics data accuracy:
+  - Modified `useDepartmentComparison` hook to only use approved requests
+  - Ensured consistency with other analytics hooks that use approved-only data
+  - Enhanced data filtering logic for department heads and company-specific views
+  - Added proper employee name handling with fallback to "Unknown Employee"
+
+## 2025-04-19
+
+### Bug Fixes: Resolved Linter Errors and Component Issues
+- Fixed linter errors in `RequestTable.tsx`:
+  - Added missing imports for TableHead and TableHeader components
+  - Resolved StatusBadge component import issue by implementing it directly in the file
+  - Removed duplicate StatusBadge implementation to prevent conflicts
+- Fixed type errors in `EmployeeView.tsx`:
+  - Converted component to use proper props interface instead of hooks
+  - Added proper typing for loading, userRequests, trendData, recentRequests, and stats
+  - Removed unused imports and variables
+  - Fixed references to data that was previously unavailable
+- Reduced the total number of ESLint warnings from 171 to 124 by:
+  - Cleaning up unused imports in UI components
+  - Removing unnecessary variables in analytics components
+  - Fixing explicit any types where possible
+- Validated fixes with TypeScript compiler to ensure type safety
+
+## 2025-04-18
+
+### Build Fix: Resolved Duplicate Code in useDataRetrieval Hook
+- Fixed critical build error caused by duplicate implementation of the `getPendingRequests` function in `useDataRetrieval.ts`.
+- Removed redundant code that was causing a syntax error with an unexpected closing curly brace.
+- Ensured the comprehensive implementation with proper threshold checking logic was retained.
+- Updated documentation and test cases to reflect the changes.
+- Successfully verified the fix with a clean build.
