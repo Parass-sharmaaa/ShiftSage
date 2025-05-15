@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { UserRole, User } from "@/types";
 import { useAuth } from "@/contexts/auth/useAuth";
-import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
+import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
 import { toast } from "@/components/ui/use-toast";
 import { toast as sonnerToast } from "sonner";
 import { calculateOvertimeHours, getCompanyOvertimeThreshold } from "@/utils/overtimeUtils";
@@ -76,6 +76,26 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     return 'employees' in employeesData ? employeesData.employees : [];
   }, [employeesData]);
 
+  // Group employees by department
+  const groupedEmployees = useMemo(() => {
+    if (!employees || employees.length === 0) return {};
+    return employees.reduce((acc, employee) => {
+      // Ensure department is an array and handle cases where it might be a string or undefined
+      const departments = Array.isArray(employee.department) 
+        ? employee.department 
+        : typeof employee.department === 'string' 
+          ? [employee.department] 
+          : ['Undefined Department'];
+      
+      departments.forEach(dept => {
+        if (!acc[dept]) {
+          acc[dept] = [];
+        }
+        acc[dept].push(employee);
+      });
+      return acc;
+    }, {} as Record<string, User[]>);
+  }, [employees]);
 
   // Fetch daily overtime records directly - more efficient than a separate hook
   const { data: overtimeRecordsResponse } = useDailyOvertimeRecords({
@@ -355,29 +375,23 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
                     className="w-full"
                   />
                 </div>
-                {employees.length === 0 ? (
-                  <div className="p-2 text-center text-muted-foreground">No employees found</div>
-                ) : (
-                  employees
-                    .filter(employee => {
-                      const fullName = `${employee.firstName || ''} ${employee.lastName || ''}`.toLowerCase();
-                      return fullName.includes(employeeSearch.toLowerCase());
-                    })
-                    .map((employee) => (
-                      <SelectItem
-                        key={employee.id}
-                        value={employee.id}
-                        className="w-full px-3 py-2 flex items-center relative"
-                      >
-                        <span className="truncate text-left flex-1">
-                          {`${employee.firstName || ''} ${employee.lastName || ''}`.trim()}
-                        </span>
-                        <span className="text-xs text-muted-foreground absolute right-3 text-right min-w-[80px]">
-                          {(overtimeStats[employee.id] || 0).toFixed(1)}h this month
-                        </span>
-                      </SelectItem>
-                    ))
-                )}
+                {Object.entries(groupedEmployees).map(([department, empList]) => (
+                  <SelectGroup key={department}>
+                    <SelectLabel className="text-xs font-semibold text-muted-foreground pl-2 py-1.5">
+                      {department}
+                    </SelectLabel>
+                    {empList
+                      .filter(emp => emp.name?.toLowerCase().includes(employeeSearch.toLowerCase()) || emp.email?.toLowerCase().includes(employeeSearch.toLowerCase()))
+                      .map(emp => (
+                        <SelectItem key={emp.id} value={emp.id}>
+                          <div className="flex flex-col">
+                            <span>{emp.name}</span>
+                            <span className="text-xs text-muted-foreground">{emp.email}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                  </SelectGroup>
+                ))}
               </SelectContent>
             </Select>
           </div>
