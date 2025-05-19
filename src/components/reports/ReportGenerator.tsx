@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react"
+import { createRoot } from 'react-dom/client'
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -19,6 +20,12 @@ interface ReportType {
   icon: React.ReactNode
 }
 
+// Define an interface for the Department object
+interface Department {
+  id: string
+  name: string
+}
+
 const reportTypes: ReportType[] = [
   { id: "daily-overtime", label: "Daily Overtime Summary", icon: <FileText className="h-4 w-4 mr-2" /> },
   { id: "department-allocation", label: "Department Allocation", icon: <PieChart className="h-4 w-4 mr-2" /> },
@@ -32,17 +39,23 @@ const ReportGenerator = () => {
   const [department, setDepartment] = useState("all")
   const [reportFormat, setReportFormat] = useState("pdf")
   const [selectedReports, setSelectedReports] = useState<string[]>(["daily-overtime", "department-allocation"])
-  const [departments, setDepartments] = useState<string[]>([])
+  const [departments, setDepartments] = useState<Department[]>([])
 
   // Fetch departments from Supabase
   useEffect(() => {
     const fetchDepartments = async () => {
       const { data, error } = await supabase
         .from('departments')
-        .select('name')
+        // Select both id and name
+        .select('id, name')
+        .eq('is_del', 'N')
         .order('name')
       if (!error && data) {
-        setDepartments(data.map((d: { name: string }) => d.name))
+        // Set the state with the array of Department objects
+        setDepartments(data as Department[])
+      } else if (error) {
+        console.error("Error fetching departments:", error)
+        toast.error("Failed to load departments.")
       }
     }
     fetchDepartments()
@@ -65,54 +78,86 @@ const ReportGenerator = () => {
       toast.error('Only PDF export is supported at this time.');
       return;
     }
-    toast.info("Generating reports...", { description: "Your reports will be downloaded automatically." });
+    toast.info("Generating reports...", { description: "Your reports will be downloaded automatically if successful." });
 
-    // Helper to render and export a report
     const renderAndExport = async (reportId: string) => {
-      // Create a hidden div to render the report
       const container = document.createElement('div');
       container.style.position = 'fixed';
       container.style.left = '-9999px';
-      container.style.top = '0';
-      container.style.width = '210mm'; // A4 width
+      container.style.top = '0px';
+      container.style.width = '210mm';
+      container.style.height = 'auto';
       container.style.background = 'white';
+      document.body.appendChild(container);
+
+      const root = createRoot(container);
       let elementId = '';
       let fileName = '';
-      if (reportId === 'daily-overtime') {
-        elementId = 'daily-overtime-report-gen';
-        fileName = 'Daily Overtime Summary';
-        container.id = elementId;
-        document.body.appendChild(container);
-        // Render the report into the container
-        // @ts-expect-error - see linter error for details
-        window.ReactDOM.render(
-          <DailyOvertimeReport exportMode startDate={startDate} endDate={endDate} department={department} />, 
-          container
-        );
-        await new Promise(res => setTimeout(res, 1000)); // Wait for render
-        exportReportAsPDF(elementId, fileName);
-        document.body.removeChild(container);
-      } else if (reportId === 'department-allocation') {
-        elementId = 'department-allocation-report-gen';
-        fileName = 'Department Allocation Report';
-        container.id = elementId;
-        document.body.appendChild(container);
-        // Render the report into the container
-        // @ts-expect-error - see linter error for details
-        window.ReactDOM.render(
-          <DepartmentAllocationReport exportMode startDate={startDate} endDate={endDate} department={department} />, 
-          container
-        );
-        await new Promise(res => setTimeout(res, 1000)); // Wait for render
-        exportReportAsPDF(elementId, fileName);
-        document.body.removeChild(container);
+      let success = false;
+
+      try {
+        // console.log(`[ReportGenerator] About to render: ${reportId}, Start: ${startDate?.toISOString()}, End: ${endDate?.toISOString()}, Dept: ${department}, ExportMode: true`);
+
+        if (reportId === 'daily-overtime') {
+          elementId = 'daily-overtime-report-gen';
+          fileName = 'Daily Overtime Summary';
+          root.render(
+            <DailyOvertimeReport exportMode startDate={startDate} endDate={endDate} department={department} />
+          );
+        } else if (reportId === 'department-allocation') {
+          elementId = 'department-allocation-report-gen';
+          fileName = 'Department Allocation Report';
+          root.render(
+            <DepartmentAllocationReport exportMode startDate={startDate} endDate={endDate} department={department} />
+          );
+        } else {
+          console.warn('Unknown reportId for export:', reportId);
+          // Ensure container is unmounted and removed if we bail early due to unknown reportId
+          root.unmount(); 
+          if (document.body.contains(container)) {
+            document.body.removeChild(container);
+          }
+          return; 
+        }
+
+        let currentTimeoutDuration = 3500; // Default timeout
+        if (reportId === 'department-allocation') {
+          // console.log('[ReportGenerator] Using extended timeout (6000ms) for Department Allocation report.');
+          currentTimeoutDuration = 6000; 
+        } 
+        // else {
+        //   console.log(`[ReportGenerator] Using default timeout (${currentTimeoutDuration}ms) for ${reportId} report.`);
+        // }
+
+        await new Promise(resolve => setTimeout(resolve, currentTimeoutDuration));
+
+        await exportReportAsPDF(elementId, fileName);
+        success = true;
+      } catch (error) {
+        console.error(`Error generating ${fileName}:`, error);
+        toast.error(`Failed to generate or export ${fileName}. Please check console for details.`);
+      } finally {
+        root.unmount();
+        if (document.body.contains(container)) {
+          document.body.removeChild(container);
+        }
       }
+      return success;
     };
 
+    let allSuccessful = true;
     for (const reportId of selectedReports) {
-      await renderAndExport(reportId);
+      const result = await renderAndExport(reportId);
+      if (!result) allSuccessful = false;
     }
-    toast.success('Reports generated and downloaded.');
+
+    if (selectedReports.length > 0) {
+      if (allSuccessful) {
+        toast.success('All selected reports processed and downloads initiated.');
+      } else {
+        toast.warning('Some reports failed to generate. Please check notifications and console.');
+      }
+    }
   }
 
   const handleSaveTemplate = () => {
@@ -183,7 +228,7 @@ const ReportGenerator = () => {
           <SelectContent>
             <SelectItem value="all">All Departments</SelectItem>
             {departments.map((dept) => (
-              <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+              <SelectItem key={dept.id} value={dept.name}>{dept.name}</SelectItem>
             ))}
           </SelectContent>
         </Select>

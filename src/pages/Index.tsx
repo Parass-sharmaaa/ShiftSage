@@ -13,7 +13,7 @@ import {
   useAnalyticsData
 } from "@/hooks/useAnalyticsQueryHooks";
 import { Button } from "@/components/ui/button";
-import { Download, RefreshCw, Info } from "lucide-react";
+import { Download, Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Update the DashboardStats type to include trend data

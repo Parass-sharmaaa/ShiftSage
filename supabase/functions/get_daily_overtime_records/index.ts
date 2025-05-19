@@ -23,11 +23,9 @@ serve(async (req: Request) => {
       );
     }
 
-console.log('Edge Function Booted');
-   // @ts-expect-error: Deno.env is available in Supabase Edge runtime
-console.log('SUPABASE_URL:', Deno.env.get('SUPABASE_URL') ? '[set]' : '[missing]');
-   // @ts-expect-error: Deno.env is available in Supabase Edge runtime
-console.log('SUPABASE_ANON_KEY:', Deno.env.get('SUPABASE_ANON_KEY') ? '[set]' : '[missing]');
+// console.log('Edge Function Booted');
+// console.log('SUPABASE_URL:', Deno.env.get('SUPABASE_URL') ? '[set]' : '[missing]');
+// console.log('SUPABASE_ANON_KEY:', Deno.env.get('SUPABASE_ANON_KEY') ? '[set]' : '[missing]');
     
     // Create a Supabase client with the project URL and anon key
     const supabaseClient = createClient(

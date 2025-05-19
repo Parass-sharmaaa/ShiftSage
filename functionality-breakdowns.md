@@ -203,4 +203,14 @@ This file tracks the breakdown of core components and implementation steps for e
   - [x] CSV and search/pagination updated
   - [x] Lint cleanup complete
 
+## Reports Page
+- [In Progress] Only show active departments (is_del = 'N') in Daily Overtime and Department Allocation tabs
+  - [x] Update department fetch queries in both report components
+  - [ ] Update/verify test cases for department filtering
+- [Completed] Resolve ESLint warnings and cleanup console logs
+  - [x] Ensured `exportMode` is in `useEffect` dependencies for `DailyOvertimeReport.tsx` and `DepartmentAllocationReport.tsx`.
+  - [x] Removed unused `RefreshCw` import from `src/pages/Index.tsx`.
+  - [x] Commented out diagnostic console logs in report components and generator.
+  - [x] Commented out informational console logs in `get_daily_overtime_records` Edge Function.
+
 *(This section will be populated as we implement new features)* 
