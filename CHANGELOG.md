@@ -1,5 +1,22 @@
 # Changelog
 
+## 2025-05-19
+- Updated Daily Overtime and Department Allocation reports to only show active departments (is_del = 'N').
+- **Reports Page Enhancements & Fixes:**
+  - Updated Daily Overtime and Department Allocation reports to only show active departments (is_del = 'N').
+  - Resolved duplicate key warnings in the report generator's department selector by using unique department IDs.
+  - Refactored report components (`DailyOvertimeReport`, `DepartmentAllocationReport`) and `ReportGenerator` to improve PDF export reliability:
+    - Switched `ReportGenerator` to use `createRoot().render()` for dynamically rendering reports for export (React 18 compatibility).
+    - Ensured report components always render their main exportable `div` with a consistent ID when in `exportMode`.
+    - Implemented robust cleanup in `ReportGenerator` by unmounting dynamically rendered components and removing temporary DOM elements.
+    - Increased timeout in `ReportGenerator` to allow more time for report data fetching before PDF generation (mitigates "Loading..." / "No data..." in PDF).
+    - Added CSS rules (`page-break-inside: avoid`) to report tables to prevent rows from splitting across pages in PDFs.
+  - Added diagnostic logging to trace prop flow during report generation to debug data availability issues.
+  - **Fix:** Add `exportMode` to `useEffect` dependency arrays in `DailyOvertimeReport.tsx` and `DepartmentAllocationReport.tsx` to resolve ESLint warnings (verified already present, ensuring consistency).
+- **Fix:** Remove unused `RefreshCw` import from `src/pages/Index.tsx` to resolve ESLint warning.
+- **Chore:** Commented out diagnostic `console.log` statements in `ReportGenerator.tsx`, `DailyOvertimeReport.tsx`, and `DepartmentAllocationReport.tsx`.
+- **Chore:** Commented out informational `console.log` statements in `supabase/functions/get_daily_overtime_records/index.ts` and removed associated `@ts-expect-error` directives.
+
 ## 2025-05-15
 
 - Cleaned up all linter warnings across the codebase:
