@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2025-05-19
+
+- **Fix:** Improved X-axis label display in Daily Overtime Summary chart (`DailyOvertimeReport.tsx`) by adjusting tick interval, gap, formatting, and chart margins to prevent overlap and clipping.
+- **Fix:** Add `exportMode` to `useEffect` dependency arrays in `DailyOvertimeReport.tsx` and `DepartmentAllocationReport.tsx` to resolve ESLint warnings (verified already present, ensuring consistency).
 - Updated Daily Overtime and Department Allocation reports to only show active departments (is_del = 'N').
 - **Reports Page Enhancements & Fixes:**
   - Updated Daily Overtime and Department Allocation reports to only show active departments (is_del = 'N').
