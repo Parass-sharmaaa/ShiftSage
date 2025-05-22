@@ -67,7 +67,7 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         firstName: '',
         lastName: '',
         role: userRole,
-        department: [],
+        department: '',
         position: '',
         shift: '',
         avatar: '',
@@ -77,6 +77,8 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         workerType: 'full_time',
         companyId: companyId,
         companyName: companyName,
+        status: 'Active',
+        residency: 'Resident',
       };
       
       // Update with profile details if available
@@ -84,14 +86,8 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         userProfile.firstName = profileDetails.first_name || '';
         userProfile.lastName = profileDetails.last_name || '';
         userProfile.name = `${profileDetails.first_name || ''} ${profileDetails.last_name || ''}`.trim() || userProfile.name;
-        // Handle department as array
-        if (Array.isArray(profileDetails.department)) {
-          userProfile.department = profileDetails.department;
-        } else if (typeof profileDetails.department === 'string' && profileDetails.department) {
-          userProfile.department = [profileDetails.department];
-        } else {
-          userProfile.department = [];
-        }
+        // Handle department as string
+        userProfile.department = profileDetails.department || '';
         userProfile.position = profileDetails.position || '';
         userProfile.shift = profileDetails.shift || '';
         userProfile.avatar = profileDetails.avatar || '';

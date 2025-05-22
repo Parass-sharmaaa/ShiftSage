@@ -4,7 +4,7 @@ interface PersonalTabContentProps {
   employee: Omit<
     Database['ShiftSage']['Tables']['employees']['Row'],
     'department'
-  > & { department: string[] };
+  > & { department: string };
 }
 
 export function PersonalTabContent({ employee }: PersonalTabContentProps) {
@@ -27,7 +27,7 @@ export function PersonalTabContent({ employee }: PersonalTabContentProps) {
       
       <div className="space-y-1">
         <p className="text-sm text-muted-foreground">Department</p>
-        <p className="font-medium">{Array.isArray(employee.department) && employee.department.length > 0 ? employee.department.join(', ') : 'N/A'}</p>
+        <p className="font-medium">{employee.department || 'N/A'}</p>
       </div>
 
       <div className="space-y-1">

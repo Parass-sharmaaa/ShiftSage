@@ -36,20 +36,9 @@ export function mapDbRequestToOvertimeRequest(dbRequest: unknown): OvertimeReque
 // Convert user profile to regular user
 export function userProfileToUser(profile: UserProfile | null): User | null {
   if (!profile) return null;
-  
   return {
-    id: profile.id,
-    email: profile.email,
-    role: profile.role,
-    name: profile.name,
-    firstName: profile.firstName,
-    lastName: profile.lastName,
-    department: Array.isArray(profile.department) ? profile.department : (profile.department ? [profile.department as unknown as string] : []),
-    position: profile.position,
-    avatar: profile.avatar,
-    isActive: profile.isActive,
-    workerType: profile.workerType,
-    shift: profile.shift
+    ...profile,
+    department: typeof profile.department === 'string' ? profile.department : '',
   };
 }
 

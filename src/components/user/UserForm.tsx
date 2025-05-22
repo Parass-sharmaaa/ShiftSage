@@ -113,23 +113,11 @@ export const UserForm = ({
       
       <div className="grid gap-2">
         <Label htmlFor="edit-department">Department</Label>
-        <Select 
-          value={effectiveDepartment} 
-          onValueChange={(value) => onUserChange({...user, department: value})}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Select department" />
-          </SelectTrigger>
-          <SelectContent>
-            {dbDepartments.length > 0 ? (
-              dbDepartments.map(dept => (
-                <SelectItem key={dept} value={dept}>{dept}</SelectItem>
-              ))
-            ) : (
-              <SelectItem value="no-department">No departments found</SelectItem>
-            )}
-          </SelectContent>
-        </Select>
+        <Input 
+          id="edit-department" 
+          value={user.department}
+          onChange={(e) => onUserChange({...user, department: e.target.value})}
+        />
       </div>
       
       <div className="grid gap-2">
