@@ -1,5 +1,9 @@
 # Changelog
 
+## 2025-05-28
+
+- **Security:** Removed register option and route from the application as registration will now be managed directly by administrators instead of allowing self-registration.
+
 ## 2025-05-22
 
 - **Fix:** Removed sample data generation from DepartmentTrendlineChart component to prevent randomly changing values in the Trend per Department graph. Now shows a proper "no data" message when there are no approved overtime requests.
