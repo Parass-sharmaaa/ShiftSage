@@ -1,87 +1,78 @@
+import React, { useRef } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
-import { Employee } from "@/pages/employee/hooks/useEmployeeManagement";
 import { EmployeesList } from "./sections/EmployeesList";
 import { EmployeeSectionHeader } from "./sections/EmployeeSectionHeader";
-import { useEmployeesList } from "./hooks/useEmployeesList";
-import { useCallback } from "react";
+import { useEmployees } from '@/contexts/employees/EmployeesContext';
+import { User } from '@/types';
 
 interface EmployeesSectionProps {
-  onViewProfile: (employee: Employee) => void;
-  onEdit: (employee: Employee) => void;
-  onViewOvertimeHistory: (employee: Employee) => void;
-  onChangeDepartment: (employee: Employee) => void;
-  onChangeStatus: (employee: Employee) => void;
+  onViewProfile: (employee: User) => void;
+  onEdit: (employee: User) => void;
+  onViewOvertimeHistory: (employee: User) => void;
+  onChangeDepartmentProp: (employeeId: string, newDepartment: string) => void;
+  onChangeStatus: (employee: User) => void;
+  canCreateUsers: boolean;
+  isNewUserDialogOpen: boolean;
+  setIsNewUserDialogOpen: (open: boolean) => void;
+  addEmployee: (employeeData: Partial<Omit<User, 'id'>> & { email: string; name: string; role: string } ) => Promise<void>;
 }
 
 export function EmployeesSection({
   onViewProfile,
   onEdit,
   onViewOvertimeHistory,
-  onChangeDepartment,
-  onChangeStatus
+  onChangeDepartmentProp,
+  onChangeStatus,
+  canCreateUsers,
+  isNewUserDialogOpen,
+  setIsNewUserDialogOpen,
+  addEmployee
 }: EmployeesSectionProps) {
   const {
-    users,
+    employees,
     isLoading,
-    canCreateEmployees,
-    isNewUserDialogOpen,
-    setIsNewUserDialogOpen,
-    handleDepartmentChange,
-    addEmployee
-  } = useEmployeesList();
+    hasNextPage,
+    isFetchingNextPage,
+  } = useEmployees();
 
-  // Create direct handlers to avoid TypeScript errors
-  const handleViewProfile = useCallback((employee: Employee) => {
-    onViewProfile(employee);
-  }, [onViewProfile]);
+  // Create a dummy ref in case it's still needed by some components
+  const dummyRef = useRef<HTMLDivElement>(null);
 
-  const handleEdit = useCallback((employee: Employee) => {
-    onEdit(employee);
-  }, [onEdit]);
-
-  const handleViewOvertimeHistory = useCallback((employee: Employee) => {
-    onViewOvertimeHistory(employee);
-  }, [onViewOvertimeHistory]);
-
-  const handleChangeDepartment = useCallback((employee: Employee) => {
-    onChangeDepartment(employee);
-  }, [onChangeDepartment]);
-
-  const handleChangeStatus = useCallback((employee: Employee) => {
-    onChangeStatus(employee);
-  }, [onChangeStatus]);
-
-  // Determine if we should show the add button in the header
-  const showAddButton = !isLoading && users.length > 0;
+  // The virtualized list in EmployeeTable now handles infinite loading
+  const showAddButton = !isLoading && employees.length > 0;
 
   return (
     <>
       <EmployeeSectionHeader
-        canCreateUsers={canCreateEmployees}
+        canCreateUsers={canCreateUsers}
         showAddButton={showAddButton}
         isNewUserDialogOpen={isNewUserDialogOpen}
         setIsNewUserDialogOpen={setIsNewUserDialogOpen}
         addEmployee={addEmployee}
       />
 
-      <Card>
-        <CardContent className="pt-6">
+      <Card className="w-full">
+        <CardContent className="pt-6 p-4">
           <EmployeesList
-            users={users}
+            users={employees}
             isLoading={isLoading}
-            canCreateUsers={canCreateEmployees}
+            canCreateUsers={canCreateUsers}
             isNewUserDialogOpen={isNewUserDialogOpen}
             setIsNewUserDialogOpen={setIsNewUserDialogOpen}
             addEmployee={addEmployee}
-            handleDepartmentChange={handleDepartmentChange}
-            onViewProfile={handleViewProfile}
-            onEdit={handleEdit}
-            onViewOvertimeHistory={handleViewOvertimeHistory}
-            onChangeDepartment={handleChangeDepartment}
-            onChangeStatus={handleChangeStatus}
+            onViewProfile={onViewProfile}
+            onEdit={onEdit}
+            onViewOvertimeHistory={onViewOvertimeHistory}
+            handleDepartmentChange={onChangeDepartmentProp}
+            onChangeStatus={onChangeStatus}
+            isFetchingNextPage={isFetchingNextPage}
+            hasNextPage={hasNextPage}
           />
         </CardContent>
       </Card>
+      
+      {/* Hidden div for backward compatibility with any code that might be using it */}
+      <div ref={dummyRef} style={{ display: 'none' }} />
     </>
   );
 }

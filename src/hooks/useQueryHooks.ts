@@ -1,5 +1,6 @@
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/auth';
 import logger from '@/lib/logger';
 
 /**
@@ -215,10 +216,14 @@ export function useInfiniteEmployees({
   department,
   pageSize = 50,
   enabled = true,
+  sortField = 'name',
+  sortDirection = 'asc',
 }: {
   department?: string | string[];
   pageSize?: number;
   enabled?: boolean;
+  sortField?: string;
+  sortDirection?: 'asc' | 'desc';
 }) {
   // Define the return type for the query function for better type safety
   type EmployeesPage = {
@@ -232,6 +237,10 @@ export function useInfiniteEmployees({
       department: string;
       position: string;
       companyId: string;
+      status: string;
+      shift: string;
+      residency: string;
+      worker_type: string;
     }>;
     totalCount: number;
     page: number;
@@ -239,15 +248,42 @@ export function useInfiniteEmployees({
     totalPages: number;
   };
 
+  const mapSortFieldToDb = (field: string): string => {
+    const MAPPINGS: { [key: string]: string } = {
+      // name: 'name', // Handled specially for multi-column sort
+      firstName: 'first_name',
+      lastName: 'last_name',
+      email: 'email',
+      role: 'role',
+      department: 'department',
+      position: 'position',
+      status: 'status',
+      shift: 'shift',
+      residency: 'residency',
+      worker_type: 'worker_type'
+    };
+    return MAPPINGS[field] || 'first_name'; // Default to first_name if specific field not mapped
+  };
+
   return useInfiniteQuery<EmployeesPage, Error>({
-    queryKey: ['employees_infinite', department, pageSize],
+    queryKey: ['employees_infinite', department, pageSize, sortField, sortDirection],
     queryFn: async ({ pageParam }) => {
-      logger.error(`[useInfiniteEmployees] Fetching employees page ${pageParam} with pageSize=${pageSize}`);
+      logger.info(`[useInfiniteEmployees] Fetching employees page ${pageParam} with pageSize=${pageSize}, sort=${sortField} ${sortDirection}`);
       
       try {
         let query = supabase
           .from('employees')
           .select('*', { count: 'exact' });
+
+        // Apply server-side sorting
+        if (sortField === 'name') {
+          query = query
+            .order('first_name', { ascending: sortDirection === 'asc' })
+            .order('last_name', { ascending: sortDirection === 'asc' });
+        } else {
+          const dbSortField = mapSortFieldToDb(sortField);
+          query = query.order(dbSortField, { ascending: sortDirection === 'asc' });
+        }
         
         // Apply department filter if provided
         if (department) {
@@ -271,24 +307,21 @@ export function useInfiniteEmployees({
           throw new Error(`Failed to fetch employees: ${error.message}`);
         }
         
-        // Transform the data to match the User type
         const employees = data.map(emp_db => {
-          const constructedNameInf = `${emp_db.first_name || ''} ${emp_db.last_name || ''}`.trim();
-          // console.log(`DB fetch (inf): id=${emp_db.id}, first_name=${emp_db.first_name}, last_name=${emp_db.last_name}, constructedName=${constructedNameInf}`); // Temporary log
-
+          const constructedName = `${emp_db.first_name || ''} ${emp_db.last_name || ''}`.trim();
           return {
             id: emp_db.id,
             email: emp_db.email || '',
             role: emp_db.role || 'employee',
             firstName: emp_db.first_name || '',
             lastName: emp_db.last_name || '',
-            name: constructedNameInf,
+            name: constructedName, // Use only the constructed name
             department: emp_db.department || '',
             position: emp_db.position || '',
             companyId: emp_db.company_id,
             status: emp_db.status || 'Active',
             shift: emp_db.shift || '',
-            residency: emp_db.residency || 'FROM_DB_EMPTY_OR_NULL', // Changed default
+            residency: emp_db.residency || 'Resident',
             worker_type: emp_db.worker_type || 'Full-time'
           };
         });
@@ -305,14 +338,15 @@ export function useInfiniteEmployees({
         throw error;
       }
     },
-    initialPageParam: 0, // Required in React Query v5
+    initialPageParam: 0,
     getNextPageParam: (lastPage) => {
       const nextPage = lastPage.page + 1;
       return nextPage < lastPage.totalPages ? nextPage : undefined;
     },
     enabled,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 15 * 60 * 1000, // 15 minutes - increase cache time to improve performance
     refetchOnWindowFocus: false,
+    gcTime: 30 * 60 * 1000, // 30 minutes garbage collection time
   });
 }
 
@@ -411,5 +445,45 @@ export function useOvertimeRequests({
     refetchOnMount: 'always', // Always refetch when mounted
     refetchOnWindowFocus: true, // Refetch when window gains focus
     retry: 2 // Retry failed requests twice
+  });
+}
+
+/**
+ * Hook for fetching departments with caching
+ * This prevents repeated API calls when rendering multiple DepartmentSelectors
+ */
+export function useDepartments() {
+  const { user } = useAuth();
+  
+  return useQuery({
+    queryKey: ['departments', user?.companyId],
+    queryFn: async () => {
+      logger.info(`[useDepartments] Fetching departments for company ${user?.companyId}`);
+      
+      try {
+        let query = supabase.from('departments').select('name').eq('is_del', 'N');
+        
+        if (user?.companyId) {
+          query = query.eq('company_id', user.companyId);
+        }
+        
+        query = query.order('name');
+        
+        const { data, error } = await query;
+        
+        if (error) {
+          logger.error('[useDepartments] Error:', { message: error.message, details: error.details });
+          throw error;
+        }
+        
+        return data?.map(dept => dept.name) || [];
+      } catch (error) {
+        logger.error('[useDepartments] Error:', { error });
+        throw error;
+      }
+    },
+    staleTime: 10 * 60 * 1000, // 10 minutes cache
+    refetchOnWindowFocus: false,
+    gcTime: 15 * 60 * 1000, // 15 minutes garbage collection time (replaces cacheTime)
   });
 }

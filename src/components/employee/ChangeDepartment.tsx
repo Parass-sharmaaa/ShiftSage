@@ -15,14 +15,14 @@ interface ChangeDepartmentProps {
   employee: {
     id: string
     name: string
-    department: string[]
+    department: string
   }
-  onSave: (id: string, newDepartment: string[], reason: string) => void
+  onSave: (id: string, newDepartment: string, reason: string) => void
   onCancel: () => void
 }
 
 export function ChangeDepartment({ employee, onSave, onCancel }: ChangeDepartmentProps) {
-  const [newDepartment, setNewDepartment] = useState<string[]>(employee.department)
+  const [newDepartment, setNewDepartment] = useState<string>(employee.department)
   const [reason, setReason] = useState("")
   const [departments, setDepartments] = useState<Department[]>([]);
   const [isLoadingDepartments, setIsLoadingDepartments] = useState(false);
@@ -49,7 +49,7 @@ export function ChangeDepartment({ employee, onSave, onCancel }: ChangeDepartmen
   }, []);
   
   const handleSubmit = () => {
-    if (JSON.stringify(newDepartment) === JSON.stringify(employee.department)) {
+    if (newDepartment === employee.department) {
       toast.info("Please select a different department.");
       return;
     }
@@ -72,25 +72,19 @@ export function ChangeDepartment({ employee, onSave, onCancel }: ChangeDepartmen
         <div className="space-y-2">
           <Label>Current Department</Label>
           <div className="p-2 border rounded-md bg-muted">
-            {employee.department.join(', ')}
+            {employee.department}
           </div>
         </div>
         
         <div className="space-y-2">
-          <Label htmlFor="new-department">New Departments</Label>
-          <div className="flex flex-wrap gap-2">
+          <Label htmlFor="new-department">New Department</Label>
+          <div className="flex flex-col gap-2">
             {departments.map(dept => (
               <label key={dept.id} className="flex items-center gap-1">
                 <input
-                  type="checkbox"
-                  checked={newDepartment.includes(dept.name)}
-                  onChange={() => {
-                    setNewDepartment((prev) =>
-                      prev.includes(dept.name)
-                        ? prev.filter((d) => d !== dept.name)
-                        : [...prev, dept.name]
-                    );
-                  }}
+                  type="radio"
+                  checked={newDepartment === dept.name}
+                  onChange={() => setNewDepartment(dept.name)}
                   disabled={isLoadingDepartments}
                 />
                 <span>{dept.name}</span>
@@ -115,7 +109,7 @@ export function ChangeDepartment({ employee, onSave, onCancel }: ChangeDepartmen
         <Button variant="outline" onClick={onCancel}>Cancel</Button>
         <Button 
           onClick={handleSubmit} 
-          disabled={JSON.stringify(newDepartment) === JSON.stringify(employee.department) || !reason.trim()}
+          disabled={newDepartment === employee.department || !reason.trim()}
         >
           Change Department
         </Button>

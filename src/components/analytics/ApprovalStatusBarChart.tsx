@@ -22,43 +22,28 @@ const ApprovalStatusBarChart = ({
   const chartData = useMemo(() => {
     // Check if we have valid requests data
     if (!requests || requests.length === 0) {
-      // Create sample data if no requests exist
-      logger.info('[ApprovalStatusBarChart] No data found, creating sample data');
-      
-      // Return sample data with the last 7 days
-      const sampleData = [];
-      const today = new Date();
-      
-      for (let i = 6; i >= 0; i--) {
-        const date = new Date(today);
-        date.setDate(today.getDate() - i);
-        const dateStr = date.toISOString().split('T')[0];
-        
-        // Generate some random data for visual display
-        sampleData.push({
-          date: dateStr,
-          approved: Math.floor(Math.random() * 5) + 1, // 1-5 approved
-          rejected: Math.floor(Math.random() * 3)      // 0-2 rejected
-        });
-      }
-      
-      return sampleData;
+      // Return empty data instead of generating sample data
+      logger.info('[ApprovalStatusBarChart] No data found');
+      return [];
     }
     
-    // Get the last 30 days (including today)
+    // Get dates for both past and future (60 day window: 30 days past + 30 days future)
     const today = new Date();
     const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(today.getDate() - 29); // 29 days ago, so range is 30 days including today
+    thirtyDaysAgo.setDate(today.getDate() - 29); // 29 days ago
+    
+    const thirtyDaysFromNow = new Date();
+    thirtyDaysFromNow.setDate(today.getDate() + 30); // 30 days in the future
     
     // Create a map of dates
     const dateMap: Record<string, { date: string; approved: number; rejected: number }> = {};
     
-    // Initialize the last 30 days (including today)
-    for (let i = 0; i < 30; i++) {
-      const date = new Date(thirtyDaysAgo);
-      date.setDate(thirtyDaysAgo.getDate() + i);
-      const dateStr = date.toISOString().split('T')[0];
+    // Initialize dates from 30 days ago to 30 days in the future
+    const startDate = new Date(thirtyDaysAgo);
+    while (startDate <= thirtyDaysFromNow) {
+      const dateStr = startDate.toISOString().split('T')[0];
       dateMap[dateStr] = { date: dateStr, approved: 0, rejected: 0 };
+      startDate.setDate(startDate.getDate() + 1);
     }
     
     // Count approved and rejected requests
@@ -69,7 +54,12 @@ const ApprovalStatusBarChart = ({
       
       try {
         const dateStr = new Date(requestDate).toISOString().split('T')[0];
-        if (!dateMap[dateStr]) return;
+        
+        // Initialize the date in our map if it doesn't exist yet
+        // This ensures we include dates outside our window if there are requests for them
+        if (!dateMap[dateStr]) {
+          dateMap[dateStr] = { date: dateStr, approved: 0, rejected: 0 };
+        }
         
         // Only count requests with valid status
         if (request.status === 'approved') {
@@ -77,7 +67,7 @@ const ApprovalStatusBarChart = ({
         } else if (request.status === 'rejected') {
           dateMap[dateStr].rejected += 1;
         }
-      } catch {
+      } catch (error) {
         // Skip invalid dates
         logger.error('[ApprovalStatusBarChart] Invalid date:', { error: requestDate });
       }
@@ -122,7 +112,7 @@ const ApprovalStatusBarChart = ({
   };
   
   // Check if we have any data to display
-  const hasData = chartData.some(item => item.approved > 0 || item.rejected > 0);
+  const hasData = chartData.length > 0 && chartData.some(item => item.approved > 0 || item.rejected > 0);
 
   return (
     <Card className="w-full">
@@ -131,9 +121,11 @@ const ApprovalStatusBarChart = ({
           <CardTitle>{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
         </div>
-        <Button variant="outline" size="icon" onClick={handleDownload}>
-          <Download className="h-4 w-4" />
-        </Button>
+        {hasData && (
+          <Button variant="outline" size="icon" onClick={handleDownload}>
+            <Download className="h-4 w-4" />
+          </Button>
+        )}
       </CardHeader>
       <CardContent className="pt-2">
         {hasData ? (
@@ -156,10 +148,9 @@ const ApprovalStatusBarChart = ({
         ) : (
           <div className="flex flex-col items-center justify-center h-[350px] text-center">
             <p className="text-muted-foreground mb-2">No approval data available</p>
-            <p className="text-sm text-muted-foreground">Submit overtime requests to see approval metrics</p>
+            <p className="text-sm text-muted-foreground">Submit overtime requests with approvals/rejections to see status metrics</p>
           </div>
         )}
-
       </CardContent>
     </Card>
   );

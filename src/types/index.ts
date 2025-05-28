@@ -8,21 +8,21 @@ export type UserRole =
 
 export interface User {
   id: string;
+  name: string;
   email: string;
-  role: string;
-  name?: string;
+  role: UserRole;
+  department: string;
+  position: string;
+  shift: string;
+  status: string;
+  residency: string;
   firstName?: string;
   lastName?: string;
-  department?: string[];
-  position?: string;
   avatar?: string;
   isActive?: boolean;
   workerType?: string;
-  shift?: string; 
   companyId?: string | null; 
   companyName?: string | null;
-  residency?: string; // Add residency property to User type
-  status?: string;    // Add status property as well for completeness
 }
 
 export interface Company {
@@ -46,7 +46,7 @@ export interface UserProfile extends User {
   name: string;
   firstName: string;
   lastName: string;
-  department: string[];
+  department: string;
   position: string;
   shift: string;
   avatar: string;

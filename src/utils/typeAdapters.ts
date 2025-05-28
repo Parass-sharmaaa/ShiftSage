@@ -1,4 +1,4 @@
-import { User } from "@/types"
+import { User, UserRole } from "@/types"
 
 // This helper function converts the UserProfile from AuthContext to a User type
 export const userProfileToUser = (userProfile: unknown): User | null => {
@@ -11,7 +11,11 @@ export const userProfileToUser = (userProfile: unknown): User | null => {
     'role' in userProfile &&
     'department' in userProfile &&
     'companyId' in userProfile &&
-    'companyName' in userProfile
+    'companyName' in userProfile &&
+    'position' in userProfile &&
+    'shift' in userProfile &&
+    'status' in userProfile &&
+    'residency' in userProfile
   ) {
     const up = userProfile as {
       id: string;
@@ -21,15 +25,23 @@ export const userProfileToUser = (userProfile: unknown): User | null => {
       department: string | string[];
       companyId: string;
       companyName: string;
+      position: string;
+      shift: string;
+      status: string;
+      residency: string;
     };
     return {
       id: up.id,
       name: up.name,
       email: up.email,
-      role: up.role,
-      department: Array.isArray(up.department) ? up.department : (typeof up.department === 'string' && up.department ? [up.department] : []),
+      role: up.role as UserRole,
+      department: typeof up.department === 'string' ? up.department : '',
       companyId: up.companyId,
-      companyName: up.companyName
+      companyName: up.companyName,
+      position: up.position || '',
+      shift: up.shift || '',
+      status: up.status || 'Active',
+      residency: up.residency || 'Resident',
     };
   }
   return null;

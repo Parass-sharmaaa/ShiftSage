@@ -22,7 +22,6 @@ const ForgotPassword = () => {
     try {
       await resetPassword(email);
       setIsSubmitted(true);
-      toast.success("Password reset link sent to your email");
     } catch (error) {
       logger.error("Password reset request failed:", error);
       toast.error("Failed to send password reset link. Please try again.");

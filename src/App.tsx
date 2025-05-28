@@ -28,7 +28,7 @@ import DashboardReports from "./components/dashboard/sections/DashboardReports";
 
 // Auth components
 import Login from "./pages/auth/Login";
-import Register from "./pages/auth/Register";
+// Register import removed as registration functionality is disabled
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import ResetPassword from "./pages/auth/ResetPassword";
 import { AuthProvider } from "./contexts/auth"; 
@@ -67,11 +67,7 @@ function App() {
                   <Login />
                 </AuthGuard>
               } />
-              <Route path="/register" element={
-                <AuthGuard requireAuth={false}>
-                  <Register />
-                </AuthGuard>
-              } />
+              {/* Register route removed as registration functionality is disabled */}
               <Route path="/forgot-password" element={
                 <AuthGuard requireAuth={false}>
                   <ForgotPassword />

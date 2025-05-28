@@ -22,41 +22,24 @@ const DepartmentTrendlineChart = ({
   const { chartData, departments } = useMemo(() => {
     // Check if we have valid requests data
     if (!requests || requests.length === 0) {
-      // Create sample data if no requests exist
-      logger.info('[DepartmentTrendlineChart] No data found, creating sample data');
-      
-      // Create sample departments
-      const sampleDepartments = ['Engineering', 'Production', 'Design', 'Marketing'];
-      
-      // Generate sample data for the last 6 months
-      const today = new Date();
-      const months = [];
-      
-      // Create month labels
-      for (let i = 5; i >= 0; i--) {
-        const date = new Date(today);
-        date.setMonth(today.getMonth() - i);
-        months.push(date.toLocaleString('default', { month: 'short' }));
-      }
-      
-      // Generate sample chart data
-      const sampleData = months.map(month => {
-        const dataPoint: Record<string, number> = { month };
-        // Add random values for each department
-        sampleDepartments.forEach(dept => {
-          dataPoint[dept] = Math.floor(Math.random() * 20) + 5; // 5-25 hours
-        });
-        return dataPoint;
-      });
-      
+      // Return empty data instead of generating sample data
+      logger.info('[DepartmentTrendlineChart] No data found');
       return {
-        chartData: sampleData,
-        departments: sampleDepartments
+        chartData: [],
+        departments: []
       };
     }
     
     // Only include approved requests
     const approvedRequests = requests.filter(req => req.status === 'approved');
+    
+    // Return empty data if no approved requests
+    if (approvedRequests.length === 0) {
+      return {
+        chartData: [],
+        departments: []
+      };
+    }
     
     // Get all unique departments and ensure proper naming
     const uniqueDepartments = Array.from(new Set(approvedRequests.map(req => {
@@ -161,7 +144,7 @@ const data: DepartmentChartEntry[] = months.map(month => {
   };
   
   // Check if we have any data to display
-  const hasData = chartData.some(item => {
+  const hasData = chartData.length > 0 && departments.length > 0 && chartData.some(item => {
     return departments.some(dept => item[dept] > 0);
   });
   
@@ -172,9 +155,11 @@ const data: DepartmentChartEntry[] = months.map(month => {
           <CardTitle>{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
         </div>
-        <Button variant="outline" size="icon" onClick={handleDownload}>
-          <Download className="h-4 w-4" />
-        </Button>
+        {hasData && (
+          <Button variant="outline" size="icon" onClick={handleDownload}>
+            <Download className="h-4 w-4" />
+          </Button>
+        )}
       </CardHeader>
       <CardContent className="pt-2">
         {hasData ? (
@@ -204,10 +189,9 @@ const data: DepartmentChartEntry[] = months.map(month => {
         ) : (
           <div className="flex flex-col items-center justify-center h-[350px] text-center">
             <p className="text-muted-foreground mb-2">No overtime trend data available</p>
-            <p className="text-sm text-muted-foreground">Submit overtime requests to see trends</p>
+            <p className="text-sm text-muted-foreground">Submit and approve overtime requests to see department trends</p>
           </div>
         )}
-
       </CardContent>
     </Card>
   );

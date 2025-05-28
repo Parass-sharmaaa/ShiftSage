@@ -23,11 +23,7 @@ export const filterDepartmentRequests = (
   overtimeRequests: OvertimeRequest[], 
   department: string
 ): OvertimeRequest[] => {
-  const departmentArr = Array.isArray(department) ? department : [department];
-  return overtimeRequests.filter(request => {
-    const reqDepartments = Array.isArray(request.department) ? request.department : [request.department];
-    return reqDepartments.some(dep => departmentArr.includes(dep));
-  });
+  return overtimeRequests.filter(request => request.department === department);
 }
 
 /**

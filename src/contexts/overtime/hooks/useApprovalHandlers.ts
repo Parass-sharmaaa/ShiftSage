@@ -54,7 +54,6 @@ export function useApprovalHandlers(
     }
 
     if (!approvalComment?.trim()) {
-      toast.error("Please provide a comment before approving");
       return false;
     }
 
@@ -249,7 +248,6 @@ export function useApprovalHandlers(
     }
 
     if (!comment?.trim()) {
-      toast.error("Please provide a comment before approving");
       return false;
     }
 

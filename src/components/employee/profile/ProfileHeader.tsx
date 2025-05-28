@@ -27,7 +27,7 @@ export function ProfileHeader({ employee }: ProfileHeaderProps) {
         <h2 className="text-2xl font-bold">{employee.first_name} {employee.last_name}</h2>
         <p className="text-muted-foreground">
           {/* Use optional chaining for potentially null values */}
-          {employee.position || 'N/A'} • {Array.isArray(employee.department) ? employee.department.join(', ') : 'N/A'}
+          {employee.position || 'N/A'} • {employee.department || 'N/A'}
         </p>
         
         <div className="flex flex-wrap gap-2 justify-center sm:justify-start mt-2">

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2025-05-28
+
+- **Security:** Removed register option and route from the application as registration will now be managed directly by administrators instead of allowing self-registration.
+
+## 2025-05-22
+
+- **Fix:** Removed sample data generation from DepartmentTrendlineChart component to prevent randomly changing values in the Trend per Department graph. Now shows a proper "no data" message when there are no approved overtime requests.
+- **Fix:** Removed sample data generation from ApprovalStatusBarChart component to prevent showing random data in the Approved vs Rejected graph. Now shows a proper "no data" message when there are no approved/rejected requests.
+- **Enhancement:** Improved handling of empty data in chart components with better error states and user feedback.
+- **UI:** Added conditional rendering of download buttons in chart components to only show when data is available.
+- **Fix:** Updated ApprovalStatusBarChart to include both past (30 days) and future (30 days) date ranges, ensuring overtime requests with future dates are properly displayed in the chart.
+
 ## 2025-05-19
 
 - **Fix:** Improved X-axis label display in Daily Overtime Summary chart (`DailyOvertimeReport.tsx`) by adjusting tick interval, gap, formatting, and chart margins to prevent overlap and clipping.
