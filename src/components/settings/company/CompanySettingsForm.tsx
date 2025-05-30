@@ -29,12 +29,13 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
     mode: 'onChange' // Validate on change instead of on submit to provide immediate feedback
   })
   
-  // Handle form reset when defaultValues change
+  // Only reset the form when it's first mounted with initial values
   useEffect(() => {
     if (defaultValues) {
       form.reset(defaultValues);
     }
-  }, [form, defaultValues]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Only run on mount, not when defaultValues change
 
   // Extract only the necessary form props to avoid DOM warnings
   const { handleSubmit } = form;
@@ -50,7 +51,11 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
               <FormLabel>Company Name</FormLabel>
               <FormControl>
                 <Input 
-                  {...extractSafeFieldProps(field)}
+                  value={field.value?.toString() || ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  name={field.name}
+                  ref={field.ref}
                   placeholder="Enter company name" 
                 />
               </FormControl>
@@ -104,6 +109,10 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
                 >
                   <option value="sunday">Sunday</option>
                   <option value="monday">Monday</option>
+                  <option value="tuesday">Tuesday</option>
+                  <option value="wednesday">Wednesday</option>
+                  <option value="thursday">Thursday</option>
+                  <option value="friday">Friday</option>
                   <option value="saturday">Saturday</option>
                 </select>
               </FormControl>

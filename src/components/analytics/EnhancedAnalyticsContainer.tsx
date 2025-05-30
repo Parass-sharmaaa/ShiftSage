@@ -23,7 +23,7 @@ const EnhancedAnalyticsContainer = () => {
   const { data: departmentComparisonData, isLoading: isDeptComparisonLoading } = useDepartmentComparison(undefined);
   const { data: monthlyData, isLoading: isMonthlyDataLoading } = useMonthlyOvertimeData(currentYear);
   const { data: approvalStatusData, isLoading: isApprovalDataLoading } = useApprovalStatusData(undefined);
-  const { isLoading: isRequestsLoading } = useAnalyticsData(undefined);
+  const { isLoading: isRequestsLoading } = useAnalyticsData();
   
   const isLoading = isSummaryLoading || isDeptComparisonLoading || isMonthlyDataLoading || isApprovalDataLoading || isRequestsLoading;
   

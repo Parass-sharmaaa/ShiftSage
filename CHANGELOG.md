@@ -1,5 +1,37 @@
 # Changelog
 
+## 2025-05-30
+- **UI Fix:** Fixed dark mode visibility issues in alert components:
+  - Updated warning text in Pending Requests page to be visible in dark mode
+  - Fixed VP approval alert in Manager View to use dark mode compatible colors
+  - Added dark mode compatible text and background colors to all alert components
+  - Ensured proper contrast for warning and info messages across light and dark themes
+
+- **Code Quality:** Fixed TypeScript linter error in EnhancedAnalyticsContainer by removing unnecessary parameter from useAnalyticsData hook call
+- **UI Fix:** Fixed dark mode visibility issues:
+  - **Employee Management Page:** 
+    - Replaced hard-coded white backgrounds with theme-aware background colors
+    - Added dark mode compatible hover states
+    - Improved contrast for loading skeletons in dark mode
+    - Enhanced select component visibility in dark theme
+  - **Reports Page:**
+    - Fixed tab visibility in dark mode by using theme-aware background colors
+    - Ensured tab selection is visible in dark mode
+    - Added explicit text-foreground classes to improve readability
+- **Enhancement:** Added all seven days of the week to the Week Start Day dropdown in Company Settings
+- **Bug Fix:** Fixed Company Settings form not allowing user edits by:
+  - Adding missing useEffect hook to fetch company data when the component mounts
+  - Preventing form fields from resetting to initial values when typing by removing defaultValues dependency from useEffect
+  - Fixed TypeScript type error in CompanySettingsForm by directly passing properly typed field props to Input component
+- **UX Improvement:** Removed redundant toast notification when redirecting unauthenticated users to the login page.
+
+## 2025-05-29
+
+- **UX Improvement:** Removed redundant toast notification when redirecting unauthenticated users to the login page.
+- **Accessibility:** Fixed input accessibility issues by adding proper autocomplete attributes to password fields (`current-password` for login forms, `new-password` for registration and reset forms).
+- **Accessibility:** Added aria-describedby attributes to Dialog and AlertDialog components to improve screen reader support.
+- **UI:** Fixed console warnings related to missing aria attributes and input field properties.
+
 ## 2025-05-28
 
 - **Security:** Removed register option and route from the application as registration will now be managed directly by administrators instead of allowing self-registration.

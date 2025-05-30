@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { toast } from "sonner"
 import { CompanySettings } from "@/types"
 import { CompanyFormValues } from "./companySettingsSchema"
@@ -14,7 +14,10 @@ export function useCompanySettings() {
   const [companyId, setCompanyId] = useState<string | null>(null)
   const { user } = useAuth()
   
-  
+  // Fetch company settings when the component mounts
+  useEffect(() => {
+    fetchCompanySettings();
+  }, [user]); // Re-fetch when user changes
 
   const fetchCompanySettings = async () => {
     try {

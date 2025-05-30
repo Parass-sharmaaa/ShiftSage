@@ -84,6 +84,7 @@ export const AddEmployeeDialog = ({
   const [companyId, setCompanyId] = useState<string | null>(null);
   const [shifts, setShifts] = useState<string[]>([]);
   const [isLoadingShifts, setIsLoadingShifts] = useState(false);
+  const [isLoadingDepartments, setIsLoadingDepartments] = useState(false);
   
   // Fetch company ID for the current user
   useEffect(() => {
@@ -124,6 +125,7 @@ export const AddEmployeeDialog = ({
     if (!companyId || !open) return;
     
     const fetchDepartments = async () => {
+      setIsLoadingDepartments(true);
       try {
         logger.debug('Fetching departments for company ID', { companyId });
         const { data, error } = await supabase
@@ -149,6 +151,8 @@ export const AddEmployeeDialog = ({
       } catch (error) {
         logger.error('Error fetching departments:', error);
         toast.error('Failed to load departments');
+      } finally {
+        setIsLoadingDepartments(false);
       }
     };
     
@@ -381,16 +385,27 @@ export const AddEmployeeDialog = ({
             <Select
               value={newEmployee.department}
               onValueChange={(value: string) => setNewEmployee({ ...newEmployee, department: value })}
+              disabled={isLoadingDepartments || (departments.length === 0 && !isLoadingDepartments)}
             >
               <SelectTrigger id="department">
-                <SelectValue placeholder="Select department" />
+                <SelectValue placeholder={
+                  isLoadingDepartments 
+                    ? "Loading departments..." 
+                    : (departments.length === 0 ? "No departments available" : "Select department")
+                } />
               </SelectTrigger>
               <SelectContent>
-                {departments.map((dept) => (
-                  <SelectItem key={dept.id} value={dept.name}>
-                    {dept.name}
-                  </SelectItem>
-                ))}
+                {isLoadingDepartments ? (
+                  <SelectItem value="loading" disabled>Loading...</SelectItem>
+                ) : departments.length === 0 ? (
+                  <SelectItem value="no-departments" disabled>No departments available</SelectItem>
+                ) : (
+                  departments.map((dept) => (
+                    <SelectItem key={dept.id} value={dept.name}>
+                      {dept.name}
+                    </SelectItem>
+                  ))
+                )}
               </SelectContent>
             </Select>
           </div>

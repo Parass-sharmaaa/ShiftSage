@@ -117,12 +117,12 @@ export const EmployeeTable = React.memo(function EmployeeTable({
     if (!isItemLoaded(index)) {
       // Loading row placeholder
       return (
-        <div style={{ ...style, backgroundColor: 'white', width: '100%' }} className="flex items-center justify-center py-4 border-b border-gray-200">
+        <div style={{ ...style, width: '100%' }} className="flex items-center justify-center py-4 border-b border-gray-200 bg-background">
           <div className="animate-pulse flex space-x-4 w-full">
-            <div className="rounded-full bg-slate-200 h-10 w-10"></div>
+            <div className="rounded-full bg-slate-200 dark:bg-slate-700 h-10 w-10"></div>
             <div className="flex-1 space-y-2 py-1">
-              <div className="h-2 bg-slate-200 rounded"></div>
-              <div className="h-2 bg-slate-200 rounded w-3/4"></div>
+              <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded"></div>
+              <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded w-3/4"></div>
             </div>
           </div>
         </div>
@@ -134,7 +134,7 @@ export const EmployeeTable = React.memo(function EmployeeTable({
     const safeDepartment = employee.department || "";
     
     return (
-      <div style={{ ...style, backgroundColor: 'white', width: '100%' }} className="border-b border-gray-200 hover:bg-gray-50">
+      <div style={{ ...style, width: '100%' }} className="border-b border-gray-200 hover:bg-muted/50 bg-background">
         <div className="flex items-center h-full">
           {/* Name Column - Left aligned */}
           <div style={{ width: COL_WIDTHS.name, minWidth: COL_WIDTHS.name }} className={`pl-4 pr-2 flex items-center ${COL_FLEX.name}`}>
@@ -253,7 +253,7 @@ export const EmployeeTable = React.memo(function EmployeeTable({
       </div>
 
       {/* Virtualized List - with background color to avoid white screen during scrolling */}
-      <div className="h-[600px] bg-white w-full"> {/* Increased height for more content */}
+      <div className="h-[600px] w-full bg-background"> {/* Increased height for more content */}
         <InfiniteLoader
           isItemLoaded={isItemLoaded}
           itemCount={itemCount}
@@ -269,7 +269,7 @@ export const EmployeeTable = React.memo(function EmployeeTable({
               itemSize={56}
               onItemsRendered={onItemsRendered}
               ref={ref}
-              style={{ backgroundColor: 'white' }}
+              style={{ backgroundColor: 'transparent' }}
               overscanCount={10} // Increased to reduce blank areas during scroll
             >
               {rowRenderer}
