@@ -1,9 +1,9 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { useEmployees, useDailyOvertimeRecords } from "@/hooks/useQueryHooks";
+import { useDailyOvertimeRecords, useSearchableInfiniteEmployees } from "@/hooks/useQueryHooks";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { UserRole, User } from "@/types";
@@ -12,6 +12,8 @@ import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue, SelectGr
 import { toast } from "@/components/ui/use-toast";
 import { toast as sonnerToast } from "sonner";
 import { calculateOvertimeHours, getCompanyOvertimeThreshold } from "@/utils/overtimeUtils";
+import { Loader2 } from "lucide-react";
+import { useDebounce } from "@/hooks/useDebounce";
 
 interface NewOvertimeRequestModalProps {
   open: boolean;
@@ -39,6 +41,9 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [employeeSearch, setEmployeeSearch] = useState("");
+  
+  // Debounce the search input to avoid too many requests
+  const debouncedSearch = useDebounce(employeeSearch, 300);
 
   // Fetch company threshold
   const { data: companyThreshold } = useQuery({
@@ -60,25 +65,38 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       setEndTime('');
       setReason('');
       setError(null);
+      setEmployeeSearch('');
     }
   }, [open]);
 
-  // Fetch employees: department_head sees only their department(s), others see all
-  const { data: employeesData = [] } = useEmployees({
-    department: userRole === "department_head" ? userDepartment : undefined, // Pass the whole array
-    page: 0,
-    pageSize: 100, // Consider a larger size or pagination if many employees
+  // Use searchable infinite query for employees with pagination and server-side search
+  const {
+    data: infiniteEmployeesData,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    status: employeesStatus,
+    refetch: refetchEmployees,
+    isRefetching
+  } = useSearchableInfiniteEmployees({
+    department: userRole === "department_head" ? userDepartment : undefined,
+    searchQuery: debouncedSearch,
+    pageSize: 50, // Smaller page size for faster initial load
+    enabled: open, // Only fetch when modal is open
+    sortField: 'name',
+    sortDirection: 'asc'
   });
-  // Get employees from the paginated response with proper typing
-  const employees: User[] = useMemo(() => {
-    if (!employeesData) return [];
-    // Handle the paginated response structure
-    return 'employees' in employeesData ? employeesData.employees : [];
-  }, [employeesData]);
 
-  // Group employees by department
+  // Merge all pages of employees into a single array
+  const employees = useMemo(() => {
+    if (!infiniteEmployeesData) return [];
+    return infiniteEmployeesData.pages.flatMap(page => page.employees || []);
+  }, [infiniteEmployeesData]);
+
+  // Group employees by department for display
   const groupedEmployees = useMemo(() => {
     if (!employees || employees.length === 0) return {};
+    
     return employees.reduce((acc, employee) => {
       // Ensure department is an array and handle cases where it might be a string or undefined
       const departments = Array.isArray(employee.department) 
@@ -96,6 +114,32 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       return acc;
     }, {} as Record<string, User[]>);
   }, [employees]);
+
+  // Reset search when the search query changes
+  useEffect(() => {
+    if (debouncedSearch !== employeeSearch) return;
+    
+    // Only refetch if we need to - either empty search with no data, or non-empty search
+    if ((!debouncedSearch && (!employees || employees.length === 0)) || debouncedSearch) {
+      refetchEmployees();
+    }
+  }, [debouncedSearch, refetchEmployees, employees, employeeSearch]);
+
+  // Observer for intersection with last employee item
+  const observer = useRef<IntersectionObserver | null>(null);
+  const lastEmployeeRef = useCallback((node: HTMLDivElement | null) => {
+    if (isFetchingNextPage) return;
+    
+    if (observer.current) observer.current.disconnect();
+    
+    observer.current = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting && hasNextPage) {
+        fetchNextPage();
+      }
+    });
+    
+    if (node) observer.current.observe(node);
+  }, [isFetchingNextPage, fetchNextPage, hasNextPage]);
 
   // Fetch daily overtime records directly - more efficient than a separate hook
   const { data: overtimeRecordsResponse } = useDailyOvertimeRecords({
@@ -366,32 +410,66 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
                 </SelectValue>
               </SelectTrigger>
               <SelectContent className="max-h-[300px] overflow-y-auto">
-                {/* Search bar at the top of the dropdown */}
+                {/* Search bar at the top of the dropdown - now triggers server-side search */}
                 <div className="sticky top-0 z-10 bg-background p-2 border-b">
                   <Input
-                    placeholder="Search employees..."
+                    placeholder="Search employees by name or email..."
                     value={employeeSearch}
                     onChange={e => setEmployeeSearch(e.target.value)}
                     className="w-full"
                   />
                 </div>
-                {Object.entries(groupedEmployees).map(([department, empList]) => (
-                  <SelectGroup key={department}>
-                    <SelectLabel className="text-xs font-semibold text-muted-foreground pl-2 py-1.5">
-                      {department}
-                    </SelectLabel>
-                    {empList
-                      .filter(emp => emp.name?.toLowerCase().includes(employeeSearch.toLowerCase()) || emp.email?.toLowerCase().includes(employeeSearch.toLowerCase()))
-                      .map(emp => (
-                        <SelectItem key={emp.id} value={emp.id}>
-                          <div className="flex flex-col">
-                            <span>{emp.name}</span>
-                            <span className="text-xs text-muted-foreground">{emp.email}</span>
+
+                {employeesStatus === "pending" || isRefetching ? (
+                  <div className="flex items-center justify-center p-4">
+                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                    <span className="ml-2">Searching employees...</span>
+                  </div>
+                ) : employeesStatus === "error" ? (
+                  <div className="p-4 text-center text-destructive">
+                    Error loading employees. Please try again.
+                  </div>
+                ) : Object.keys(groupedEmployees).length === 0 ? (
+                  <div className="p-4 text-center text-muted-foreground">
+                    {employeeSearch ? "No employees match your search" : "No employees found"}
+                  </div>
+                ) : (
+                  Object.entries(groupedEmployees).map(([department, empList]) => (
+                    <SelectGroup key={department}>
+                      <SelectLabel className="text-xs font-semibold text-muted-foreground pl-2 py-1.5">
+                        {department} ({empList.length})
+                      </SelectLabel>
+                      {empList.map((emp, index) => {
+                        const isLast = index === empList.length - 1 && 
+                                       department === Object.keys(groupedEmployees)[Object.keys(groupedEmployees).length - 1];
+                        
+                        return (
+                          <div key={emp.id} ref={isLast ? lastEmployeeRef : null}>
+                            <SelectItem value={emp.id}>
+                              <div className="flex flex-col">
+                                <span>{emp.name}</span>
+                                <span className="text-xs text-muted-foreground">{emp.email}</span>
+                              </div>
+                            </SelectItem>
                           </div>
-                        </SelectItem>
-                      ))}
-                  </SelectGroup>
-                ))}
+                        );
+                      })}
+                    </SelectGroup>
+                  ))
+                )}
+                
+                {isFetchingNextPage && (
+                  <div className="flex items-center justify-center p-2 border-t">
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    <span className="text-sm">Loading more...</span>
+                  </div>
+                )}
+                
+                {!isFetchingNextPage && hasNextPage && employees.length > 0 && (
+                  <div className="p-2 text-center text-sm text-muted-foreground border-t">
+                    Scroll for more employees
+                  </div>
+                )}
               </SelectContent>
             </Select>
           </div>

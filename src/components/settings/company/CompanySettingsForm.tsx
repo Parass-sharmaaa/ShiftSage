@@ -29,13 +29,13 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
     mode: 'onChange' // Validate on change instead of on submit to provide immediate feedback
   })
   
-  // Only reset the form when it's first mounted with initial values
+  // Only reset the form when defaultValues change and are different from current values
   useEffect(() => {
-    if (defaultValues) {
+    if (defaultValues && JSON.stringify(form.getValues()) !== JSON.stringify(defaultValues)) {
       form.reset(defaultValues);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Only run on mount, not when defaultValues change
+  }, [defaultValues]); // Run when defaultValues change but use the comparison to prevent unnecessary resets
 
   // Extract only the necessary form props to avoid DOM warnings
   const { handleSubmit } = form;

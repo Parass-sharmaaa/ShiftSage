@@ -1,5 +1,49 @@
 # Changelog
 
+## 2025-06-01
+- **Documentation Enhancement:** Created comprehensive functional test cases for the entire application:
+  - Added 10 categories of functional tests with detailed expected results and edge cases
+  - Included coverage for all user roles and permission levels
+  - Created test prioritization guide with critical path, high, medium, and low priority tests
+  - Added specific test cases for the server-side searchable employee dropdown
+  - Documented accessibility test requirements including ARIA attribute verification
+  - Added mobile-specific test cases to ensure responsive design functionality
+  - Created complete test suite with 150+ test cases covering all core app functionality
+
+- **Accessibility Improvement:** Fixed ARIA attributes in Dialog component:
+  - Added proper aria-describedby implementation with automatic ID generation
+  - Created DialogContext to connect DialogContent with DialogDescription
+  - Made description ID configurable via props for custom implementations
+  - Fixed screen reader compatibility by ensuring aria-describedby always points to an existing element
+  - Added React.useId() for generating unique IDs when not explicitly provided
+- **Performance Improvement:** Added timeout handling for loading states in AddEmployeeDialog:
+  - Implemented 10-second timeouts for departments and shifts loading operations
+  - Added proper cleanup of timeout references to prevent memory leaks
+  - Enhanced error handling with user-friendly toast notifications
+  - Prevented UI from being stuck in loading state indefinitely due to network issues
+  - Improved overall user experience during slow network conditions
+- **Bug Fix:** Improved CompanySettingsForm data handling:
+  - Enhanced form reset behavior to only update when defaultValues change and differ from current values
+  - Prevented unnecessary form resets that would discard user input during editing
+  - Implemented deep comparison using JSON.stringify to properly detect actual value changes
+  - Fixed edge case where asynchronously loaded settings wouldn't update the form after initial render
+- **UX Improvement:** Implemented infinite scroll pagination for employee dropdown in overtime request form:
+  - Fixed issue where only 100 employees were shown out of the total 262
+  - Replaced static employee fetching with paginated loading (50 employees per page)
+  - Added infinite scrolling to load more employees as the user scrolls down
+  - Improved search functionality to work across all loaded employees
+  - Added loading indicators and better empty state handling
+  - Enhanced performance by loading employees in smaller batches
+  - Added employee count to department labels for better visibility
+- **Performance Enhancement:** Implemented server-side search for employee dropdown in overtime request form:
+  - Added server-side filtering using `.ilike` with Supabase for all 262 employees
+  - Created a reusable `useSearchableInfiniteEmployees` hook for server-side search with pagination
+  - Added debounce to prevent excessive API calls during typing
+  - Created a `useDebounce` utility hook for handling fast-changing input values
+  - Improved search across first name, last name, and email fields simultaneously
+  - Enhanced loading indicators while searching through large employee lists
+  - Fixed TypeScript errors in employee filtering and rendering
+
 ## 2025-05-30
 - **UI Fix:** Fixed dark mode visibility issues in alert components:
   - Updated warning text in Pending Requests page to be visible in dark mode
@@ -24,6 +68,7 @@
   - Preventing form fields from resetting to initial values when typing by removing defaultValues dependency from useEffect
   - Fixed TypeScript type error in CompanySettingsForm by directly passing properly typed field props to Input component
 - **UX Improvement:** Removed redundant toast notification when redirecting unauthenticated users to the login page.
+
 
 ## 2025-05-29
 
