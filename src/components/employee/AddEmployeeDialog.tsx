@@ -18,6 +18,49 @@ import { useAuth } from "@/contexts/auth"
 import logger from '@/lib/logger';
 import { Employee as ImportedEmployeeType } from "@/pages/employee/hooks/useEmployeeManagement"; // Import the correct Employee type
 
+// Custom hook for handling loading timeouts
+const useLoadingTimeout = (initialState = false, timeoutDuration = 10000) => {
+  const [isLoading, setIsLoading] = useState(initialState);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  
+  const startLoading = (errorMessage: string) => {
+    setIsLoading(true);
+    
+    // Clear any existing timeout
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+    
+    // Set a new timeout
+    timeoutRef.current = setTimeout(() => {
+      if (isLoading) {
+        setIsLoading(false);
+        toast.error(errorMessage);
+        logger.error(errorMessage);
+      }
+    }, timeoutDuration);
+  };
+  
+  const stopLoading = () => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+    setIsLoading(false);
+  };
+  
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
+  
+  return { isLoading, startLoading, stopLoading };
+};
+
 // Define standard residency types
 const residencyTypes = [
   'Resident',
@@ -83,12 +126,19 @@ export const AddEmployeeDialog = ({
   const [departments, setDepartments] = useState<Department[]>([]);
   const [companyId, setCompanyId] = useState<string | null>(null);
   const [shifts, setShifts] = useState<string[]>([]);
-  const [isLoadingShifts, setIsLoadingShifts] = useState(false);
-  const [isLoadingDepartments, setIsLoadingDepartments] = useState(false);
   
-  // Refs to store timeout IDs for cleanup
-  const departmentsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const shiftsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  // Use custom hooks for loading states
+  const { 
+    isLoading: isLoadingDepartments, 
+    startLoading: startLoadingDepartments, 
+    stopLoading: stopLoadingDepartments 
+  } = useLoadingTimeout();
+  
+  const { 
+    isLoading: isLoadingShifts, 
+    startLoading: startLoadingShifts, 
+    stopLoading: stopLoadingShifts 
+  } = useLoadingTimeout();
   
   // Fetch company ID for the current user
   useEffect(() => {
@@ -128,23 +178,8 @@ export const AddEmployeeDialog = ({
   useEffect(() => {
     if (!companyId || !open) return;
     
-    // Clear any existing timeout
-    if (departmentsTimeoutRef.current) {
-      clearTimeout(departmentsTimeoutRef.current);
-      departmentsTimeoutRef.current = null;
-    }
-    
     const fetchDepartments = async () => {
-      setIsLoadingDepartments(true);
-      
-      // Set a timeout to reset loading state after 10 seconds in case of network issues
-      departmentsTimeoutRef.current = setTimeout(() => {
-        if (isLoadingDepartments) {
-          setIsLoadingDepartments(false);
-          toast.error('Department loading timed out. Please try again.');
-          logger.error('Department loading timed out');
-        }
-      }, 10000);
+      startLoadingDepartments('Department loading timed out. Please try again.');
       
       try {
         logger.debug('Fetching departments for company ID', { companyId });
@@ -172,47 +207,19 @@ export const AddEmployeeDialog = ({
         logger.error('Error fetching departments:', error);
         toast.error('Failed to load departments');
       } finally {
-        // Clear the timeout since we're done (success or error)
-        if (departmentsTimeoutRef.current) {
-          clearTimeout(departmentsTimeoutRef.current);
-          departmentsTimeoutRef.current = null;
-        }
-        setIsLoadingDepartments(false);
+        stopLoadingDepartments();
       }
     };
     
     fetchDepartments();
-    
-    // Cleanup timeout when component unmounts or dependencies change
-    return () => {
-      if (departmentsTimeoutRef.current) {
-        clearTimeout(departmentsTimeoutRef.current);
-        departmentsTimeoutRef.current = null;
-      }
-    };
-  }, [companyId, open]);
+  }, [companyId, open, startLoadingDepartments, stopLoadingDepartments]);
   
   // Fetch shifts
   useEffect(() => {
     if (!open) return;
     
-    // Clear any existing timeout
-    if (shiftsTimeoutRef.current) {
-      clearTimeout(shiftsTimeoutRef.current);
-      shiftsTimeoutRef.current = null;
-    }
-    
     const fetchShifts = async () => {
-      setIsLoadingShifts(true);
-      
-      // Set a timeout to reset loading state after 10 seconds in case of network issues
-      shiftsTimeoutRef.current = setTimeout(() => {
-        if (isLoadingShifts) {
-          setIsLoadingShifts(false);
-          toast.error('Shifts loading timed out. Please try again.');
-          logger.error('Shifts loading timed out');
-        }
-      }, 10000);
+      startLoadingShifts('Shifts loading timed out. Please try again.');
       
       try {
         const { data, error } = await supabase
@@ -238,25 +245,12 @@ export const AddEmployeeDialog = ({
         logger.error('Error fetching shifts:', error);
         toast.error('Failed to load shifts');
       } finally {
-        // Clear the timeout since we're done (success or error)
-        if (shiftsTimeoutRef.current) {
-          clearTimeout(shiftsTimeoutRef.current);
-          shiftsTimeoutRef.current = null;
-        }
-        setIsLoadingShifts(false);
+        stopLoadingShifts();
       }
     };
     
     fetchShifts();
-    
-    // Cleanup timeout when component unmounts or dependencies change
-    return () => {
-      if (shiftsTimeoutRef.current) {
-        clearTimeout(shiftsTimeoutRef.current);
-        shiftsTimeoutRef.current = null;
-      }
-    };
-  }, [open]);
+  }, [open, startLoadingShifts, stopLoadingShifts]);
   
   // Reset form when dialog opens/closes
   useEffect(() => {

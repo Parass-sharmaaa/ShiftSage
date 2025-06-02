@@ -31,7 +31,8 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
   
   // Only reset the form when defaultValues change and are different from current values
   useEffect(() => {
-    if (defaultValues && JSON.stringify(form.getValues()) !== JSON.stringify(defaultValues)) {
+    if (defaultValues && typeof defaultValues === 'object' && 
+        JSON.stringify(form.getValues()) !== JSON.stringify(defaultValues)) {
       form.reset(defaultValues);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

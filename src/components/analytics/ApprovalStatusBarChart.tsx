@@ -112,7 +112,10 @@ const ApprovalStatusBarChart = ({
   };
   
   // Check if we have any data to display
-  const hasData = chartData.length > 0 && chartData.some(item => item.approved > 0 || item.rejected > 0);
+  const hasData = useMemo(() => 
+    chartData.length > 0 && chartData.some(item => item.approved > 0 || item.rejected > 0),
+    [chartData]
+  );
 
   return (
     <Card className="w-full">

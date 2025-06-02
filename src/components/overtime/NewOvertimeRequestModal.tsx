@@ -44,6 +44,13 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
   
   // Debounce the search input to avoid too many requests
   const debouncedSearch = useDebounce(employeeSearch, 300);
+  
+  // Sanitize search input to prevent SQL injection
+  const sanitizedSearch = useMemo(() => {
+    if (!debouncedSearch) return '';
+    // Remove any characters that could be used for SQL injection
+    return debouncedSearch.replace(/[\\;'"=*%_-]/g, '');
+  }, [debouncedSearch]);
 
   // Fetch company threshold
   const { data: companyThreshold } = useQuery({
@@ -80,7 +87,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     isRefetching
   } = useSearchableInfiniteEmployees({
     department: userRole === "department_head" ? userDepartment : undefined,
-    searchQuery: debouncedSearch,
+    searchQuery: sanitizedSearch,
     pageSize: 50, // Smaller page size for faster initial load
     enabled: open, // Only fetch when modal is open
     sortField: 'name',
@@ -117,13 +124,13 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
 
   // Reset search when the search query changes
   useEffect(() => {
-    if (debouncedSearch !== employeeSearch) return;
+    if (sanitizedSearch !== debouncedSearch && debouncedSearch !== employeeSearch) return;
     
     // Only refetch if we need to - either empty search with no data, or non-empty search
-    if ((!debouncedSearch && (!employees || employees.length === 0)) || debouncedSearch) {
+    if ((!sanitizedSearch && (!employees || employees.length === 0)) || sanitizedSearch) {
       refetchEmployees();
     }
-  }, [debouncedSearch, refetchEmployees, employees, employeeSearch]);
+  }, [sanitizedSearch, refetchEmployees, employees, debouncedSearch, employeeSearch]);
 
   // Observer for intersection with last employee item
   const observer = useRef<IntersectionObserver | null>(null);

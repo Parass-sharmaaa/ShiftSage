@@ -1,5 +1,37 @@
 # Changelog
 
+## 2025-06-02
+- **Performance Optimization:** Improved ApprovalStatusBarChart rendering efficiency:
+  - Memoized the hasData calculation to avoid redundant calculations on re-renders
+  - Optimized chart data filtering with useMemo hook
+  - Improved rendering performance for charts with large datasets
+  - Reduced unnecessary component re-evaluations
+
+- **Bug Fix:** Improved form reset handling in CompanySettingsForm:
+  - Added comprehensive type checking for defaultValues before form reset
+  - Prevents potential errors when defaultValues is undefined, null, or not an object
+  - Ensures form reset only occurs with valid object data
+  - Maintains existing behavior for valid input while adding robustness
+
+- **Security Enhancement:** Added input sanitization to employee search:
+  - Implemented client-side sanitization of search terms to prevent SQL injection attacks
+  - Removed potentially dangerous characters before sending queries to the server
+  - Maintained search functionality while increasing security
+  - Applied in the overtime request employee selection dropdown
+
+- **Performance Enhancement:** Improved useDebounce hook efficiency:
+  - Added reference check to avoid creating unnecessary timeouts
+  - Only creates new timeouts when the value actually changes
+  - Reduces timer overhead during frequent renders
+  - Maintains same debounce functionality with better performance
+
+- **Code Enhancement:** Implemented custom hook for loading timeout management:
+  - Created reusable `useLoadingTimeout` hook to handle loading states with automatic timeout
+  - Refactored duplicate timeout logic in AddEmployeeDialog.tsx into a single, maintainable implementation
+  - Improved code maintainability by eliminating code duplication
+  - Added proper dependency management in useEffect hooks
+  - Maintained same timeout duration (10 seconds) and error handling behavior
+
 ## 2025-06-01
 - **Documentation Enhancement:** Created comprehensive functional test cases for the entire application:
   - Added 10 categories of functional tests with detailed expected results and edge cases
