@@ -22,6 +22,12 @@ import { Employee as ImportedEmployeeType } from "@/pages/employee/hooks/useEmpl
 const useLoadingTimeout = (initialState = false, timeoutDuration = 10000) => {
   const [isLoading, setIsLoading] = useState(initialState);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const isLoadingRef = useRef(initialState);
+  
+  // Update ref when state changes
+  useEffect(() => {
+    isLoadingRef.current = isLoading;
+  }, [isLoading]);
   
   const startLoading = (errorMessage: string) => {
     setIsLoading(true);
@@ -33,7 +39,7 @@ const useLoadingTimeout = (initialState = false, timeoutDuration = 10000) => {
     
     // Set a new timeout
     timeoutRef.current = setTimeout(() => {
-      if (isLoading) {
+      if (isLoadingRef.current) {
         setIsLoading(false);
         toast.error(errorMessage);
         logger.error(errorMessage);

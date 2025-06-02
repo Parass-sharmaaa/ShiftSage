@@ -10,24 +10,32 @@ import { useState, useEffect, useRef } from 'react';
 export function useDebounce<T>(value: T, delay: number = 500): T {
   const [debouncedValue, setDebouncedValue] = useState<T>(value);
   const previousValueRef = useRef<T>(value);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   
   useEffect(() => {
     // Only set a new timeout if the value has changed
     if (value !== previousValueRef.current) {
       previousValueRef.current = value;
       
-      // Set debouncedValue to value after the specified delay
-      const handler = setTimeout(() => {
-        setDebouncedValue(value);
-      }, delay);
+      // Clear any existing timeout
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
       
-      // Cancel the timeout if value changes (or if the component unmounts)
-      // This ensures the debouncedValue is always synced with the latest value
-      // after the specified delay
-      return () => {
-        clearTimeout(handler);
-      };
+      // Set debouncedValue to value after the specified delay
+      timeoutRef.current = setTimeout(() => {
+        setDebouncedValue(value);
+        timeoutRef.current = null;
+      }, delay);
     }
+    
+    // Cleanup function to clear timeout when component unmounts
+    // or when value/delay changes
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
   }, [value, delay]);
   
   return debouncedValue;

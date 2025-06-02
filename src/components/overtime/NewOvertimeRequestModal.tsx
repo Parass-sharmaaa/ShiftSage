@@ -48,8 +48,9 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
   // Sanitize search input to prevent SQL injection
   const sanitizedSearch = useMemo(() => {
     if (!debouncedSearch) return '';
-    // Remove any characters that could be used for SQL injection
-    return debouncedSearch.replace(/[\\;'"=*%_-]/g, '');
+    // Remove characters that could be used for SQL injection
+    // but allow hyphens and underscores which are common in names
+    return debouncedSearch.replace(/[\\;'"=*%]/g, '');
   }, [debouncedSearch]);
 
   // Fetch company threshold
