@@ -13,7 +13,6 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CompanyFormValues, companyFormSchema } from "./companySettingsSchema"
 import { useEffect } from "react"
-import { extractSafeFieldProps } from "@/utils/dom-prop-validator"
 
 interface CompanySettingsFormProps {
   defaultValues: Partial<CompanyFormValues>

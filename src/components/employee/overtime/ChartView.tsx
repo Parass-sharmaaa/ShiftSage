@@ -19,6 +19,17 @@ interface ChartDataPoint {
   hours: number;
 }
 
+// Define a reason structure
+interface OvertimeReason {
+  main_title: string;
+  reason: string | null;
+}
+
+// This type is used internally for filtering
+interface OvertimeRequestWithJoinedReason extends Partial<OvertimeRequest> {
+  overtime_reasons?: OvertimeReason | OvertimeReason[];
+}
+
 export function ChartView({ employeeId, startDate, endDate, searchQuery }: ChartViewProps) {
   const [chartData, setChartData] = useState<ChartDataPoint[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -30,7 +41,17 @@ export function ChartView({ employeeId, startDate, endDate, searchQuery }: Chart
         
         let query = supabase
           .from('overtime_requests')
-          .select('date, hours, status, justification, approver_name, approver_comment')
+          .select(`
+            date, 
+            hours, 
+            status, 
+            approver_name, 
+            approver_comment,
+            overtime_reasons!justification(
+              main_title,
+              reason
+            )
+          `)
           .eq('status', 'approved'); // Only consider approved hours
           
         // Filter by employee if provided
@@ -54,12 +75,24 @@ export function ChartView({ employeeId, startDate, endDate, searchQuery }: Chart
         let filteredData = data || [];
         if (searchQuery) {
           const lowerCaseQuery = searchQuery.toLowerCase();
-          filteredData = filteredData.filter((record: Partial<OvertimeRequest>) => 
-            (record.justification || '').toLowerCase().includes(lowerCaseQuery) ||
-            (record.approver_name || '').toLowerCase().includes(lowerCaseQuery) ||
-            (record.approver_comment || '').toLowerCase().includes(lowerCaseQuery)
-            // status is already filtered to 'approved' by the query
-          );
+          filteredData = filteredData.filter((record: OvertimeRequestWithJoinedReason) => {
+            // Handle joined overtime_reasons data
+            let justificationText = '';
+            if (record.overtime_reasons) {
+              if (Array.isArray(record.overtime_reasons) && record.overtime_reasons.length > 0) {
+                justificationText = record.overtime_reasons[0].reason || record.overtime_reasons[0].main_title || '';
+              } else {
+                // Single object case
+                const reasonObj = record.overtime_reasons as OvertimeReason;
+                justificationText = reasonObj.reason || reasonObj.main_title || '';
+              }
+            }
+            
+            return justificationText.toLowerCase().includes(lowerCaseQuery) ||
+              (record.approver_name || '').toLowerCase().includes(lowerCaseQuery) ||
+              (record.approver_comment || '').toLowerCase().includes(lowerCaseQuery)
+              // status is already filtered to 'approved' by the query
+          });
         }
 
         // Aggregate filtered data by month

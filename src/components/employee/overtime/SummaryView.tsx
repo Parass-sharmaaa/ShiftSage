@@ -13,8 +13,19 @@ interface SummaryViewProps {
   searchQuery?: string;
 }
 
+// Define a reason structure
+interface OvertimeReason {
+  main_title: string;
+  reason: string | null;
+}
+
+// Extended type with joined overtime_reasons
+interface OvertimeRequestWithReason extends Partial<OvertimeRequest> {
+  overtime_reasons?: OvertimeReason | OvertimeReason[];
+}
+
 export function SummaryView({ employeeId, startDate, endDate, searchQuery }: SummaryViewProps) {
-  const [overtimeHistory, setOvertimeHistory] = useState<Partial<OvertimeRequest>[]>([]);
+  const [overtimeHistory, setOvertimeHistory] = useState<OvertimeRequestWithReason[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -24,7 +35,17 @@ export function SummaryView({ employeeId, startDate, endDate, searchQuery }: Sum
         
         let query = supabase
           .from('overtime_requests')
-          .select('hours, status, date, justification, approver_name, approver_comment');
+          .select(`
+            hours, 
+            status, 
+            date, 
+            approver_name, 
+            approver_comment,
+            overtime_reasons!justification(
+              main_title,
+              reason
+            )
+          `);
           
         // Filter by employee if provided
         if (employeeId) {
@@ -60,8 +81,21 @@ export function SummaryView({ employeeId, startDate, endDate, searchQuery }: Sum
     const filteredHistory = overtimeHistory.filter(record => {
       if (!searchQuery) return true; // No filter applied
       const lowerCaseQuery = searchQuery.toLowerCase();
+      
+      // Handle joined overtime_reasons data
+      let justificationText = '';
+      if (record.overtime_reasons) {
+        if (Array.isArray(record.overtime_reasons) && record.overtime_reasons.length > 0) {
+          justificationText = record.overtime_reasons[0].reason || record.overtime_reasons[0].main_title || '';
+        } else {
+          // Single object case
+          const reasons = record.overtime_reasons as OvertimeReason;
+          justificationText = reasons.reason || reasons.main_title || '';
+        }
+      }
+        
       return (
-        (record.justification || '').toLowerCase().includes(lowerCaseQuery) ||
+        justificationText.toLowerCase().includes(lowerCaseQuery) ||
         (record.status || '').toLowerCase().includes(lowerCaseQuery) ||
         (record.approver_name || '').toLowerCase().includes(lowerCaseQuery) ||
         (record.approver_comment || '').toLowerCase().includes(lowerCaseQuery)

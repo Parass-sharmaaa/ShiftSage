@@ -221,6 +221,29 @@ export type Database = {
           vp_approval_required?: boolean | null;
         };
       };
+      overtime_reasons: {
+        Row: {
+          id: string;
+          code: string;
+          main_title: string;
+          reason: string | null;
+          date_created: string;
+        };
+        Insert: {
+          id?: string;
+          code: string;
+          main_title: string;
+          reason?: string | null;
+          date_created?: string;
+        };
+        Update: {
+          id?: string;
+          code?: string;
+          main_title?: string;
+          reason?: string | null;
+          date_created?: string;
+        };
+      };
       company_settings: {
         Row: {
           id: string;
@@ -292,7 +315,19 @@ export type Database = {
   };
 };
 
-// Export individual types for easier use
+// Extended types for UI components with joined data
+export type OvertimeRequestWithReason = OvertimeRequest & {
+  justification_text?: string;
+  created_by_id?: string;
+  created_by_name?: string;
+  created_by_role?: string;
+};
+
+// Re-export base types for compatibility
 export type OvertimeRequest = Database['ShiftSage']['Tables']['overtime_requests']['Row'];
 export type OvertimeRequestInsert = Database['ShiftSage']['Tables']['overtime_requests']['Insert'];
 export type OvertimeRequestUpdate = Database['ShiftSage']['Tables']['overtime_requests']['Update'];
+
+export type OvertimeReason = Database['ShiftSage']['Tables']['overtime_reasons']['Row'];
+export type OvertimeReasonInsert = Database['ShiftSage']['Tables']['overtime_reasons']['Insert'];
+export type OvertimeReasonUpdate = Database['ShiftSage']['Tables']['overtime_reasons']['Update'];

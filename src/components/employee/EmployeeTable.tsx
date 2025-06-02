@@ -1,4 +1,4 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useMemo } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { 
@@ -7,14 +7,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
-} from "@/components/ui/table";
 import { User } from "@/types";
 import { Badge, BadgeProps } from "@/components/ui/badge";
 import { Edit, MoreHorizontal, Clock, ToggleRight, User as UserIcon, ArrowUpDown } from "lucide-react";
@@ -23,8 +15,6 @@ import { useEmployees } from "@/contexts/employees/EmployeesContext";
 import { FixedSizeList as List } from 'react-window';
 import InfiniteLoader from 'react-window-infinite-loader';
 import { debounce } from 'lodash';
-
-type SortDirection = 'asc' | 'desc';
 
 interface EmployeeTableProps {
   handleDepartmentChange: (employeeId: string, newDepartment: string) => void;
@@ -70,7 +60,7 @@ export const EmployeeTable = React.memo(function EmployeeTable({
   } = useEmployees();
   
   // Create a debounced version of fetchNextPage
-  const debouncedFetchNextPage = useCallback(
+  const debouncedFetchNextPage = useMemo(() => 
     debounce(() => {
       if (hasNextPage) {
         fetchNextPage();
@@ -81,7 +71,7 @@ export const EmployeeTable = React.memo(function EmployeeTable({
 
   // Set up for infinite loader
   const itemCount = hasNextPage ? employees.length + 1 : employees.length;
-  const loadMoreItems = useCallback((startIndex: number, stopIndex: number): Promise<void> => {
+  const loadMoreItems = useCallback((startIndex: number): Promise<void> => {
     if (startIndex >= employees.length - 10) {
       debouncedFetchNextPage();
       return Promise.resolve();

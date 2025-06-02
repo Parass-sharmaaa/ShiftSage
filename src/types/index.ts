@@ -72,7 +72,7 @@ export interface OvertimeRequest {
   startTime?: string | null; // Camel case alias
   end_time: string | null;
   endTime?: string | null; // Camel case alias
-  justification: string;
+  justification: string; // This is now a UUID reference to overtime_reasons table
   status: string;
   submitted_at: string;
   submittedAt?: string; // Camel case alias
@@ -89,6 +89,14 @@ export interface OvertimeRequest {
   submittedById?: string; // Additional field used in code
   created_by_name?: string;
   created_by_role?: string;
+}
+
+export interface OvertimeReason {
+  id: string;
+  code: string;
+  main_title: string;
+  reason: string | null;
+  date_created?: string;
 }
 
 export type OvertimeStatus = "pending" | "approved" | "rejected";

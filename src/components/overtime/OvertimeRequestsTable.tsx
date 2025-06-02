@@ -21,7 +21,7 @@ import { OvertimeRequest, UserRole, User } from "@/types"
 import { Link } from "react-router-dom"
 
 export interface OvertimeRequestsTableProps {
-  filteredRequests: OvertimeRequest[]
+  filteredRequests: (OvertimeRequest & { justification_text?: string })[]
   selectedRequests: string[]
   toggleSelectRequest: (requestId: string) => void
   toggleSelectAll: () => void
@@ -31,7 +31,7 @@ export interface OvertimeRequestsTableProps {
 }
 
 interface RequestRowProps {
-  request: OvertimeRequest
+  request: OvertimeRequest & { justification_text?: string }
   isSelected: boolean
   toggleSelectRequest: (id: string) => void
   userRole?: UserRole
@@ -68,7 +68,7 @@ const RequestRow = memo(({
       <TableCell>{request.department}</TableCell>
       <TableCell>{request.date}</TableCell>
       <TableCell>{request.hours}</TableCell>
-      <TableCell className="max-w-[200px] truncate">{request.justification}</TableCell>
+      <TableCell className="max-w-[200px] truncate">{request.justification_text || request.justification}</TableCell>
       <TableCell>
         <Badge 
           variant={

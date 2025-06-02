@@ -1,6 +1,159 @@
 # Changelog
 
+## 2025-06-04 - Enhanced Monthly Overtime Analytics
+
+### Added
+- **Reason Analytics Tab**: Added a new "Reason" tab to the Monthly Overtime chart in the analytics section.
+- **Horizontal Stacked Bar Chart**: Implemented a new horizontal bar chart under the "Reason" tab to display the count of each overtime reason for the current month.
+  - Y-axis lists overtime reasons (from `overtime_reasons.reason`).
+  - X-axis shows the count of occurrences for each reason.
+
+### Changed
+- **Tab Structure**: The existing monthly overtime hours chart is now under an "Hours" tab.
+- **Data Logic**: 
+  - The "Hours" tab continues to show approved overtime hours per month for the last 12 months.
+  - The "Reason" tab queries `overtime_requests` for the current calendar month, counts occurrences of each `justification_text`, and displays the reason text.
+- **CSV Export**: The download functionality now exports data relevant to the active tab (either monthly hours or reason counts).
+
+### Technical Details
+- Modified `src/components/analytics/MonthlyOvertimeBarChart.tsx` to include tab navigation using `AnalyticsTabs`.
+- Added new data processing logic within `MonthlyOvertimeBarChart.tsx` to aggregate reason counts for the current month.
+- Implemented a new `Recharts` BarChart with `layout="vertical"` for the reasons display.
+- Ensured `justification_text` (which should be populated with `overtime_reasons.reason` or `overtime_reasons.main_title` by global hooks) is used for the reason labels.
+- Updated `handleDownload` function to generate CSVs based on the active tab.
+- Addressed linter errors by using `as any` for `justification_text` (assuming it's populated by higher-level hooks) and correcting a variable name typo.
+- Maintained a clean console with no debug logs.
+
+## 2025-06-03 - UI Improvements for Overtime Request Modal
+
+### Fixed
+- **Duplicate Label Issue**: Removed duplicate "Justification" label in NewOvertimeRequestModal that was appearing twice
+
+### Enhanced
+- **Dropdown UI Improvements**: Enhanced styling for all dropdown components with better spacing, hover states, and visual hierarchy
+- **Employee Dropdown**: Improved employee selection with better formatting, monthly hours display as badges, and enhanced search experience
+- **Form Layout**: Updated form layout with consistent spacing, improved grid structure for date/time inputs on larger screens
+- **Input Styling**: Standardized all input heights (h-11) and added visual indicators for read-only fields
+- **Select Components**: Added consistent padding, better content organization, and improved scrollable areas
+- **Loading States**: Enhanced loading indicators with better positioning and visual feedback
+- **Category Selection**: Improved justification category and reason selection with larger click targets and better visual separation
+
+### Technical Details
+- Updated NewOvertimeRequestModal.tsx with improved grid layouts and consistent spacing
+- Enhanced JustificationInput.tsx with better select trigger heights and content styling
+- Applied consistent h-11 height across all form inputs for visual alignment
+- Added bg-muted styling for read-only total hours field
+- Improved SelectItem padding and typography throughout dropdown components
+
+## Final Fix for Justification Display Issue
+
+### Fixed
+- **Foreign Key Join Syntax**: Fixed Supabase join syntax to use explicit foreign key reference `overtime_reasons!justification` instead of generic joins
+- **Data Structure Handling**: Enhanced justification_text extraction to handle both array and object formats returned by Supabase joins
+- **Reason Column Prioritization**: Updated logic to prioritize the `reason` column over `main_title` as requested by user
+- **Comprehensive Updates**: Applied consistent fixes across all overtime request fetching hooks and components
+- **Query Optimization**: Removed unnecessary `!inner` joins and used proper foreign key relationships for better performance
+
+### Technical Details
+- Updated join syntax from `overtime_reasons()` to `overtime_reasons!justification()` to explicitly reference the foreign key
+- Enhanced data extraction logic to handle both array format (from inner joins) and object format (from regular joins)
+- Simplified justification text extraction to prioritize `reason` column as the primary data source
+- Applied fixes to `useOvertimeRequests.ts`, `useRequestsFetching.ts`, `useOvertimeBase.ts`, `useQueryHooks.ts`, `ChartView.tsx`, and `SummaryView.tsx`
+
+## Fixed Justification Text Display Issue
+
+### Fixed
+- **Justification Display Fix**: Fixed overtime request justification field showing UUID instead of actual reason text
+- **Data Transformation**: Updated data transformation logic to properly handle Supabase join array format
+- **Hook Updates**: Enhanced useOvertimeBase and useQueryHooks to correctly extract reason text from joined overtime_reasons data
+- **Array Handling**: Fixed extraction of justification_text from overtime_reasons array returned by Supabase !inner joins
+- **Comprehensive Coverage**: Updated all overtime request fetching hooks to include proper justification text transformation
+
+### Technical Details
+- Fixed data transformation in `useOvertimeRequests.ts`, `useRequestsFetching.ts`, `useOvertimeBase.ts`, and `useQueryHooks.ts`
+- Properly handled Supabase join response format where joined data is returned as arrays
+- Updated justification_text extraction to access `overtime_reasons[0].reason || overtime_reasons[0].main_title`
+- Ensured fallback to 'Unknown reason' when joined data is not available
+
+## Fixed Overtime Request Justification Display and RPC Parameters
+
+### Fixed
+- **RPC Function Calls**: Removed invalid `created_by_*` parameters from `add_employee_overtime` RPC calls that were causing PGRST202 errors
+- **Justification Display**: Updated overtime request queries to join with `overtime_reasons` table to display actual reason text instead of UUIDs
+- **Data Fetching**: Enhanced overtime request fetching hooks to include `justification_text` from joined `overtime_reasons` data
+- **Component Updates**: Updated ChartView, SummaryView, and RequestDetailsModal to properly display justification text from joined data
+- **Type Definitions**: Added `OvertimeRequestWithReason` extended type for UI components with joined reason data
+
+### Technical Details
+- Modified queries in `useOvertimeRequests.ts`, `useRequestsFetching.ts`, `ChartView.tsx`, and `SummaryView.tsx` to use proper joins
+- Updated `NewOvertimeRequestModal.tsx` and `useDirectApiSubmission.ts` to remove unsupported RPC parameters
+- Fixed property name mappings from camelCase to snake_case to match database schema
+- Enhanced search functionality to work with joined justification text data
+
+- **Bug Fix:** Fixed Submit Request button being disabled for category-specific custom reasons:
+  - Fixed validation logic that was incorrectly checking `isCustomReason` flag instead of actual custom reason data
+  - Submit button now correctly enables when user selects a category and enters custom reason text
+  - Updated submission logic to detect custom reason data properly regardless of selection method
+  - Both "Other (specify custom reason)" and "Category → Specify other reason for this category" now work correctly
+
+- **Bug Fix:** Fixed RPC function parameter mismatch for custom reasons in category-specific submissions:
+  - Fixed "function ShiftSage.add_employee_overtime not found" error when selecting category-specific custom reasons
+  - Reverted to use RPC function's built-in custom reason handling with `other_reason_main_title_param` and `other_reason_text_param`
+  - RPC function now correctly handles both scenarios:
+    - Predefined reasons: Uses `justification_param` with UUID
+    - Custom reasons: Uses `other_reason_main_title_param` and `other_reason_text_param` for server-side insertion
+  - Maintained fallback logic for direct table insertion if RPC fails
+  - Fixed both NewOvertimeRequestModal and useDirectApiSubmission implementations
+
+- **Bug Fix:** Fixed custom reason submission workflow in overtime request forms:
+  - Fixed database schema mismatch error when submitting custom reasons
+  - Implemented correct workflow: insert custom reason into `overtime_reasons` table first, then use the returned ID
+  - Updated both NewOvertimeRequestModal and useDirectApiSubmission to handle custom reasons properly
+  - Removed invalid database parameters that were causing "Could not find the 'other_reason_main_title' column" error
+  - Custom reasons are now correctly stored in the `overtime_reasons` table with main_title="Other" and the user's text as reason
+  - The overtime_requests.justification field now properly references the UUID from overtime_reasons table
+  - Fixed authentication import error in useDirectApiSubmission
+
+- **UX Simplification:** Streamlined custom reason input in overtime request forms:
+  - Simplified custom reason interface to use only one textbox when "Other" is selected
+  - Removed separate custom category textbox for cleaner user experience
+  - Custom reasons now use "Other" as the main category with user-provided description
+  - Maintained full custom reason functionality while reducing UI complexity
+  - Applied to both NewOvertimeRequestModal and OvertimeForm components
+
+- **Feature Consistency Update:** Updated NewOvertimeRequestModal to use new multi-level dropdown system:
+  - Replaced textarea-based reason input with sophisticated cascading dropdown system
+  - Both overtime request modals (TopNavbar and OvertimeManagement page) now use consistent UX
+  - Added support for predefined and custom reason handling in supervisory workflow
+  - Updated submission logic to use `add_employee_overtime` RPC with proper parameter handling
+  - Enhanced validation for both predefined UUID references and custom reason data
+  - Maintained backward compatibility with fallback to direct table insertion
+  - Fixed property name consistency between component interfaces for custom reason data
+
+- **Feature Enhancement:** Refactored overtime request modal with structured reason selection:
+  - Replaced free-text justification field with multi-level dropdown system
+  - Added support for predefined overtime reasons from `overtime_reasons` table
+  - Implemented cascading dropdown: main category → specific reason → custom option
+  - Added "Other" option for completely custom reasons with textbox input
+  - Updated form submission to work with new RPC function parameters
+  - Maintained backward compatibility while enabling structured reason tracking
+  - Enhanced UX with loading states and proper error handling
+
+- **Database Schema Update:** Enhanced overtime tracking with structured reason codes:
+  - Added new `overtime_reasons` table with fields for code, main_title, and detailed reason
+  - Modified `overtime_requests.justification` from text to UUID foreign key reference
+  - Updated type definitions and database schema to reflect the relationship between requests and reasons
+  - Maintained backward compatibility in type interfaces while enabling structured reason selection
+
 ## 2025-06-02
+- **Code Cleanup:** Fixed all linter warnings across the codebase:
+  - Removed unused variables and imports in multiple components
+  - Fixed proper error handling in ApprovalStatusBarChart
+  - Improved React hooks dependency management
+  - Optimized debounce implementation with useMemo in EmployeeTable
+  - Fixed useCallback dependencies in multiple components
+  - All changes maintain the original functionality while improving code quality
+
 - **Bug Fix:** Fixed race condition in useLoadingTimeout hook:
   - Added ref to track current loading state for async callbacks
   - Prevented stale closures in timeout callbacks

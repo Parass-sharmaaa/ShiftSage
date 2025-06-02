@@ -8,13 +8,26 @@ import { calculateMonthlyOvertimeHours, getCompanyOvertimeThreshold } from '@/ut
 
 export interface DirectSubmissionProps {
   employeeId: string;
-  employeeName: string;
-  department: string;
+  employeeName?: string;
+  department?: string;
   date: string;
   hours: string;
   justification: string;
-  startTime: string;
-  endTime: string;
+  startTime?: string;
+  endTime?: string;
+  customReasonData?: {
+    main_title: string;
+    reason_text: string;
+  };
+  isCustomReason?: boolean;
+  user?: {
+    id: string;
+    name?: string;
+    firstName?: string;
+    lastName?: string;
+    role?: string;
+    companyId?: string;
+  };
 }
 
 export async function submitDirectOvertimeHours({
@@ -25,100 +38,55 @@ export async function submitDirectOvertimeHours({
   hours,
   justification,
   startTime,
-  endTime
+  endTime,
+  customReasonData,
+  isCustomReason = false,
+  user
 }: DirectSubmissionProps) {
-  // Always log this outside try/catch to ensure it runs
-  // logger.log("DIRECT SUBMISSION: Attempt with params:", {
-  //   employeeId,
-  //   employeeName,
-  //   department,
-  //   date,
-  //   hours,
-  //   justification,
-  //   startTime,
-  //   endTime
-  // });
-  
-  // safeLog("Attempting direct overtime submission", { employeeId });
-  // If employee name is empty, try to get it from Supabase
-  if (!employeeName || employeeName === "Unknown Employee") {
-    try {
-      // logger.log("DIRECT SUBMISSION: Employee name missing, fetching from Supabase");
-      
-      const { data: employeeData } = await supabase
-        .from('employees')
-        .select('first_name, last_name, department, company_id')
-        .eq('id', employeeId)
-        .single();
-        
-      if (employeeData) {
-        employeeName = `${employeeData.first_name} ${employeeData.last_name}`.trim();
-        if (!department && employeeData.department) {
-          department = employeeData.department;
-        }
-      } 
-    } catch { /* no-op */ }
+  if (!user?.id) {
+    toast.error('User authentication required');
+    return { success: false, error: 'User authentication required' };
   }
   
-  // Get company information and check monthly overtime hours
-  let vpApprovalRequired = false;
-  let requestStatus = 'pending';
-  
   try {
-    // Get employee's company ID
-    const { data: employeeData } = await supabase
-      .from('employees')
-      .select('company_id')
-      .eq('id', employeeId)
-      .single();
-    
-    if (employeeData?.company_id) {
-      // Get company threshold
-      const companyThreshold = await getCompanyOvertimeThreshold(employeeData.company_id);
-      // logger.log(`DIRECT SUBMISSION: Company threshold is ${companyThreshold} hours`);
-      
-      // Calculate current monthly hours
+    // Calculate VP approval requirement
+    const threshold = await getCompanyOvertimeThreshold(user.companyId || '');
       const currentMonthlyHours = await calculateMonthlyOvertimeHours(
         employeeId, 
         date, 
-        true, 
-        parseFloat(hours)
-      );
-      
-      // logger.log(`DIRECT SUBMISSION: Total monthly hours would be ${currentMonthlyHours}`);
-      
-      // Check if VP approval is required
-      vpApprovalRequired = currentMonthlyHours > companyThreshold;
-      
-      if (vpApprovalRequired) {
-        // logger.log("DIRECT SUBMISSION: VP approval required as hours exceed threshold");
-        requestStatus = 'pending_vp_approval';
-      } 
-    }
-  } catch { /* no-op */ }
+      false // Don't include current request in the calculation yet
+    );
+    
+    const vpApprovalRequired = (currentMonthlyHours + parseFloat(hours)) > threshold;
   
   // First try the RPC function
   try {
-    const rpcParams = {
+      const rpcParams: Record<string, unknown> = {
       employee_id_param: employeeId,
       employee_name_param: employeeName || "Unknown",
       department_param: department || "Unknown",
       date_param: date,
       hours_param: parseFloat(hours),
-      justification_param: justification,
       start_time_param: startTime,
       end_time_param: endTime,
-      status_param: requestStatus,
-      vp_approval_required_param: vpApprovalRequired
-    };
-    
-    // logger.log("DIRECT SUBMISSION: Calling RPC with params:", JSON.stringify(rpcParams, null, 2));
+      };
+
+      // Handle justification based on whether it's custom or predefined
+      if (isCustomReason && customReasonData) {
+        // Custom reason - pass null for justification_param and provide custom reason data
+        rpcParams.justification_param = null;
+        rpcParams.other_reason_main_title_param = customReasonData.main_title;
+        rpcParams.other_reason_text_param = customReasonData.reason_text;
+      } else {
+        // Predefined reason - pass the reason ID as justification_param
+        rpcParams.justification_param = justification;
+        rpcParams.other_reason_main_title_param = null;
+        rpcParams.other_reason_text_param = null;
+      }
     
     const { error } = await supabase.rpc('add_employee_overtime', rpcParams);
     
     if (!error) {
-      // logger.log("DIRECT SUBMISSION: RPC call success");
-      
       const message = vpApprovalRequired 
         ? 'Overtime request submitted for VP approval due to exceeding monthly threshold'
         : 'Overtime hours submitted successfully';
@@ -127,35 +95,73 @@ export async function submitDirectOvertimeHours({
       return { success: true };
     }
     
-    // Fallback to direct table insert
-    // logger.log("DIRECT SUBMISSION: Falling back to direct insert");
+      console.warn('RPC call failed, attempting direct table insertion:', error);
+    } catch (rpcError) {
+      console.warn('RPC call error, attempting direct table insertion:', rpcError);
+    }
+
+    // Fallback to direct table insertion
+    let justificationId = justification; // For predefined reasons
     
-    const insertData = {
+    // Handle custom reasons for fallback
+    if (isCustomReason && customReasonData?.reason_text?.trim()) {
+      try {
+        const { data: newReasonData, error: reasonError } = await supabase
+          .from('overtime_reasons')
+          .insert({
+            code: `CUSTOM_${Date.now()}`, // Generate unique code
+            main_title: customReasonData.main_title,
+            reason: customReasonData.reason_text.trim()
+          })
+          .select('id')
+          .single();
+          
+        if (reasonError) {
+          console.error('Error inserting custom reason:', reasonError);
+          toast.error(`Failed to create custom reason: ${reasonError.message}`);
+          return { success: false, error: `Failed to create custom reason: ${reasonError.message}` };
+        }
+        
+        if (!newReasonData?.id) {
+          toast.error('Failed to get ID of created custom reason');
+          return { success: false, error: 'Failed to get ID of created custom reason' };
+        }
+        
+        justificationId = newReasonData.id;
+        console.debug('Created custom reason with ID:', justificationId);
+      } catch (error) {
+        console.error('Error creating custom reason:', error);
+        toast.error('Failed to create custom reason');
+        return { success: false, error: 'Failed to create custom reason' };
+      }
+    }
+
+    const overtimeData = {
       employee_id: employeeId,
       employee_name: employeeName || "Unknown",
       department: department || "Unknown",
       date: date,
       hours: parseFloat(hours),
-      justification: justification,
       start_time: startTime,
       end_time: endTime,
-      status: requestStatus,
+      justification: justificationId, // Use the ID here
+      status: user?.role === 'super_admin' ? 'approved' : 'pending',
+      submitted_at: new Date().toISOString(),
       vp_approval_required: vpApprovalRequired,
-      submitted_at: new Date().toISOString()
+      created_by_id: user?.id || null,
+      created_by_name: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
+      created_by_role: user?.role || null,
     };
     
-    // logger.log("DIRECT SUBMISSION: Attempting insert with data:", JSON.stringify(insertData, null, 2));
-    
-    const { error: insertError } = await supabase
+    const { error } = await supabase
       .from('overtime_requests')
-      .insert(insertData)
-      .select();
+      .insert(overtimeData);
       
-    if (insertError) {
-      throw insertError;
+    if (error) {
+      console.error('Direct table insertion failed:', error);
+      toast.error(`Failed to submit overtime request: ${error.message}`);
+      return { success: false, error: error.message };
     }
-    
-    // logger.log("DIRECT SUBMISSION: Insert successful");
     
     const message = vpApprovalRequired 
       ? 'Overtime request submitted for VP approval due to exceeding monthly threshold'
@@ -164,9 +170,11 @@ export async function submitDirectOvertimeHours({
     toast.success(message);
     return { success: true };
     
-  } catch {
-    toast.error('Failed to submit overtime hours');
-    return { success: false };
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+    console.error('Unexpected error in submitDirectOvertimeHours:', error);
+    toast.error(`Failed to submit overtime request: ${errorMessage}`);
+    return { success: false, error: errorMessage };
   }
 }
 
@@ -261,8 +269,6 @@ export function useDirectApiSubmission() {
       if (submissionError) {
         throw submissionError;
       }
-      
-      // logger.log("Successfully submitted overtime request");
       
       const message = vpApprovalRequired 
         ? 'Overtime request submitted for VP approval due to exceeding monthly threshold'

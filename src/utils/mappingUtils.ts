@@ -16,7 +16,7 @@ export function mapDbRequestToOvertimeRequest(dbRequest: unknown): OvertimeReque
     startTime: req.start_time as string,
     end_time: req.end_time as string,
     endTime: req.end_time as string,
-    justification: req.justification as string,
+    justification: req.justification as string, // This is now a UUID reference
     status: req.status as string,
     submitted_at: req.submitted_at as string,
     submittedAt: req.submitted_at as string,

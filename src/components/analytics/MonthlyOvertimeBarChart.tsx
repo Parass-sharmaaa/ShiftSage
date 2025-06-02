@@ -1,34 +1,46 @@
-import React, { useMemo, useEffect, useCallback } from 'react';
+import React, { useMemo, useEffect, useCallback, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { OvertimeRequest } from "@/types";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid } from "recharts";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import logger from '@/lib/logger';
+import AnalyticsTabs from "./AnalyticsTabs";
 
-
-interface ChartDataItem {
+interface ChartDataItemHours {
   month: string;
   hours: number;
   fullLabel: string;
+}
+
+interface ChartDataItemReason {
+  reason: string;
+  count: number;
+}
+
+// Extended type to handle the joined data that includes justification_text
+interface OvertimeRequestWithJustification extends OvertimeRequest {
+  justification_text?: string;
 }
 
 interface MonthlyOvertimeBarChartProps {
   requests: OvertimeRequest[];
   title?: string;
   description?: string;
-  standalone?: boolean; // When true, renders without Card container
+  standalone?: boolean;
 }
 
 const MonthlyOvertimeBarChart = ({
   requests,
-  title = "Monthly Overtime",
-  description = "Approved overtime requests per month",
+  title = "Monthly Overtime Analysis",
+  description = "Approved overtime requests trends",
   standalone = false
 }: MonthlyOvertimeBarChartProps) => {
-  // Process data for the chart - with stable reference to prevent re-renders
-  const { chartData } = useMemo(() => {
+  const [activeTab, setActiveTab] = useState("hours");
+
+  // Process data for the "Hours" chart (existing logic)
+  const { chartDataHours } = useMemo(() => {
     // We only need to log once to avoid infinite console output
     if (requests.length > 0) {
       logger.error(`Processing ${requests.length} approved requests for monthly chart`);
@@ -93,30 +105,76 @@ const MonthlyOvertimeBarChart = ({
     // No sample data - only use real data from the cache
     
     // Convert to chart data format
-    const data: ChartDataItem[] = months.map(month => ({
+    const data: ChartDataItemHours[] = months.map(month => ({
       month: month.split(' ')[0], // Just show the month abbreviation in the chart
       hours: monthlyData[month] || 0,
       fullLabel: month // Keep the full label for tooltips
     }));
     
-    return { chartData: data };
+    return { chartDataHours: data };
   }, [requests]);
-  
+
+  // Process data for the "Reason" chart (new logic for current month)
+  const { chartDataReason } = useMemo(() => {
+    if (activeTab !== "reason") return { chartDataReason: [] };
+
+    const currentMonth = new Date().getMonth();
+    const currentYear = new Date().getFullYear();
+
+    const requestsThisMonth = requests.filter(req => {
+      if (!req.date) return false;
+      try {
+        const requestDate = new Date(req.date);
+        return requestDate.getMonth() === currentMonth && requestDate.getFullYear() === currentYear;
+      } catch {
+        return false;
+      }
+    });
+
+    const reasonCounts: Record<string, number> = {};
+    requestsThisMonth.forEach(req => {
+      const reasonText = (req as OvertimeRequestWithJustification).justification_text || "Unknown";
+      reasonCounts[reasonText] = (reasonCounts[reasonText] || 0) + 1;
+    });
+
+    const data: ChartDataItemReason[] = Object.entries(reasonCounts)
+      .map(([reason, count]) => ({ reason, count }))
+      .sort((a, b) => b.count - a.count); // Sort by count descending
+    
+    return { chartDataReason: data };
+  }, [requests, activeTab]);
+
   const handleDownload = useCallback(() => {
     try {
-      // Create CSV content
-      const headers = ['Month', 'Hours'];
-      const csvContent = [
-        headers.join(','),
-        ...chartData.map(row => `${row.fullLabel},${row.hours}`)
-      ].join('\n');
-      
-      // Create blob and download
+      let csvContent = "";
+      let filename = "";
+
+      if (activeTab === "hours") {
+        const headers = ['Month', 'Hours'];
+        csvContent = [
+          headers.join(','),
+          ...chartDataHours.map(row => `${row.fullLabel},${row.hours}`)
+        ].join('\n');
+        filename = 'monthly_overtime_hours.csv';
+      } else if (activeTab === "reason") {
+        const headers = ['Reason', 'Count'];
+        csvContent = [
+          headers.join(','),
+          ...chartDataReason.map(row => `"${row.reason.replace(/"/g, '\'\'\'\'\'')}",${row.count}`)
+        ].join('\n');
+        filename = 'monthly_overtime_reasons.csv';
+      }
+
+      if (!csvContent) {
+        toast.info("No data to download for the current view.");
+        return;
+      }
+
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.setAttribute('href', url);
-      link.setAttribute('download', 'monthly_overtime_data.csv');
+      link.setAttribute('download', filename);
       link.style.visibility = 'hidden';
       document.body.appendChild(link);
       link.click();
@@ -128,9 +186,8 @@ const MonthlyOvertimeBarChart = ({
       console.error('Failed to download chart data:', error);
       toast.error('Failed to download data');
     }
-  }, [chartData]);
-  
-  // Listen for download button clicks from parent component
+  }, [chartDataHours, chartDataReason, activeTab]);
+
   useEffect(() => {
     const handleExternalDownload = (e: Event) => {
       const target = e.target as HTMLElement;
@@ -145,30 +202,27 @@ const MonthlyOvertimeBarChart = ({
       document.body.removeEventListener('click', handleExternalDownload);
     };
   }, [handleDownload]);
-  
-  // Check if we have any data to display
-  const hasData = chartData.some(item => item.hours > 0);
-  
-  // Chart content that will be used in both standalone and card modes
-  const chartContent = (
+
+  const hasDataHours = chartDataHours.some(item => item.hours > 0);
+  const hasDataReason = chartDataReason.some(item => item.count > 0);
+
+  const tabsConfig = [
+    { id: "hours", label: "Hours" },
+    { id: "reason", label: "Reason" }
+  ];
+
+  const renderHoursChart = () => (
     <>
-      {hasData ? (
-        <div className="h-[350px]">
+      {hasDataHours ? (
+        <div className="h-[350px] mt-4">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={chartData}
-              margin={{ top: 25, right: 30, left: 20, bottom: -30 }}
-            >
+            <BarChart data={chartDataHours} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="month" />
               <YAxis />
               <Tooltip 
                 formatter={(value) => [`${value} hours`, 'Overtime']}
-                labelFormatter={(label, payload) => {
-                  if (payload && payload.length > 0) {
-                    return payload[0].payload.fullLabel;
-                  }
-                  return label;
-                }}
+                labelFormatter={(label, payload) => payload && payload.length ? payload[0].payload.fullLabel : label}
               />
               <Legend />
               <Bar dataKey="hours" name="Overtime Hours" fill="hsl(var(--chart-1))" />
@@ -176,21 +230,57 @@ const MonthlyOvertimeBarChart = ({
           </ResponsiveContainer>
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center h-[350px] text-center">
-          <p className="text-muted-foreground mb-2">No monthly overtime data available</p>
-          <p className="text-sm text-muted-foreground">Submit overtime requests to see monthly trends</p>
+        <div className="flex flex-col items-center justify-center h-[350px] text-center mt-4">
+          <p className="text-muted-foreground mb-2">No monthly overtime data available for hours.</p>
         </div>
       )}
+    </>
+  );
 
+  const renderReasonChart = () => (
+    <>
+      {hasDataReason ? (
+        <div className="h-[400px] mt-4">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart 
+              data={chartDataReason} 
+              layout="vertical" 
+              margin={{ top: 5, right: 30, left: -50, bottom: 5 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+              <XAxis type="number" />
+              <YAxis type="category" dataKey="reason" width={150} interval={0} tick={{fontSize: 12}} />
+              <Tooltip formatter={(value) => [`${value} requests`, 'Count']} />
+              <Legend />
+              <Bar dataKey="count" name="Request Count" fill="hsl(var(--chart-2))" barSize={20}/>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center h-[350px] text-center mt-4">
+          <p className="text-muted-foreground mb-2">No overtime data available for reasons this month.</p>
+        </div>
+      )}
     </>
   );
   
-  // If standalone mode is enabled, return just the chart content
+  const mainChartContent = (
+    <div className="mt-4">
+      <AnalyticsTabs
+        tabs={tabsConfig}
+        activeTab={activeTab}
+        onChange={setActiveTab}
+        variant="outline"
+      />
+      {activeTab === "hours" && renderHoursChart()}
+      {activeTab === "reason" && renderReasonChart()}
+    </div>
+  );
+  
   if (standalone) {
-    return chartContent;
+    return mainChartContent;
   }
   
-  // Otherwise return the chart wrapped in a Card
   return (
     <Card className="w-full">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -198,12 +288,12 @@ const MonthlyOvertimeBarChart = ({
           <CardTitle>{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
         </div>
-        <Button variant="outline" size="icon" onClick={handleDownload}>
+        <Button variant="outline" size="icon" onClick={handleDownload} disabled={activeTab === 'hours' ? !hasDataHours : !hasDataReason}>
           <Download className="h-4 w-4" />
         </Button>
       </CardHeader>
-      <CardContent className="pt-2">
-        {chartContent}
+      <CardContent className="pt-0">
+        {mainChartContent}
       </CardContent>
     </Card>
   );

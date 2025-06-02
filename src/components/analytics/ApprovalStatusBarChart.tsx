@@ -69,7 +69,7 @@ const ApprovalStatusBarChart = ({
         }
       } catch (error) {
         // Skip invalid dates
-        logger.error('[ApprovalStatusBarChart] Invalid date:', { error: requestDate });
+        logger.error('[ApprovalStatusBarChart] Invalid date:', { error, requestDate });
       }
     });
     

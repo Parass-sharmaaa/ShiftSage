@@ -24,6 +24,7 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
     handleShiftSelect,
     handleDateChange,
     handleJustificationChange,
+    handleCustomReasonData,
     handleSubmit,
     handleCancel,
     setHours,
@@ -63,6 +64,7 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
         onShiftSelect={handleShiftSelect}
         onHoursChange={setHours}
         onJustificationChange={handleJustificationChange}
+        onCustomReasonData={handleCustomReasonData}
         onTimeChange={handleTimeChange}
         startTime={startTime}
         endTime={endTime}
@@ -71,34 +73,6 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
       />
     );
   }
-
-  return (
-    <section role="region">
-      <FormContent
-        user={adaptedUser}
-        employees={employees}
-        shifts={shifts}
-        selectedEmployeeId={selectedEmployeeId}
-        selectedEmployeeName={selectedEmployeeName}
-        selectedShift={selectedShift}
-        date={date}
-        hours={hours}
-        justification={justification}
-        isLoading={isLoading}
-        requiresSuperAdminApproval={requiresSuperAdminApproval}
-        onEmployeeSelect={handleEmployeeSelect}
-        onDateChange={handleDateChange}
-        onShiftSelect={handleShiftSelect}
-        onHoursChange={setHours}
-        onJustificationChange={handleJustificationChange}
-        onTimeChange={handleTimeChange}
-        startTime={startTime}
-        endTime={endTime}
-        onCancel={handleCancel}
-        onSubmit={handleSubmit}
-      />
-    </section>
-  );
 
   return (
     <Card className="max-w-2xl mx-auto bg-muted/30">

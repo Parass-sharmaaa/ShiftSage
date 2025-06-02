@@ -1,8 +1,8 @@
-import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/auth';
-import logger from '@/lib/logger';
-import { UserRole } from '@/types';
+import { UserRole } from "@/types";
+import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/auth";
+import logger from "@/lib/logger";
 
 /**
  * Hook for fetching daily overtime records using the get_daily_overtime_records edge function
@@ -502,6 +502,12 @@ export function useSearchableInfiniteEmployees({
   });
 }
 
+// Define a reason structure
+interface OvertimeReason {
+  main_title: string;
+  reason: string | null;
+}
+
 export function useOvertimeRequests({
   status,
   department,
@@ -530,7 +536,11 @@ export function useOvertimeRequests({
       try {
         let query = supabase
           .from('overtime_requests')
-          .select('*, employees!overtime_requests_employee_id_fkey(first_name, last_name, department, company_id)', { count: 'exact' });
+          .select(`
+            *, 
+            employees!overtime_requests_employee_id_fkey(first_name, last_name, department, company_id),
+            overtime_reasons!justification(main_title, reason)
+          `, { count: 'exact' });
 
         if (status) {
           query = query.eq('status', status);
@@ -580,8 +590,27 @@ export function useOvertimeRequests({
           throw new Error(`Failed to fetch overtime requests: ${error.message}`);
         }
 
+        // Transform data to include justification_text
+        const transformedRequests = (data || []).map(request => ({
+          ...request,
+          justification_text: (() => {
+            // Extract justification text - prioritize reason column
+            if (request.overtime_reasons) {
+              if (Array.isArray(request.overtime_reasons) && request.overtime_reasons.length > 0) {
+                // Handle array format (inner join)
+                return request.overtime_reasons[0].reason || request.overtime_reasons[0].main_title || 'Unknown reason';
+              } else if (typeof request.overtime_reasons === 'object' && request.overtime_reasons !== null) {
+                // Handle object format (regular join)
+                const reasonObj = request.overtime_reasons as OvertimeReason;
+                return reasonObj.reason || reasonObj.main_title || 'Unknown reason';
+              }
+            }
+            return 'Unknown reason';
+          })()
+        }));
+
         return {
-          requests: data || [],
+          requests: transformedRequests,
           totalCount: count || 0,
           page,
           pageSize,

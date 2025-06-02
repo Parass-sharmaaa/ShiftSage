@@ -16,7 +16,7 @@ export function AuthGuard({
   requireAuth = true,
   allowedRoles
 }: AuthGuardProps) {
-  const { isAuthenticated, user, isLoadingAuth, isLoggingOut } = useAuth()
+  const { isAuthenticated, user, isLoadingAuth } = useAuth()
   const location = useLocation()
 
   useEffect(() => {

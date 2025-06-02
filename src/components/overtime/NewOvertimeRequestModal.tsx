@@ -2,7 +2,6 @@ import React, { useState, useMemo, useEffect, useRef, useCallback } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { useDailyOvertimeRecords, useSearchableInfiniteEmployees } from "@/hooks/useQueryHooks";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
@@ -14,6 +13,7 @@ import { toast as sonnerToast } from "sonner";
 import { calculateOvertimeHours, getCompanyOvertimeThreshold } from "@/utils/overtimeUtils";
 import { Loader2 } from "lucide-react";
 import { useDebounce } from "@/hooks/useDebounce";
+import { JustificationInput } from "./form/JustificationInput";
 
 interface NewOvertimeRequestModalProps {
   open: boolean;
@@ -37,14 +37,18 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
   const [fromDate, setFromDate] = useState<string>("");
   const [startTime, setStartTime] = useState<string>("");
   const [endTime, setEndTime] = useState<string>("");
-  const [reason, setReason] = useState<string>("");
+  const [justification, setJustification] = useState<string>("");
+  const [customReasonData, setCustomReasonData] = useState<{
+    main_title: string;
+    reason_text: string;
+  }>({ main_title: "", reason_text: "" });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [employeeSearch, setEmployeeSearch] = useState("");
   
   // Debounce the search input to avoid too many requests
   const debouncedSearch = useDebounce(employeeSearch, 300);
-  
+
   // Sanitize search input to prevent SQL injection
   const sanitizedSearch = useMemo(() => {
     if (!debouncedSearch) return '';
@@ -71,7 +75,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       setFromDate('');
       setStartTime('');
       setEndTime('');
-      setReason('');
+      setJustification('');
       setError(null);
       setEmployeeSearch('');
     }
@@ -212,8 +216,11 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     e.preventDefault();
     
     try {
-      // Validate required fields
-      if (!selectedEmployee || !fromDate || !startTime || !endTime || !reason) {
+      // Validate required fields - check for both predefined and custom reason modes
+      const hasCustomReason = customReasonData.main_title.trim() && customReasonData.reason_text.trim();
+      const hasValidJustification = hasCustomReason || justification.trim();
+        
+      if (!selectedEmployee || !fromDate || !startTime || !endTime || !hasValidJustification) {
         toast({
           variant: "destructive",
           title: "Validation Error",
@@ -299,71 +306,120 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       // Format date for consistency
       const formattedDate = new Date(fromDate).toISOString().split('T')[0];
       
-      // Special handling for super admin requests - they are auto-approved
-      // For other roles, if over max hours, approval goes to super_admin
-      const isSuperAdmin = user?.role === 'super_admin';
-      const status = isSuperAdmin ? 'approved' : 'pending';
-      
       // Create employee name from selected employee
       const employeeName = `${selectedEmployee.firstName || ''} ${selectedEmployee.lastName || ''}`.trim();
       
-      // Get current user information for tracking who created the request
-      const currentUserName = user ? (
-        // Try different name formats based on what's available
-        user.name || 
-        `${user.firstName || ''} ${user.lastName || ''}`.trim() || 
-        `${user.first_name || ''} ${user.last_name || ''}`.trim()
-      ) : null;
-      
-      // Current timestamp for created_at and submitted_at
-      const currentTimestamp = new Date().toISOString();
-      
-      // Prepare data for insertion based on the actual table structure
-      const overtimeData = {
-        employee_id: selectedEmployee.id,
-        employee_name: employeeName,
-        department: selectedEmployee.department || '',
-        date: formattedDate,
-        hours: totalHours,
-        start_time: startTime,
-        end_time: endTime,
-        justification: reason,
-        status: status, // 'approved' for super_admin, 'pending' for others
-        submitted_at: currentTimestamp,
-        vp_approval_required: overMax, // Set to true if over threshold
-        created_by_id: user?.id || null,
-        created_by_name: currentUserName,
-        created_by_role: user?.role || null,
-        // Add approver fields if super admin is creating the request
-        ...(isSuperAdmin ? {
-          approver_id: user?.id || null,
-          approver_name: currentUserName,
-          approver_comment: 'Auto-approved by Super Admin'
-        } : {})
+      // Prepare RPC parameters
+      const rpcParams = {
+        employee_id_param: selectedEmployee.id,
+        employee_name_param: employeeName,
+        department_param: Array.isArray(selectedEmployee.department) 
+          ? selectedEmployee.department[0] || ''
+          : selectedEmployee.department || '',
+        date_param: formattedDate,
+        hours_param: totalHours,
+        start_time_param: startTime,
+        end_time_param: endTime,
       };
+
+      // Add justification parameters based on reason mode
+      const hasCustomReasonData = customReasonData.main_title.trim() && customReasonData.reason_text.trim();
       
-      console.debug('Submitting overtime request:', { overtimeData });
-      
-      // Insert the data and return the inserted record
-      const { error: insertError, data } = await supabase
-        .from('overtime_requests')
-        .insert(overtimeData)
-        .select();
-      
-      if (insertError) {
-        console.error('Error submitting overtime request:', { error: insertError });
-        setError(`Failed to submit overtime request: ${insertError.message}`);
-        return;
+      if (hasCustomReasonData) {
+        // Using custom reason - let RPC function handle the insertion
+        Object.assign(rpcParams, {
+          justification_param: null,
+          other_reason_main_title_param: customReasonData.main_title,
+          other_reason_text_param: customReasonData.reason_text
+        });
+      } else {
+        // Using predefined reason
+        Object.assign(rpcParams, {
+          justification_param: justification,
+          other_reason_main_title_param: null,
+          other_reason_text_param: null
+        });
       }
       
-      console.debug('Overtime request submitted successfully:', { data });
+      console.debug('Calling add_employee_overtime RPC with params:', rpcParams);
+      
+      // Call the RPC function
+      const { error: rpcError } = await supabase.rpc('add_employee_overtime', rpcParams);
+      
+      if (rpcError) {
+        console.error('RPC Error:', rpcError);
+        
+        // Fallback to direct insertion if RPC fails
+        console.log('RPC failed, attempting direct insertion...');
+        
+        // For fallback, we need to handle custom reasons ourselves
+        let justificationId = justification;
+        
+        if (hasCustomReasonData) {
+          try {
+            const { data: newReasonData, error: reasonError } = await supabase
+              .from('overtime_reasons')
+              .insert({
+                code: `CUSTOM_${Date.now()}`,
+                main_title: customReasonData.main_title,
+                reason: customReasonData.reason_text.trim()
+              })
+              .select('id')
+              .single();
+              
+            if (reasonError) {
+              console.error('Error inserting custom reason:', reasonError);
+              setError(`Failed to create custom reason: ${reasonError.message}`);
+              return;
+            }
+            
+            justificationId = newReasonData?.id;
+          } catch (error) {
+            console.error('Error creating custom reason:', error);
+            setError('Failed to create custom reason');
+            return;
+          }
+        }
+        
+        const overtimeData = {
+          employee_id: selectedEmployee.id,
+          employee_name: employeeName,
+          department: Array.isArray(selectedEmployee.department) 
+            ? selectedEmployee.department[0] || ''
+            : selectedEmployee.department || '',
+          date: formattedDate,
+          hours: totalHours,
+          start_time: startTime,
+          end_time: endTime,
+          justification: justificationId,
+          status: user?.role === 'super_admin' ? 'approved' : 'pending',
+          submitted_at: new Date().toISOString(),
+          vp_approval_required: overMax,
+          created_by_id: user?.id || null,
+          created_by_name: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
+          created_by_role: user?.role || null,
+        };
+        
+        const { error: insertError } = await supabase
+          .from('overtime_requests')
+          .insert(overtimeData);
+          
+        if (insertError) {
+          console.error('Direct insertion also failed:', insertError);
+          setError(`Failed to submit overtime request: ${insertError.message}`);
+          return;
+        }
+      }
+      
+      console.debug('Overtime request submitted successfully');
       
       // Reset form values
       setSelectedEmployee(null);
       setFromDate('');
       setStartTime('');
       setEndTime('');
-      setReason('');
+      setJustification('');
+      setCustomReasonData({ main_title: "", reason_text: "" });
       
       // Close the modal
       onOpenChange(false);
@@ -395,7 +451,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         <div className="space-y-4">
           {/* Employee Dropdown - Combined select and search in one component */}
           <div>
-            <label className="block mb-1 font-medium">Employee</label>
+            <label className="block mb-2 text-sm font-medium">Employee</label>
             <Select
               value={selectedEmployee?.id || ''}
               onValueChange={(value) => {
@@ -405,46 +461,48 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
                 }
               }}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="w-full h-11">
                 <SelectValue placeholder="Select employee...">
                   {selectedEmployee && (
-                    <>
-                      {selectedEmployee.firstName || ''} {selectedEmployee.lastName || ''}
-                      <span className="ml-1 text-muted-foreground">
-                        ({(overtimeStats[selectedEmployee.id] || 0).toFixed(1)}h this month)
+                    <div className="flex items-center justify-between w-full">
+                      <span className="truncate">
+                        {selectedEmployee.firstName || ''} {selectedEmployee.lastName || ''}
                       </span>
-                    </>
+                      <span className="ml-2 text-xs text-muted-foreground bg-muted px-2 py-1 rounded">
+                        {(overtimeStats[selectedEmployee.id] || 0).toFixed(1)}h this month
+                      </span>
+                    </div>
                   )}
                 </SelectValue>
               </SelectTrigger>
-              <SelectContent className="max-h-[300px] overflow-y-auto">
+              <SelectContent className="max-h-[350px] overflow-y-auto">
                 {/* Search bar at the top of the dropdown - now triggers server-side search */}
-                <div className="sticky top-0 z-10 bg-background p-2 border-b">
+                <div className="sticky top-0 z-10 bg-background p-3 border-b shadow-sm">
                   <Input
                     placeholder="Search employees by name or email..."
                     value={employeeSearch}
                     onChange={e => setEmployeeSearch(e.target.value)}
-                    className="w-full"
+                    className="w-full h-9"
                   />
                 </div>
 
                 {employeesStatus === "pending" || isRefetching ? (
-                  <div className="flex items-center justify-center p-4">
-                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                    <span className="ml-2">Searching employees...</span>
+                  <div className="flex items-center justify-center p-6">
+                    <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                    <span className="ml-2 text-sm text-muted-foreground">Searching employees...</span>
                   </div>
                 ) : employeesStatus === "error" ? (
-                  <div className="p-4 text-center text-destructive">
+                  <div className="p-6 text-center text-destructive text-sm">
                     Error loading employees. Please try again.
                   </div>
                 ) : Object.keys(groupedEmployees).length === 0 ? (
-                  <div className="p-4 text-center text-muted-foreground">
+                  <div className="p-6 text-center text-muted-foreground text-sm">
                     {employeeSearch ? "No employees match your search" : "No employees found"}
                   </div>
                 ) : (
                   Object.entries(groupedEmployees).map(([department, empList]) => (
                     <SelectGroup key={department}>
-                      <SelectLabel className="text-xs font-semibold text-muted-foreground pl-2 py-1.5">
+                      <SelectLabel className="text-xs font-semibold text-muted-foreground px-3 py-2 bg-muted/50">
                         {department} ({empList.length})
                       </SelectLabel>
                       {empList.map((emp, index) => {
@@ -453,9 +511,9 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
                         
                         return (
                           <div key={emp.id} ref={isLast ? lastEmployeeRef : null}>
-                            <SelectItem value={emp.id}>
-                              <div className="flex flex-col">
-                                <span>{emp.name}</span>
+                            <SelectItem value={emp.id} className="px-3 py-3">
+                              <div className="flex flex-col gap-1">
+                                <span className="font-medium">{emp.name}</span>
                                 <span className="text-xs text-muted-foreground">{emp.email}</span>
                               </div>
                             </SelectItem>
@@ -467,14 +525,14 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
                 )}
                 
                 {isFetchingNextPage && (
-                  <div className="flex items-center justify-center p-2 border-t">
+                  <div className="flex items-center justify-center p-3 border-t bg-muted/30">
                     <Loader2 className="h-4 w-4 animate-spin mr-2" />
                     <span className="text-sm">Loading more...</span>
                   </div>
                 )}
                 
                 {!isFetchingNextPage && hasNextPage && employees.length > 0 && (
-                  <div className="p-2 text-center text-sm text-muted-foreground border-t">
+                  <div className="p-3 text-center text-xs text-muted-foreground border-t bg-muted/20">
                     Scroll for more employees
                   </div>
                 )}
@@ -482,36 +540,56 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
             </Select>
           </div>
           {/* Date and Time */}
-          <div className="flex gap-2">
-            <div className="flex-1">
-              <label className="block mb-1 font-medium">From Date</label>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block mb-2 text-sm font-medium">From Date</label>
               <Input 
                 type="date" 
                 value={fromDate} 
                 onChange={(e) => setFromDate(e.target.value)}
+                className="h-11"
                 // Set minimum date to today
                 min={new Date().toISOString().split('T')[0]}
               />
             </div>
-            <div className="flex-1">
-              <label className="block mb-1 font-medium">Start Time</label>
-              <Input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} />
+            <div>
+              <label className="block mb-2 text-sm font-medium">Start Time</label>
+              <Input 
+                type="time" 
+                value={startTime} 
+                onChange={e => setStartTime(e.target.value)} 
+                className="h-11"
+              />
             </div>
-            <div className="flex-1">
-              <label className="block mb-1 font-medium">End Time</label>
-              <Input type="time" value={endTime} onChange={e => setEndTime(e.target.value)} />
+            <div>
+              <label className="block mb-2 text-sm font-medium">End Time</label>
+              <Input 
+                type="time" 
+                value={endTime} 
+                onChange={e => setEndTime(e.target.value)} 
+                className="h-11"
+              />
             </div>
           </div>
           {/* Total Hours */}
           <div>
-            <label className="block mb-1 font-medium">Total Hours</label>
-            <Input type="number" value={totalHours} readOnly />
-      </div>
-          {/* Reason */}
-          <div>
-            <label className="block mb-1 font-medium">Reason</label>
-            <Textarea value={reason} onChange={e => setReason(e.target.value)} />
+            <label className="block mb-2 text-sm font-medium">Total Hours</label>
+            <Input 
+              type="number" 
+              value={totalHours} 
+              readOnly 
+              className="h-11 bg-muted/50" 
+            />
           </div>
+          
+          {/* Justification Input - Component already has its own label */}
+          <JustificationInput
+            justification={justification}
+            onJustificationChange={setJustification}
+            onCustomReasonData={(data) => {
+              setCustomReasonData(data);
+            }}
+          />
           {/* Warning if over max */}
           {overMax && (
             <div className="text-sm text-amber-600 font-semibold border border-amber-200 rounded-lg p-2 bg-amber-50">

@@ -26,7 +26,6 @@ const EmployeeManagementPage = () => {
     handleChangeDeptDialogClose,
     handleChangeStatusDialogClose,
     isNewUserDialogOpen,
-    openNewUserDialog,
     handleNewUserDialogClose
   } = useEmployeeManagement();
 

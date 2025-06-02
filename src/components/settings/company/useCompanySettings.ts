@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { toast } from "sonner"
 import { CompanySettings } from "@/types"
 import { CompanyFormValues } from "./companySettingsSchema"
@@ -14,12 +14,7 @@ export function useCompanySettings() {
   const [companyId, setCompanyId] = useState<string | null>(null)
   const { user } = useAuth()
   
-  // Fetch company settings when the component mounts
-  useEffect(() => {
-    fetchCompanySettings();
-  }, [user]); // Re-fetch when user changes
-
-  const fetchCompanySettings = async () => {
+  const fetchCompanySettings = useCallback(async () => {
     try {
       setIsLoading(true)
       setError(null)
@@ -115,7 +110,12 @@ export function useCompanySettings() {
       setError(errMsg);
       toast.error("An error occurred while loading settings");
     }
-  }
+  }, [user]);
+  
+  // Fetch company settings when the component mounts
+  useEffect(() => {
+    fetchCompanySettings();
+  }, [fetchCompanySettings]); // Re-fetch when fetchCompanySettings changes
 
   const handleSaveSettings = async (data: CompanyFormValues) => {
     try {
