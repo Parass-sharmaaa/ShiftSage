@@ -13,7 +13,10 @@ describe('checkOvertimeMonthlyLimit', () => {
     email: 'john@example.com',
     role: 'employee',
     department: 'Engineering',
-    position: 'Developer'
+    position: 'Developer',
+    shift: 'Day',
+    status: 'Active',
+    residency: 'Local'
   }
   
   // Helper function to create test OvertimeRequest objects with required snake_case properties
@@ -230,7 +233,10 @@ describe('checkOvertimeMonthlyLimit', () => {
       email: 'jane@example.com',
       role: 'employee',
       department: 'Engineering',
-      position: 'Developer'
+      position: 'Developer',
+      shift: 'Day',
+      status: 'Active',
+      residency: 'Local'
     }
     
     // Checking for User 2 (Jane)

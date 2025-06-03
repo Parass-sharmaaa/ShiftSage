@@ -320,6 +320,10 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         hours_param: totalHours,
         start_time_param: startTime,
         end_time_param: endTime,
+        created_by_id_param: user?.id || null,
+        created_by_name_param: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
+        created_by_role_param: user?.role || null,
+        status_param: user?.role === 'super_admin' ? 'approved' : 'pending'
       };
 
       // Add justification parameters based on reason mode

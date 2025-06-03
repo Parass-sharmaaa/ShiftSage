@@ -9,6 +9,10 @@ export const createMockUser = (overrides?: Partial<User>): User => ({
   lastName: 'User',
   role: 'employee',
   department: 'Engineering',
+  position: 'Software Developer',
+  shift: 'Morning',
+  status: 'Active',
+  residency: 'Local',
   isActive: true,
   companyId: 'company-1',
   companyName: 'Test Company',
@@ -25,6 +29,9 @@ export const createMockEmployee = (overrides?: Partial<User>): User => ({
   role: 'employee',
   department: 'Engineering',
   position: 'Developer',
+  shift: 'Morning',
+  status: 'Active',
+  residency: 'Local',
   isActive: true,
   ...overrides
 });

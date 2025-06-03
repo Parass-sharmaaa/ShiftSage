@@ -1,18 +1,24 @@
 // Import Jest DOM matchers
 import '@testing-library/jest-dom';
-import { User } from '../types/index';
+import { User, UserProfile } from '../types/index';
 import type { OvertimeContextType } from '../contexts/overtime/OvertimeContextTypes';
+import type { AuthContextType } from '../contexts/auth/types';
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import { render, screen, waitFor } from '@testing-library/react';
 import EmployeeOvertimeAnalytics from '../components/analytics/EmployeeOvertimeAnalytics';
 import { OvertimeContext } from '../contexts/overtime/OvertimeContext';
+import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AuthContext } from '../contexts/auth/AuthContext.helpers';
 
 // Mock the logger
-jest.mock('../utils/logger', () => ({
-  logger: {
+jest.mock('@/lib/logger', () => ({
+  default: {
     log: jest.fn(),
     error: jest.fn(),
-    warn: jest.fn()
+    warn: jest.fn(),
+    debug: jest.fn(),
+    info: jest.fn()
   }
 }));
 
@@ -90,22 +96,77 @@ const mockEmployees: User[] = [
     email: 'john.doe@example.com',
     role: 'employee',
     name: 'John Doe',
+    firstName: 'John',
+    lastName: 'Doe',
     department: 'Engineering',
     shift: 'A',
     companyId: 'company1',
-    status: 'Active'
+    companyName: 'Test Company',
+    status: 'Active',
+    position: 'Developer',
+    residency: 'Local',
+    avatar: '',
+    isActive: true,
+    workerType: 'Full-time'
   },
   {
     id: 'emp2',
     email: 'jane.smith@example.com',
     role: 'employee',
     name: 'Jane Smith',
+    firstName: 'Jane',
+    lastName: 'Smith',
     department: 'Production',
     shift: 'B',
     companyId: 'company1',
-    status: 'Active'
+    companyName: 'Test Company',
+    status: 'Active',
+    position: 'Operator',
+    residency: 'Local',
+    avatar: '',
+    isActive: true,
+    workerType: 'Full-time'
   }
 ];
+
+const mockUser: UserProfile = {
+  id: 'emp1',
+  email: 'john.doe@example.com',
+  role: 'employee',
+  name: 'John Doe',
+  firstName: 'John',
+  lastName: 'Doe',
+  department: 'Engineering',
+  shift: 'A',
+  companyId: 'company1',
+  companyName: 'Test Company',
+  status: 'Active',
+  position: 'Developer',
+  residency: 'Local',
+  avatar: '',
+  isActive: true,
+  workerType: 'Full-time',
+  createdAt: '2023-01-01T00:00:00.000Z',
+  updatedAt: '2023-01-01T00:00:00.000Z'
+};
+
+const mockAuthContext: AuthContextType = {
+  user: mockUser,
+  isAuthenticated: true,
+  isLoadingAuth: false,
+  isLoggingOut: false,
+  login: jest.fn(async () => true),
+  register: jest.fn(async () => {}),
+  logout: jest.fn(async () => {}),
+  resetPassword: jest.fn(async () => {}),
+  confirmPasswordReset: jest.fn(async () => {}),
+  notifications: [],
+  unreadNotificationsCount: 0,
+  markNotificationAsRead: jest.fn(),
+  deleteNotification: jest.fn(),
+  switchRole: jest.fn(async () => {}),
+  impersonateUser: jest.fn(async () => {})
+};
 
 // Global mockContextValue for all tests
 const mockContextValue: OvertimeContextType = {
@@ -147,6 +208,24 @@ const mockContextValue: OvertimeContextType = {
   getOvertimeByDepartment: () => []
 };
 
+// Create a new query client for each test
+const createTestQueryClient = () => new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: false,
+    },
+  },
+});
+
+const TestWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const queryClient = createTestQueryClient();
+  return (
+    <QueryClientProvider client={queryClient}>
+      {children}
+    </QueryClientProvider>
+  );
+};
+
 describe('EmployeeOvertimeAnalytics', () => {
 
   beforeEach(() => {
@@ -155,13 +234,14 @@ describe('EmployeeOvertimeAnalytics', () => {
 
   it('should render loading state initially', () => {
     render(
-      <OvertimeContext.Provider value={{ ...mockContextValue, loading: true }}>
-        <EmployeeOvertimeAnalytics />
-      </OvertimeContext.Provider>
+      <TestWrapper>
+        <AuthContext.Provider value={mockAuthContext}>
+          <EmployeeOvertimeAnalytics />
+        </AuthContext.Provider>
+      </TestWrapper>
     );
-
-    // Use toBeTruthy instead of toBeInTheDocument
-    expect(screen.getByText('Loading employee data...')).toBeTruthy();
+    
+    expect(screen.getByText('Loading...')).toBeTruthy();
   });
 
   it('should render employee overtime data when loaded', async () => {

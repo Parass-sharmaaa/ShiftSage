@@ -81,9 +81,10 @@ describe('useOvertimeFormHandlers', () => {
       setJustification: jest.fn(),
       setIsLoading: jest.fn(),
       shifts: [],
-
       onRequestSubmitted: undefined,
-      resetForm: jest.fn()
+      resetForm: jest.fn(),
+      setCustomReasonData: jest.fn(),
+      setIsCustomReason: jest.fn()
     }));
     
     // Verify all handler functions are present

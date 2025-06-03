@@ -1,19 +1,30 @@
+// Mock the logger first
+const mockLogger = {
+  log: jest.fn(),
+  error: jest.fn(),
+  warn: jest.fn(),
+  debug: jest.fn(),
+  info: jest.fn()
+};
+
+jest.mock('@/lib/logger', () => ({
+  default: mockLogger
+}));
+
 import { render, screen, act } from '@testing-library/react';
 import { OvertimeList } from './OvertimeList';
-import { supabase } from '@/integrations/supabase/client';
 
-jest.mock('@/integrations/supabase/client', () => {
-  const actual = jest.requireActual('@/integrations/supabase/client');
-  return {
-    ...actual,
-    supabase: {
-      ...actual.supabase,
-      from: jest.fn(),
-      channel: jest.fn(),
-      removeChannel: jest.fn(),
-    },
-  };
-});
+// Mock supabase client - must be done before importing
+jest.mock('@/integrations/supabase/client', () => ({
+  supabase: {
+    from: jest.fn(),
+    channel: jest.fn(),
+    removeChannel: jest.fn(),
+  },
+}));
+
+// Import the mocked supabase
+import { supabase } from '@/integrations/supabase/client';
 
 describe('OvertimeList (realtime)', () => {
   const mockFetchData = [
