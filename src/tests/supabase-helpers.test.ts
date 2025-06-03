@@ -1,18 +1,14 @@
-import { throttledSupabaseRequest, safeAuthRequest } from '../utils/supabase-helpers';
-import logger from '@/lib/logger';
+// jest.mock('@/lib/logger', () => ({
+//   default: {
+//     debug: jest.fn(),
+//     error: jest.fn(),
+//     info: jest.fn(),
+//     action: jest.fn()
+//   }
+// }));
 
-
-// Mock the logger
-jest.mock('../utils/logger', () => ({
-  logger: {
-    log: jest.fn(),
-    error: jest.fn(),
-    warn: jest.fn()
-  }
-}));
-
-// Mock the supabase client
-jest.mock('../integrations/supabase/client', () => ({
+// Mock the Supabase client
+jest.mock('@/integrations/supabase/client', () => ({
   supabase: {
     auth: {
       refreshSession: jest.fn().mockResolvedValue({ data: {}, error: null }),
@@ -20,6 +16,9 @@ jest.mock('../integrations/supabase/client', () => ({
     }
   }
 }));
+
+import { throttledSupabaseRequest, safeAuthRequest } from '../utils/supabase-helpers';
+import logger from '@/lib/logger'; // This should now pick up src/lib/__mocks__/logger.ts
 
 jest.setTimeout(10000);
 describe('Supabase Helpers', () => {
@@ -112,8 +111,9 @@ describe('Supabase Helpers', () => {
         promises.push(throttledSupabaseRequest(`key-${i}`, mockFn));
       }
 
-      // Advance time to allow requests to process
-      jest.advanceTimersByTime(100);
+      // Run all pending timers and allow microtasks to flush
+      jest.runAllTimers();
+      await Promise.resolve(); // Add this to flush microtasks
 
       await Promise.all(promises);
       

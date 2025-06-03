@@ -433,7 +433,7 @@ export const useApprovalStatusData = (dateRange?: { start: string; end: string }
     queryFn: () => {
       try {
         // Filter requests based on user context
-        const filteredRequests = user?.role === 'superadmin' && user?.companyId
+        const filteredRequests = user?.role === 'super_admin' && user?.companyId
           ? overtimeRequests.filter(req => {
               const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
               return employee && employee.companyId === user.companyId;

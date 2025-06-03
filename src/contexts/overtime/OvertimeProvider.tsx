@@ -1,8 +1,7 @@
 import React, { ReactNode, useMemo, useCallback, useState } from 'react'
 import type { OvertimeRequest } from '@/types/supabase-types'
-import { OvertimeContext, OVERTIME_CONTEXT_TEST } from './OvertimeContext'
+import { OvertimeContext } from './OvertimeContext'
 import { useAuth } from '@/contexts/auth'
-logger.error('OVERTIME_CONTEXT_TEST', {OVERTIME_CONTEXT_TEST});
 
 import { useOvertimeData } from './hooks/useOvertimeData'
 import { useApprovalHandlers } from './hooks/useApprovalHandlers'

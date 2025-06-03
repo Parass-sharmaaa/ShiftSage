@@ -88,6 +88,8 @@ export const useRoleActions = (
           department: profileData.department || [],
           position: profileData.position || '',
           shift: profileData.shift || '',
+          status: profileData.status || 'Active',
+          residency: profileData.residency || 'Local',
           avatar: profileData.avatar || '',
           isActive: profileData.is_active !== false,
           createdAt: profileData.created_at || new Date().toISOString(),

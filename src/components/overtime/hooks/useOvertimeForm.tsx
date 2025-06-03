@@ -57,9 +57,7 @@ export function useOvertimeForm({ onRequestSubmitted }: UseOvertimeFormProps = {
       shifts: state.shifts,
       onRequestSubmitted,
       resetForm: state.resetForm,
-      customReasonData: state.customReasonData,
       setCustomReasonData: state.setCustomReasonData,
-      isCustomReason: state.isCustomReason,
       setIsCustomReason: state.setIsCustomReason,
     })
   

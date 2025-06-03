@@ -1,8 +1,8 @@
-
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'jsdom',
   moduleNameMapper: {
+    '^@/lib/logger$': '<rootDir>/src/lib/__mocks__/logger.ts',
     '^@/(.*)$': '<rootDir>/src/$1',
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
   },
@@ -15,5 +15,17 @@ module.exports = {
       lines: 70,
       statements: 70,
     },
+  },
+  moduleDirectories: ['node_modules', '<rootDir>/src'],
+  clearMocks: true,
+  resetMocks: true,
+  restoreMocks: true,
+  transform: {
+    '^.+\\.tsx?$': [
+      'ts-jest',
+      {
+        tsconfig: 'tsconfig.app.json',
+      },
+    ],
   },
 };

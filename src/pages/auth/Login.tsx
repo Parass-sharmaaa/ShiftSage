@@ -1,13 +1,14 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/auth";
-import { useNavigate, Link, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Eye, EyeOff, Loader2, AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import logger from '@/lib/logger';
+import ShiftSageLogo from '@/images/Shift-Sage.png';
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -66,22 +67,25 @@ const Login = () => {
   }
 
   return (
-    <div className="h-screen flex items-center justify-center bg-slate-50">
+    <div className="h-screen flex items-center justify-center bg-background">
       <div className="w-full max-w-md px-4">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-blue-600">ShiftSage</h1>
-          <p className="text-slate-600 mt-2">Overtime Management System</p>
-        </div>
-        
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-2xl">Login to ShiftSage</CardTitle>
-            <CardDescription>
-              Enter your credentials to access the dashboard
-            </CardDescription>
-          </CardHeader>
+        <Card className="shadow-md border">
+          <div className="text-center p-6">
+            <div className="mx-auto h-20 w-20 overflow-hidden rounded-full bg-background p-2 mb-4">
+              <img 
+                src={ShiftSageLogo} 
+                alt="ShiftSage Logo" 
+                className="h-full w-full object-contain"
+              />
+            </div>
+            <h1 className="text-3xl font-bold text-foreground">Login</h1>
+            <p className="text-muted-foreground mt-2">
+              Access the platform to manage the placement process
+            </p>
+          </div>
+          
           <form onSubmit={handleSubmit}>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-6 px-6">
               {loginError && (
                 <Alert variant="destructive">
                   <AlertTriangle className="h-4 w-4" />
@@ -91,26 +95,20 @@ const Login = () => {
               )}
               
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email" className="text-base font-medium">Email</Label>
                 <Input
                   id="email"
                   type="email"
-                  placeholder="your.email@example.com"
+                  placeholder="email@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
+                  className="h-12"
                 />
               </div>
+              
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Password</Label>
-                  <Link 
-                    to="/forgot-password"
-                    className="text-xs text-blue-600 hover:text-blue-800"
-                  >
-                    Forgot password?
-                  </Link>
-                </div>
+                <Label htmlFor="password" className="text-base font-medium">Password</Label>
                 <div className="relative">
                   <Input
                     id="password"
@@ -119,10 +117,11 @@ const Login = () => {
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete="current-password"
                     required
+                    className="h-12"
                   />
                   <button
                     type="button"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     onClick={() => setShowPassword(!showPassword)}
                   >
                     {showPassword ? (
@@ -133,17 +132,24 @@ const Login = () => {
                   </button>
                 </div>
               </div>
-            </CardContent>
-            <CardFooter className="flex flex-col gap-4">
-              <Button type="submit" className="w-full" disabled={isLoading}>
+              
+              <Button 
+                type="submit" 
+                className="w-full h-12 text-base font-medium"
+                disabled={isLoading}
+              >
                 {isLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     Logging in...
                   </>
-                ) : "Log in"}
+                ) : "Log In"}
               </Button>
-            </CardFooter>
+              
+              <p className="text-center text-muted-foreground text-sm mt-4">
+                Contact your administrator if you need access
+              </p>
+            </CardContent>
           </form>
         </Card>
       </div>

@@ -69,6 +69,10 @@ export async function submitDirectOvertimeHours({
       hours_param: parseFloat(hours),
       start_time_param: startTime,
       end_time_param: endTime,
+      created_by_id_param: user?.id || null,
+      created_by_name_param: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
+      created_by_role_param: user?.role || null,
+      status_param: user?.role === 'super_admin' ? 'approved' : 'pending',
       };
 
       // Handle justification based on whether it's custom or predefined
@@ -262,7 +266,10 @@ export function useDirectApiSubmission() {
           end_time: request.endTime || request.end_time,
           status: requestStatus,
           vp_approval_required: vpApprovalRequired,
-          submitted_at: new Date().toISOString()
+          submitted_at: new Date().toISOString(),
+          created_by_id: request.created_by_id || null,
+          created_by_name: request.created_by_name || null,
+          created_by_role: request.created_by_role || null
         })
         .select()
 
