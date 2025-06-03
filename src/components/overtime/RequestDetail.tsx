@@ -7,8 +7,13 @@ import { OvertimeRequest, OvertimeStatus } from "@/types";
 import { getStatusColor } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
+// Extended type for requests with joined reason text
+interface OvertimeRequestWithJustificationText extends OvertimeRequest {
+  justification_text?: string;
+}
+
 interface RequestDetailProps {
-  request: OvertimeRequest | null;
+  request: OvertimeRequestWithJustificationText | null;
 }
 
 export function RequestDetail({ request }: RequestDetailProps) {
@@ -91,7 +96,7 @@ export function RequestDetail({ request }: RequestDetailProps) {
           <p className="text-sm font-medium leading-none">Justification</p>
           <p className="text-sm text-muted-foreground">
             <FileText className="mr-2 inline-block h-4 w-4" />
-            {request.justification}
+            {request.justification_text || request.justification}
           </p>
         </div>
         <div className="space-y-1">

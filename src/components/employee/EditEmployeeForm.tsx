@@ -12,7 +12,6 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { useAuth } from "@/contexts/auth"
 import logger from '@/lib/logger';
 
 const statuses = [
@@ -72,7 +71,6 @@ interface EditEmployeeFormProps {
 }
 
 export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFormProps) {
-  const { user: currentUser } = useAuth();
   const [formData, setFormData] = useState({
     name: employee.name,
     email: employee.email,

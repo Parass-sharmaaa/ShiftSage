@@ -7,6 +7,12 @@ import { toast } from "sonner"
 import { formatEmployeeName } from '@/utils/supabaseHelpers'
 import logger from '@/lib/logger';
 
+// Define a reason structure
+interface OvertimeReason {
+  main_title: string;
+  reason: string | null;
+}
+
 /**
  * Base hook for overtime data fetching and state management
  */
@@ -29,7 +35,13 @@ export const useOvertimeBase = () => {
       
       const { data, error } = await supabase
         .from('overtime_requests')
-        .select('*')
+        .select(`
+          *,
+          overtime_reasons!justification(
+            main_title,
+            reason
+          )
+        `)
         .order('submitted_at', { ascending: false })
       
       if (error) throw error
@@ -45,7 +57,21 @@ export const useOvertimeBase = () => {
         vpApprovalRequired: req.vp_approval_required,
         approverId: req.approver_id,
         approverName: req.approver_name,
-        approverComment: req.approver_comment
+        approverComment: req.approver_comment,
+        justification_text: (() => {
+          // Extract justification text - prioritize reason column
+          if (req.overtime_reasons) {
+            if (Array.isArray(req.overtime_reasons) && req.overtime_reasons.length > 0) {
+              // Handle array format (inner join)
+              return req.overtime_reasons[0].reason || req.overtime_reasons[0].main_title || 'Unknown reason';
+            } else if (typeof req.overtime_reasons === 'object' && req.overtime_reasons !== null) {
+              // Handle object format (regular join)
+              const reasonObj = req.overtime_reasons as OvertimeReason;
+              return reasonObj.reason || reasonObj.main_title || 'Unknown reason';
+            }
+          }
+          return 'Unknown reason';
+        })()
       }))
       
       setOvertimeRequests(formattedRequests)

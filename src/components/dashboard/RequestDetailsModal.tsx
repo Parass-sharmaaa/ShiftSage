@@ -1,5 +1,5 @@
 import React from 'react';
-import { OvertimeRequest } from '@/types';
+import { OvertimeRequestWithReason } from '@/types/supabase-types';
 import { formatDate, formatHours } from '@/lib/utils';
 import {
   Dialog,
@@ -16,7 +16,7 @@ import { useOvertime } from '@/contexts/overtime/useOvertime';
 import { toast } from 'sonner';
 
 interface RequestDetailsModalProps {
-  request: OvertimeRequest | null;
+  request: OvertimeRequestWithReason | null;
   isOpen: boolean;
   onClose: () => void;
   onApprove?: (id: string) => void;
@@ -97,7 +97,7 @@ export function RequestDetailsModal({
             <div className="col-span-1 flex items-center gap-2 text-sm font-medium text-muted-foreground">
               <User className="h-4 w-4" /> Employee
             </div>
-            <div className="col-span-3 font-medium">{request.employeeName}</div>
+            <div className="col-span-3 font-medium">{request.employee_name}</div>
           </div>
 
           <div className="grid grid-cols-4 items-center gap-4">
@@ -126,7 +126,7 @@ export function RequestDetailsModal({
               <FileText className="h-4 w-4" /> Justification
             </div>
             <div className="col-span-3">
-              <p className="text-sm">{request.justification}</p>
+              <p className="text-sm">{request.justification_text || request.justification}</p>
             </div>
           </div>
 
@@ -139,7 +139,7 @@ export function RequestDetailsModal({
             </div>
           </div>
 
-          {(request.vpApprovalRequired || request.status === 'pending_vp_approval') && (
+          {(request.vp_approval_required || request.status === 'pending_vp_approval') && (
             <div className="bg-amber-50 p-3 rounded-md border border-amber-200 flex items-start gap-2 mt-2">
               <ShieldAlert className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
               <div>

@@ -21,7 +21,7 @@ export function EmployeeTabs({
   onNewUserOpenChange
 }: EmployeeTabsProps) {
   // Adapter function to convert between different parameter signatures
-  const handleDepartmentChange = (employeeId: string, newDepartment: string) => {
+  const handleDepartmentChange = (employeeId: string) => {
     // Find the employee by ID
     const employee = { id: employeeId } as Employee; // We only need the ID for this case
     onChangeDepartment(employee);

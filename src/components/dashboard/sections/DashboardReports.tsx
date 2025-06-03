@@ -1,4 +1,3 @@
-
 import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
@@ -28,10 +27,10 @@ const DashboardReports = () => {
           <Tabs defaultValue="daily-overtime" value={activeReportTab} onValueChange={setActiveReportTab}>
             <div className="border-b px-3">
               <TabsList className="bg-transparent h-12">
-                <TabsTrigger value="daily-overtime" className="data-[state=active]:bg-white data-[state=active]:shadow-none">
+                <TabsTrigger value="daily-overtime" className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-none">
                   Daily Overtime
                 </TabsTrigger>
-                <TabsTrigger value="department-allocation" className="data-[state=active]:bg-white data-[state=active]:shadow-none">
+                <TabsTrigger value="department-allocation" className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-none">
                   Department Allocation
                 </TabsTrigger>
               </TabsList>

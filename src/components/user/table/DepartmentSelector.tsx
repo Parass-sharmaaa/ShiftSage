@@ -70,7 +70,7 @@ export const DepartmentSelector = React.memo(function DepartmentSelector({
         onValueChange={handleDepartmentChange}
         disabled={isLoading}
       >
-        <SelectTrigger className="w-[180px]">
+        <SelectTrigger className="w-[180px] bg-background text-foreground">
           <SelectValue placeholder="Select department" />
         </SelectTrigger>
         <SelectContent>

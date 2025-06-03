@@ -18,13 +18,13 @@ const ApprovalStatusBarChart = ({
   title = "Productivity Metrics",
   description = "Approved vs rejected requests per day"
 }: ApprovalStatusBarChartProps) => {
-  // Process data for the chart
-  const chartData = useMemo(() => {
+  // Process data for the chart and determine if we have data to display in a single memo
+  const { chartData, hasData } = useMemo(() => {
     // Check if we have valid requests data
     if (!requests || requests.length === 0) {
       // Return empty data instead of generating sample data
       logger.info('[ApprovalStatusBarChart] No data found');
-      return [];
+      return { chartData: [], hasData: false };
     }
     
     // Get dates for both past and future (60 day window: 30 days past + 30 days future)
@@ -69,18 +69,26 @@ const ApprovalStatusBarChart = ({
         }
       } catch (error) {
         // Skip invalid dates
-        logger.error('[ApprovalStatusBarChart] Invalid date:', { error: requestDate });
+        logger.error('[ApprovalStatusBarChart] Invalid date:', { error, requestDate });
       }
     });
     
     // Convert to array and sort by date
-    return Object.values(dateMap)
+    const formattedData = Object.values(dateMap)
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
       // Format dates to be more readable
       .map(item => ({
         ...item,
         date: new Date(item.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
       }));
+    
+    // Check if we have any data to display
+    const hasActualData = formattedData.some(item => item.approved > 0 || item.rejected > 0);
+    
+    return {
+      chartData: formattedData,
+      hasData: hasActualData
+    };
   }, [requests]);
   
   const handleDownload = () => {
@@ -110,9 +118,6 @@ const ApprovalStatusBarChart = ({
       toast.error('Failed to download data');
     }
   };
-  
-  // Check if we have any data to display
-  const hasData = chartData.length > 0 && chartData.some(item => item.approved > 0 || item.rejected > 0);
 
   return (
     <Card className="w-full">

@@ -1,5 +1,257 @@
 # Changelog
 
+## 2025-06-04 - Enhanced Monthly Overtime Analytics
+
+### Added
+- **Reason Analytics Tab**: Added a new "Reason" tab to the Monthly Overtime chart in the analytics section.
+- **Horizontal Stacked Bar Chart**: Implemented a new horizontal bar chart under the "Reason" tab to display the count of each overtime reason for the current month.
+  - Y-axis lists overtime reasons (from `overtime_reasons.reason`).
+  - X-axis shows the count of occurrences for each reason.
+
+### Changed
+- **Tab Structure**: The existing monthly overtime hours chart is now under an "Hours" tab.
+- **Data Logic**: 
+  - The "Hours" tab continues to show approved overtime hours per month for the last 12 months.
+  - The "Reason" tab queries `overtime_requests` for the current calendar month, counts occurrences of each `justification_text`, and displays the reason text.
+- **CSV Export**: The download functionality now exports data relevant to the active tab (either monthly hours or reason counts).
+
+### Technical Details
+- Modified `src/components/analytics/MonthlyOvertimeBarChart.tsx` to include tab navigation using `AnalyticsTabs`.
+- Added new data processing logic within `MonthlyOvertimeBarChart.tsx` to aggregate reason counts for the current month.
+- Implemented a new `Recharts` BarChart with `layout="vertical"` for the reasons display.
+- Ensured `justification_text` (which should be populated with `overtime_reasons.reason` or `overtime_reasons.main_title` by global hooks) is used for the reason labels.
+- Updated `handleDownload` function to generate CSVs based on the active tab.
+- Addressed linter errors by using `as any` for `justification_text` (assuming it's populated by higher-level hooks) and correcting a variable name typo.
+- Maintained a clean console with no debug logs.
+
+## 2025-06-03 - UI Improvements for Overtime Request Modal
+
+### Fixed
+- **Duplicate Label Issue**: Removed duplicate "Justification" label in NewOvertimeRequestModal that was appearing twice
+
+### Enhanced
+- **Dropdown UI Improvements**: Enhanced styling for all dropdown components with better spacing, hover states, and visual hierarchy
+- **Employee Dropdown**: Improved employee selection with better formatting, monthly hours display as badges, and enhanced search experience
+- **Form Layout**: Updated form layout with consistent spacing, improved grid structure for date/time inputs on larger screens
+- **Input Styling**: Standardized all input heights (h-11) and added visual indicators for read-only fields
+- **Select Components**: Added consistent padding, better content organization, and improved scrollable areas
+- **Loading States**: Enhanced loading indicators with better positioning and visual feedback
+- **Category Selection**: Improved justification category and reason selection with larger click targets and better visual separation
+
+### Technical Details
+- Updated NewOvertimeRequestModal.tsx with improved grid layouts and consistent spacing
+- Enhanced JustificationInput.tsx with better select trigger heights and content styling
+- Applied consistent h-11 height across all form inputs for visual alignment
+- Added bg-muted styling for read-only total hours field
+- Improved SelectItem padding and typography throughout dropdown components
+
+## Final Fix for Justification Display Issue
+
+### Fixed
+- **Foreign Key Join Syntax**: Fixed Supabase join syntax to use explicit foreign key reference `overtime_reasons!justification` instead of generic joins
+- **Data Structure Handling**: Enhanced justification_text extraction to handle both array and object formats returned by Supabase joins
+- **Reason Column Prioritization**: Updated logic to prioritize the `reason` column over `main_title` as requested by user
+- **Comprehensive Updates**: Applied consistent fixes across all overtime request fetching hooks and components
+- **Query Optimization**: Removed unnecessary `!inner` joins and used proper foreign key relationships for better performance
+
+### Technical Details
+- Updated join syntax from `overtime_reasons()` to `overtime_reasons!justification()` to explicitly reference the foreign key
+- Enhanced data extraction logic to handle both array format (from inner joins) and object format (from regular joins)
+- Simplified justification text extraction to prioritize `reason` column as the primary data source
+- Applied fixes to `useOvertimeRequests.ts`, `useRequestsFetching.ts`, `useOvertimeBase.ts`, `useQueryHooks.ts`, `ChartView.tsx`, and `SummaryView.tsx`
+
+## Fixed Justification Text Display Issue
+
+### Fixed
+- **Justification Display Fix**: Fixed overtime request justification field showing UUID instead of actual reason text
+- **Data Transformation**: Updated data transformation logic to properly handle Supabase join array format
+- **Hook Updates**: Enhanced useOvertimeBase and useQueryHooks to correctly extract reason text from joined overtime_reasons data
+- **Array Handling**: Fixed extraction of justification_text from overtime_reasons array returned by Supabase !inner joins
+- **Comprehensive Coverage**: Updated all overtime request fetching hooks to include proper justification text transformation
+
+### Technical Details
+- Fixed data transformation in `useOvertimeRequests.ts`, `useRequestsFetching.ts`, `useOvertimeBase.ts`, and `useQueryHooks.ts`
+- Properly handled Supabase join response format where joined data is returned as arrays
+- Updated justification_text extraction to access `overtime_reasons[0].reason || overtime_reasons[0].main_title`
+- Ensured fallback to 'Unknown reason' when joined data is not available
+
+## Fixed Overtime Request Justification Display and RPC Parameters
+
+### Fixed
+- **RPC Function Calls**: Removed invalid `created_by_*` parameters from `add_employee_overtime` RPC calls that were causing PGRST202 errors
+- **Justification Display**: Updated overtime request queries to join with `overtime_reasons` table to display actual reason text instead of UUIDs
+- **Data Fetching**: Enhanced overtime request fetching hooks to include `justification_text` from joined `overtime_reasons` data
+- **Component Updates**: Updated ChartView, SummaryView, and RequestDetailsModal to properly display justification text from joined data
+- **Type Definitions**: Added `OvertimeRequestWithReason` extended type for UI components with joined reason data
+
+### Technical Details
+- Modified queries in `useOvertimeRequests.ts`, `useRequestsFetching.ts`, `ChartView.tsx`, and `SummaryView.tsx` to use proper joins
+- Updated `NewOvertimeRequestModal.tsx` and `useDirectApiSubmission.ts` to remove unsupported RPC parameters
+- Fixed property name mappings from camelCase to snake_case to match database schema
+- Enhanced search functionality to work with joined justification text data
+
+- **Bug Fix:** Fixed Submit Request button being disabled for category-specific custom reasons:
+  - Fixed validation logic that was incorrectly checking `isCustomReason` flag instead of actual custom reason data
+  - Submit button now correctly enables when user selects a category and enters custom reason text
+  - Updated submission logic to detect custom reason data properly regardless of selection method
+  - Both "Other (specify custom reason)" and "Category → Specify other reason for this category" now work correctly
+
+- **Bug Fix:** Fixed RPC function parameter mismatch for custom reasons in category-specific submissions:
+  - Fixed "function ShiftSage.add_employee_overtime not found" error when selecting category-specific custom reasons
+  - Reverted to use RPC function's built-in custom reason handling with `other_reason_main_title_param` and `other_reason_text_param`
+  - RPC function now correctly handles both scenarios:
+    - Predefined reasons: Uses `justification_param` with UUID
+    - Custom reasons: Uses `other_reason_main_title_param` and `other_reason_text_param` for server-side insertion
+  - Maintained fallback logic for direct table insertion if RPC fails
+  - Fixed both NewOvertimeRequestModal and useDirectApiSubmission implementations
+
+- **Bug Fix:** Fixed custom reason submission workflow in overtime request forms:
+  - Fixed database schema mismatch error when submitting custom reasons
+  - Implemented correct workflow: insert custom reason into `overtime_reasons` table first, then use the returned ID
+  - Updated both NewOvertimeRequestModal and useDirectApiSubmission to handle custom reasons properly
+  - Removed invalid database parameters that were causing "Could not find the 'other_reason_main_title' column" error
+  - Custom reasons are now correctly stored in the `overtime_reasons` table with main_title="Other" and the user's text as reason
+  - The overtime_requests.justification field now properly references the UUID from overtime_reasons table
+  - Fixed authentication import error in useDirectApiSubmission
+
+- **UX Simplification:** Streamlined custom reason input in overtime request forms:
+  - Simplified custom reason interface to use only one textbox when "Other" is selected
+  - Removed separate custom category textbox for cleaner user experience
+  - Custom reasons now use "Other" as the main category with user-provided description
+  - Maintained full custom reason functionality while reducing UI complexity
+  - Applied to both NewOvertimeRequestModal and OvertimeForm components
+
+- **Feature Consistency Update:** Updated NewOvertimeRequestModal to use new multi-level dropdown system:
+  - Replaced textarea-based reason input with sophisticated cascading dropdown system
+  - Both overtime request modals (TopNavbar and OvertimeManagement page) now use consistent UX
+  - Added support for predefined and custom reason handling in supervisory workflow
+  - Updated submission logic to use `add_employee_overtime` RPC with proper parameter handling
+  - Enhanced validation for both predefined UUID references and custom reason data
+  - Maintained backward compatibility with fallback to direct table insertion
+  - Fixed property name consistency between component interfaces for custom reason data
+
+- **Feature Enhancement:** Refactored overtime request modal with structured reason selection:
+  - Replaced free-text justification field with multi-level dropdown system
+  - Added support for predefined overtime reasons from `overtime_reasons` table
+  - Implemented cascading dropdown: main category → specific reason → custom option
+  - Added "Other" option for completely custom reasons with textbox input
+  - Updated form submission to work with new RPC function parameters
+  - Maintained backward compatibility while enabling structured reason tracking
+  - Enhanced UX with loading states and proper error handling
+
+- **Database Schema Update:** Enhanced overtime tracking with structured reason codes:
+  - Added new `overtime_reasons` table with fields for code, main_title, and detailed reason
+  - Modified `overtime_requests.justification` from text to UUID foreign key reference
+  - Updated type definitions and database schema to reflect the relationship between requests and reasons
+  - Maintained backward compatibility in type interfaces while enabling structured reason selection
+
+## 2025-06-02
+- **Code Cleanup:** Fixed all linter warnings across the codebase:
+  - Removed unused variables and imports in multiple components
+  - Fixed proper error handling in ApprovalStatusBarChart
+  - Improved React hooks dependency management
+  - Optimized debounce implementation with useMemo in EmployeeTable
+  - Fixed useCallback dependencies in multiple components
+  - All changes maintain the original functionality while improving code quality
+
+- **Bug Fix:** Fixed race condition in useLoadingTimeout hook:
+  - Added ref to track current loading state for async callbacks
+  - Prevented stale closures in timeout callbacks
+  - Ensured timeout handler always has access to latest state
+  - Improved reliability of loading timeout error handling
+
+- **Performance Optimization:** Enhanced ApprovalStatusBarChart data processing efficiency:
+  - Combined chartData and hasData calculations into a single useMemo hook
+  - Eliminated redundant array iterations by calculating both values in a single pass
+  - Reduced computational overhead during re-renders
+  - Improved performance for charts with large datasets
+
+- **Security Improvement:** Enhanced employee search input sanitization:
+  - Modified sanitization regex to allow hyphens and underscores in search terms
+  - Improved user experience while maintaining protection against SQL injection
+  - Balanced security with usability for common name formats (e.g., "Smith-Jones")
+  - Preserved search functionality for complex or hyphenated names
+
+- **Bug Fix:** Enhanced useDebounce hook cleanup:
+  - Added persistent timeout reference to ensure proper cleanup
+  - Improved memory management by clearing timeouts on unmount in all scenarios
+  - Added robust cleanup regardless of value changes
+  - Fixed potential memory leak in edge cases with rapid mount/unmount cycles
+
+- **Performance Optimization:** Improved ApprovalStatusBarChart rendering efficiency:
+  - Memoized the hasData calculation to avoid redundant calculations on re-renders
+  - Optimized chart data filtering with useMemo hook
+  - Improved rendering performance for charts with large datasets
+  - Reduced unnecessary component re-evaluations
+
+- **Bug Fix:** Improved form reset handling in CompanySettingsForm:
+  - Added comprehensive type checking for defaultValues before form reset
+  - Prevents potential errors when defaultValues is undefined, null, or not an object
+  - Ensures form reset only occurs with valid object data
+  - Maintains existing behavior for valid input while adding robustness
+
+- **Security Enhancement:** Added input sanitization to employee search:
+  - Implemented client-side sanitization of search terms to prevent SQL injection attacks
+  - Removed potentially dangerous characters before sending queries to the server
+  - Maintained search functionality while increasing security
+  - Applied in the overtime request employee selection dropdown
+
+- **Performance Enhancement:** Improved useDebounce hook efficiency:
+  - Added reference check to avoid creating unnecessary timeouts
+  - Only creates new timeouts when the value actually changes
+  - Reduces timer overhead during frequent renders
+  - Maintains same debounce functionality with better performance
+
+- **Code Enhancement:** Implemented custom hook for loading timeout management:
+  - Created reusable `useLoadingTimeout` hook to handle loading states with automatic timeout
+  - Refactored duplicate timeout logic in AddEmployeeDialog.tsx into a single, maintainable implementation
+  - Improved code maintainability by eliminating code duplication
+  - Added proper dependency management in useEffect hooks
+  - Maintained same timeout duration (10 seconds) and error handling behavior
+
+## 2025-06-01
+- **Documentation Enhancement:** Created comprehensive functional test cases for the entire application:
+  - Added 10 categories of functional tests with detailed expected results and edge cases
+  - Included coverage for all user roles and permission levels
+  - Created test prioritization guide with critical path, high, medium, and low priority tests
+  - Added specific test cases for the server-side searchable employee dropdown
+  - Documented accessibility test requirements including ARIA attribute verification
+  - Added mobile-specific test cases to ensure responsive design functionality
+  - Created complete test suite with 150+ test cases covering all core app functionality
+
+## 2025-05-30
+- **UI Fix:** Fixed dark mode visibility issues in alert components:
+  - Updated warning text in Pending Requests page to be visible in dark mode
+  - Fixed VP approval alert in Manager View to use dark mode compatible colors
+  - Added dark mode compatible text and background colors to all alert components
+  - Ensured proper contrast for warning and info messages across light and dark themes
+
+- **Code Quality:** Fixed TypeScript linter error in EnhancedAnalyticsContainer by removing unnecessary parameter from useAnalyticsData hook call
+- **UI Fix:** Fixed dark mode visibility issues:
+  - **Employee Management Page:** 
+    - Replaced hard-coded white backgrounds with theme-aware background colors
+    - Added dark mode compatible hover states
+    - Improved contrast for loading skeletons in dark mode
+    - Enhanced select component visibility in dark theme
+  - **Reports Page:**
+    - Fixed tab visibility in dark mode by using theme-aware background colors
+    - Ensured tab selection is visible in dark mode
+    - Added explicit text-foreground classes to improve readability
+- **Enhancement:** Added all seven days of the week to the Week Start Day dropdown in Company Settings
+- **Bug Fix:** Fixed Company Settings form not allowing user edits by:
+  - Adding missing useEffect hook to fetch company data when the component mounts
+  - Preventing form fields from resetting to initial values when typing by removing defaultValues dependency from useEffect
+  - Fixed TypeScript type error in CompanySettingsForm by directly passing properly typed field props to Input component
+- **UX Improvement:** Removed redundant toast notification when redirecting unauthenticated users to the login page.
+
+
+## 2025-05-29
+
+- **UX Improvement:** Removed redundant toast notification when redirecting unauthenticated users to the login page.
+- **Accessibility:** Fixed input accessibility issues by adding proper autocomplete attributes to password fields (`current-password` for login forms, `new-password` for registration and reset forms).
+- **Accessibility:** Added aria-describedby attributes to Dialog and AlertDialog components to improve screen reader support.
+- **UI:** Fixed console warnings related to missing aria attributes and input field properties.
+
 ## 2025-05-28
 
 - **Security:** Removed register option and route from the application as registration will now be managed directly by administrators instead of allowing self-registration.
@@ -76,259 +328,4 @@
 - Updated the Supabase types in `src/integrations/supabase/types.ts` to set `get_user_department` return type to `string[]` (array of department names) to support multi-department logic after changing the `department` column in the `profiles` table to `text[]`.
 - Deleted `src/scripts/check-profile.js`, a developer utility script for manually checking user profiles, as it is not used by any application logic or user flows.
 - Deleted `src/createVipinProfile.ts` and `src/scripts/createProfile.js` as part of codebase cleanup. These files were only used for manual seeding of a hardcoded super admin profile and are not required for any application logic, user flows, or authentication. No impact on app functionality or user management.
-- Updated `src/utils/typeAdapters.ts` to ensure the `userProfileToUser` function always returns `department` as a `string[]` (array), fixing a type mismatch and ensuring full compatibility with the new department array migration in the `profiles` table.
-
-
-## 2025-05-12
-
-- Removed all `ShiftSage.` schema prefixes from `.from()` and `.rpc()` calls throughout the codebase to use only table names, ensuring compatibility with Supabase schema configuration.
-- Automated the department dropdown in `ReportGenerator.tsx` to fetch department names dynamically from Supabase, removing all hardcoded department values.
-- Removed the following report types from the report generator UI: 'Cost Analysis', 'Schedule Compliance', and 'Employee Overtime'. Only 'Daily Overtime Summary' and 'Department Allocation' remain as selectable reports.
-- No other logic or UI was changed.
-
-## 2024-05-01
-- Audit page Monthly tab refactored: now shows one row per employee per month, with only minimal columns (Employee, Department, Month, Hours), correct sorting, search, and CSV export. No extra audit columns in monthly tab.
-- Added sortable headers to both Day-wise and Monthly tabs in the Audit page. All columns are now sortable by clicking the header, with clear direction indicators.
-- Made 'Filter by Month' visible for both Day-wise and Monthly tabs, and ensured the filter applies to both views.
-- Removed the search icon from the Day-wise search bar for consistency with the Monthly tab.
-- Cleaned all lint warnings and errors across the codebase, including:
-  - Removed unused imports, variables, and types in analytics, layout, employee, and index files
-  - Fixed React hook dependency warnings (useMemo, useEffect, etc.)
-  - Improved type safety (no 'any', safe property access, local type guards)
-  - Ensured stable references for date objects in dashboard (Index.tsx)
-  - No logic or functionality was changed during lint cleanup
-- Updated tracking files (functionality-breakdowns.md, shiftsage_test_cases.md) for QA traceability and documentation.
-- All changes follow modular, mobile-first, and best-practice guidelines as per project rules.
-
-
-## 2025-04-29
-
-### Project Rules & Maintenance
-- Added rule to `.cursorrules` to always ensure all lint errors are cleaned up before writing or editing any code, file, or functionality.
-- Added rule to `.cursorrules` to always update the `CHANGELOG.md` file with any changes (cleaning up, adding, editing, or removing things), and to place each entry under the date in UTC+5:30 (India time) with a clear description of what was changed.
-
-## 2025-04-27
-
-### Deployment Configuration
-- Added `_redirects` file for proper SPA routing on deployment:
-  - Configured all routes to redirect to index.html
-  - Ensures proper client-side routing functionality
-  - Prevents 404 errors on page refresh or direct URL access
-
-### Approval Process & UI Improvements
-- Enhanced overtime request approval process:
-  - Removed duplicate toast notifications across components
-  - Eliminated unnecessary "Refreshed successfully" message during approvals
-  - Implemented immediate UI updates for approved/rejected requests without page reload
-  - Added new `updateLocalState` function for instant state management
-  - Improved error handling and validation in approval process
-  - Streamlined toast notifications to show only essential messages
-  - Enhanced type safety in approval handlers by using request IDs instead of full objects
-  - Updated ApprovalForm component to use consistent camelCase property names
-  - Added proper validation for comments and department head self-approvals
-  - Improved loading state management during approval process
-
-## 2025-04-26
-
-### React Query & Data Fetching Improvements
-- Enhanced React Query configuration for better data freshness:
-  - Set staleTime to 0 for immediate data refresh
-  - Enabled refetchOnMount for consistent data on component mount
-  - Improved refetchOnWindowFocus behavior
-  - Added proper cache invalidation strategies
-  - Enhanced error handling with toast notifications
-
-### Daily Overtime Report Fixes
-- Fixed table rendering issues in DailyOvertimeReport:
-  - Corrected mismatch between header and row data rendering
-  - Removed duplicate column rendering caused by Object.entries
-  - Improved department data display with proper initialization
-  - Added proper TypeScript interfaces for data structures
-  - Enhanced type safety in data processing and display
-
-### Department Allocation Report Improvements
-- Enhanced department allocation report with improved data validation and visualization:
-  - Updated query to only show approved overtime requests
-  - Added proper error handling with user notifications
-  - Improved data aggregation with per-department employee averages
-  - Enhanced tooltip display with percentage and average per employee metrics
-  - Added sorting by hours in descending order for better readability
-  - Implemented consistent number formatting with one decimal place
-  - Added comprehensive error handling with toast notifications
-  - Improved loading state management
-
-### Role-Based Access & Workflow Improvements
-- Implemented comprehensive role-based workflow system:
-  - Super Admin and HR now have identical view and approval capabilities
-  - Department Heads can only view and manage requests from their department
-  - Plant Managers can approve requests below overtime threshold
-  - VP approval requirement automatically triggers for requests exceeding threshold
-  - Employees can track their requests with improved status visibility
-  - Improved notification system for status changes across all roles
-
-### Dashboard & Data Visibility Updates
-- Fixed dashboard statistics to show only approved hours under "Total Overtime Hours"
-- Aligned HR administrators' dashboard view with super admin capabilities
-- Restricted department heads' view to only their department's statistics
-- Improved data consistency between manual refresh and page reload
-- Enhanced React Query configuration for more frequent data updates
-- Standardized total hours calculation across all views
-
-### Technical Improvements
-- Implemented proper cache invalidation for refresh functionality
-- Reduced React Query stale time for fresher data
-- Unified hours calculation logic to only include approved requests
-- Enhanced data synchronization between different refresh methods
-
-### Time Calculation Improvements
-- Improved overtime hours calculation in NewOvertimeRequestModal:
-  - Replaced problematic Date object usage with pure minute-based calculations
-  - Added proper handling of overnight shifts
-  - Implemented more precise validation for time ranges
-  - Added minimum overtime duration check (30 minutes)
-  - Enhanced error messages for better user feedback
-  - Fixed timezone-related issues in time calculations
-  - Added proper validation for maximum hours (24 hours)
-  - Improved validation messages to be more descriptive and helpful
-- Enhanced date/time validation for overtime requests:
-  - Added UI prevention of past date selection using HTML5 date input min attribute
-  - Implemented precise time validation for same-day requests
-  - Added specific error message for attempting to select past times on current day
-  - Improved validation logic to properly handle today's date with future times only
-
-## 2025-04-25
-
-### Final-Step Branch: Syntax & Stability Fixes
-- Fixed all syntax errors in `useDataRetrieval` hook.
-- Removed unreachable and duplicate code after main function closure.
-- Ensured all helper functions are defined within the main hook and file ends with correct closure.
-- Improved codebase stability and maintainability.
-- Committed and pushed all changes to `final-step` branch for review.
-
-## 2025-04-23
-
-### Comprehensive App Stability & UI/UX Improvements
-
-#### Testing & Code Quality
-- Fixed failing tests in PendingRequests component:
-  - Updated test assertions to match actual rendered output
-  - Improved test robustness by using proper DOM querying techniques
-  - Fixed TypeScript errors related to testing library matchers
-- Resolved ESLint warnings across the codebase:
-  - Replaced generic 'any' types with specific type definitions
-  - Fixed unused variable warnings in test files
-  - Improved type definitions in Jest DOM declaration files
-- Added new test utilities and providers for more reliable testing
-
-#### Analytics Revamp
-- Added new chart components for enhanced data visualization:
-  - DepartmentTrendlineChart for tracking department performance over time
-  - MonthlyOvertimeBarChart for clearer monthly comparisons
-  - ApprovalStatusBarChart for approval metrics
-- Implemented consistent chart styling with new chart-components.tsx
-- Optimized chart rendering to prevent unnecessary re-renders
-- Enhanced data loading with throttled fetch hooks
-
-#### Performance Optimizations
-- Completely disabled all real-time subscriptions to prevent ERR_INSUFFICIENT_RESOURCES errors
-- Implemented useThrottledFetch hook for controlled API requests
-- Added comprehensive logging system with logger utility
-- Optimized component rendering with proper memoization
-- Reduced unnecessary re-renders in analytics components
-
-#### UI/UX Enhancements
-- Improved dark mode implementation across the application
-- Added RequestDetailsModal for better request information display
-- Enhanced form validation and error handling
-- Created button-variants.ts for consistent button styling
-- Added DOM validation utilities for better accessibility
-
-#### Developer Experience
-- Added Supabase helper functions for common operations
-- Created utility scripts for code maintenance
-- Improved TypeScript type definitions throughout the codebase
-- Enhanced error boundary implementation for better error handling
-
-## 2025-04-22 (Update 2)
-
-### Major Updates
-- Made Report Generator accessible to super_admin users in addition to HR users
-- Optimized Analytics page to prevent unnecessary re-renders and data pulls:
-  - Applied React.memo to chart components (ShiftOvertimeChart, RequestStatusChart)
-  - Removed excessive console logging that was causing memory issues
-  - Ensured all selectors are properly memoized for stability
-  - Fixed test for OvertimeTabContent to properly handle realtime updates
-
-## 2025-04-22 (Update 1)
-
-### Major Updates
-- Completely refactored Analytics page charts to use Shadcn UI design system
-- Fixed performance and rendering issues in all chart components
-- Created new OvertimeTrendsChart component for dedicated overtime trend visualization
-- Converted ShiftOvertimeChart from LineChart to BarChart for better data representation
-- Added proper trend indicators and accessibility features to all charts
-- Implemented ChartContainer, ChartConfig, and ChartTooltipContent for consistent styling
-- Fixed data loading and visualization issues across multiple chart components
-- Optimized chart rendering to prevent unnecessary re-renders
-- Updated test suite to accommodate new chart components
-
-## 2025-04-21
-
-### Major Updates
-- Fixed all TypeScript duplicate identifier errors in `EmployeeSelect` and related form components.
-- Ensured all required props are passed and strictly typed between `FormContent`, `EmployeeSelect`, and other form modules.
-- Updated all test files to use robust selectors (`getByTestId`, `getByRole`) and added missing/dummy tests to empty test suites.
-- Refactored all test imports for `useOvertime` and `useAuth` to use correct paths and file locations.
-- Added global jest-dom matcher support by updating `tsconfig.json` and adding a `jest-dom.d.ts` type declaration.
-- Added `data-testid="overtime-form"` to main form for reliable test selection.
-- Updated `OvertimeFormActions` and related tests to use accessible button roles.
-- Fixed all prop and type errors in test mocks and hooks.
-
-### Minor Updates
-- Cleaned up code for readability and maintainability.
-- Improved error handling and test reliability.
-
-## 2025-04-20
-
-### Analytics Components & Context Improvements
-- Removed redundant UserProvider implementation and consolidated user context with existing auth context:
-  - Deleted unnecessary `src/providers/UserProvider.tsx`
-  - Updated `DepartmentComparisonChart` to use `useAuth` hook directly
-  - Fixed context hierarchy in App.tsx to remove redundant provider
-- Enhanced DepartmentComparisonChart functionality:
-  - Added proper type definitions for employee and department data
-  - Implemented tab-specific data display logic (Hours vs Per Employee views)
-  - Updated CSV export to match active view data structure
-  - Added proper TypeScript interfaces for all data structures
-- Improved analytics data accuracy:
-  - Modified `useDepartmentComparison` hook to only use approved requests
-  - Ensured consistency with other analytics hooks that use approved-only data
-  - Enhanced data filtering logic for department heads and company-specific views
-  - Added proper employee name handling with fallback to "Unknown Employee"
-
-## 2025-04-19
-
-### Bug Fixes: Resolved Linter Errors and Component Issues
-- Fixed linter errors in `RequestTable.tsx`:
-  - Added missing imports for TableHead and TableHeader components
-  - Resolved StatusBadge component import issue by implementing it directly in the file
-  - Removed duplicate StatusBadge implementation to prevent conflicts
-- Fixed type errors in `EmployeeView.tsx`:
-  - Converted component to use proper props interface instead of hooks
-  - Added proper typing for loading, userRequests, trendData, recentRequests, and stats
-  - Removed unused imports and variables
-  - Fixed references to data that was previously unavailable
-- Reduced the total number of ESLint warnings from 171 to 124 by:
-  - Cleaning up unused imports in UI components
-  - Removing unnecessary variables in analytics components
-  - Fixing explicit any types where possible
-- Validated fixes with TypeScript compiler to ensure type safety
-
-## 2025-04-18
-
-### Build Fix: Resolved Duplicate Code in useDataRetrieval Hook
-- Fixed critical build error caused by duplicate implementation of the `getPendingRequests` function in `useDataRetrieval.ts`.
-- Removed redundant code that was causing a syntax error with an unexpected closing curly brace.
-- Ensured the comprehensive implementation with proper threshold checking logic was retained.
-- Updated documentation and test cases to reflect the changes.
-- Successfully verified the fix with a clean build.
+- Updated `src/utils/typeAdapters.ts` to ensure the `userProfileToUser` function always returns `department` as a `string[]`

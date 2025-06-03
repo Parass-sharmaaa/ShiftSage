@@ -13,7 +13,6 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CompanyFormValues, companyFormSchema } from "./companySettingsSchema"
 import { useEffect } from "react"
-import { extractSafeFieldProps } from "@/utils/dom-prop-validator"
 
 interface CompanySettingsFormProps {
   defaultValues: Partial<CompanyFormValues>
@@ -29,12 +28,17 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
     mode: 'onChange' // Validate on change instead of on submit to provide immediate feedback
   })
   
-  // Handle form reset when defaultValues change
+  // Only reset the form when defaultValues change and are different from current values
   useEffect(() => {
-    if (defaultValues) {
-      form.reset(defaultValues);
+    if (defaultValues && typeof defaultValues === 'object' && Object.keys(defaultValues).length > 0) {
+      const currentValues = form.getValues();
+      // Only reset if values are different to avoid losing user input
+      if (JSON.stringify(currentValues) !== JSON.stringify(defaultValues)) {
+        form.reset(defaultValues);
+      }
     }
-  }, [form, defaultValues]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [defaultValues]); // Run when defaultValues change but use the comparison to prevent unnecessary resets
 
   // Extract only the necessary form props to avoid DOM warnings
   const { handleSubmit } = form;
@@ -50,7 +54,11 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
               <FormLabel>Company Name</FormLabel>
               <FormControl>
                 <Input 
-                  {...extractSafeFieldProps(field)}
+                  value={field.value?.toString() || ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  name={field.name}
+                  ref={field.ref}
                   placeholder="Enter company name" 
                 />
               </FormControl>
@@ -104,6 +112,10 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
                 >
                   <option value="sunday">Sunday</option>
                   <option value="monday">Monday</option>
+                  <option value="tuesday">Tuesday</option>
+                  <option value="wednesday">Wednesday</option>
+                  <option value="thursday">Thursday</option>
+                  <option value="friday">Friday</option>
                   <option value="saturday">Saturday</option>
                 </select>
               </FormControl>

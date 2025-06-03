@@ -1,4 +1,3 @@
-
 import { useState } from "react"
 import { useAuth } from "@/contexts/auth"
 import { useNavigate, useLocation } from "react-router-dom"
@@ -68,6 +67,7 @@ export function LoginForm() {
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
                 required
               />
               <button
