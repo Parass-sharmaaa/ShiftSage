@@ -87,8 +87,9 @@ export interface OvertimeRequest {
   vp_approval_required: boolean | null;
   vpApprovalRequired?: boolean | null; // Camel case alias
   submittedById?: string; // Additional field used in code
-  created_by_name?: string;
-  created_by_role?: string;
+  created_by_id?: string; // Person who created the request
+  created_by_name?: string; // Name of the person who created the request
+  created_by_role?: string; // Role of the person who created the request
 }
 
 export interface OvertimeReason {
@@ -99,7 +100,7 @@ export interface OvertimeReason {
   date_created?: string;
 }
 
-export type OvertimeStatus = "pending" | "approved" | "rejected";
+export type OvertimeStatus = "pending" | "approved" | "rejected" | "pending_vp_approval";
 
 // Update Shift interface to include company_id
 export interface Shift {

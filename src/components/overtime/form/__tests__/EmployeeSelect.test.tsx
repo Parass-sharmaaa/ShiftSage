@@ -1,4 +1,7 @@
+// Mock the logger first, before any imports
+jest.mock('@/lib/logger');
 
+import '@testing-library/jest-dom';
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { EmployeeSelect } from '../EmployeeSelect';
@@ -22,7 +25,7 @@ describe('EmployeeSelect', () => {
       />
     );
     
-    expect(screen.getByText('Select Employee')).toBeInTheDocument();
+    expect(screen.getByText('Select Employee')).toBeTruthy();
   });
   
   test('renders employee dropdown with correct label for regular employees', () => {
@@ -35,7 +38,7 @@ describe('EmployeeSelect', () => {
       />
     );
     
-    expect(screen.getByText('Employee')).toBeInTheDocument();
+    expect(screen.getByText('Employee')).toBeTruthy();
   });
   
   test('calls onEmployeeSelect with correct values when option selected', () => {

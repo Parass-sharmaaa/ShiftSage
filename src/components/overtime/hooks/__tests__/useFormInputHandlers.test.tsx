@@ -1,4 +1,3 @@
-
 import { renderHook, act } from '@testing-library/react';
 import { useFormInputHandlers } from '../overtime-handlers/useFormInputHandlers';
 
@@ -8,12 +7,16 @@ describe('useFormInputHandlers', () => {
     const setStartTime = jest.fn();
     const setEndTime = jest.fn();
     const setJustification = jest.fn();
+    const setCustomReasonData = jest.fn();
+    const setIsCustomReason = jest.fn();
     
     const { result } = renderHook(() => useFormInputHandlers(
       setDate,
       setStartTime,
       setEndTime,
-      setJustification
+      setJustification,
+      setCustomReasonData,
+      setIsCustomReason
     ));
     
     act(() => {
@@ -28,12 +31,16 @@ describe('useFormInputHandlers', () => {
     const setStartTime = jest.fn();
     const setEndTime = jest.fn();
     const setJustification = jest.fn();
+    const setCustomReasonData = jest.fn();
+    const setIsCustomReason = jest.fn();
     
     const { result } = renderHook(() => useFormInputHandlers(
       setDate,
       setStartTime,
       setEndTime,
-      setJustification
+      setJustification,
+      setCustomReasonData,
+      setIsCustomReason
     ));
     
     act(() => {
@@ -49,12 +56,16 @@ describe('useFormInputHandlers', () => {
     const setStartTime = jest.fn();
     const setEndTime = jest.fn();
     const setJustification = jest.fn();
+    const setCustomReasonData = jest.fn();
+    const setIsCustomReason = jest.fn();
     
     const { result } = renderHook(() => useFormInputHandlers(
       setDate,
       setStartTime,
       setEndTime,
-      setJustification
+      setJustification,
+      setCustomReasonData,
+      setIsCustomReason
     ));
     
     act(() => {
@@ -70,12 +81,16 @@ describe('useFormInputHandlers', () => {
     const setStartTime = jest.fn();
     const setEndTime = jest.fn();
     const setJustification = jest.fn();
+    const setCustomReasonData = jest.fn();
+    const setIsCustomReason = jest.fn();
     
     const { result } = renderHook(() => useFormInputHandlers(
       setDate,
       setStartTime,
       setEndTime,
-      setJustification
+      setJustification,
+      setCustomReasonData,
+      setIsCustomReason
     ));
     
     act(() => {

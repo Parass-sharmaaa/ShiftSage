@@ -1,3 +1,16 @@
+// Mock the logger first to avoid initialization errors
+const mockLogger = {
+  log: jest.fn(),
+  error: jest.fn(),
+  warn: jest.fn(),
+  debug: jest.fn(),
+  info: jest.fn()
+};
+
+jest.mock('@/lib/logger', () => ({
+  default: mockLogger
+}));
+
 // Mock the useOvertimeData hook with the correct path
 jest.mock('@/contexts/overtime/hooks/useOvertimeData', () => ({
   useOvertimeData: () => ({
@@ -30,10 +43,17 @@ jest.mock('@/contexts/overtime/hooks/useOvertimeData', () => ({
 import React, { act } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Analytics from '@/pages/Analytics';
-import { OvertimeProvider } from '@/contexts/overtime';
-import { AuthProvider } from '@/contexts/auth';
-import logger from '@/lib/logger';
+
+// Create a mock query client for tests
+const createTestQueryClient = () => new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: false,
+    },
+  },
+});
 
 // Mock the necessary dependencies
 jest.mock('@/contexts/overtime', () => {
@@ -41,6 +61,7 @@ jest.mock('@/contexts/overtime', () => {
   
   return {
     ...originalModule,
+    OvertimeProvider: ({ children }: { children: React.ReactNode }) => children,
     useOvertime: () => ({
       getProductivityMetrics: () => [{ name: 'Test Metric', value: 85 }],
       getAnalyticsSummary: () => ({
@@ -97,6 +118,7 @@ jest.mock('@/contexts/auth', () => {
   
   return {
     ...originalModule,
+    AuthProvider: ({ children }: { children: React.ReactNode }) => children,
     useAuth: () => ({
       user: {
         id: '123',
@@ -111,14 +133,13 @@ jest.mock('@/contexts/auth', () => {
 
 // Helper function to render components with necessary providers and router
 const renderWithProvidersAndRouter = (component: React.ReactNode) => {
+  const queryClient = createTestQueryClient();
   return render(
-    <MemoryRouter>
-      <AuthProvider>
-        <OvertimeProvider>
-          {component}
-        </OvertimeProvider>
-      </AuthProvider>
-    </MemoryRouter>
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        {component}
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 };
 
@@ -136,13 +157,11 @@ describe('Analytics Component', () => {
     const TestWrapper = () => {
       renderCount++;
       return (
-        <MemoryRouter>
-          <AuthProvider>
-            <OvertimeProvider>
-              <Analytics />
-            </OvertimeProvider>
-          </AuthProvider>
-        </MemoryRouter>
+        <QueryClientProvider client={createTestQueryClient()}>
+          <MemoryRouter>
+            <Analytics />
+          </MemoryRouter>
+        </QueryClientProvider>
       );
     };
     
@@ -171,14 +190,13 @@ describe('Analytics Component', () => {
     // Create spy on useEffect to detect infinite loops
     const useEffectSpy = jest.spyOn(React, 'useEffect');
     
+    const queryClient = createTestQueryClient();
     render(
-      <MemoryRouter>
-        <AuthProvider>
-          <OvertimeProvider>
-            <Analytics />
-          </OvertimeProvider>
-        </AuthProvider>
-      </MemoryRouter>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <Analytics />
+        </MemoryRouter>
+      </QueryClientProvider>
     );
     
     // Wait for the component to stabilize
@@ -200,7 +218,7 @@ describe('Analytics Component', () => {
     // In test environments, React might cause more renders than in production
     // We just want to make sure it's not in an infinite loop
     const additionalCalls = useEffectSpy.mock.calls.length - callCount;
-    logger.debug('Additional useEffect calls in test', { additionalCalls });
+    mockLogger.debug('Additional useEffect calls in test', { additionalCalls });
     // Skip this assertion as it's causing test flakiness with the new chart components
     // expect(additionalCalls).toBeLessThan(50);
     

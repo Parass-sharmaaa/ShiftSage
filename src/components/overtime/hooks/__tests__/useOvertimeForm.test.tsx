@@ -1,5 +1,3 @@
-
-
 import { renderHook } from '@testing-library/react';
 import { useOvertimeForm } from '../useOvertimeForm';
 import { useOvertimeFormState } from '../useOvertimeFormState';
@@ -42,6 +40,8 @@ describe('useOvertimeForm', () => {
     showVpApprovalDialog: false,
     vpApprovalMessage: '',
     requiresSuperAdminApproval: false,
+    customReasonData: null,
+    isCustomReason: false,
     setIsLoading: jest.fn(),
     setSelectedEmployeeId: jest.fn(),
     setSelectedEmployeeName: jest.fn(),
@@ -56,6 +56,8 @@ describe('useOvertimeForm', () => {
     setShowVpApprovalDialog: jest.fn(),
     setVpApprovalMessage: jest.fn(),
     setRequiresSuperAdminApproval: jest.fn(),
+    setCustomReasonData: jest.fn(),
+    setIsCustomReason: jest.fn(),
     resetForm: jest.fn()
   };
   const mockHandlers = {
@@ -63,6 +65,8 @@ describe('useOvertimeForm', () => {
     handleShiftSelect: jest.fn(),
     handleDateChange: jest.fn(),
     handleJustificationChange: jest.fn(),
+    handleCustomReasonData: jest.fn(),
+    handleReasonModeChange: jest.fn(),
     handleSubmit: jest.fn(),
     handleCancel: jest.fn(),
     handleVpApprovalContinue: jest.fn(),
@@ -94,6 +98,10 @@ describe('useOvertimeForm', () => {
         email: mockUser.email,
         role: mockUser.role,
         department: mockUser.department,
+        position: mockUser.position,
+        shift: mockUser.shift,
+        status: mockUser.status,
+        residency: mockUser.residency,
         companyId: mockUser.companyId,
         companyName: mockUser.companyName
       },
@@ -123,6 +131,10 @@ describe('useOvertimeForm', () => {
       email: mockUser.email,
       role: mockUser.role,
       department: mockUser.department,
+      position: mockUser.position,
+      shift: mockUser.shift,
+      status: mockUser.status,
+      residency: mockUser.residency,
       companyId: mockUser.companyId,
       companyName: mockUser.companyName
     }));
@@ -149,10 +161,14 @@ describe('useOvertimeForm', () => {
       requiresSuperAdminApproval: mockState.requiresSuperAdminApproval,
       showVpApprovalDialog: mockState.showVpApprovalDialog,
       vpApprovalMessage: mockState.vpApprovalMessage,
+      customReasonData: mockState.customReasonData,
+      isCustomReason: mockState.isCustomReason,
       handleEmployeeSelect: mockHandlers.handleEmployeeSelect,
       handleShiftSelect: mockHandlers.handleShiftSelect,
       handleDateChange: mockHandlers.handleDateChange,
       handleJustificationChange: mockHandlers.handleJustificationChange,
+      handleCustomReasonData: mockHandlers.handleCustomReasonData,
+      handleReasonModeChange: mockHandlers.handleReasonModeChange,
       handleSubmit: mockHandlers.handleSubmit,
       handleCancel: mockHandlers.handleCancel,
       handleTimeChange: mockHandlers.handleTimeChange // Include new handler
