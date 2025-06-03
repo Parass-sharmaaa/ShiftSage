@@ -24,7 +24,9 @@ const EmployeeManagementPage = () => {
     handleEditDialogClose,
     handleOvertimeDialogClose,
     handleChangeDeptDialogClose,
-    handleChangeStatusDialogClose
+    handleChangeStatusDialogClose,
+    isNewUserDialogOpen,
+    handleNewUserDialogClose
   } = useEmployeeManagement();
 
   return (
@@ -35,6 +37,8 @@ const EmployeeManagementPage = () => {
         onViewOvertimeHistory={viewOvertimeHistory}
         onChangeDepartment={openChangeDepartmentDialog}
         onChangeStatus={openChangeStatusDialog}
+        isNewUserDialogOpen={isNewUserDialogOpen}
+        onNewUserOpenChange={handleNewUserDialogClose}
       />
       
       <EmployeeDialogs

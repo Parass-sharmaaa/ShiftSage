@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import React, { useCallback, useMemo } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { 
@@ -7,220 +7,266 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
-} from "@/components/ui/table";
-import { UserRole } from "@/types";
-import { getStatusBadge } from "@/utils/statusUtils";
-import { Badge } from "@/components/ui/badge";
-import { Edit, MoreHorizontal, Clock, ToggleRight, User, ArrowUpDown } from "lucide-react";
+import { User } from "@/types";
+import { Badge, BadgeProps } from "@/components/ui/badge";
+import { Edit, MoreHorizontal, Clock, ToggleRight, User as UserIcon, ArrowUpDown } from "lucide-react";
 import { DepartmentSelector } from "@/components/user/table/DepartmentSelector";
-import { getRoleLabel } from "@/lib/utils";
-
-interface Employee {
-  id: string;
-  name: string;
-  email: string;
-  role: UserRole;
-  department: string;
-  position: string;
-  status?: string;
-  shift?: string;
-  residency?: string;
-}
-
-type SortField = 'name' | 'email' | 'role' | 'department' | 'position' | 'status' | 'residency';
-type SortDirection = 'asc' | 'desc';
+import { useEmployees } from "@/contexts/employees/EmployeesContext";
+import { FixedSizeList as List } from 'react-window';
+import InfiniteLoader from 'react-window-infinite-loader';
+import { debounce } from 'lodash';
 
 interface EmployeeTableProps {
-  employees: Employee[];
-  handleDepartmentChange: (userId: string, newDepartment: string) => void;
-  viewEmployeeProfile: (employee: Employee) => void;
-  handleEditUser: (employee: Employee) => void;
-  viewOvertimeHistory: (employee: Employee) => void;
-  openChangeStatusDialog: (employee: Employee) => void;
+  handleDepartmentChange: (employeeId: string, newDepartment: string) => void;
+  viewEmployeeProfile: (employee: User) => void;
+  handleEditUser: (employee: User) => void;
+  viewOvertimeHistory: (employee: User) => void;
+  openChangeStatusDialog: (employee: User) => void;
 }
 
-export function EmployeeTable({
-  employees,
+// Define column widths as constants for consistency with more generous sizing
+const COL_WIDTHS = {
+  name: 320,         // Significantly increased width for full names
+  department: 'flex-1',   // Let department grow
+  position: 'flex-1',     // Let position grow
+  status: 140,       // Increased width for status
+  actions: 80        // Slightly increased for actions
+};
+
+// Define total table width for better usage of space
+const TOTAL_WIDTH = '100%';  // Use full available width
+
+// Define flex properties for columns to ensure proper spacing
+const COL_FLEX = {
+  name: 'flex-none',         // Don't grow or shrink
+  middle: 'flex-1',          // Let middle columns grow to fill space
+  actions: 'flex-none ml-auto' // Don't grow or shrink, push to right
+};
+
+export const EmployeeTable = React.memo(function EmployeeTable({
   handleDepartmentChange,
   viewEmployeeProfile,
   handleEditUser,
   viewOvertimeHistory,
   openChangeStatusDialog
 }: EmployeeTableProps) {
-  // Add sorting state
-  const [sortField, setSortField] = useState<SortField>('name');
-  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  const { 
+    employees, 
+    sortField: contextSortField, 
+    sortDirection: contextSortDirection, 
+    setSort,
+    hasNextPage,
+    fetchNextPage
+  } = useEmployees();
   
-  // Handle sort toggle
-  const toggleSort = (field: SortField) => {
-    if (field === sortField) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortField(field);
-      setSortDirection('asc');
-    }
-  };
-  
-  // Sort employees based on current sort field and direction
-  const sortedEmployees = useMemo(() => {
-    return [...employees].sort((a, b) => {
-      const aValue = a[sortField] || '';
-      const bValue = b[sortField] || '';
-      
-      const comparison = typeof aValue === 'string' && typeof bValue === 'string'
-        ? aValue.localeCompare(bValue)
-        : String(aValue).localeCompare(String(bValue));
-      
-      return sortDirection === 'asc' ? comparison : -comparison;
-    });
-  }, [employees, sortField, sortDirection]);
-  return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead onClick={() => toggleSort('name')} className="cursor-pointer hover:bg-muted">
-            <div className="flex items-center">
-              Name
-              {sortField === 'name' && (
-                <ArrowUpDown className="ml-2 h-4 w-4" />
-              )}
-            </div>
-          </TableHead>
-          <TableHead onClick={() => toggleSort('email')} className="cursor-pointer hover:bg-muted">
-            <div className="flex items-center">
-              Email
-              {sortField === 'email' && (
-                <ArrowUpDown className="ml-2 h-4 w-4" />
-              )}
-            </div>
-          </TableHead>
-          <TableHead onClick={() => toggleSort('role')} className="cursor-pointer hover:bg-muted">
-            <div className="flex items-center">
-              Role
-              {sortField === 'role' && (
-                <ArrowUpDown className="ml-2 h-4 w-4" />
-              )}
-            </div>
-          </TableHead>
-          <TableHead onClick={() => toggleSort('department')} className="cursor-pointer hover:bg-muted">
-            <div className="flex items-center">
-              Department
-              {sortField === 'department' && (
-                <ArrowUpDown className="ml-2 h-4 w-4" />
-              )}
-            </div>
-          </TableHead>
-          <TableHead onClick={() => toggleSort('position')} className="cursor-pointer hover:bg-muted">
-            <div className="flex items-center">
-              Position
-              {sortField === 'position' && (
-                <ArrowUpDown className="ml-2 h-4 w-4" />
-              )}
-            </div>
-          </TableHead>
-          <TableHead onClick={() => toggleSort('status')} className="cursor-pointer hover:bg-muted">
-            <div className="flex items-center">
-              Status
-              {sortField === 'status' && (
-                <ArrowUpDown className="ml-2 h-4 w-4" />
-              )}
-            </div>
-          </TableHead>
-          <TableHead onClick={() => toggleSort('residency')} className="cursor-pointer hover:bg-muted">
-            <div className="flex items-center">
-              Residency
-              {sortField === 'residency' && (
-                <ArrowUpDown className="ml-2 h-4 w-4" />
-              )}
-            </div>
-          </TableHead>
-          <TableHead>Actions</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {sortedEmployees.map(employee => (
-          <TableRow key={employee.id}>
-            <TableCell className="font-medium">
-              <div className="flex items-center gap-2">
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback>
-                    {employee.name && employee.name.length > 0 ? employee.name.charAt(0) : '?'}
-                  </AvatarFallback>
-                </Avatar>
-                {employee.name}
-              </div>
-            </TableCell>
-            <TableCell>{employee.email}</TableCell>
-            <TableCell>
-              {getRoleLabel(employee.role)}
-            </TableCell>
-            <TableCell>
-              <DepartmentSelector
-                department={employee.department || "no-department"}
-                onChange={(value) => handleDepartmentChange(employee.id, value)}
-              />
-            </TableCell>
-            <TableCell>{employee.position}</TableCell>
-            <TableCell>
-              {getStatusBadge(employee.status || 'Active')}
-            </TableCell>
-            <TableCell>
-              {employee.residency ? (
-                <Badge variant="outline" className={
-                  employee.residency.trim().toLowerCase() === 'resident'
-                    ? "bg-green-50 text-green-700 border-green-200"
-                    : employee.residency.trim().toLowerCase() === 'non-resident'
-                    ? "bg-blue-50 text-blue-700 border-blue-200"
-                    : "bg-gray-50 text-gray-500 border-gray-200"
-                }>
-                  {employee.residency}
-                </Badge>
-              ) : (
-                <Badge variant="outline" className="bg-gray-50 text-gray-500 border-gray-200">
-                  Unknown
-                </Badge>
-              )}
-            </TableCell>
-            <TableCell>
-              <div className="flex items-center gap-2">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                      <MoreHorizontal className="h-4 w-4" />
-                      <span className="sr-only">Open menu</span>
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => viewEmployeeProfile(employee)}>
-                      <User className="mr-2 h-4 w-4" />
-                      View Profile
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleEditUser(employee)}>
-                      <Edit className="mr-2 h-4 w-4" />
-                      Edit employee
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => viewOvertimeHistory(employee)}>
-                      <Clock className="mr-2 h-4 w-4" />
-                      View overtime history
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => openChangeStatusDialog(employee)}>
-                      <ToggleRight className="mr-2 h-4 w-4" />
-                      Change status
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+  // Create a debounced version of fetchNextPage
+  const debouncedFetchNextPage = useMemo(() => 
+    debounce(() => {
+      if (hasNextPage) {
+        fetchNextPage();
+      }
+    }, 300),
+    [hasNextPage, fetchNextPage]
   );
-}
+
+  // Set up for infinite loader
+  const itemCount = hasNextPage ? employees.length + 1 : employees.length;
+  const loadMoreItems = useCallback((startIndex: number): Promise<void> => {
+    if (startIndex >= employees.length - 10) {
+      debouncedFetchNextPage();
+      return Promise.resolve();
+    }
+    return Promise.resolve();
+  }, [employees.length, debouncedFetchNextPage]);
+  
+  const isItemLoaded = useCallback((index: number) => {
+    return !hasNextPage || index < employees.length;
+  }, [hasNextPage, employees.length]);
+
+  const toggleSort = useCallback((field: string) => {
+    const newDirection = contextSortField === field && contextSortDirection === 'asc' ? 'desc' : 'asc';
+    setSort(field, newDirection);
+  }, [contextSortField, contextSortDirection, setSort]);
+
+  // Standardize status badge styling to ensure consistency
+  const getStatusBadge = useCallback((status: string): BadgeProps['variant'] => {
+    switch (status?.toLowerCase()) {
+      case "active":
+        return "default";  // Always use default style for active status
+      case "on_leave":
+        return "outline";
+      case "terminated":
+        return "destructive";
+      default:
+        return "secondary";
+    }
+  }, []);
+  
+  // Row renderer for virtualized list
+  const rowRenderer = useCallback(({ index, style }: { index: number; style: React.CSSProperties }) => {
+    if (!isItemLoaded(index)) {
+      // Loading row placeholder
+      return (
+        <div style={{ ...style, width: '100%' }} className="flex items-center justify-center py-4 border-b border-gray-200 bg-background">
+          <div className="animate-pulse flex space-x-4 w-full">
+            <div className="rounded-full bg-slate-200 dark:bg-slate-700 h-10 w-10"></div>
+            <div className="flex-1 space-y-2 py-1">
+              <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded"></div>
+              <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded w-3/4"></div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    
+    const employee = employees[index];
+    // Ensure we have a safe department value (never null/undefined)
+    const safeDepartment = employee.department || "";
+    
+    return (
+      <div style={{ ...style, width: '100%' }} className="border-b border-gray-200 hover:bg-muted/50 bg-background">
+        <div className="flex items-center h-full">
+          {/* Name Column - Left aligned */}
+          <div style={{ width: COL_WIDTHS.name, minWidth: COL_WIDTHS.name }} className={`pl-4 pr-2 flex items-center ${COL_FLEX.name}`}>
+            <Avatar className="h-8 w-8 mr-3 flex-shrink-0">
+              <AvatarFallback>
+                {employee.name && employee.name.length > 0 ? employee.name.charAt(0).toUpperCase() : '?'}
+              </AvatarFallback>
+            </Avatar>
+            <span className="font-medium overflow-ellipsis overflow-hidden whitespace-nowrap" title={employee.name}>
+              {employee.name}
+            </span>
+          </div>
+          
+          {/* Middle columns that can grow/shrink */}
+          <div className={`flex ${COL_FLEX.middle}`}>
+            {/* Department Column */}
+            <div className="px-2 flex-1">
+              <DepartmentSelector
+                department={safeDepartment}
+                onChange={(newDepartment) => {
+                  handleDepartmentChange(employee.id, newDepartment);
+                }}
+              />
+            </div>
+            
+            {/* Position Column */}
+            <div className="px-2 truncate flex-1">
+              {employee.position}
+            </div>
+            
+            {/* Status Column */}
+            <div style={{ width: COL_WIDTHS.status, minWidth: COL_WIDTHS.status }} className="px-2">
+              <Badge 
+                variant={getStatusBadge(employee.status)}
+                className={`px-3 py-1 ${employee.status.toLowerCase() === 'active' ? 'bg-primary text-primary-foreground' : ''}`}
+              >
+                {employee.status}
+              </Badge>
+            </div>
+          </div>
+          
+          {/* Actions Column - Right aligned */}
+          <div style={{ width: COL_WIDTHS.actions, minWidth: COL_WIDTHS.actions }} className={`px-4 ${COL_FLEX.actions}`}>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0">
+                  <span className="sr-only">Open menu</span>
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => viewEmployeeProfile(employee)}>
+                  <UserIcon className="mr-2 h-4 w-4" />
+                  View Profile
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleEditUser(employee)}>
+                  <Edit className="mr-2 h-4 w-4" />
+                  Edit Employee
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => viewOvertimeHistory(employee)}>
+                  <Clock className="mr-2 h-4 w-4" />
+                  Overtime History
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => openChangeStatusDialog(employee)}>
+                  <ToggleRight className="mr-2 h-4 w-4" />
+                  Change Status
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+      </div>
+    );
+  }, [employees, handleDepartmentChange, isItemLoaded, openChangeStatusDialog, handleEditUser, viewEmployeeProfile, viewOvertimeHistory, getStatusBadge]);
+
+  return (
+    <div className="rounded-md border overflow-hidden w-full">
+      {/* Table Header - aligned with the same widths as virtualized rows */}
+      <div className="flex bg-muted/50 font-medium text-sm w-full">
+        <div 
+          onClick={() => toggleSort('name')} 
+          style={{ width: COL_WIDTHS.name, minWidth: COL_WIDTHS.name }} 
+          className={`pl-4 pr-2 py-3 cursor-pointer flex items-center ${COL_FLEX.name}`}
+        >
+          Name <ArrowUpDown className="ml-2 h-4 w-4 inline" />
+        </div>
+        
+        <div className={`flex ${COL_FLEX.middle}`}>
+          <div 
+            onClick={() => toggleSort('department')} 
+            className="px-2 py-3 cursor-pointer flex items-center flex-1"
+          >
+            Department <ArrowUpDown className="ml-2 h-4 w-4 inline" />
+          </div>
+          <div 
+            onClick={() => toggleSort('position')} 
+            className="px-2 py-3 cursor-pointer flex items-center flex-1"
+          >
+            Position <ArrowUpDown className="ml-2 h-4 w-4 inline" />
+          </div>
+          <div 
+            onClick={() => toggleSort('status')} 
+            style={{ width: COL_WIDTHS.status, minWidth: COL_WIDTHS.status }} 
+            className="px-2 py-3 cursor-pointer flex items-center"
+          >
+            Status <ArrowUpDown className="ml-2 h-4 w-4 inline" />
+          </div>
+        </div>
+        
+        <div 
+          style={{ width: COL_WIDTHS.actions, minWidth: COL_WIDTHS.actions }} 
+          className={`px-4 py-3 text-center ${COL_FLEX.actions}`}
+        >
+          Actions
+        </div>
+      </div>
+
+      {/* Virtualized List - with background color to avoid white screen during scrolling */}
+      <div className="h-[600px] w-full bg-background"> {/* Increased height for more content */}
+        <InfiniteLoader
+          isItemLoaded={isItemLoaded}
+          itemCount={itemCount}
+          loadMoreItems={loadMoreItems}
+          threshold={10}
+        >
+          {({ onItemsRendered, ref }) => (
+            <List
+              className="scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100"
+              height={600} // Increased height to match container
+              width={TOTAL_WIDTH}
+              itemCount={itemCount}
+              itemSize={56}
+              onItemsRendered={onItemsRendered}
+              ref={ref}
+              style={{ backgroundColor: 'transparent' }}
+              overscanCount={10} // Increased to reduce blank areas during scroll
+            >
+              {rowRenderer}
+            </List>
+          )}
+        </InfiniteLoader>
+      </div>
+    </div>
+  );
+});

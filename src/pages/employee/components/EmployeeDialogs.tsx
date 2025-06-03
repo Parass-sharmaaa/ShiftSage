@@ -51,7 +51,12 @@ export function EmployeeDialogs({
           </DialogHeader>
           {selectedEmployee && (
             <EmployeeProfile 
-              employee={selectedEmployee} 
+              employee={{
+                ...selectedEmployee,
+                department: Array.isArray(selectedEmployee.department) 
+                  ? selectedEmployee.department 
+                  : (selectedEmployee.department ? [selectedEmployee.department] : [])
+              }} 
               onClose={() => handleProfileDialogClose(false)} 
             />
           )}
@@ -60,7 +65,7 @@ export function EmployeeDialogs({
       
       {/* Edit Employee Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={handleEditDialogClose}>
-        <DialogContent className="sm:max-w-[700px] max-h-[80vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[800px] max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit Employee</DialogTitle>
             <DialogDescription className="sr-only">Edit employee information</DialogDescription>

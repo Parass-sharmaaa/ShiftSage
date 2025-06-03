@@ -7,6 +7,8 @@ interface EmployeeTabsProps {
   onViewOvertimeHistory: (employee: Employee) => void;
   onChangeDepartment: (employee: Employee) => void;
   onChangeStatus: (employee: Employee) => void;
+  isNewUserDialogOpen: boolean;
+  onNewUserOpenChange: (open: boolean) => void;
 }
 
 export function EmployeeTabs({
@@ -14,15 +16,28 @@ export function EmployeeTabs({
   onEdit,
   onViewOvertimeHistory,
   onChangeDepartment,
-  onChangeStatus
+  onChangeStatus,
+  isNewUserDialogOpen,
+  onNewUserOpenChange
 }: EmployeeTabsProps) {
+  // Adapter function to convert between different parameter signatures
+  const handleDepartmentChange = (employeeId: string) => {
+    // Find the employee by ID
+    const employee = { id: employeeId } as Employee; // We only need the ID for this case
+    onChangeDepartment(employee);
+  };
+
   return (
     <EmployeesSection
       onViewProfile={onViewProfile}
       onEdit={onEdit}
       onViewOvertimeHistory={onViewOvertimeHistory}
-      onChangeDepartment={onChangeDepartment}
+      onChangeDepartmentProp={handleDepartmentChange}
       onChangeStatus={onChangeStatus}
+      canCreateUsers={true}
+      isNewUserDialogOpen={isNewUserDialogOpen}
+      setIsNewUserDialogOpen={onNewUserOpenChange}
+      addEmployee={async () => {}} // Empty implementation as it's not used directly here
     />
   );
 }

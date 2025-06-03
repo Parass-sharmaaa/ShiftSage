@@ -25,7 +25,6 @@ interface User {
 interface UserFormProps {
   user: User;
   onUserChange: (user: User) => void;
-  dbDepartments: string[];
   dbShifts: string[];
   dbStatuses: string[];
   dbResidencyOptions: string[];
@@ -42,7 +41,6 @@ const assignableRoles: UserRole[] = [
 export const UserForm = ({
   user,
   onUserChange,
-  dbDepartments,
   dbShifts,
   dbStatuses,
   dbResidencyOptions
@@ -50,7 +48,6 @@ export const UserForm = ({
   const { user: currentUser } = useAuth(); // Get current user
 
   // Ensure we never use empty strings for select values
-  const effectiveDepartment = user.department || "no-department";
   const effectiveShift = user.shift || "default-shift";
   const effectiveStatus = user.status || "active";
   const effectiveResidency = user.residency || "resident";
@@ -113,23 +110,11 @@ export const UserForm = ({
       
       <div className="grid gap-2">
         <Label htmlFor="edit-department">Department</Label>
-        <Select 
-          value={effectiveDepartment} 
-          onValueChange={(value) => onUserChange({...user, department: value})}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Select department" />
-          </SelectTrigger>
-          <SelectContent>
-            {dbDepartments.length > 0 ? (
-              dbDepartments.map(dept => (
-                <SelectItem key={dept} value={dept}>{dept}</SelectItem>
-              ))
-            ) : (
-              <SelectItem value="no-department">No departments found</SelectItem>
-            )}
-          </SelectContent>
-        </Select>
+        <Input 
+          id="edit-department" 
+          value={user.department}
+          onChange={(e) => onUserChange({...user, department: e.target.value})}
+        />
       </div>
       
       <div className="grid gap-2">

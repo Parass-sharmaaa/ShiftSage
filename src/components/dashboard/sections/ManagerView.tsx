@@ -55,16 +55,16 @@ const ManagerView = ({ loading, pendingRequests, trendData }: ManagerViewProps) 
   return (
     <>
       {showVpAlert && (
-        <Alert className="mb-6 bg-amber-50 border-amber-300">
-          <ShieldAlert className="h-4 w-4 text-amber-800" />
-          <AlertTitle className="text-amber-800">Attention Required</AlertTitle>
-          <AlertDescription className="text-amber-700">
+        <Alert className="mb-6 bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800">
+          <ShieldAlert className="h-4 w-4 text-amber-800 dark:text-amber-400" />
+          <AlertTitle className="text-amber-800 dark:text-amber-400">Attention Required</AlertTitle>
+          <AlertDescription className="text-amber-700 dark:text-amber-300">
             {vpRequests.length} overtime {vpRequests.length === 1 ? 'request' : 'requests'} require your approval 
             as they exceed the {maxOvertimeHours}-hour monthly limit.
             <Button 
               variant="outline" 
               size="sm" 
-              className="mt-2 bg-amber-100 border-amber-400 hover:bg-amber-200"
+              className="mt-2 bg-amber-100 dark:bg-amber-900/50 border-amber-400 dark:border-amber-700 hover:bg-amber-200 dark:hover:bg-amber-800/70 text-amber-800 dark:text-amber-300"
               onClick={() => navigate("/pending-requests")}
             >
               Review Requests

@@ -184,7 +184,15 @@ export function useSubmissionHandlers({
                 hours,
                 justification,
                 startTime,
-                endTime
+                endTime,
+                user: user ? {
+                  id: user.id,
+                  name: user.name,
+                  firstName: user.firstName,
+                  lastName: user.lastName,
+                  role: user.role,
+                  companyId: user.companyId
+                } : undefined
               };
               const result = await submitDirectOvertimeHours(submissionProps);
               if (result.success) {
@@ -219,7 +227,15 @@ export function useSubmissionHandlers({
             hours,
             justification,
             startTime,
-            endTime
+            endTime,
+            user: user ? {
+              id: user.id,
+              name: user.name,
+              firstName: user.firstName,
+              lastName: user.lastName,
+              role: user.role,
+              companyId: user.companyId
+            } : undefined
           };
           const result = await submitDirectOvertimeHours(submissionProps);
           if (result.success) {

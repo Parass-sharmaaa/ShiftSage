@@ -1,3 +1,4 @@
+import * as React from 'react';
 import {
   Select,
   SelectContent,
@@ -5,74 +6,80 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/auth";
+import { useDepartments } from "@/hooks/useQueryHooks";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { Info } from "lucide-react"
-import logger from '@/lib/logger';
+import { Info, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
 
 interface DepartmentSelectorProps {
   department: string;
   onChange: (value: string) => void;
 }
 
-export const DepartmentSelector = ({ department, onChange }: DepartmentSelectorProps) => {
-  const [departments, setDepartments] = useState<string[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
-  const { user } = useAuth();
+// Fixed label for empty department value
+const UNASSIGNED_DEPT = "Unassigned";
 
-  const fetchDepartments = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setHasError(false);
-      let query = supabase.from('departments').select('name').eq('is_del', 'N');
-      
-      // Filter by company_id if available
-      if (user?.companyId) {
-        query = query.eq('company_id', user.companyId);
-      }
-      
-      query = query.order('name');
-      
-      const { data, error } = await query;
-          
-      if (error) throw error;
-      
-      if (data && data.length > 0) {
-        const deptNames = data.map(dept => dept.name);
-        setDepartments(deptNames);
-      }
+export const DepartmentSelector = React.memo(function DepartmentSelector({ 
+  department, 
+  onChange 
+}: DepartmentSelectorProps) {
+  const { data: departments = [], isLoading, error, refetch } = useDepartments();
+  const [availableDepartments, setAvailableDepartments] = useState<string[]>([]);
+  const hasError = !!error;
 
-      setIsLoading(false);
-    } catch (error) {
-      logger.error('Error fetching departments:', error);
-      setIsLoading(false);
-      setHasError(true);
+  // Process the current department and ensure it's a valid option
+  // This handles situations where an employee has a department not in the departments list
+  const effectiveDepartment = React.useMemo(() => {
+    if (!department || department === "" || department === "null" || department === "undefined") {
+      return UNASSIGNED_DEPT;
     }
-  }, [user]);
+    return department;
+  }, [department]);
 
+  // Ensure the current department is in the options list
   useEffect(() => {
-    fetchDepartments();
-  }, [fetchDepartments]);
+    if (departments) {
+      const deptList = [...departments];
+      
+      // Add unassigned option if not already present
+      if (!deptList.includes(UNASSIGNED_DEPT)) {
+        deptList.unshift(UNASSIGNED_DEPT);
+      }
+      
+      // Add the current department if it's not in the list (data consistency)
+      if (effectiveDepartment !== UNASSIGNED_DEPT && !deptList.includes(effectiveDepartment)) {
+        deptList.push(effectiveDepartment);
+      }
+      
+      setAvailableDepartments(deptList);
+    }
+  }, [departments, effectiveDepartment]);
 
-  const effectiveDepartment = department === "" ? "no-department" : department;
+  // Handler for value change
+  const handleDepartmentChange = (newValue: string) => {
+    // If user selects the "Unassigned" option, send empty string to backend
+    const valueToSend = newValue === UNASSIGNED_DEPT ? "" : newValue;
+    onChange(valueToSend);
+  };
 
   return (
     <div className="flex items-center gap-2">
-      <Select value={effectiveDepartment} onValueChange={(value) => onChange(value)}>
-        <SelectTrigger className="w-[180px]" disabled={isLoading}>
-          <SelectValue placeholder={isLoading ? "Loading..." : "Select department"} />
+      <Select 
+        value={effectiveDepartment} 
+        onValueChange={handleDepartmentChange}
+        disabled={isLoading}
+      >
+        <SelectTrigger className="w-[180px] bg-background text-foreground">
+          <SelectValue placeholder="Select department" />
         </SelectTrigger>
         <SelectContent>
-          {departments.length > 0 ? (
-            departments.map((dept) => (
+          {availableDepartments.length > 0 ? (
+            availableDepartments.map((dept) => (
               <SelectItem key={dept} value={dept}>{dept}</SelectItem>
             ))
           ) : (
-            <SelectItem value="no-departments">No departments found</SelectItem>
+            <SelectItem value={UNASSIGNED_DEPT}>{UNASSIGNED_DEPT}</SelectItem>
           )}
         </SelectContent>
       </Select>
@@ -91,11 +98,14 @@ export const DepartmentSelector = ({ department, onChange }: DepartmentSelectorP
               <p className="text-sm text-muted-foreground">
                 There was a problem loading departments from the database. The selection may be unavailable or outdated.
               </p>
-              <Button size="sm" onClick={fetchDepartments}>Retry</Button>
+              <Button size="sm" onClick={() => refetch()}>
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Retry
+              </Button>
             </div>
           </PopoverContent>
         </Popover>
       )}
     </div>
   );
-};
+});

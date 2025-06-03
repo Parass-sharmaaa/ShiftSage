@@ -19,8 +19,13 @@ import { ShieldAlert, UserX } from "lucide-react"
 import { useAuth } from "@/contexts/auth"
 import { Badge } from "@/components/ui/badge"
 
+// Extended type for requests with joined reason text
+interface OvertimeRequestWithJustificationText extends OvertimeRequest {
+  justification_text?: string;
+}
+
 interface ApprovalFormProps {
-  request: OvertimeRequest
+  request: OvertimeRequestWithJustificationText
   type: 'approve' | 'reject'
 }
 
@@ -150,7 +155,7 @@ export function ApprovalForm({ request, type }: ApprovalFormProps) {
             </div>
             <div className="mt-3">
               <h3 className="text-sm font-medium text-muted-foreground">Justification</h3>
-              <p className="text-base">{request.justification}</p>
+              <p className="text-base">{request.justification_text || request.justification}</p>
             </div>
           </div>
           

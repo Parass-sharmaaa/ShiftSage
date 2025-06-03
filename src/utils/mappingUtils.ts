@@ -16,7 +16,7 @@ export function mapDbRequestToOvertimeRequest(dbRequest: unknown): OvertimeReque
     startTime: req.start_time as string,
     end_time: req.end_time as string,
     endTime: req.end_time as string,
-    justification: req.justification as string,
+    justification: req.justification as string, // This is now a UUID reference
     status: req.status as string,
     submitted_at: req.submitted_at as string,
     submittedAt: req.submitted_at as string,
@@ -36,20 +36,9 @@ export function mapDbRequestToOvertimeRequest(dbRequest: unknown): OvertimeReque
 // Convert user profile to regular user
 export function userProfileToUser(profile: UserProfile | null): User | null {
   if (!profile) return null;
-  
   return {
-    id: profile.id,
-    email: profile.email,
-    role: profile.role,
-    name: profile.name,
-    firstName: profile.firstName,
-    lastName: profile.lastName,
-    department: Array.isArray(profile.department) ? profile.department : (profile.department ? [profile.department as unknown as string] : []),
-    position: profile.position,
-    avatar: profile.avatar,
-    isActive: profile.isActive,
-    workerType: profile.workerType,
-    shift: profile.shift
+    ...profile,
+    department: typeof profile.department === 'string' ? profile.department : '',
   };
 }
 

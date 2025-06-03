@@ -117,6 +117,7 @@ const Login = () => {
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
                     required
                   />
                   <button
@@ -142,12 +143,6 @@ const Login = () => {
                   </>
                 ) : "Log in"}
               </Button>
-              <div className="text-sm text-center text-muted-foreground">
-                Don't have an account?{" "}
-                <Link to="/register" className="text-blue-600 hover:text-blue-800 font-medium">
-                  Register
-                </Link>
-              </div>
             </CardFooter>
           </form>
         </Card>

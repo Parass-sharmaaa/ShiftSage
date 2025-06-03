@@ -8,21 +8,21 @@ export type UserRole =
 
 export interface User {
   id: string;
+  name: string;
   email: string;
-  role: string;
-  name?: string;
+  role: UserRole;
+  department: string;
+  position: string;
+  shift: string;
+  status: string;
+  residency: string;
   firstName?: string;
   lastName?: string;
-  department?: string[];
-  position?: string;
   avatar?: string;
   isActive?: boolean;
   workerType?: string;
-  shift?: string; 
   companyId?: string | null; 
   companyName?: string | null;
-  residency?: string; // Add residency property to User type
-  status?: string;    // Add status property as well for completeness
 }
 
 export interface Company {
@@ -46,7 +46,7 @@ export interface UserProfile extends User {
   name: string;
   firstName: string;
   lastName: string;
-  department: string[];
+  department: string;
   position: string;
   shift: string;
   avatar: string;
@@ -72,7 +72,7 @@ export interface OvertimeRequest {
   startTime?: string | null; // Camel case alias
   end_time: string | null;
   endTime?: string | null; // Camel case alias
-  justification: string;
+  justification: string; // This is now a UUID reference to overtime_reasons table
   status: string;
   submitted_at: string;
   submittedAt?: string; // Camel case alias
@@ -89,6 +89,14 @@ export interface OvertimeRequest {
   submittedById?: string; // Additional field used in code
   created_by_name?: string;
   created_by_role?: string;
+}
+
+export interface OvertimeReason {
+  id: string;
+  code: string;
+  main_title: string;
+  reason: string | null;
+  date_created?: string;
 }
 
 export type OvertimeStatus = "pending" | "approved" | "rejected";

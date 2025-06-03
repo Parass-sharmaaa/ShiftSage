@@ -64,6 +64,13 @@ export const TableSchemas = {
     read: "boolean (DEFAULT false)",
     created_at: "timestamp with time zone (NOT NULL, DEFAULT now())",
   },
+  overtime_reasons: {
+    id: "uuid (PRIMARY KEY, NOT NULL, DEFAULT gen_random_uuid(), FK → overtime_reasons.id)",
+    code: "text (UNIQUE, NOT NULL)",
+    main_title: "text (NOT NULL)",
+    reason: "text",
+    date_created: "timestamp with time zone (NOT NULL, DEFAULT now())",
+  },
   overtime_requests: {
     id: "uuid (PRIMARY KEY, NOT NULL, DEFAULT gen_random_uuid(), FK → overtime_requests.id)",
     employee_id: "text (NOT NULL)",
@@ -73,7 +80,7 @@ export const TableSchemas = {
     hours: "numeric (NOT NULL)",
     start_time: "text",
     end_time: "text",
-    justification: "text (NOT NULL)",
+    justification: "uuid (FOREIGN KEY, NOT NULL, FK → overtime_reasons.id)",
     status: "text (NOT NULL)",
     submitted_at: "timestamp with time zone (NOT NULL, DEFAULT now())",
     updated_at: "timestamp with time zone (DEFAULT now())",

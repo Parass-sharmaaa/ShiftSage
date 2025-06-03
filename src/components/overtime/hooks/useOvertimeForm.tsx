@@ -57,6 +57,10 @@ export function useOvertimeForm({ onRequestSubmitted }: UseOvertimeFormProps = {
       shifts: state.shifts,
       onRequestSubmitted,
       resetForm: state.resetForm,
+      customReasonData: state.customReasonData,
+      setCustomReasonData: state.setCustomReasonData,
+      isCustomReason: state.isCustomReason,
+      setIsCustomReason: state.setIsCustomReason,
     })
   
     // Return all necessary values and functions
@@ -80,11 +84,15 @@ export function useOvertimeForm({ onRequestSubmitted }: UseOvertimeFormProps = {
       handleDateChange: handlers.handleDateChange,
       handleTimeChange: handlers.handleTimeChange,
       handleJustificationChange: handlers.handleJustificationChange,
+      handleCustomReasonData: handlers.handleCustomReasonData,
+      handleReasonModeChange: handlers.handleReasonModeChange,
       handleSubmit: handlers.handleSubmit,
       handleCancel: handlers.handleCancel,
       resetForm: state.resetForm,
       showVpApprovalDialog: state.showVpApprovalDialog,
       vpApprovalMessage: state.vpApprovalMessage,
+      customReasonData: state.customReasonData,
+      isCustomReason: state.isCustomReason,
     }
   } catch (error) {
     toast.error("Failed to initialize overtime form")

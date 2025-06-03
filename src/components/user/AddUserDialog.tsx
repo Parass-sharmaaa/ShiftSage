@@ -31,7 +31,7 @@ interface User {
   name: string;
   email: string;
   role: UserRole;
-  department: string[];
+  department: string;
   position: string;
   shift: string;
   status: string;
@@ -61,7 +61,7 @@ export const AddUserDialog = ({
     name: '',
     email: '',
     role: 'department_head' as UserRole,
-    department: [],
+    department: '',
     shift: 'Morning',
     position: '',
     password: '',
@@ -129,7 +129,7 @@ export const AddUserDialog = ({
         if (departments && departments.length > 0) {
           setNewUser(prev => ({
             ...prev, 
-            department: [departments[0].name]
+            department: departments[0].name
           }));
         }
       } catch (error) {
@@ -184,7 +184,7 @@ export const AddUserDialog = ({
       name: '',
       email: '',
       role: 'department_head',
-      department: departments.length > 0 ? [departments[0].name] : [],
+      department: departments.length > 0 ? departments[0].name : '',
       shift: shifts.length > 0 ? shifts[0] : 'Morning',
       position: '',
       password: '',
@@ -252,7 +252,7 @@ export const AddUserDialog = ({
         name: '',
         email: '',
         role: 'department_head',
-        department: departments.length > 0 ? [departments[0].name] : [],
+        department: departments.length > 0 ? departments[0].name : '',
         shift: shifts.length > 0 ? shifts[0] : 'Morning',
         position: '',
         password: '',
@@ -352,30 +352,6 @@ export const AddUserDialog = ({
                 <SelectItem value="employee">Employee</SelectItem>
               </SelectContent>
             </Select>
-          </div>
-          
-          {/* Department Multi-Select */}
-          <div className="space-y-2">
-            <Label>Departments</Label>
-            <div className="flex flex-wrap gap-2">
-              {departments.map((dept) => (
-                <label key={dept.id} className="flex items-center gap-1">
-                  <input
-                    type="checkbox"
-                    checked={newUser.department.includes(dept.name)}
-                    onChange={() => {
-                      setNewUser((prev) => ({
-                        ...prev,
-                        department: prev.department.includes(dept.name)
-                          ? prev.department.filter((d) => d !== dept.name)
-                          : [...prev.department, dept.name],
-                      }));
-                    }}
-                  />
-                  <span>{dept.name}</span>
-                </label>
-              ))}
-            </div>
           </div>
           
           <div className="grid gap-2">

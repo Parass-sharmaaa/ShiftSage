@@ -29,6 +29,8 @@ interface UseOvertimeFormHandlersProps {
   shifts: Shift[];
   onRequestSubmitted?: () => void;
   resetForm: () => void;
+  setCustomReasonData: (data: { main_title: string; reason_text: string } | null) => void;
+  setIsCustomReason: (isCustom: boolean) => void;
 }
 
 export function useOvertimeFormHandlers({
@@ -49,7 +51,9 @@ export function useOvertimeFormHandlers({
   setIsLoading,
   shifts,
   onRequestSubmitted,
-  resetForm
+  resetForm,
+  setCustomReasonData,
+  setIsCustomReason
 }: UseOvertimeFormHandlersProps) {
   // Get submit function from context
   const { submitOvertimeRequest } = useOvertime();
@@ -72,12 +76,16 @@ export function useOvertimeFormHandlers({
   const { 
     handleDateChange,
     handleTimeChange,
-    handleJustificationChange 
+    handleJustificationChange,
+    handleCustomReasonData,
+    handleReasonModeChange
   } = useFormInputHandlers(
     setDate,
     setStartTime,
     setEndTime,
-    setJustification
+    setJustification,
+    setCustomReasonData,
+    setIsCustomReason
   );
   
   // Use navigation handlers
@@ -148,6 +156,8 @@ export function useOvertimeFormHandlers({
     handleDateChange,
     handleTimeChange,
     handleJustificationChange,
+    handleCustomReasonData,
+    handleReasonModeChange,
     handleSubmit,
     handleCancel
   };

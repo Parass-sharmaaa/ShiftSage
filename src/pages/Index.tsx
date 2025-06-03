@@ -385,18 +385,11 @@ const Index = () => {
                   <h3 className="text-lg font-medium">Trend per Department</h3>
                 </div>
                 <div>
-                  {overtimeRequests && overtimeRequests.length > 0 ? (
-                    <DepartmentTrendlineChart
-                      requests={overtimeRequests.filter(req => req.status === 'approved')}
-                      title=""
-                      description=""
-                    />
-                  ) : (
-                    <div className="flex flex-col items-center justify-center h-64 text-center text-muted-foreground">
-                      <p>No department trend data available.</p>
-                      <p className="text-sm">Data will appear here once overtime requests are processed.</p>
-                    </div>
-                  )}
+                  <DepartmentTrendlineChart
+                    requests={overtimeRequests.filter(req => req.status === 'approved')}
+                    title=""
+                    description=""
+                  />
                 </div>
               </div>
 

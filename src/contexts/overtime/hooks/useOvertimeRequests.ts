@@ -3,6 +3,12 @@ import { toast } from "sonner"
 import { supabase } from "@/integrations/supabase/client"
 import logger from "@/lib/logger"
 
+// Define a reason structure
+interface OvertimeReason {
+  main_title: string;
+  reason: string | null;
+}
+
 /**
  * Hook for overtime request submission functionality
  */
@@ -230,7 +236,13 @@ export const useOvertimeRequests = (
       
       let query = supabase
         .from('overtime_requests')
-        .select('*')
+        .select(`
+          *,
+          overtime_reasons!justification(
+            main_title,
+            reason
+          )
+        `)
         .order('submitted_at', { ascending: false })
 
       // Filter based on user role and department
@@ -253,19 +265,35 @@ export const useOvertimeRequests = (
       }
 
       // Transform the data to match our frontend model
-      const transformedRequests = data.map(request => ({
-        ...request,
-        employeeId: request.employee_id,
-        employeeName: request.employee_name,
-        startTime: request.start_time,
-        endTime: request.end_time,
-        submittedAt: request.submitted_at,
-        updatedAt: request.updated_at,
-        vpApprovalRequired: request.vp_approval_required,
-        approverId: request.approver_id,
-        approverName: request.approver_name,
-        approverComment: request.approver_comment
-      }))
+      const transformedRequests = data.map(request => {
+        return {
+          ...request,
+          employeeId: request.employee_id,
+          employeeName: request.employee_name,
+          startTime: request.start_time,
+          endTime: request.end_time,
+          submittedAt: request.submitted_at,
+          updatedAt: request.updated_at,
+          vpApprovalRequired: request.vp_approval_required,
+          approverId: request.approver_id,
+          approverName: request.approver_name,
+          approverComment: request.approver_comment,
+          justification_text: (() => {
+            // Extract justification text - prioritize reason column
+            if (request.overtime_reasons) {
+              if (Array.isArray(request.overtime_reasons) && request.overtime_reasons.length > 0) {
+                // Handle array format (inner join)
+                return request.overtime_reasons[0].reason || request.overtime_reasons[0].main_title || 'Unknown reason';
+              } else if (typeof request.overtime_reasons === 'object' && request.overtime_reasons !== null) {
+                // Handle object format (regular join)
+                const reasonObj = request.overtime_reasons as OvertimeReason;
+                return reasonObj.reason || reasonObj.main_title || 'Unknown reason';
+              }
+            }
+            return 'Unknown reason';
+          })()
+        }
+      })
 
       setOvertimeRequests(transformedRequests)
       return true

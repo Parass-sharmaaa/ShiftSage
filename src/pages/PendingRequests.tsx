@@ -87,10 +87,10 @@ const PendingRequests = () => {
       </div>
       
       {(user?.role === 'plant_manager' || user?.role === 'hr') && (
-        <Alert variant="default" className="bg-blue-50 border-blue-200">
-          <InfoIcon className="h-4 w-4 text-blue-600" />
-          <AlertTitle>Overtime Approval Thresholds</AlertTitle>
-          <AlertDescription className="text-sm mt-1">
+        <Alert variant="default" className="bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800">
+          <InfoIcon className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+          <AlertTitle className="text-foreground">Overtime Approval Thresholds</AlertTitle>
+          <AlertDescription className="text-sm mt-1 text-foreground">
             Requests that exceed the company's monthly overtime threshold will be automatically routed to 
             VP/Super Admin for approval and won't appear in your pending list. VP approval is required when an 
             employee's total monthly overtime hours exceed the company limit.
@@ -108,9 +108,9 @@ const PendingRequests = () => {
           onActionComplete={handleManualRefresh}
         />
       ) : (
-        <Alert variant="destructive" className="bg-red-50 border-red-200">
-          <AlertTitle>Access Denied</AlertTitle>
-          <AlertDescription className="text-sm mt-1">
+        <Alert variant="destructive" className="bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800">
+          <AlertTitle className="text-destructive">Access Denied</AlertTitle>
+          <AlertDescription className="text-sm mt-1 text-destructive">
             You do not have permission to view this page.
           </AlertDescription>
         </Alert>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { 
   Dialog, 
   DialogContent, 
@@ -17,6 +17,55 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/auth"
 import logger from '@/lib/logger';
 import { Employee as ImportedEmployeeType } from "@/pages/employee/hooks/useEmployeeManagement"; // Import the correct Employee type
+
+// Custom hook for handling loading timeouts
+const useLoadingTimeout = (initialState = false, timeoutDuration = 10000) => {
+  const [isLoading, setIsLoading] = useState(initialState);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const isLoadingRef = useRef(initialState);
+  
+  // Update ref when state changes
+  useEffect(() => {
+    isLoadingRef.current = isLoading;
+  }, [isLoading]);
+  
+  const startLoading = (errorMessage: string) => {
+    setIsLoading(true);
+    
+    // Clear any existing timeout
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+    
+    // Set a new timeout
+    timeoutRef.current = setTimeout(() => {
+      if (isLoadingRef.current) {
+        setIsLoading(false);
+        toast.error(errorMessage);
+        logger.error(errorMessage);
+      }
+    }, timeoutDuration);
+  };
+  
+  const stopLoading = () => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+    setIsLoading(false);
+  };
+  
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
+  
+  return { isLoading, startLoading, stopLoading };
+};
 
 // Define standard residency types
 const residencyTypes = [
@@ -83,7 +132,19 @@ export const AddEmployeeDialog = ({
   const [departments, setDepartments] = useState<Department[]>([]);
   const [companyId, setCompanyId] = useState<string | null>(null);
   const [shifts, setShifts] = useState<string[]>([]);
-  const [isLoadingShifts, setIsLoadingShifts] = useState(false);
+  
+  // Use custom hooks for loading states
+  const { 
+    isLoading: isLoadingDepartments, 
+    startLoading: startLoadingDepartments, 
+    stopLoading: stopLoadingDepartments 
+  } = useLoadingTimeout();
+  
+  const { 
+    isLoading: isLoadingShifts, 
+    startLoading: startLoadingShifts, 
+    stopLoading: stopLoadingShifts 
+  } = useLoadingTimeout();
   
   // Fetch company ID for the current user
   useEffect(() => {
@@ -124,6 +185,8 @@ export const AddEmployeeDialog = ({
     if (!companyId || !open) return;
     
     const fetchDepartments = async () => {
+      startLoadingDepartments('Department loading timed out. Please try again.');
+      
       try {
         logger.debug('Fetching departments for company ID', { companyId });
         const { data, error } = await supabase
@@ -149,18 +212,21 @@ export const AddEmployeeDialog = ({
       } catch (error) {
         logger.error('Error fetching departments:', error);
         toast.error('Failed to load departments');
+      } finally {
+        stopLoadingDepartments();
       }
     };
     
     fetchDepartments();
-  }, [companyId, open]);
+  }, [companyId, open, startLoadingDepartments, stopLoadingDepartments]);
   
   // Fetch shifts
   useEffect(() => {
     if (!open) return;
     
     const fetchShifts = async () => {
-      setIsLoadingShifts(true);
+      startLoadingShifts('Shifts loading timed out. Please try again.');
+      
       try {
         const { data, error } = await supabase
           .from('shifts')
@@ -185,12 +251,12 @@ export const AddEmployeeDialog = ({
         logger.error('Error fetching shifts:', error);
         toast.error('Failed to load shifts');
       } finally {
-        setIsLoadingShifts(false);
+        stopLoadingShifts();
       }
     };
     
     fetchShifts();
-  }, [open]);
+  }, [open, startLoadingShifts, stopLoadingShifts]);
   
   // Reset form when dialog opens/closes
   useEffect(() => {
@@ -381,16 +447,27 @@ export const AddEmployeeDialog = ({
             <Select
               value={newEmployee.department}
               onValueChange={(value: string) => setNewEmployee({ ...newEmployee, department: value })}
+              disabled={isLoadingDepartments || (departments.length === 0 && !isLoadingDepartments)}
             >
               <SelectTrigger id="department">
-                <SelectValue placeholder="Select department" />
+                <SelectValue placeholder={
+                  isLoadingDepartments 
+                    ? "Loading departments..." 
+                    : (departments.length === 0 ? "No departments available" : "Select department")
+                } />
               </SelectTrigger>
               <SelectContent>
-                {departments.map((dept) => (
-                  <SelectItem key={dept.id} value={dept.name}>
-                    {dept.name}
-                  </SelectItem>
-                ))}
+                {isLoadingDepartments ? (
+                  <SelectItem value="loading" disabled>Loading...</SelectItem>
+                ) : departments.length === 0 ? (
+                  <SelectItem value="no-departments" disabled>No departments available</SelectItem>
+                ) : (
+                  departments.map((dept) => (
+                    <SelectItem key={dept.id} value={dept.name}>
+                      {dept.name}
+                    </SelectItem>
+                  ))
+                )}
               </SelectContent>
             </Select>
           </div>

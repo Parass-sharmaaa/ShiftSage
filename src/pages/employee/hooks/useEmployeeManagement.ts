@@ -44,6 +44,7 @@ export function useEmployeeManagement() {
   const [isChangeDeptDialogOpen, setIsChangeDeptDialogOpen] = useState(false);
   const [isChangeStatusDialogOpen, setIsChangeStatusDialogOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<null | Employee>(null);
+  const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
   
   // Use useEmployees hook for data, loading state, and refetch
   const { 
@@ -116,6 +117,12 @@ export function useEmployeeManagement() {
     setIsChangeStatusDialogOpen(true);
   }, []);
 
+  const openNewUserDialog = useCallback(() => {
+    logger.debug('Opening new user dialog');
+    setSelectedEmployee(null);
+    setIsNewUserDialogOpen(true);
+  }, []);
+
   // Data update handlers
   const saveEditedUser = async (updatedEmployee: Employee) => {
     try {
@@ -152,16 +159,23 @@ export function useEmployeeManagement() {
   const saveDepartmentChange = async (userId: string, newDepartment: string) => {
     try {
       logger.debug('Saving department change', { userId, newDepartment });
+      
+      // Handle the display message appropriately based on department value
+      const displayDepartment = newDepartment === "" ? "Unassigned" : newDepartment;
+      
       const { error } = await supabase
         .from('employees')
-        .update({ department: newDepartment })
+        .update({ department: newDepartment }) // Keep sending the original value to database
         .eq('id', userId);
+        
       if (error) throw error;
+      
       // Refetch to update the list from source
       await refetchEmployeeListFromQueryHook();
       setIsChangeDeptDialogOpen(false);
-      toast.success(`Department changed to ${newDepartment} successfully`);
-    } catch {
+      toast.success(`Department changed to ${displayDepartment} successfully`);
+    } catch (error) {
+      logger.error('Failed to change department', { error });
       toast.error('Failed to change department');
     }
   };
@@ -201,7 +215,7 @@ export function useEmployeeManagement() {
     }
   };
 
-  // Dialog state handlers
+  // Dialog close handlers with consistent pattern
   const handleProfileDialogClose = (open: boolean) => {
     logger.debug('Profile dialog state change', { open });
     if (!open) {
@@ -242,6 +256,12 @@ export function useEmployeeManagement() {
     setIsChangeStatusDialogOpen(open);
   };
 
+  const handleNewUserDialogClose = (open: boolean) => {
+    logger.debug('New User dialog state change', { open });
+    // No selected employee to clear for new user dialog
+    setIsNewUserDialogOpen(open);
+  };
+
   return {
     // State
     activeTab,
@@ -261,6 +281,7 @@ export function useEmployeeManagement() {
     viewOvertimeHistory,
     openChangeDepartmentDialog,
     openChangeStatusDialog,
+    openNewUserDialog,
     saveEditedUser,
     saveDepartmentChange,
     saveStatusChange,
@@ -271,6 +292,8 @@ export function useEmployeeManagement() {
     handleEditDialogClose,
     handleOvertimeDialogClose,
     handleChangeDeptDialogClose,
-    handleChangeStatusDialogClose
+    handleChangeStatusDialogClose,
+    handleNewUserDialogClose,
+    isNewUserDialogOpen
   };
 }

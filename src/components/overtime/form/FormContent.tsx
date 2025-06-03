@@ -31,6 +31,7 @@ interface FormContentProps {
   endTime: string
   onCancel: () => void
   onSubmit: (e: React.FormEvent) => void
+  onCustomReasonData?: (data: { main_title: string; reason_text: string }) => void
 }
 
 // Helper function to generate time input class name
@@ -61,7 +62,8 @@ export const FormContent = memo(function FormContent({
   startTime,
   endTime,
   onCancel,
-  onSubmit
+  onSubmit,
+  onCustomReasonData
 }: FormContentProps) {
   // Show skeleton UI while loading
   if (isLoading) {
@@ -168,6 +170,7 @@ export const FormContent = memo(function FormContent({
         <JustificationInput
           justification={justification}
           onJustificationChange={onJustificationChange}
+          onCustomReasonData={onCustomReasonData}
         />
         
         {requiresSuperAdminApproval && (

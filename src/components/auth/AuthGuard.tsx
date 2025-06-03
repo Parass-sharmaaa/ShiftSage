@@ -16,7 +16,7 @@ export function AuthGuard({
   requireAuth = true,
   allowedRoles
 }: AuthGuardProps) {
-  const { isAuthenticated, user, isLoadingAuth, isLoggingOut } = useAuth()
+  const { isAuthenticated, user, isLoadingAuth } = useAuth()
   const location = useLocation()
 
   useEffect(() => {
@@ -42,13 +42,7 @@ export function AuthGuard({
   if (requireAuth && !isAuthenticated) {
     logger.error("Auth Guard: Redirecting to login - not authenticated", { pathname: location.pathname });
     
-    // Only show the toast if not redirected, not on login page, not on logout page, AND not currently logging out
-    const wasRedirected = location.state && location.state.from;
-    if (!isLoggingOut && !wasRedirected && location.pathname !== "/login" && location.pathname !== "/logout") { 
-      toast.error("You must be logged in to access this page", {
-        id: 'auth-required-toast' // Add unique ID
-      }); 
-    }
+    // Only log the error, no toast message
     return <Navigate to="/login" state={{ from: location }} replace />
   }
 

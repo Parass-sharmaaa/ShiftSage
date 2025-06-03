@@ -208,7 +208,7 @@ const DepartmentComparisonChart = forwardRef<DepartmentComparisonChartHandle, De
           <BarChart
             data={sortedData}
             layout="vertical"
-            margin={{ top: 20, right: 30, left: -60, bottom: 5 }}
+            margin={{ top: 20, right: 30, left: -30, bottom: 0 }}
           >
             <CartesianGrid strokeDasharray="3 3" horizontal={false} />
             <XAxis 

@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/auth"
 import logger from "@/lib/logger";
 import { useEmployees } from "@/hooks/useQueryHooks";
 import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
 
 // Define interface for employee data returned from useEmployees hook
 interface EmployeeData {
@@ -26,6 +27,7 @@ interface EmployeeData {
 export function useEmployeesList() {
   const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
   const { user } = useAuth();
+  const queryClient = useQueryClient();
 
   // Use department filter based on user role
   // If HR user has multiple departments, this will use the first one for filtering.
@@ -38,7 +40,6 @@ export function useEmployeesList() {
   const { 
     data: employeesData, 
     isLoading,
-    refetch: refetchEmployees
   } = useEmployees({
     department: departmentFilter,
     pageSize: 100 // Fetch up to 100 employees
@@ -51,7 +52,7 @@ export function useEmployeesList() {
       name: (typeof emp.name === 'string' && emp.name) ? emp.name : 'Unknown',
       email: (emp.email as string) || '',
       role: emp.role as UserRole, // Assuming emp.role is already UserRole compatible from useEmployees
-      department: (emp.department as string) || '',
+      department: typeof emp.department === 'string' ? emp.department : '',
       position: (emp.position as string) || '',
       status: (emp.status as string) || 'Active',
       shift: (emp.shift as string) || '',
@@ -74,8 +75,8 @@ export function useEmployeesList() {
       
       if (error) throw error;
       
-      // Refresh the cache after update
-      await refetchEmployees();
+      // Invalidate the main infinite employees query to ensure fresh data everywhere
+      await queryClient.invalidateQueries({ queryKey: ['employees_infinite'] });
       
       toast.success("User department updated successfully");
     } catch (error) {
@@ -133,8 +134,8 @@ export function useEmployeesList() {
       }
       
       if (data && data[0]) {
-        // Refresh the cache after adding a new employee
-        await refetchEmployees();
+        // Invalidate the main infinite employees query
+        await queryClient.invalidateQueries({ queryKey: ['employees_infinite'] });
         toast.success("Employee added successfully");
         setIsNewUserDialogOpen(false);
       }
