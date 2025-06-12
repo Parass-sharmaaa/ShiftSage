@@ -53,7 +53,10 @@ const queryClient = new QueryClient({
 });
 
 function App() {
-  logger.info("App component mounted");
+  // Only log in non-test environment
+  if (process.env.NODE_ENV !== 'test') {
+    logger.info("App component mounted");
+  }
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>

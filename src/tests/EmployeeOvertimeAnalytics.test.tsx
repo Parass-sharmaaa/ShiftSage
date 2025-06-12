@@ -236,11 +236,11 @@ describe('EmployeeOvertimeAnalytics', () => {
     render(
       <TestWrapper>
         <AuthContext.Provider value={mockAuthContext}>
-          <EmployeeOvertimeAnalytics />
+        <EmployeeOvertimeAnalytics />
         </AuthContext.Provider>
       </TestWrapper>
     );
-    
+
     expect(screen.getByText('Loading...')).toBeTruthy();
   });
 

@@ -232,7 +232,7 @@ describe('PendingRequests', () => {
 
     // Check that the refresh button exists (simplified test)
     expect(screen.getByText('Refresh')).toBeTruthy();
-    
+
     // The table should contain pending requests data
     expect(screen.getByText('Jane Smith')).toBeTruthy();
   });

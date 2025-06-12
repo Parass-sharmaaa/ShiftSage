@@ -40,7 +40,8 @@ jest.mock('@/contexts/overtime/hooks/useOvertimeData', () => ({
   })
 }));
 
-import React, { act } from 'react';
+import * as React from 'react';
+import { act } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -136,9 +137,9 @@ const renderWithProvidersAndRouter = (component: React.ReactNode) => {
   const queryClient = createTestQueryClient();
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        {component}
-      </MemoryRouter>
+    <MemoryRouter>
+          {component}
+    </MemoryRouter>
     </QueryClientProvider>
   );
 };
@@ -158,9 +159,9 @@ describe('Analytics Component', () => {
       renderCount++;
       return (
         <QueryClientProvider client={createTestQueryClient()}>
-          <MemoryRouter>
-            <Analytics />
-          </MemoryRouter>
+        <MemoryRouter>
+              <Analytics />
+        </MemoryRouter>
         </QueryClientProvider>
       );
     };
@@ -193,9 +194,9 @@ describe('Analytics Component', () => {
     const queryClient = createTestQueryClient();
     render(
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <Analytics />
-        </MemoryRouter>
+      <MemoryRouter>
+            <Analytics />
+      </MemoryRouter>
       </QueryClientProvider>
     );
     

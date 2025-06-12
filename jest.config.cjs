@@ -3,6 +3,13 @@ module.exports = {
   testEnvironment: 'jsdom',
   moduleNameMapper: {
     '^@/lib/logger$': '<rootDir>/src/lib/__mocks__/logger.ts',
+    '^\\.\\/lib\\/logger$': '<rootDir>/src/lib/__mocks__/logger.ts',
+    'src/lib/logger': '<rootDir>/src/lib/__mocks__/logger.ts',
+    '^@/integrations/supabase/client$': '<rootDir>/src/integrations/supabase/__mocks__/client.ts',
+    '^src/integrations/supabase/client$': '<rootDir>/src/integrations/supabase/__mocks__/client.ts',
+    '^(.*)integrations/supabase/client$': '<rootDir>/src/integrations/supabase/__mocks__/client.ts',
+    '^@/images/.*\\.(png|jpg|jpeg|gif|svg)$': '<rootDir>/src/test/__mocks__/fileMock.js',
+    '\\.(png|jpg|jpeg|gif|svg)$': '<rootDir>/src/test/__mocks__/fileMock.js',
     '^@/(.*)$': '<rootDir>/src/$1',
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
   },

@@ -44,7 +44,11 @@ const Login = () => {
         setLoginError("Login failed. Please check your credentials or contact the app owner.");
       }
     } catch (error) {
-      logger.error("Login failed:", error);
+      logger.error("Login failed:", { 
+        error: error instanceof Error ? error.message : String(error || "(no error details)"),
+        email,
+        timestamp: new Date().toISOString()
+      });
       setLoginError("Login failed. Please check your credentials.");
     } finally {
       setIsLoading(false);
@@ -82,8 +86,8 @@ const Login = () => {
             <p className="text-muted-foreground mt-2">
               Access the platform to manage the placement process
             </p>
-          </div>
-          
+        </div>
+        
           <form onSubmit={handleSubmit}>
             <CardContent className="space-y-6 px-6">
               {loginError && (
