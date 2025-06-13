@@ -292,3 +292,86 @@ Test Areas:
 * Input properly sanitized or parameterized  
 * Application continues functioning normally  
 * No unauthorized data access occurs
+
+**Descriptions:**
+
+
+**FT-001: Login with Valid Credentials (All Roles)**
+
+Purpose: Ensure the authentication system works correctly for all major user roles.
+
+Why It Matters: Login is a critical entry point. Ensuring role-based access guarantees secure routing and proper permissions.
+
+Covers: Role-based dashboard rendering, menu visibility, and session creation.
+
+**FT-002: Login with Invalid Credentials**
+
+Purpose: Validate that incorrect login attempts are properly handled.
+
+Why It Matters: Prevents unauthorized access and enhances UX with helpful error messages.
+
+Covers: Email/password validation, form errors, no leaks of system behavior.
+
+**FT-007: Supabase Session Persistence**
+
+Purpose: Validate that user sessions persist across browser sessions using Supabase authentication.
+
+Why It Matters: Enhances user convenience while maintaining secure access.
+
+Covers: Session token storage, automatic re-authentication, and consistent state maintenance.
+
+**FT-019: Overtime Request Creation**
+
+Purpose: Ensure overtime request submission flow works across roles and time combinations.
+
+Why It Matters: This is a core function. Accuracy and UX are critical for adoption.
+
+Covers: Form validations, time calculations, UI submission behavior, role-specific submission paths.
+
+**FT-020: Overtime Request Form Validation**
+
+Purpose: Verify all mandatory fields and validations (types, formats, lengths) are enforced.
+
+Why It Matters: Prevents faulty or incomplete data from corrupting workflows.
+
+Covers: Required/optional inputs, format enforcement, front-end & back-end validation sync.
+
+**FT-021: Overtime Calculation Accuracy**
+
+Purpose: Ensure overtime hour calculations are mathematically correct across edge cases.
+
+Why It Matters: Any miscalculation leads to employee mistrust or payroll issues.
+
+Covers: Whole, half, quarter-hour splits; overnights; boundary values.
+
+**FT-029: Approval Workflow (Below Threshold)**
+
+Purpose: Validate that requests under configured thresholds follow correct approval paths.
+
+Why It Matters: Supports streamlined workflows while respecting policy limits.
+
+Covers: Sequential approvals, visibility control, status transitions, role restrictions.
+
+**FT-030: Approval Workflow (Above Threshold)**
+
+Purpose: Confirm stricter workflow for high-hour overtime requests requiring super-admin escalation.
+
+Why It Matters: Ensures sensitive approvals go through correct oversight.
+
+Covers: Multi-level approvals, conditional logic for roles, access blocking for intermediate roles.
+
+**FT-056: Threshold Configuration Behavior**
+
+Purpose: Test the ability to modify and apply overtime threshold values in real-time.
+
+Why It Matters: Thresholds vary by org. The system must adapt without disrupting existing data.
+
+Covers: Settings persistence, instant workflow application, historical data isolation.
+
+**FT-076: SQL Injection Protection**
+
+Purpose: Prevent malicious input in forms and filters across the application.
+
+Why It Matters: SQL injection is a major security threat. Blocking it protects sensitive employee and payroll data.
+
+Covers: Inputs in login, form fields, text areas, search boxes, and admin config; validates sanitization & parameterization.

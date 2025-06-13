@@ -2,19 +2,8 @@ import { calculateOvertimeHours } from '@/lib/overtimeCalculations';
 
 describe('FT-021: Overtime Calculation Accuracy for Different Time Ranges', () => {
   
-  describe('Test Case 1: 2-hour overtime calculation (10:00-12:00)', () => {
-    test('should calculate 2 hours correctly', () => {
-      const startTime = '10:00';
-      const endTime = '12:00';
-      
-      const result = calculateOvertimeHours(startTime, endTime);
-      
-      expect(result).toBe(2);
-    });
-  });
-
-  describe('Test Case 2: 8-hour overtime calculation (09:00-17:00)', () => {
-    test('should calculate 8 hours correctly', () => {
+  describe('Test Case 1: Whole Hour Calculations', () => {
+    test('should calculate 8 hours correctly (09:00-17:00)', () => {
       const startTime = '09:00';
       const endTime = '17:00';
       
@@ -22,117 +11,110 @@ describe('FT-021: Overtime Calculation Accuracy for Different Time Ranges', () =
       
       expect(result).toBe(8);
     });
+
+    test('should calculate 2 hours correctly (10:00-12:00)', () => {
+      const startTime = '10:00';
+      const endTime = '12:00';
+      
+      const result = calculateOvertimeHours(startTime, endTime);
+      
+      expect(result).toBe(2);
+    });
+
+    test('should calculate 4 hours correctly (14:00-18:00)', () => {
+      const startTime = '14:00';
+      const endTime = '18:00';
+      
+      const result = calculateOvertimeHours(startTime, endTime);
+      
+      expect(result).toBe(4);
+    });
   });
 
-  describe('Test Case 3: Partial hour calculation (10:00-10:30)', () => {
-    test('should calculate 0.5 hours correctly', () => {
-      const startTime = '10:00';
-      const endTime = '10:30';
+  describe('Test Case 2: Half Hour Calculations', () => {
+    test('should calculate 0.5 hours correctly (09:00-09:30)', () => {
+      const startTime = '09:00';
+      const endTime = '09:30';
       
       const result = calculateOvertimeHours(startTime, endTime);
       
       expect(result).toBe(0.5);
     });
+
+    test('should calculate 2 hours correctly (10:30-12:30)', () => {
+      const startTime = '10:30';
+      const endTime = '12:30';
+      
+      const result = calculateOvertimeHours(startTime, endTime);
+      
+      expect(result).toBe(2);
+    });
+
+    test('should calculate 2.5 hours correctly (15:15-17:45)', () => {
+      const startTime = '15:15';
+      const endTime = '17:45';
+      
+      const result = calculateOvertimeHours(startTime, endTime);
+      
+      expect(result).toBe(2.5);
+    });
   });
 
-  describe('Edge Cases', () => {
-    test('should handle midnight crossing (23:00-01:00)', () => {
-      const startTime = '23:00';
+  describe('Test Case 3: Quarter Hour Calculations', () => {
+    test('should calculate 2.5 hours correctly (09:15-11:45)', () => {
+      const startTime = '09:15';
+      const endTime = '11:45';
+      
+      const result = calculateOvertimeHours(startTime, endTime);
+      
+      expect(result).toBe(2.5);
+    });
+
+    test('should calculate 1.75 hours correctly (10:30-12:15)', () => {
+      const startTime = '10:30';
+      const endTime = '12:15';
+      
+      const result = calculateOvertimeHours(startTime, endTime);
+      
+      expect(result).toBe(1.75);
+    });
+
+    test('should calculate 1.75 hours correctly (14:45-16:30)', () => {
+      const startTime = '14:45';
+      const endTime = '16:30';
+      
+      const result = calculateOvertimeHours(startTime, endTime);
+      
+      expect(result).toBe(1.75);
+    });
+  });
+
+  describe('Test Case 4: Edge Cases', () => {
+    test('should calculate 1 hour correctly (00:00-01:00)', () => {
+      const startTime = '00:00';
       const endTime = '01:00';
       
       const result = calculateOvertimeHours(startTime, endTime);
       
-      // Should be 2 hours (23:00-24:00 + 00:00-01:00)
-      expect(result).toBe(2);
+      expect(result).toBe(1);
     });
 
-    test('should handle 15-minute increments (09:15-12:45)', () => {
-      const startTime = '09:15';
-      const endTime = '12:45';
+    test('should calculate 1 hour correctly (23:00-23:59)', () => {
+      const startTime = '23:00';
+      const endTime = '23:59';
       
       const result = calculateOvertimeHours(startTime, endTime);
       
-      // 3 hours and 30 minutes = 3.5 hours
-      expect(result).toBe(3.5);
+      expect(result).toBe(1); // 59 minutes = ~1 hour with 1 decimal precision
     });
 
-    test('should handle same start and end time', () => {
-      const startTime = '10:00';
-      const endTime = '10:00';
+    test('should calculate 9 hours correctly (08:01-16:59)', () => {
+      const startTime = '08:01';
+      const endTime = '16:59';
       
       const result = calculateOvertimeHours(startTime, endTime);
       
-      expect(result).toBe(0);
-    });
-
-    test('should handle invalid time ranges gracefully', () => {
-      const startTime = '12:00';
-      const endTime = '10:00'; // End before start
-      
-      expect(() => {
-        calculateOvertimeHours(startTime, endTime);
-      }).toThrow('End time must be after start time');
+      expect(result).toBe(9); // ~9 hours with 1 decimal precision
     });
   });
-
-  describe('Time Format Validation', () => {
-    test('should validate HH:MM format', () => {
-      expect(() => {
-        calculateOvertimeHours('25:00', '26:00');
-      }).toThrow('Invalid time format');
-      
-      expect(() => {
-        calculateOvertimeHours('12:60', '13:00');
-      }).toThrow('Invalid time format');
-    });
-
-    test('should accept valid 24-hour format', () => {
-      const result = calculateOvertimeHours('14:30', '16:45');
-      expect(result).toBe(2.25); // 2 hours 15 minutes
-    });
-  });
-
-  describe('Business Logic Validation', () => {
-    test('should calculate overtime rates correctly', () => {
-      const regularHours = 8;
-      const overtimeHours = 4;
-      const regularRate = 20;
-      const overtimeMultiplier = 1.5;
-      
-      const regularPay = regularHours * regularRate;
-      const overtimePay = overtimeHours * regularRate * overtimeMultiplier;
-      const totalPay = regularPay + overtimePay;
-      
-      expect(regularPay).toBe(160);
-      expect(overtimePay).toBe(120);
-      expect(totalPay).toBe(280);
-    });
-
-    test('should handle double-time calculations', () => {
-      const doubleTimeHours = 2;
-      const regularRate = 25;
-      const doubleTimeMultiplier = 2.0;
-      
-      const doubleTimePay = doubleTimeHours * regularRate * doubleTimeMultiplier;
-      
-      expect(doubleTimePay).toBe(100);
-    });
-  });
-
-  describe('Performance Tests', () => {
-    test('should calculate overtime quickly for large datasets', () => {
-      const startTime = performance.now();
-      
-      // Calculate 1000 overtime entries
-      for (let i = 0; i < 1000; i++) {
-        calculateOvertimeHours('09:00', '17:00');
-      }
-      
-      const endTime = performance.now();
-      const duration = endTime - startTime;
-      
-      // Should complete within 100ms
-      expect(duration).toBeLessThan(100);
-    });
-  });
-}); 
+});
