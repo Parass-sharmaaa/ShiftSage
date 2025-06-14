@@ -7,6 +7,7 @@ import {
   Tooltip,
   XAxis,
   YAxis,
+  Cell,
 } from "recharts"
 import { 
   Card, 
@@ -15,16 +16,19 @@ import {
   CardHeader, 
   CardTitle 
 } from "@/components/ui/card"
-import { Download } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { BarChart3 } from "lucide-react"
 import { DepartmentComparison } from "@/types"
 import AnalyticsTabs from "./AnalyticsTabs"
 import { useAuth } from "@/contexts/auth"
+import { motion } from "framer-motion"
+import { cn } from "@/lib/utils"
+import ExportButton from "@/components/ui/ExportButton"
 
 interface DepartmentComparisonChartProps {
   data: DepartmentComparison[]
   title?: string
   description?: string
+  isLoading?: boolean
   standalone?: boolean // When true, renders without Card container
   showTabs?: boolean // When false, hides the tabs
   activeTab?: string // Force a specific tab to be active
@@ -37,6 +41,8 @@ interface CustomTooltipProps {
     payload: {
       name: string;
       hours: number;
+      department?: string;
+      color?: string;
     };
   }>;
 }
@@ -45,26 +51,47 @@ interface EmployeeData {
   name: string;
   hours: number;
   department?: string;
+  color?: string;
 }
 
 interface DepartmentData {
   name: string;
   hours: number;
+  color?: string;
 }
 
 interface DepartmentComparisonChartHandle {
   download: () => void;
 }
 
+// Gradient colors for chart bars
+const GRADIENT_COLORS = [
+  "#4338ca", // indigo-700
+  "#3b82f6", // blue-500
+  "#0ea5e9", // sky-500
+  "#06b6d4", // cyan-500 
+  "#0891b2", // cyan-600
+  "#0e7490", // cyan-700
+  "#155e75", // cyan-800
+  "#164e63", // cyan-900
+  "#1e40af", // blue-800
+  "#1e3a8a", // blue-900
+];
+
 const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
     return (
-      <div className="bg-white p-2 rounded-lg shadow-md border">
-        <p className="font-medium">{data.name}</p>
-        <p className="text-sm text-muted-foreground">
+      <div className="bg-card/95 p-3 rounded-lg shadow-lg border border-border/40 backdrop-blur-sm">
+        <p className="font-semibold text-card-foreground">{data.name}</p>
+        <p className="text-sm font-medium text-primary mt-1">
           {data.hours.toFixed(1)} hours
         </p>
+        {data.department && (
+          <p className="text-xs text-muted-foreground mt-1">
+            {data.department}
+          </p>
+        )}
       </div>
     );
   }
@@ -74,16 +101,19 @@ const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
 const DepartmentComparisonChart = forwardRef<DepartmentComparisonChartHandle, DepartmentComparisonChartProps>(
   function DepartmentComparisonChart(
     { 
-  data, 
-  description = "Overtime hours by department",
-  standalone = false,
-  showTabs = true,
-  activeTab: forcedActiveTab
+      data, 
+      title = "Monthly Department Comparison",
+      description = "Overtime hours by department",
+      isLoading = false,
+      standalone = false,
+      showTabs = true,
+      activeTab: forcedActiveTab
     },
     ref
   ) {
   const { user } = useAuth();
   const [activeTabState, setActiveTabState] = useState("hours")
+  const [hoveredBar, setHoveredBar] = useState<number | null>(null);
   
   // Use the forced activeTab if provided, otherwise use the state
   const activeTab = forcedActiveTab || activeTabState
@@ -140,10 +170,13 @@ const DepartmentComparisonChart = forwardRef<DepartmentComparisonChartHandle, De
       return [...employeeData]
         .filter(emp => emp.hours > 0) // Ensure hours are positive
         .sort((a, b) => b.hours - a.hours)
-        .slice(0, 10); // Show top 10 employees for more detail, or keep 5
+        .slice(0, 10) // Show top 10 employees for more detail, or keep 5
+        .map((item, index) => ({
+          ...item,
+          color: GRADIENT_COLORS[index % GRADIENT_COLORS.length]
+        }));
     } else {
       // For "hours" tab, process department totals from the input 'data'
-      // The input 'data' from useDepartmentComparison is already {department, hours, perEmployee, employeeBreakdown}
       return data
         .map(dept => ({
           name: dept.department, // This is the department name
@@ -151,7 +184,11 @@ const DepartmentComparisonChart = forwardRef<DepartmentComparisonChartHandle, De
         }))
         .filter(dept => dept.hours > 0) // Ensure hours are positive
         .sort((a, b) => b.hours - a.hours)
-        .slice(0, 10); // Show top 10 departments, or keep 5
+        .slice(0, 10) // Show top 10 departments, or keep 5
+        .map((item, index) => ({
+          ...item,
+          color: GRADIENT_COLORS[index % GRADIENT_COLORS.length]
+        }));
     }
   }, [employeeData, data, activeTab]);
 
@@ -198,50 +235,102 @@ const DepartmentComparisonChart = forwardRef<DepartmentComparisonChartHandle, De
             tabs={tabs} 
             activeTab={activeTab} 
             onChange={setActiveTabState}
-            variant="outline"
+            variant="pill"
+            layoutIdPrefix="department-comparison"
           />
         </div>
       )}
       
-      <div className="h-80 mt-4">
-        <ResponsiveContainer width="100%" height={300}>
-          <BarChart
-            data={sortedData}
-            layout="vertical"
-            margin={{ top: 20, right: 30, left: -30, bottom: 0 }}
-          >
-            <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-            <XAxis 
-              type="number"
-              axisLine={{ stroke: 'hsl(var(--chart-label))' }}
-              tickLine={false}
-              tickMargin={10}
-              domain={[0, 'dataMax + 20']}
-              tickFormatter={(value) => `${value}h`}
-              stroke="hsl(var(--chart-label))"
-              tick={{ fill: 'hsl(var(--chart-label))' }}
-            />
-            <YAxis 
-              type="category" 
-              dataKey="name" 
-              width={150}
-              tick={{ fontSize: 12 }}
-            />
-            <Tooltip content={<CustomTooltip />} />
-            <Bar 
-              dataKey="hours" 
-              name="Hours"
-              radius={[0, 4, 4, 0]}
-              fill="hsl(217.2 91.2% 59.8%)" // Consistent blue color
-              label={{ 
-                position: 'right', 
-                formatter: (value) => `${value}h`,
-                fill: 'hsl(var(--chart-label))',
-                fontSize: 12
+      <div className={cn("h-80 mt-6", isLoading ? "opacity-50" : "")}>
+        {isLoading ? (
+          <div className="flex items-center justify-center h-full">
+            <div className="animate-pulse h-64 w-full bg-muted rounded-lg" />
+          </div>
+        ) : (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.5 }}
+          className="h-full"
+        >
+          <ResponsiveContainer width="100%" height={320}>
+            <BarChart
+              data={sortedData}
+              layout="vertical"
+              margin={{ top: 20, right: 40, left: 5, bottom: 20 }}
+              barSize={26}
+              barGap={4}
+              onMouseMove={(data) => {
+                if (data.activeTooltipIndex !== undefined) {
+                  setHoveredBar(data.activeTooltipIndex);
+                } else {
+                  setHoveredBar(null);
+                }
               }}
-            />
-          </BarChart>
-        </ResponsiveContainer>
+              onMouseLeave={() => setHoveredBar(null)}
+            >
+              <defs>
+                {GRADIENT_COLORS.map((color, index) => (
+                  <linearGradient
+                    key={`gradient-${index}`}
+                    id={`barGradient${index}`}
+                    x1="0"
+                    y1="0"
+                    x2="1"
+                    y2="0"
+                  >
+                    <stop offset="0%" stopColor={color} stopOpacity={0.7} />
+                    <stop offset="100%" stopColor={color} stopOpacity={0.9} />
+                  </linearGradient>
+                ))}
+              </defs>
+              <CartesianGrid 
+                strokeDasharray="3 3" 
+                horizontal={false} 
+                stroke="hsl(var(--border)/50)"
+              />
+              <XAxis 
+                type="number"
+                axisLine={{ stroke: 'hsl(var(--muted-foreground)/40)' }}
+                tickLine={false}
+                tickMargin={12}
+                domain={[0, 'dataMax + 20']}
+                tickFormatter={(value) => `${value}h`}
+                stroke="hsl(var(--muted-foreground)/60)"
+                tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                fontSize={13}
+              />
+              <YAxis 
+                type="category" 
+                dataKey="name" 
+                width={150}
+                tick={{ fontSize: 13, fill: 'hsl(var(--foreground))' }}
+                tickLine={false}
+                axisLine={false}
+              />
+              <Tooltip 
+                content={<CustomTooltip />} 
+                cursor={{ fill: 'hsl(var(--accent)/40)' }}
+              />
+              <Bar 
+                dataKey="hours" 
+                name="Hours"
+                radius={[0, 5, 5, 0]}
+              >
+                {sortedData.map((entry, index) => (
+                  <Cell
+                    key={`cell-${index}`}
+                    fill={`url(#barGradient${index % GRADIENT_COLORS.length})`}
+                    filter={hoveredBar === index ? "drop-shadow(0px 0px 6px rgba(66, 153, 225, 0.5))" : undefined}
+                    strokeWidth={hoveredBar === index ? 1 : 0}
+                    stroke="hsl(var(--primary))"
+                  />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </motion.div>
+        )}
       </div>
     </>
   );
@@ -249,40 +338,31 @@ const DepartmentComparisonChart = forwardRef<DepartmentComparisonChartHandle, De
     useImperativeHandle(ref, () => ({
       download: handleDownload
     }));
-  
-  // If standalone mode is enabled, return just the chart content
+
+  // Render with or without Card container based on standalone prop
   if (standalone) {
     return chartContent;
   }
-  
-  // Otherwise return the chart wrapped in a Card
+
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="pb-0">
-        <div className="flex items-start justify-between">
+    <Card className="shadow-md hover:shadow-lg transition-shadow duration-200">
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-2xl font-bold">Monthly Department Comparison</CardTitle>
-            <CardDescription className="text-base mt-1">
-              {description}
-            </CardDescription>
+            <CardTitle className="text-xl font-bold flex items-center">
+              <BarChart3 className="w-5 h-5 mr-2 text-primary" />
+              {title}
+            </CardTitle>
+            <CardDescription>{description}</CardDescription>
           </div>
-          <Button 
-            variant="outline" 
-            size="icon"
-            onClick={handleDownload}
-            disabled={!sortedData.length}
-          >
-            <Download className="h-4 w-4" />
-          </Button>
+          <ExportButton onClick={handleDownload} disabled={!sortedData.length || isLoading} />
         </div>
       </CardHeader>
-      
-      <CardContent className="p-0 pt-6">
+      <CardContent className="pt-0 pb-4">
         {chartContent}
       </CardContent>
     </Card>
-    );
-}
-);
+  );
+});
 
 export default DepartmentComparisonChart;

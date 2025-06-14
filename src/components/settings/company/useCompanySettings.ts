@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import { toast } from "sonner"
 import { CompanySettings } from "@/types"
 import { CompanyFormValues } from "./companySettingsSchema"
@@ -13,8 +13,12 @@ export function useCompanySettings() {
   const [, setError] = useState<string | null>(null)
   const [companyId, setCompanyId] = useState<string | null>(null)
   const { user } = useAuth()
+  const hasLoadedSettings = useRef(false)
   
   const fetchCompanySettings = useCallback(async () => {
+    // Skip if we've already loaded settings to prevent unnecessary API calls
+    if (hasLoadedSettings.current && settings) return;
+    
     try {
       setIsLoading(true)
       setError(null)
@@ -97,6 +101,7 @@ export function useCompanySettings() {
         };
         
         setSettings(settingsData);
+        hasLoadedSettings.current = true;
         
       } catch (err: unknown) {
         const errMsg = err instanceof Error ? err.message : "Failed to load company information";
@@ -109,15 +114,18 @@ export function useCompanySettings() {
       const errMsg = err instanceof Error ? err.message : "Failed to load company settings";
       setError(errMsg);
       toast.error("An error occurred while loading settings");
+      setIsLoading(false);
     }
-  }, [user]);
+  }, [user, settings]);
   
   // Fetch company settings when the component mounts
   useEffect(() => {
-    fetchCompanySettings();
+    if (!hasLoadedSettings.current) {
+      fetchCompanySettings();
+    }
   }, [fetchCompanySettings]); // Re-fetch when fetchCompanySettings changes
 
-  const handleSaveSettings = async (data: CompanyFormValues) => {
+  const handleSaveSettings = useCallback(async (data: CompanyFormValues) => {
     try {
       setIsLoading(true)
       
@@ -158,26 +166,42 @@ export function useCompanySettings() {
             })
             .eq('id', user.id);
         } catch {
-
           // intentionally empty
         }
       }
       
+      // Update local state to match new saved data
+      setSettings(prevSettings => {
+        if (!prevSettings) return null;
+        return {
+          ...prevSettings,
+          companyName: data.companyName,
+          company_name: data.companyName,
+          maxOvertimeHours: overtimeHours,
+          max_overtime_hours: overtimeHours,
+          weekStartDay: data.weekStartDay,
+          week_start_day: data.weekStartDay
+        };
+      });
+      
       toast.success("Company settings saved successfully");
-      await fetchCompanySettings();
       
     } catch {
-
       toast.error("An error occurred while saving settings");
     } finally {
       setIsLoading(false);
     }
-  }
+  }, [companyId, user, setSettings]);
+
+  // Create a stable version of getFormDefaultValues that doesn't change on re-renders
+  const getStableDefaultValues = useCallback(() => {
+    return getFormDefaultValues(settings);
+  }, [settings]);
 
   return {
     isLoading,
     settings,
-    getFormDefaultValues: () => getFormDefaultValues(settings),
+    getFormDefaultValues: getStableDefaultValues,
     saveSettings: handleSaveSettings
   }
 }

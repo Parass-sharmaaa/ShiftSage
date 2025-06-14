@@ -131,7 +131,8 @@ export const AddEmployeeDialog = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [companyId, setCompanyId] = useState<string | null>(null);
-  const [shifts, setShifts] = useState<string[]>([]);
+  const [shifts, setShifts] = useState<string[]>(['Morning', 'Evening', 'Night']);
+  const [hasInitialized, setHasInitialized] = useState(false);
   
   // Use custom hooks for loading states
   const { 
@@ -146,9 +147,39 @@ export const AddEmployeeDialog = ({
     stopLoading: stopLoadingShifts 
   } = useLoadingTimeout();
   
-  // Fetch company ID for the current user
+  // Reset form when dialog opens
   useEffect(() => {
     if (!open) return;
+    
+    if (!hasInitialized) {
+      // Only set initial state once when dialog opens
+      setNewEmployee({
+        name: '',
+        email: '',
+        department: '',
+        shift: 'Morning',
+        position: '',
+        status: 'Active',
+        residency: 'Resident',
+        worker_type: 'Full-time'
+      });
+      
+      setEmailError(null);
+      setIsSubmitting(false);
+      setHasInitialized(true);
+    }
+  }, [open, hasInitialized]);
+  
+  // Reset initialization flag when dialog closes
+  useEffect(() => {
+    if (!open) {
+      setHasInitialized(false);
+    }
+  }, [open]);
+  
+  // Fetch company ID for the current user
+  useEffect(() => {
+    if (!open || companyId) return;
     
     const fetchCompanyId = async () => {
       try {
@@ -178,11 +209,11 @@ export const AddEmployeeDialog = ({
     };
     
     fetchCompanyId();
-  }, [user, open]);
+  }, [user, open, companyId]);
   
   // Fetch departments based on company ID
   useEffect(() => {
-    if (!companyId || !open) return;
+    if (!companyId || !open || departments.length > 0) return;
     
     const fetchDepartments = async () => {
       startLoadingDepartments('Department loading timed out. Please try again.');
@@ -218,11 +249,11 @@ export const AddEmployeeDialog = ({
     };
     
     fetchDepartments();
-  }, [companyId, open, startLoadingDepartments, stopLoadingDepartments]);
+  }, [companyId, open, startLoadingDepartments, stopLoadingDepartments, departments.length]);
   
   // Fetch shifts
   useEffect(() => {
-    if (!open) return;
+    if (!open || shifts.length > 0) return;
     
     const fetchShifts = async () => {
       startLoadingShifts('Shifts loading timed out. Please try again.');
@@ -256,50 +287,29 @@ export const AddEmployeeDialog = ({
     };
     
     fetchShifts();
-  }, [open, startLoadingShifts, stopLoadingShifts]);
+  }, [open, startLoadingShifts, stopLoadingShifts, shifts.length]);
   
-  // Reset form when dialog opens/closes
+  // Fetch company domains (separate effect to avoid dependencies on other async operations)
   useEffect(() => {
-    if (!open) return;
+    if (!open || acceptedDomains.length > 0) return;
     
-    let initialDepartment = '';
-    if (departments.length > 0 && departments[0] && typeof departments[0].name === 'string') {
-      initialDepartment = departments[0].name;
-    }
-
-    let initialShift = 'Morning';
-    if (shifts.length > 0 && typeof shifts[0] === 'string') {
-      initialShift = shifts[0];
-    }
-
-    setNewEmployee({
-      name: '',
-      email: '',
-      department: initialDepartment, 
-      shift: initialShift,
-      position: '',
-      status: 'Active',
-      residency: 'Resident',
-      worker_type: 'Full-time'
-    });
-    
-    setEmailError(null);
-    setIsSubmitting(false);
-    
-    // Fetch company domains when dialog opens
     async function fetchCompanyDomains() {
-      const { data, error } = await supabase
-        .from('companies')
-        .select('domains')
-        .limit(1);
-        
-      if (!error && data && data.length > 0) {
-        setAcceptedDomains(data[0].domains || []);
+      try {
+        const { data, error } = await supabase
+          .from('companies')
+          .select('domains')
+          .limit(1);
+          
+        if (!error && data && data.length > 0) {
+          setAcceptedDomains(data[0].domains || []);
+        }
+      } catch (error) {
+        logger.error('Error fetching company domains:', error);
       }
     }
     
     fetchCompanyDomains();
-  }, [open, departments, shifts]);
+  }, [open, acceptedDomains.length]);
   
   const validateEmail = (email: string): boolean => {
     if (!email) return false;
@@ -364,6 +374,37 @@ export const AddEmployeeDialog = ({
     }
   };
 
+  // Handle form input changes with stable functions
+  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setNewEmployee(prev => ({ ...prev, name: e.target.value }));
+  };
+  
+  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const email = e.target.value;
+    setNewEmployee(prev => ({ ...prev, email }));
+    if (email) validateEmail(email);
+  };
+  
+  const handlePositionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setNewEmployee(prev => ({ ...prev, position: e.target.value }));
+  };
+  
+  const handleWorkerTypeChange = (value: string) => {
+    setNewEmployee(prev => ({ ...prev, worker_type: value }));
+  };
+  
+  const handleDepartmentChange = (value: string) => {
+    setNewEmployee(prev => ({ ...prev, department: value }));
+  };
+  
+  const handleShiftChange = (value: string) => {
+    setNewEmployee(prev => ({ ...prev, shift: value }));
+  };
+  
+  const handleResidencyChange = (value: string) => {
+    setNewEmployee(prev => ({ ...prev, residency: value }));
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[80vh] overflow-y-auto">
@@ -385,7 +426,7 @@ export const AddEmployeeDialog = ({
             <Input 
               id="name" 
               value={newEmployee.name}
-              onChange={(e) => setNewEmployee({...newEmployee, name: e.target.value})}
+              onChange={handleNameChange}
               placeholder="Enter full name"
             />
           </div>
@@ -396,20 +437,15 @@ export const AddEmployeeDialog = ({
               id="email" 
               type="email"
               value={newEmployee.email}
-              onChange={(e) => {
-                setNewEmployee({...newEmployee, email: e.target.value});
-                if (e.target.value) validateEmail(e.target.value);
-              }}
+              onChange={handleEmailChange}
               placeholder="Enter email address"
               className={emailError ? "border-red-500" : ""}
             />
             {emailError && (
-              <Alert variant="destructive" className="py-2 mt-1">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription className="text-xs">
-                  {emailError}
-                </AlertDescription>
-              </Alert>
+              <div className="flex items-start gap-2 text-destructive text-xs mt-1 p-2 rounded border border-destructive/50">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{emailError}</span>
+              </div>
             )}
           </div>
           
@@ -427,7 +463,7 @@ export const AddEmployeeDialog = ({
             <Label htmlFor="worker_type">Worker Type</Label>
             <Select 
               value={newEmployee.worker_type}
-              onValueChange={(value: string) => setNewEmployee({...newEmployee, worker_type: value})}
+              onValueChange={handleWorkerTypeChange}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select worker type" />
@@ -446,7 +482,7 @@ export const AddEmployeeDialog = ({
             <Label htmlFor="department">Department</Label>
             <Select
               value={newEmployee.department}
-              onValueChange={(value: string) => setNewEmployee({ ...newEmployee, department: value })}
+              onValueChange={handleDepartmentChange}
               disabled={isLoadingDepartments || (departments.length === 0 && !isLoadingDepartments)}
             >
               <SelectTrigger id="department">
@@ -477,7 +513,7 @@ export const AddEmployeeDialog = ({
             <Input 
               id="position"
               value={newEmployee.position}
-              onChange={(e) => setNewEmployee({...newEmployee, position: e.target.value})}
+              onChange={handlePositionChange}
               placeholder="Enter position"
             />
           </div>
@@ -486,7 +522,7 @@ export const AddEmployeeDialog = ({
             <Label htmlFor="shift">Shift</Label>
             <Select 
               value={newEmployee.shift}
-              onValueChange={(value: string) => setNewEmployee({...newEmployee, shift: value})}
+              onValueChange={handleShiftChange}
               disabled={isLoadingShifts}
             >
               <SelectTrigger>
@@ -502,12 +538,12 @@ export const AddEmployeeDialog = ({
           
           <div className="grid gap-2">
             <Label htmlFor="residency">Residency</Label>
-            <Select 
+            <Select
               value={newEmployee.residency}
-              onValueChange={(value: string) => setNewEmployee({...newEmployee, residency: value})}
+              onValueChange={handleResidencyChange}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Select residency type" />
+                <SelectValue placeholder="Select residency" />
               </SelectTrigger>
               <SelectContent>
                 {residencyTypes.map(type => (
@@ -516,19 +552,30 @@ export const AddEmployeeDialog = ({
               </SelectContent>
             </Select>
           </div>
+          
+          <div className="grid gap-2">
+            <Label htmlFor="status">Status</Label>
+            <Input
+              id="status"
+              value="Active"
+              readOnly
+              className="bg-muted"
+            />
+          </div>
+          
           <DialogFooter className="pt-4">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => onOpenChange(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Creating...
-                </>
-              ) : (
-                "Create Employee"
-              )}
+            <Button 
+              type="submit"
+              disabled={isSubmitting || isLoadingDepartments || isLoadingShifts}
+            >
+              {isSubmitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Creating...</> : "Create Employee"}
             </Button>
           </DialogFooter>
         </form>

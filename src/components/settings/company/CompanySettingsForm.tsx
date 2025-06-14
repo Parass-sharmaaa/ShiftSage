@@ -12,7 +12,7 @@ import {
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CompanyFormValues, companyFormSchema } from "./companySettingsSchema"
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 
 interface CompanySettingsFormProps {
   defaultValues: Partial<CompanyFormValues>
@@ -21,6 +21,9 @@ interface CompanySettingsFormProps {
 }
 
 export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: CompanySettingsFormProps) {
+  // Track if the form has been initialized with default values
+  const isInitialized = useRef(false);
+  
   // Initialize the form with proper type coercion for number fields
   const form = useForm<CompanyFormValues>({
     resolver: zodResolver(companyFormSchema),
@@ -28,24 +31,24 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
     mode: 'onChange' // Validate on change instead of on submit to provide immediate feedback
   })
   
-  // Only reset the form when defaultValues change and are different from current values
+  // Only reset the form when defaultValues change and form hasn't been initialized yet
   useEffect(() => {
-    if (defaultValues && typeof defaultValues === 'object' && Object.keys(defaultValues).length > 0) {
-      const currentValues = form.getValues();
-      // Only reset if values are different to avoid losing user input
-      if (JSON.stringify(currentValues) !== JSON.stringify(defaultValues)) {
-        form.reset(defaultValues);
-      }
+    if (defaultValues && typeof defaultValues === 'object' && 
+        Object.keys(defaultValues).length > 0 && !isInitialized.current) {
+      form.reset(defaultValues);
+      isInitialized.current = true;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [defaultValues]); // Run when defaultValues change but use the comparison to prevent unnecessary resets
-
-  // Extract only the necessary form props to avoid DOM warnings
-  const { handleSubmit } = form;
+  }, [defaultValues, form]);
+  
+  // Handle form submission
+  const onFormSubmit = async (data: CompanyFormValues) => {
+    await onSubmit(data);
+    // Don't reset isInitialized after submit to prevent form from clearing
+  };
   
   return (
     <Form {...form}>
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(onFormSubmit)} className="space-y-6">
         <FormField
           control={form.control}
           name="companyName"
@@ -54,12 +57,9 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
               <FormLabel>Company Name</FormLabel>
               <FormControl>
                 <Input 
-                  value={field.value?.toString() || ''}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  name={field.name}
-                  ref={field.ref}
                   placeholder="Enter company name" 
+                  {...field}
+                  value={field.value || ''}
                 />
               </FormControl>
               <FormDescription>
@@ -79,12 +79,9 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
               <FormControl>
                 <Input 
                   type="number" 
-                  value={field.value || ''}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  name={field.name}
-                  ref={field.ref}
                   placeholder="Enter maximum overtime hours" 
+                  {...field}
+                  value={field.value || ''}
                 />
               </FormControl>
               <FormDescription>
@@ -104,11 +101,8 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
               <FormControl>
                 <select 
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2"
-                  value={field.value || ''}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  name={field.name}
-                  ref={field.ref}
+                  {...field}
+                  value={field.value || 'monday'}
                 >
                   <option value="sunday">Sunday</option>
                   <option value="monday">Monday</option>
