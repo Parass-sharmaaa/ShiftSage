@@ -1,7 +1,6 @@
 import { UserProfile, UserRole } from "@/types";
 import { useProfileFetching } from "./useProfileFetching";
 import { useAuthBasicActions } from "./actions/authBasicActions";
-import { usePasswordActions } from "./actions/passwordActions";
 import { useNotificationActions } from "./actions/notificationActions";
 import { useRoleActions } from "./actions/roleActions";
 
@@ -22,14 +21,12 @@ export const useAuthActions = (
   const profileUtils = useProfileFetching(basicActions.logout);
 
   // Create other action modules
-  const passwordActions = usePasswordActions();
   const notificationActions = useNotificationActions(setNotifications);
   const roleActions = useRoleActions(setUser);
 
   // Return all actions and utilities
   return {
     ...basicActions,
-    ...passwordActions,
     ...notificationActions,
     switchRole: (role: UserRole) => roleActions.switchRole(role, basicActions.getCurrentUser()),
     impersonateUser: (userId: string) => roleActions.impersonateUser(userId, basicActions.getCurrentUser()),
