@@ -97,7 +97,7 @@ const StatsCards = ({ loading, stats }: StatsCardsProps) => {
       />
       
       <StatCard 
-        title="Week-on-Week Trend (Hours)"
+        title="Week-on-Week Trend (Hrs)"
         value={`${weekOverWeekChange}%`}
         icon={<TrendingDown className="h-5 w-5" />}
         trend={{

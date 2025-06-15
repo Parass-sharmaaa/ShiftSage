@@ -72,17 +72,19 @@ export const useAuthState = (): [
   // Effect to set up auth state listener and check for existing session
   const lastFetchedUserId = useRef<string | null>(null);
 
+  // --- FIX: Isolate test environment logic ---
   useEffect(() => {
-    // For tests, set up minimal auth state without auto-authenticating
     if (isTestEnvironment()) {
       setUser(null);
       setIsAuthenticated(false);
       setIsLoadingAuth(false);
       setIsInitialAuthCheck(false);
-      return () => {
-        // No-op cleanup for tests
-      };
     }
+    // No cleanup needed for test
+  }, [setUser, setIsAuthenticated, setIsLoadingAuth]);
+
+  useEffect(() => {
+    if (isTestEnvironment()) return; // Prevent main effect from running in test
     
     // Make code more resilient in tests
     let subscription = { unsubscribe: () => {} };

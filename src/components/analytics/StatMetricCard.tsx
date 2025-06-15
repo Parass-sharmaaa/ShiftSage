@@ -44,7 +44,7 @@ const StatMetricCard = ({ title, value, trend, icon, className }: StatMetricCard
     }
     
     return (
-      <p className={cn("text-sm mt-1", color)}>
+      <p className={cn("text-sm mt-1 whitespace-nowrap truncate", color)}>
         {prefix}{trend.value}% {trend.label}
       </p>
     )

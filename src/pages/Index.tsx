@@ -135,11 +135,12 @@ const Index = () => {
       <section className="mb-10">
         {user ? (
           <div className="space-y-8">
-            <div className="flex flex-wrap gap-4">
-              {/* Total Requests this month */}
-              <div className="flex-1 min-w-[200px] flex">
+            <div className="flex w-full flex-nowrap gap-x-4">
+              <div
+                className="w-1/5 transition-all duration-200 hover:shadow-lg rounded-2xl border border-gray-200 dark:border-gray-600 cursor-pointer dark:shadow-[0_2px_12px_rgba(0,0,0,0.5)] dark:hover:shadow-[0_4px_24px_rgba(0,0,0,0.7)]"
+              >
                 <StatMetricCard
-                  title={<div className="flex items-center gap-1 whitespace-nowrap">Total Requests (Month)
+                  title={<div className="flex items-center gap-1 whitespace-nowrap">Total Requests
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -170,10 +171,9 @@ const Index = () => {
                 />
               </div>
               
-              {/* Requests Pending Approval - Clickable only for specific roles */}
-              <div 
+              <div
+                className="w-1/5 transition-all duration-200 hover:shadow-lg rounded-2xl border border-gray-200 dark:border-gray-600 cursor-pointer dark:shadow-[0_2px_12px_rgba(0,0,0,0.5)] dark:hover:shadow-[0_4px_24px_rgba(0,0,0,0.7)]"
                 onClick={user?.role !== 'department_head' ? handlePendingRequestsClick : undefined}
-                className={`flex-1 min-w-[200px] flex ${user?.role !== 'department_head' ? 'cursor-pointer transition-transform hover:scale-105' : ''}`}
               >
                 <StatMetricCard
                   title={<div className="flex items-center gap-1 whitespace-nowrap">Pending Approval
@@ -207,10 +207,11 @@ const Index = () => {
                 />
               </div>
               
-              {/* Approval Rate this month */}
-              <div className="flex-1 min-w-[200px] flex">
+              <div
+                className="w-1/5 transition-all duration-200 hover:shadow-lg rounded-2xl border border-gray-200 dark:border-gray-600 cursor-pointer dark:shadow-[0_2px_12px_rgba(0,0,0,0.5)] dark:hover:shadow-[0_4px_24px_rgba(0,0,0,0.7)]"
+              >
                 <StatMetricCard
-                  title={<div className="flex items-center gap-1 whitespace-nowrap">Approval Rate (Month)
+                  title={<div className="flex items-center gap-1 whitespace-nowrap">Approval Rate
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -241,10 +242,11 @@ const Index = () => {
                 />
               </div>
               
-              {/* Total Overtime Hours this month */}
-              <div className="flex-1 min-w-[200px] flex">
+              <div
+                className="w-1/5 transition-all duration-200 hover:shadow-lg rounded-2xl border border-gray-200 dark:border-gray-600 cursor-pointer dark:shadow-[0_2px_12px_rgba(0,0,0,0.5)] dark:hover:shadow-[0_4px_24px_rgba(0,0,0,0.7)]"
+              >
                 <StatMetricCard
-                  title={<div className="flex items-center gap-1 whitespace-nowrap">Overtime Hours (Month)
+                  title={<div className="flex items-center gap-1 whitespace-nowrap">Overtime Hours
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -275,10 +277,11 @@ const Index = () => {
                 />
               </div>
               
-              {/* Week on Week Trend */}
-              <div className="flex-1 min-w-[200px] flex">
+              <div
+                className="w-1/5 transition-all duration-200 hover:shadow-lg rounded-2xl border border-gray-200 dark:border-gray-600 cursor-pointer dark:shadow-[0_2px_12px_rgba(0,0,0,0.5)] dark:hover:shadow-[0_4px_24px_rgba(0,0,0,0.7)]"
+              >
                 <StatMetricCard
-                  title={<div className="flex items-center gap-1 whitespace-nowrap">Week-on-Week Trend (Hours)
+                  title={<div className="flex items-center gap-1 whitespace-nowrap">Weekly Trend
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>

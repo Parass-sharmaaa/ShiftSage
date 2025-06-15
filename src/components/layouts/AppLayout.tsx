@@ -75,7 +75,7 @@ export function AppLayout() {
   // Only render children when user is loaded
   if (isAuthenticated && user) {
     return (
-      <div className="flex h-screen">
+      <div className="flex h-screen overflow-hidden">
         <Sidebar />
         <div className="flex-1 flex flex-col min-h-0">
           <TopNavbar pageTitle={pageTitle} />

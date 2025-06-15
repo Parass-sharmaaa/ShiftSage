@@ -179,59 +179,56 @@ const DailyOvertimeReport = ({ exportMode = false, startDate, endDate, departmen
             </Button>
           )}
         </div>
-        <div className="h-[450px] w-full mt-4">
-          <ResponsiveContainer width="100%" height="100%">
+        <div className="w-full max-w-full overflow-x-auto">
+          <div className="min-w-[900px]">
             <BarChart
+              layout="vertical"
+              width={Math.max(900, data.length * 40)}
+              height={Math.max(450, departmentList.length * 10)}
               data={data}
-              margin={{ top: 5, right: 20, left: 0, bottom: 50 }}
+              margin={{ top: 20, right: 40, left: 80, bottom: 20 }}
+              barCategoryGap="50%"
             >
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis
-                dataKey="date"
-                angle={-45}
-                textAnchor="end"
-                height={70}
-                interval={0}
-                minTickGap={20}
-                tickFormatter={(tickValue: string) => formatDate(new Date(tickValue), 'MMM dd')}
-                tick={{ fontSize: '0.75rem' }}
-              />
-              <YAxis unit="h" tick={{ fontSize: '0.8rem' }} width={40}/>
+              <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+              <XAxis type="number" unit="h" tick={{ fontSize: '0.8rem' }} />
+              <YAxis type="category" dataKey="date" width={100} tick={{ fontSize: '0.75rem' }} />
               <Tooltip content={<CustomTooltip />} cursor={{ fill: 'hsl(var(--muted-foreground) / 0.1)' }}/>
               <Legend wrapperStyle={{ paddingTop: '20px' }} />
               {departmentList.map(dept => (
-                <Bar key={dept} dataKey={dept} stackId="a" fill={colors[dept]} radius={[4, 4, 0, 0]} barSize={20} />
+                <Bar key={dept} dataKey={dept} stackId="a" fill={colors[dept]} radius={[0, 4, 4, 0]} barSize={20} />
               ))}
             </BarChart>
-          </ResponsiveContainer>
+          </div>
         </div>
-        <div className="overflow-x-auto mt-6">
-          <style>
-            {`
-              .no-break-inside {
-                page-break-inside: avoid !important;
-                break-inside: avoid-page !important;
-              }
-            `}
-          </style>
-          <table className="w-full border-collapse text-sm">
+        {/* Table section with fixed visible width, horizontal scroll, and sticky date column */}
+        <div className="w-full max-w-[900px] overflow-x-auto mt-8">
+          <table className="min-w-[1200px] border-collapse text-sm">
             <thead>
-              <tr className="bg-muted">
-                <th className="border p-2 text-left font-semibold">Date</th>
+              <tr>
+                <th className="sticky left-0 z-10 border p-2 text-left font-semibold min-w-[120px] bg-gray-50 dark:bg-zinc-800">Date</th>
                 {departmentList.map(dept => (
-                  <th key={dept} className="border p-2 text-left font-semibold">{dept}</th>
+                  <th key={dept} className="border p-2 text-left font-semibold min-w-[120px] bg-gray-50 dark:bg-zinc-800">{dept}</th>
                 ))}
-                <th className="border p-2 text-left font-semibold">Total</th>
+                <th className="border p-2 text-left font-semibold min-w-[120px] bg-gray-50 dark:bg-zinc-800">Total</th>
               </tr>
             </thead>
             <tbody>
               {data.map((row, index) => (
-                <tr key={index} className="hover:bg-muted/50 no-break-inside">
-                  <td className="border p-2 whitespace-nowrap">{row.date}</td>
-                  {departmentList.map(dept => (
-                    <td key={dept} className="border p-2">{Number(row[dept]).toFixed(1)}h</td>
-                  ))}
-                  <td className="border p-2 font-medium">{Number(row.total).toFixed(1)}h</td>
+                <tr key={index}>
+                  <td className="sticky left-0 z-10 border p-2 whitespace-nowrap min-w-[120px] bg-white dark:bg-zinc-900">{row.date}</td>
+                  {departmentList.map(dept => {
+                    const hours = Number(row[dept]);
+                    return (
+                      <td
+                        key={dept}
+                        className={`border p-2 min-w-[120px]${hours > 0 ? ' bg-gray-100 dark:bg-zinc-800' : ''}`}
+                      >
+                        {hours.toFixed(1)}h
+                      </td>
+                    );
+                  })}
+                  {/* Total column */}
+                  <td className={`border p-2 min-w-[120px] font-semibold${Number(row.total) > 0 ? ' bg-gray-100 dark:bg-zinc-800' : ''}`}>{Number(row.total).toFixed(1)}h</td>
                 </tr>
               ))}
             </tbody>
