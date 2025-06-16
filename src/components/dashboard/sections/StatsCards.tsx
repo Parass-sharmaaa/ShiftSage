@@ -1,4 +1,4 @@
-import { Clock, Users, ClipboardCheck, TrendingUp, TrendingDown, AlertTriangle } from "lucide-react"
+import { Clock, ClipboardCheck, TrendingUp, TrendingDown, AlertTriangle } from "lucide-react"
 import { Skeleton } from "@/components/ui/skeleton"
 import StatCard from "@/components/dashboard/StatCard"
 import { DashboardStats } from "@/types"

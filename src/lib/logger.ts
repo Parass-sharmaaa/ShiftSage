@@ -11,9 +11,8 @@ const getAppVersion = (): string => {
   
   try {
     // In browser environment
-    // @ts-ignore - Vite-specific environment variable access
     return import.meta.env.VITE_APP_VERSION || '1.0.0';
-  } catch (e) {
+  } catch {
     return '1.0.0';
   }
 };

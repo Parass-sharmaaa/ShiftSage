@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
-import { UserProfile, Notification, UserRole } from "@/types";
+import { UserProfile, Notification } from "@/types";
 import { Session } from "@supabase/supabase-js";
 import { AuthState } from "./types";
 import { useAuthActions } from "./useAuthActions";

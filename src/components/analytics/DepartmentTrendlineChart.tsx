@@ -2,7 +2,7 @@ import React, { useState, useMemo, forwardRef, useImperativeHandle } from 'react
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { OvertimeRequest } from "@/types";
 import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid } from "recharts";
-import { TrendingUp, ArrowDownToLine } from "lucide-react";
+import { TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 import logger from '@/lib/logger';
 import { motion } from "framer-motion";

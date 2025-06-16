@@ -1,11 +1,10 @@
 import React, { useState, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { OvertimeRequest } from "@/types";
-import { ArrowDownToLine, BarChart3, TrendingUp } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { BarChart3, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 import logger from '@/lib/logger';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, Cell, CartesianGrid } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid } from "recharts";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import AnalyticsTabs from "./AnalyticsTabs";

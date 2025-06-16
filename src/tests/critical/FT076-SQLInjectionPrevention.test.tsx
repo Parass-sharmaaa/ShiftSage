@@ -6,8 +6,8 @@ describe('FT-076: SQL Injection Prevention in All Input Fields', () => {
         "' OR '1'='1",
         "'; DROP TABLE users; --",
         "admin'--",
-        "1' OR 1=1\#",
-        "admin' OR 1=1\#"
+        "1' OR 1=1#",
+        "admin' OR 1=1#"
       ];
 
       maliciousInputs.forEach(input => {
@@ -25,7 +25,7 @@ describe('FT-076: SQL Injection Prevention in All Input Fields', () => {
         "' OR '1'='1",
         "'; DROP TABLE users; --",
         "admin'--",
-        "1' OR 1=1\#"
+        "1' OR 1=1#"
       ];
 
       maliciousInputs.forEach(input => {
@@ -190,7 +190,7 @@ describe('FT-076: SQL Injection Prevention in All Input Fields', () => {
   describe('Database Protection', () => {
     test('should ensure parameterized queries are used', () => {
       // Test that we're using parameterized query patterns
-      const parameterizedPattern = /\$\d+|\?|\:[a-zA-Z_][a-zA-Z0-9_]*/;
+      const parameterizedPattern = /\$\d+|\?|:[a-zA-Z_][a-zA-Z0-9_]*/;
       
       // Examples of safe parameterized query patterns
       const safeQueries = [

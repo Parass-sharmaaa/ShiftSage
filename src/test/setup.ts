@@ -6,11 +6,11 @@ import '@testing-library/jest-dom';
 import * as React from 'react';
 
 // Make React available globally for components that use React.memo
-(global as any).React = React;
+(global as unknown as { React: typeof React }).React = React;
 
 // Ensure React.memo is available
 if (!React.memo) {
-  (React as any).memo = (component: any) => component;
+  (React as unknown as { memo: (component: unknown) => unknown }).memo = (component: unknown) => component;
 }
 
 // Mock import.meta.env globally for all test environments
@@ -46,7 +46,7 @@ Object.defineProperty(window, 'matchMedia', {
 const originalConsoleError = console.error;
 
 // Override console.error to filter out specific React warnings
-console.error = (...args: any[]) => {
+console.error = (...args: unknown[]) => {
   const errorMessage = args[0];
   
   // Check if this is a warning about act(...) or other React warnings we want to suppress

@@ -292,21 +292,8 @@ const ReportGenerator = () => {
     XLSX.utils.book_append_sheet(wb, ws, 'Daily Overtime');
     try {
       XLSX.writeFile(wb, 'DailyOvertimeReport.xlsx', { bookType: 'xlsx', type: 'binary' });
-    } catch (err) {
-      try {
-        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-        const blob = new Blob([wbout], { type: 'application/octet-stream' });
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'DailyOvertimeReport.xlsx';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
-      } catch (error) {
-        toast.error('Failed to download Daily Overtime Excel report.');
-      }
+    } catch {
+      toast.error('Failed to download Daily Overtime Excel report.');
     }
   };
 
@@ -327,7 +314,7 @@ const ReportGenerator = () => {
     XLSX.utils.book_append_sheet(wb, ws, 'Department Allocation');
     try {
       XLSX.writeFile(wb, 'DepartmentAllocationReport.xlsx', { bookType: 'xlsx', type: 'binary' });
-    } catch (err) {
+    } catch {
       try {
         const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
         const blob = new Blob([wbout], { type: 'application/octet-stream' });
@@ -339,7 +326,7 @@ const ReportGenerator = () => {
         a.click();
         document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
-      } catch (error) {
+      } catch {
         toast.error('Failed to download Department Allocation Excel report.');
       }
     }
@@ -348,7 +335,7 @@ const ReportGenerator = () => {
   // Helper to generate all dates between two dates (inclusive)
   const getAllDatesInRange = (start, end) => {
     const dates = [];
-    let current = new Date(start);
+    const current = new Date(start);
     current.setHours(0,0,0,0);
     const last = new Date(end);
     last.setHours(0,0,0,0);

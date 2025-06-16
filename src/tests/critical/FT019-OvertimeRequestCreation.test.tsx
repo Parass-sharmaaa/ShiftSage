@@ -122,7 +122,6 @@ const createMockOvertimeForm = (submitHandler = jest.fn(), mockError = false) =>
         submitHandler();
         
         // Trigger toast success/error based on the test scenario
-        const mockToast = require('sonner').toast;
         if (mockError) {
           mockToast.error('Failed to create overtime request');
         } else {
@@ -183,9 +182,9 @@ import { supabase } from '@/integrations/supabase/client';
 
 // Import the mocked component and cast it to any to avoid TypeScript errors
 import OvertimeFormImport from '@/components/overtime/OvertimeForm';
-const OvertimeForm = OvertimeFormImport as any;
+const OvertimeForm = OvertimeFormImport as jest.Mock;
 
-// Get the mocked toast
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const mockToast = require('sonner').toast;
 
 // Create a custom test wrapper component that doesn't use real providers
