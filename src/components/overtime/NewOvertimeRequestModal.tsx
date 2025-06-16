@@ -14,6 +14,16 @@ import { calculateOvertimeHours, getCompanyOvertimeThreshold } from "@/utils/ove
 import { Loader2 } from "lucide-react";
 import { useDebounce } from "@/hooks/useDebounce";
 import { JustificationInput } from "./form/JustificationInput";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogFooter,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogAction,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
 
 interface NewOvertimeRequestModalProps {
   open: boolean;
@@ -45,6 +55,8 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [employeeSearch, setEmployeeSearch] = useState("");
+  const [confirmationOpen, setConfirmationOpen] = useState(false);
+  const [pendingSubmitEvent, setPendingSubmitEvent] = useState<React.FormEvent | null>(null);
   
   // Debounce the search input to avoid too many requests
   const debouncedSearch = useDebounce(employeeSearch, 300);
@@ -446,177 +458,225 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     }
   };
 
+  // New: Handler for confirmation modal
+  const handleConfirmSubmit = async () => {
+    if (pendingSubmitEvent) {
+      await handleSubmit(pendingSubmitEvent);
+      setConfirmationOpen(false);
+      onOpenChange(false); // Close the main modal as well
+      setPendingSubmitEvent(null);
+    }
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg w-full">
-        <DialogHeader>
-          <DialogTitle>New Overtime Request</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          {/* Employee Dropdown - Combined select and search in one component */}
-          <div>
-            <label className="block mb-2 text-sm font-medium">Employee</label>
-            <Select
-              value={selectedEmployee?.id || ''}
-              onValueChange={(value) => {
-                const employee = employees.find(emp => emp.id === value);
-                if (employee) {
-                  setSelectedEmployee(employee);
-                }
-              }}
-            >
-              <SelectTrigger className="w-full h-11">
-                <SelectValue placeholder="Select employee...">
-                  {selectedEmployee && (
-                    <div className="flex items-center justify-between w-full">
-                      <span className="truncate">
-                        {selectedEmployee.firstName || ''} {selectedEmployee.lastName || ''}
-                      </span>
-                      <span className="ml-2 text-xs text-muted-foreground bg-muted px-2 py-1 rounded">
-                        {(overtimeStats[selectedEmployee.id] || 0).toFixed(1)}h this month
-                      </span>
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="w-full max-w-lg h-[90vh] max-h-[90vh]">
+          <DialogHeader>
+            <DialogTitle>New Overtime Request</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 h-full overflow-y-auto">
+            {/* Employee Dropdown - Combined select and search in one component */}
+            <div>
+              <label className="block mb-2 text-sm font-medium">Employee</label>
+              <Select
+                value={selectedEmployee?.id || ''}
+                onValueChange={(value) => {
+                  const employee = employees.find(emp => emp.id === value);
+                  if (employee) {
+                    setSelectedEmployee(employee);
+                  }
+                }}
+              >
+                <SelectTrigger className="w-full h-11">
+                  <SelectValue placeholder="Select employee...">
+                    {selectedEmployee && (
+                      <div className="flex items-center justify-between w-full">
+                        <span className="truncate">
+                          {selectedEmployee.firstName || ''} {selectedEmployee.lastName || ''}
+                        </span>
+                        <span className="ml-2 text-xs text-muted-foreground bg-muted px-2 py-1 rounded">
+                          {(overtimeStats[selectedEmployee.id] || 0).toFixed(1)}h this month
+                        </span>
+                      </div>
+                    )}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent className="max-h-[350px] overflow-y-auto scrollbar-hide">
+                  {/* Search bar at the top of the dropdown - now triggers server-side search */}
+                  <div className="sticky top-0 z-10 bg-background p-3 border-b shadow-sm">
+                    <Input
+                      placeholder="Search employees by name or email..."
+                      value={employeeSearch}
+                      onChange={e => setEmployeeSearch(e.target.value)}
+                      className="w-full h-9"
+                    />
+                  </div>
+
+                  {employeesStatus === "pending" || isRefetching ? (
+                    <div className="flex items-center justify-center p-6">
+                      <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                      <span className="ml-2 text-sm text-muted-foreground">Searching employees...</span>
+                    </div>
+                  ) : Object.keys(groupedEmployees).length === 0 ? (
+                    <div className="p-6 text-center text-muted-foreground text-sm">
+                      {employeeSearch ? "No employees match your search" : "No employees found"}
+                    </div>
+                  ) : (
+                    <div className="max-h-[250px] overflow-y-auto">
+                      {Object.entries(groupedEmployees).map(([department, empList]) => (
+                        <SelectGroup key={department}>
+                          <SelectLabel className="text-xs font-semibold text-muted-foreground px-3 py-2 bg-muted/50">
+                            {department} ({empList.length})
+                          </SelectLabel>
+                          {empList.map((emp, index) => {
+                            const isLast = index === empList.length - 1 && 
+                                           department === Object.keys(groupedEmployees)[Object.keys(groupedEmployees).length - 1];
+                            return (
+                              <div key={emp.id} ref={isLast ? lastEmployeeRef : null}>
+                                <SelectItem value={emp.id} className="px-3 py-3">
+                                  <div className="flex flex-col gap-1">
+                                    <span className="font-small break-words whitespace-normal max-w-xs">{emp.name}</span>
+                                    <span className="text-xs text-muted-foreground">{emp.email}</span>
+                                  </div>
+                                </SelectItem>
+                              </div>
+                            );
+                          })}
+                        </SelectGroup>
+                      ))}
                     </div>
                   )}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent className="max-h-[350px] overflow-y-auto">
-                {/* Search bar at the top of the dropdown - now triggers server-side search */}
-                <div className="sticky top-0 z-10 bg-background p-3 border-b shadow-sm">
-                  <Input
-                    placeholder="Search employees by name or email..."
-                    value={employeeSearch}
-                    onChange={e => setEmployeeSearch(e.target.value)}
-                    className="w-full h-9"
-                  />
-                </div>
-
-                {employeesStatus === "pending" || isRefetching ? (
-                  <div className="flex items-center justify-center p-6">
-                    <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                    <span className="ml-2 text-sm text-muted-foreground">Searching employees...</span>
-                  </div>
-                ) : employeesStatus === "error" ? (
-                  <div className="p-6 text-center text-destructive text-sm">
-                    Error loading employees. Please try again.
-                  </div>
-                ) : Object.keys(groupedEmployees).length === 0 ? (
-                  <div className="p-6 text-center text-muted-foreground text-sm">
-                    {employeeSearch ? "No employees match your search" : "No employees found"}
-                  </div>
-                ) : (
-                  Object.entries(groupedEmployees).map(([department, empList]) => (
-                    <SelectGroup key={department}>
-                      <SelectLabel className="text-xs font-semibold text-muted-foreground px-3 py-2 bg-muted/50">
-                        {department} ({empList.length})
-                      </SelectLabel>
-                      {empList.map((emp, index) => {
-                        const isLast = index === empList.length - 1 && 
-                                       department === Object.keys(groupedEmployees)[Object.keys(groupedEmployees).length - 1];
-                        
-                        return (
-                          <div key={emp.id} ref={isLast ? lastEmployeeRef : null}>
-                            <SelectItem value={emp.id} className="px-3 py-3">
-                              <div className="flex flex-col gap-1">
-                                <span className="font-medium">{emp.name}</span>
-                                <span className="text-xs text-muted-foreground">{emp.email}</span>
-                              </div>
-                            </SelectItem>
-                          </div>
-                        );
-                      })}
-                    </SelectGroup>
-                  ))
-                )}
-                
-                {isFetchingNextPage && (
-                  <div className="flex items-center justify-center p-3 border-t bg-muted/30">
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                    <span className="text-sm">Loading more...</span>
-                  </div>
-                )}
-                
-                {!isFetchingNextPage && hasNextPage && employees.length > 0 && (
-                  <div className="p-3 text-center text-xs text-muted-foreground border-t bg-muted/20">
-                    Scroll for more employees
-                  </div>
-                )}
-              </SelectContent>
-            </Select>
-          </div>
-          {/* Date and Time */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  
+                  {isFetchingNextPage && (
+                    <div className="flex items-center justify-center p-3 border-t bg-muted/30">
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      <span className="text-sm">Loading more...</span>
+                    </div>
+                  )}
+                  
+                  {!isFetchingNextPage && hasNextPage && employees.length > 0 && (
+                    <div className="p-3 text-center text-xs text-muted-foreground border-t bg-muted/20">
+                    </div>
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+            {/* Date and Time */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block mb-2 text-sm font-medium">From Date</label>
+                <Input 
+                  type="date" 
+                  value={fromDate} 
+                  onChange={(e) => setFromDate(e.target.value)}
+                  className="h-11"
+                  // Set minimum date to today
+                  min={new Date().toISOString().split('T')[0]}
+                />
+              </div>
+              <div>
+                <label className="block mb-2 text-sm font-medium">Start Time</label>
+                <Input 
+                  type="time" 
+                  value={startTime} 
+                  onChange={e => setStartTime(e.target.value)} 
+                  className="h-11"
+                />
+              </div>
+              <div>
+                <label className="block mb-2 text-sm font-medium">End Time</label>
+                <Input 
+                  type="time" 
+                  value={endTime} 
+                  onChange={e => setEndTime(e.target.value)} 
+                  className="h-11"
+                />
+              </div>
+            </div>
+            {/* Total Hours */}
             <div>
-              <label className="block mb-2 text-sm font-medium">From Date</label>
+              <label className="block mb-2 text-sm font-medium">Total Hours</label>
               <Input 
-                type="date" 
-                value={fromDate} 
-                onChange={(e) => setFromDate(e.target.value)}
-                className="h-11"
-                // Set minimum date to today
-                min={new Date().toISOString().split('T')[0]}
+                type="number" 
+                value={totalHours} 
+                readOnly 
+                className="h-11 bg-muted/50" 
               />
             </div>
-            <div>
-              <label className="block mb-2 text-sm font-medium">Start Time</label>
-              <Input 
-                type="time" 
-                value={startTime} 
-                onChange={e => setStartTime(e.target.value)} 
-                className="h-11"
-              />
-            </div>
-            <div>
-              <label className="block mb-2 text-sm font-medium">End Time</label>
-              <Input 
-                type="time" 
-                value={endTime} 
-                onChange={e => setEndTime(e.target.value)} 
-                className="h-11"
-              />
-            </div>
-          </div>
-          {/* Total Hours */}
-          <div>
-            <label className="block mb-2 text-sm font-medium">Total Hours</label>
-            <Input 
-              type="number" 
-              value={totalHours} 
-              readOnly 
-              className="h-11 bg-muted/50" 
+            
+            {/* Justification Input - Component already has its own label */}
+            <JustificationInput
+              justification={justification}
+              onJustificationChange={setJustification}
+              onCustomReasonData={(data) => {
+                setCustomReasonData(data);
+              }}
             />
+            {/* Warning if over max */}
+            {overMax && (
+              <div className="text-sm text-amber-600 font-semibold border border-amber-200 rounded-lg p-2 bg-amber-50">
+                Employee has crossed {companyThreshold} hours for the month. {
+                  user?.role !== 'super_admin' 
+                    ? 'Approval will go to the Super Admin.' 
+                    : 'As a Super Admin, your request will be auto-approved.'
+                }
+              </div>
+            )}
+            {error && <div className="text-red-600 text-sm">{error}</div>}
           </div>
-          
-          {/* Justification Input - Component already has its own label */}
-          <JustificationInput
-            justification={justification}
-            onJustificationChange={setJustification}
-            onCustomReasonData={(data) => {
-              setCustomReasonData(data);
-            }}
-          />
-          {/* Warning if over max */}
-          {overMax && (
-            <div className="text-sm text-amber-600 font-semibold border border-amber-200 rounded-lg p-2 bg-amber-50">
-              Employee has crossed {companyThreshold} hours for the month. {
-                user?.role !== 'super_admin' 
-                  ? 'Approval will go to the Super Admin.' 
-                  : 'As a Super Admin, your request will be auto-approved.'
-              }
-            </div>
-          )}
-          {error && <div className="text-red-600 text-sm">{error}</div>}
-        </div>
-        <DialogFooter className="mt-4 flex gap-2">
-          <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={submitting}>
-            Cancel
-          </Button>
-          <Button variant="default" onClick={handleSubmit} disabled={submitting}>
-            Submit Request
-          </Button>
-         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <DialogFooter className="mt-4 flex gap-2">
+            <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={submitting}>
+              Cancel
+            </Button>
+            <Button
+              variant="default"
+              onClick={e => {
+                setPendingSubmitEvent(e);
+                setConfirmationOpen(true);
+              }}
+              disabled={submitting}
+            >
+              Submit Request
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {/* Confirmation Modal */}
+      <AlertDialog open={confirmationOpen} onOpenChange={setConfirmationOpen}>
+        <AlertDialogContent className="max-w-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm Submission</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to submit this overtime request? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel asChild>
+              <Button variant="secondary" type="button">Cancel</Button>
+            </AlertDialogCancel>
+            <AlertDialogAction asChild>
+              <Button variant="default" type="button" onClick={handleConfirmSubmit} autoFocus>
+                Confirm
+              </Button>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 };
 
 export default NewOvertimeRequestModal;
+
+// Add this at the bottom of the file (outside the component)
+if (typeof window !== 'undefined') {
+  const style = document.createElement('style');
+  style.innerHTML = `
+    .scrollbar-hide::-webkit-scrollbar-button { display: none; }
+    .scrollbar-hide::-webkit-scrollbar { width: 8px; }
+    .scrollbar-hide { scrollbar-width: thin; }
+    .scrollbar-hide::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 4px; }
+  `;
+  document.head.appendChild(style);
+}
