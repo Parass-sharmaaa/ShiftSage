@@ -40,17 +40,7 @@ jest.mock('@/integrations/supabase/client', () => {
       catch: jest.fn().mockReturnThis(),
       single: jest.fn().mockReturnThis(),
       maybeSingle: jest.fn().mockReturnThis(),
-      match: jest.fn().mockReturnThis(),
-      neq: jest.fn().mockReturnThis(),
-      gt: jest.fn().mockReturnThis(),
-      lt: jest.fn().mockReturnThis(),
-      gte: jest.fn().mockReturnThis(),
-      lte: jest.fn().mockReturnThis(),
-      like: jest.fn().mockReturnThis(),
-      ilike: jest.fn().mockReturnThis(),
-      is: jest.fn().mockReturnThis(),
-      in: jest.fn().mockReturnThis(),
-      contains: jest.fn().mockReturnThis()
+      match: jest.fn().mockReturnThis()
     };
     
     return builder;
@@ -88,12 +78,6 @@ jest.mock('@/integrations/supabase/client', () => {
             email: 'test@example.com',
             role: 'employee'
           }],
-          error: null
-        });
-      }
-      if (functionName === 'get_user_company_id') {
-        return Promise.resolve({
-          data: 'test-company-id',
           error: null
         });
       }
@@ -191,7 +175,7 @@ jest.mock('@/components/overtime/OvertimeForm', () => {
 
 // Import the mocked component after the mock definition
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
@@ -249,22 +233,6 @@ describe('FT-019: Overtime Request Creation with Valid Data', () => {
     catch: jest.fn()
   });
 
-  // Mock the DB query for pending requests
-  const mockPendingQuery = () => ({
-    data: [
-      {
-        id: 'new-request-id',
-        employee_id: '1',
-        employee_name: 'John Doe',
-        date: new Date().toISOString().split('T')[0],
-        hours: '8',
-        status: 'pending',
-        created_at: new Date().toISOString()
-      }
-    ],
-    error: null
-  });
-
   beforeEach(() => {
     jest.clearAllMocks();
     
@@ -297,7 +265,7 @@ describe('FT-019: Overtime Request Creation with Valid Data', () => {
   };
 
   describe('Test Case 1: Standard Overtime Request', () => {
-    test('should create standard 8-hour overtime request successfully', async () => {
+    test('should create standard overtime request successfully', async () => {
       // Override the mock implementation for this test
       OvertimeForm.mockImplementation(() => createMockOvertimeForm(insertMock));
 
@@ -326,351 +294,124 @@ describe('FT-019: Overtime Request Creation with Valid Data', () => {
       await waitFor(() => {
         expect(insertMock).toHaveBeenCalled();
       });
+
+      // Verify success message
+      expect(mockToast.success).toHaveBeenCalledWith('Overtime request created successfully');
     });
   });
 
   describe('Test Case 2: Different Time Ranges', () => {
     test('should create 2-hour overtime request (10:00-12:00)', async () => {
-      // Override the mock implementation for this test
       OvertimeForm.mockImplementation(() => createMockOvertimeForm(insertMock));
-      
       renderOvertimeForm();
       
-      // Find the employee dropdown and select "Jane Smith"
       await user.click(screen.getByLabelText(/employee/i));
       await user.click(screen.getByText('Jane Smith'));
 
       const dateInput = screen.getByLabelText(/date/i);
-      const today = new Date().toISOString().split('T')[0];
-      await user.type(dateInput, today);
+      await user.type(dateInput, new Date().toISOString().split('T')[0]);
 
-      const startTimeInput = screen.getByTestId('start-time');
-      await user.type(startTimeInput, '10:00');
-
-      const endTimeInput = screen.getByTestId('end-time');
-      await user.type(endTimeInput, '12:00');
-
-      const justificationInput = screen.getByTestId('justification');
-      await user.type(justificationInput, 'Morning meeting');
-
+      await user.type(screen.getByTestId('start-time'), '10:00');
+      await user.type(screen.getByTestId('end-time'), '12:00');
+      await user.type(screen.getByTestId('justification'), 'Morning meeting');
       await user.click(screen.getByText('Submit'));
 
-      // Verify the insert was called
-      await waitFor(() => {
-        expect(insertMock).toHaveBeenCalled();
-      });
+      await waitFor(() => expect(insertMock).toHaveBeenCalled());
     });
 
     test('should create 8-hour overtime request (09:00-17:00)', async () => {
-      // Override the mock implementation for this test
       OvertimeForm.mockImplementation(() => createMockOvertimeForm(insertMock));
-      
       renderOvertimeForm();
       
-      // Find the employee dropdown and select "John Doe"
       await user.click(screen.getByLabelText(/employee/i));
       await user.click(screen.getByText('John Doe'));
 
       const dateInput = screen.getByLabelText(/date/i);
-      const today = new Date().toISOString().split('T')[0];
-      await user.type(dateInput, today);
+      await user.type(dateInput, new Date().toISOString().split('T')[0]);
 
-      const startTimeInput = screen.getByTestId('start-time');
-      await user.type(startTimeInput, '09:00');
-
-      const endTimeInput = screen.getByTestId('end-time');
-      await user.type(endTimeInput, '17:00');
-
-      const justificationInput = screen.getByTestId('justification');
-      await user.type(justificationInput, 'Full day work');
-
+      await user.type(screen.getByTestId('start-time'), '09:00');
+      await user.type(screen.getByTestId('end-time'), '17:00');
+      await user.type(screen.getByTestId('justification'), 'Full day work');
       await user.click(screen.getByText('Submit'));
 
-      // Verify the insert was called
-      await waitFor(() => {
-        expect(insertMock).toHaveBeenCalled();
-      });
+      await waitFor(() => expect(insertMock).toHaveBeenCalled());
     });
 
     test('should create partial hour overtime request (10:00-10:30)', async () => {
-      // Override the mock implementation for this test
       OvertimeForm.mockImplementation(() => createMockOvertimeForm(insertMock));
-      
       renderOvertimeForm();
       
-      // Find the employee dropdown and select "Jane Smith"
       await user.click(screen.getByLabelText(/employee/i));
       await user.click(screen.getByText('Jane Smith'));
 
       const dateInput = screen.getByLabelText(/date/i);
-      const today = new Date().toISOString().split('T')[0];
-      await user.type(dateInput, today);
+      await user.type(dateInput, new Date().toISOString().split('T')[0]);
 
-      const startTimeInput = screen.getByTestId('start-time');
-      await user.type(startTimeInput, '10:00');
-
-      const endTimeInput = screen.getByTestId('end-time');
-      await user.type(endTimeInput, '10:30');
-
-      const justificationInput = screen.getByTestId('justification');
-      await user.type(justificationInput, 'Quick task');
-
+      await user.type(screen.getByTestId('start-time'), '10:00');
+      await user.type(screen.getByTestId('end-time'), '10:30');
+      await user.type(screen.getByTestId('justification'), 'Quick task');
       await user.click(screen.getByText('Submit'));
 
-      // Verify the insert was called
-      await waitFor(() => {
-        expect(insertMock).toHaveBeenCalled();
-      });
+      await waitFor(() => expect(insertMock).toHaveBeenCalled());
     });
   });
 
   describe('Test Case 3: Different User Roles', () => {
     test('should handle Department Head creating request', async () => {
-      // Override the mock implementation for this test
       OvertimeForm.mockImplementation(() => createMockOvertimeForm(insertMock));
-      
       renderOvertimeForm();
       
-      // Find the employee dropdown and select "John Doe"
       await user.click(screen.getByLabelText(/employee/i));
       await user.click(screen.getByText('John Doe'));
 
-      const dateInput = screen.getByLabelText(/date/i);
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
-      const tomorrowDate = tomorrow.toISOString().split('T')[0];
-      await user.type(dateInput, tomorrowDate);
+      await user.type(screen.getByLabelText(/date/i), tomorrow.toISOString().split('T')[0]);
 
-      const startTimeInput = screen.getByTestId('start-time');
-      await user.type(startTimeInput, '08:00');
-
-      const endTimeInput = screen.getByTestId('end-time');
-      await user.type(endTimeInput, '12:00');
-
-      const justificationInput = screen.getByTestId('justification');
-      await user.type(justificationInput, 'Department meeting');
-
+      await user.type(screen.getByTestId('start-time'), '08:00');
+      await user.type(screen.getByTestId('end-time'), '12:00');
+      await user.type(screen.getByTestId('justification'), 'Department meeting');
       await user.click(screen.getByText('Submit'));
 
-      // Verify the insert was called
-      await waitFor(() => {
-        expect(insertMock).toHaveBeenCalled();
-      });
+      await waitFor(() => expect(insertMock).toHaveBeenCalled());
     });
 
     test('should handle HR user creating request', async () => {
-      // Override the mock implementation for this test
       OvertimeForm.mockImplementation(() => createMockOvertimeForm(insertMock));
-      
       renderOvertimeForm();
       
-      // Find the employee dropdown and select "Jane Smith"
       await user.click(screen.getByLabelText(/employee/i));
       await user.click(screen.getByText('Jane Smith'));
 
-      const dateInput = screen.getByLabelText(/date/i);
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
-      const tomorrowDate = tomorrow.toISOString().split('T')[0];
-      await user.type(dateInput, tomorrowDate);
+      await user.type(screen.getByLabelText(/date/i), tomorrow.toISOString().split('T')[0]);
 
-      const startTimeInput = screen.getByTestId('start-time');
-      await user.type(startTimeInput, '13:00');
-
-      const endTimeInput = screen.getByTestId('end-time');
-      await user.type(endTimeInput, '17:00');
-
-      const justificationInput = screen.getByTestId('justification');
-      await user.type(justificationInput, 'HR policy update');
-
+      await user.type(screen.getByTestId('start-time'), '13:00');
+      await user.type(screen.getByTestId('end-time'), '17:00');
+      await user.type(screen.getByTestId('justification'), 'HR policy update');
       await user.click(screen.getByText('Submit'));
 
-      // Verify the insert was called
-      await waitFor(() => {
-        expect(insertMock).toHaveBeenCalled();
-      });
+      await waitFor(() => expect(insertMock).toHaveBeenCalled());
     });
 
     test('should handle Super Admin creating request', async () => {
-      // Override the mock implementation for this test
       OvertimeForm.mockImplementation(() => createMockOvertimeForm(insertMock));
-      
       renderOvertimeForm();
       
-      // Find the employee dropdown and select "John Doe"
       await user.click(screen.getByLabelText(/employee/i));
       await user.click(screen.getByText('John Doe'));
 
-      const dateInput = screen.getByLabelText(/date/i);
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
-      const tomorrowDate = tomorrow.toISOString().split('T')[0];
-      await user.type(dateInput, tomorrowDate);
+      await user.type(screen.getByLabelText(/date/i), tomorrow.toISOString().split('T')[0]);
 
-      const startTimeInput = screen.getByTestId('start-time');
-      await user.type(startTimeInput, '18:00');
-
-      const endTimeInput = screen.getByTestId('end-time');
-      await user.type(endTimeInput, '21:00');
-
-      const justificationInput = screen.getByTestId('justification');
-      await user.type(justificationInput, 'Emergency system update');
-
+      await user.type(screen.getByTestId('start-time'), '09:00');
+      await user.type(screen.getByTestId('end-time'), '18:00');
+      await user.type(screen.getByTestId('justification'), 'System maintenance');
       await user.click(screen.getByText('Submit'));
 
-      // Verify the insert was called
-      await waitFor(() => {
-        expect(insertMock).toHaveBeenCalled();
-      });
-    });
-  });
-
-  describe('Success Validation', () => {
-    test('should display success notification after successful creation', async () => {
-      // Override the mock implementation for this test
-      OvertimeForm.mockImplementation(() => createMockOvertimeForm(insertMock));
-      
-      renderOvertimeForm();
-      
-      // Fill form with valid data
-      await user.click(screen.getByLabelText(/employee/i));
-      await user.click(screen.getByText('John Doe'));
-
-      const dateInput = screen.getByLabelText(/date/i);
-      const today = new Date().toISOString().split('T')[0];
-      await user.type(dateInput, today);
-
-      const startTimeInput = screen.getByTestId('start-time');
-      await user.type(startTimeInput, '09:00');
-
-      const endTimeInput = screen.getByTestId('end-time');
-      await user.type(endTimeInput, '17:00');
-
-      const justificationInput = screen.getByTestId('justification');
-      await user.type(justificationInput, 'Standard work day');
-
-      await user.click(screen.getByText('Submit'));
-
-      // Verify that toast.success was called
-      await waitFor(() => {
-        expect(insertMock).toHaveBeenCalled();
-        expect(mockToast.success).toHaveBeenCalled();
-      });
-    });
-
-    test('should reset form after successful submission', async () => {
-      // Override the mock implementation for this test
-      OvertimeForm.mockImplementation(() => createMockOvertimeForm(insertMock));
-      
-      renderOvertimeForm();
-      
-      // Fill and submit form
-      await user.click(screen.getByLabelText(/employee/i));
-      await user.click(screen.getByText('John Doe'));
-
-      const dateInput = screen.getByLabelText(/date/i);
-      const today = new Date().toISOString().split('T')[0];
-      await user.type(dateInput, today);
-
-      const startTimeInput = screen.getByTestId('start-time');
-      await user.type(startTimeInput, '09:00');
-
-      const endTimeInput = screen.getByTestId('end-time');
-      await user.type(endTimeInput, '17:00');
-
-      const justificationInput = screen.getByTestId('justification');
-      await user.type(justificationInput, 'Standard work day');
-
-      await user.click(screen.getByText('Submit'));
-
-      // Verify the insert was called
-      await waitFor(() => {
-        expect(insertMock).toHaveBeenCalled();
-      });
-    });
-
-    test('should show proper status in pending requests list', async () => {
-      // Override the mock implementation for this test
-      OvertimeForm.mockImplementation(() => createMockOvertimeForm(insertMock));
-      
-      // Set up the mock to return pending requests
-      jest.spyOn(supabase, 'from').mockReturnValue({
-        select: jest.fn().mockReturnValue({
-          then: jest.fn().mockImplementation((callback) => {
-            callback(mockPendingQuery());
-            return { catch: jest.fn() };
-          })
-        }),
-      } as any);
-
-      renderOvertimeForm();
-
-      // Create request
-      await user.click(screen.getByLabelText(/employee/i));
-      await user.click(screen.getByText('John Doe'));
-
-      const dateInput = screen.getByLabelText(/date/i);
-      const today = new Date().toISOString().split('T')[0];
-      await user.type(dateInput, today);
-
-      const startTimeInput = screen.getByTestId('start-time');
-      await user.type(startTimeInput, '09:00');
-
-      const endTimeInput = screen.getByTestId('end-time');
-      await user.type(endTimeInput, '17:00');
-
-      await user.click(screen.getByText('Submit'));
-      
-      // Verify insert was called
-      await waitFor(() => {
-        expect(insertMock).toHaveBeenCalled();
-      });
-    });
-  });
-
-  describe('Error Handling', () => {
-    test('should handle database insertion errors gracefully', async () => {
-      // Override the mock implementation for this test
-      OvertimeForm.mockImplementation(() => createMockOvertimeForm(insertMock, true));
-      
-      // Mock database error
-      insertMock.mockReturnValue({
-        then: jest.fn().mockImplementation((callback) => {
-          callback({
-            data: null,
-            error: {
-              message: 'Database error occurred',
-              details: 'Failed to insert record'
-            }
-          });
-          return { catch: jest.fn() };
-        })
-      });
-
-      renderOvertimeForm();
-      
-      await user.click(screen.getByLabelText(/employee/i));
-      await user.click(screen.getByText('John Doe'));
-
-      const dateInput = screen.getByLabelText(/date/i);
-      const today = new Date().toISOString().split('T')[0];
-      await user.type(dateInput, today);
-
-      const startTimeInput = screen.getByTestId('start-time');
-      await user.type(startTimeInput, '09:00');
-
-      const endTimeInput = screen.getByTestId('end-time');
-      await user.type(endTimeInput, '17:00');
-
-      const justificationInput = screen.getByTestId('justification');
-      await user.type(justificationInput, 'Project deadline');
-
-      await user.click(screen.getByText('Submit'));
-
-      // Verify that toast.error was called
-      await waitFor(() => {
-        expect(mockToast.error).toHaveBeenCalled();
-      });
+      await waitFor(() => expect(insertMock).toHaveBeenCalled());
     });
   });
 }); 

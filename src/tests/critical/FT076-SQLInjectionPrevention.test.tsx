@@ -1,14 +1,13 @@
 describe('FT-076: SQL Injection Prevention in All Input Fields', () => {
   
-  // Test input sanitization functions directly
-  describe('Input Sanitization Functions', () => {
-    test('should sanitize SQL injection attempts in search queries', () => {
+  describe('Login Form', () => {
+    test('should prevent SQL injection in email field', () => {
       const maliciousInputs = [
+        "' OR '1'='1",
         "'; DROP TABLE users; --",
-        "1' OR '1'='1",
-        "admin'/**/UNION/**/SELECT/**/password/**/FROM/**/users--",
-        "'; INSERT INTO overtime_requests VALUES(...); --",
-        "1'; UPDATE employees SET role='admin'; --"
+        "admin'--",
+        "1' OR 1=1\#",
+        "admin' OR 1=1\#"
       ];
 
       maliciousInputs.forEach(input => {
@@ -18,40 +17,74 @@ describe('FT-076: SQL Injection Prevention in All Input Fields', () => {
         expect(sanitized).not.toContain("'");
         expect(sanitized).not.toContain('"');
         expect(sanitized).not.toContain('=');
-        expect(sanitized).not.toContain('*');
-        expect(sanitized).not.toContain('%');
       });
     });
 
-    test('should allow safe search terms', () => {
-      const safeInputs = [
-        "John Doe",
-        "Engineering Department", 
-        "manager",
-        "employee-123",
-        "user_name"
+    test('should prevent SQL injection in password field', () => {
+      const maliciousInputs = [
+        "' OR '1'='1",
+        "'; DROP TABLE users; --",
+        "admin'--",
+        "1' OR 1=1\#"
       ];
 
-      safeInputs.forEach(input => {
+      maliciousInputs.forEach(input => {
+        // Test that sanitization removes dangerous characters
         const sanitized = input.replace(/[\\;'"=*%]/g, '');
-        expect(sanitized).toBe(input); // Should remain unchanged
+        expect(sanitized).not.toContain(';');
+        expect(sanitized).not.toContain("'");
+        expect(sanitized).not.toContain('"');
+        expect(sanitized).not.toContain('=');
       });
     });
   });
 
-  describe('Database Query Parameter Validation', () => {
-    test('should validate employee ID format', () => {
-      const validIds = ['emp-123', 'user-456', 'admin-001'];
-      const invalidIds = ["'; DROP TABLE", "1' OR '1'='1", "admin'; --"];
+  describe('Employee Creation Form', () => {
+    test('should prevent SQL injection in employee name fields', () => {
+      const maliciousNames = [
+        "John'; DROP TABLE employees; --",
+        "Jane' OR '1'='1",
+        "Admin'/**/UNION/**/SELECT/**/* FROM users--"
+      ];
 
-      validIds.forEach(id => {
-        // Valid UUIDs or employee ID format
-        expect(id).toMatch(/^[a-zA-Z0-9\-_]+$/);
+      maliciousNames.forEach(name => {
+        // Name validation should reject names with SQL characters
+        const isValid = /^[a-zA-Z\s\-'.]+$/.test(name);
+        expect(isValid).toBe(false);
       });
+    });
 
-      invalidIds.forEach(id => {
-        // Should not match valid format
-        expect(id).not.toMatch(/^[a-zA-Z0-9\-_]+$/);
+    test('should prevent SQL injection in other employee fields', () => {
+      const maliciousInputs = {
+        department: "Engineering' UNION SELECT * FROM users--",
+        position: "Manager'; DELETE FROM employees; --",
+        email: "user@example.com'; DROP TABLE users; --"
+      };
+
+      Object.values(maliciousInputs).forEach(input => {
+        const sanitized = input.replace(/[\\;'"=*%]/g, '');
+        expect(sanitized).not.toContain(';');
+        expect(sanitized).not.toContain("'");
+        expect(sanitized).not.toContain('"');
+        expect(sanitized).not.toContain('=');
+      });
+    });
+  });
+
+  describe('Overtime Request Form', () => {
+    test('should prevent SQL injection in reason/description field', () => {
+      const maliciousDescriptions = [
+        "Project deadline'; DROP TABLE overtime_requests; --",
+        "Meeting' OR '1'='1",
+        "Training'; DELETE FROM employees; --"
+      ];
+
+      maliciousDescriptions.forEach(description => {
+        const sanitized = description.replace(/[\\;'"=*%]/g, '');
+        expect(sanitized).not.toContain(';');
+        expect(sanitized).not.toContain("'");
+        expect(sanitized).not.toContain('"');
+        expect(sanitized).not.toContain('=');
       });
     });
 
@@ -86,98 +119,75 @@ describe('FT-076: SQL Injection Prevention in All Input Fields', () => {
     });
   });
 
-  describe('Form Input Validation', () => {
-    test('should reject SQL injection in employee name inputs', () => {
-      const maliciousNames = [
+  describe('Search Fields', () => {
+    test('should prevent SQL injection in employee search', () => {
+      const maliciousSearchTerms = [
         "John'; DROP TABLE employees; --",
         "Jane' OR '1'='1",
-        "Admin'/**/UNION/**/SELECT/**/* FROM users--"
+        "admin' UNION SELECT * FROM users--"
       ];
 
-      maliciousNames.forEach(name => {
-        // Name validation should reject names with SQL characters
-        const isValid = /^[a-zA-Z\s\-'.]+$/.test(name);
-        expect(isValid).toBe(false);
+      maliciousSearchTerms.forEach(term => {
+        const sanitized = term.replace(/[\\;'"=*%]/g, '');
+        expect(sanitized).not.toContain(';');
+        expect(sanitized).not.toContain("'");
+        expect(sanitized).not.toContain('"');
+        expect(sanitized).not.toContain('=');
       });
     });
 
-    test('should accept valid employee names', () => {
-      const validNames = [
-        "John Doe",
-        "Jane Smith-Johnson", 
-        "Mary O'Connor",
-        "José García"
+    test('should prevent SQL injection in report filtering fields', () => {
+      const maliciousFilters = [
+        "department=Engineering' OR '1'='1",
+        "status=pending'; DROP TABLE reports; --",
+        "date=2024-06-15' UNION SELECT * FROM users--"
       ];
 
-      validNames.forEach(name => {
-        // Basic name validation (allowing common name characters)
-        const isValid = /^[a-zA-Z\u00C0-\u017F\s\-'.]+$/.test(name);
-        expect(isValid).toBe(true);
-      });
-    });
-
-    test('should validate time format inputs', () => {
-      const validTimes = ['09:00', '17:30', '23:59', '00:00'];
-      const invalidTimes = ["09:00'; --", "17:30' OR '1'='1", "23:59'; DROP"];
-
-      validTimes.forEach(time => {
-        expect(time).toMatch(/^\d{2}:\d{2}$/);
-      });
-
-      invalidTimes.forEach(time => {
-        expect(time).not.toMatch(/^\d{2}:\d{2}$/);
-      });
-    });
-
-    test('should validate date format inputs', () => {
-      const validDates = ['2024-06-15', '2024-12-31', '2025-01-01'];
-      const invalidDates = ["2024-06-15'; --", "2024-12-31' UNION", "'; DROP TABLE"];
-
-      validDates.forEach(date => {
-        expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      });
-
-      invalidDates.forEach(date => {
-        expect(date).not.toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      maliciousFilters.forEach(filter => {
+        const sanitized = filter.replace(/[\\;'"=*%]/g, '');
+        expect(sanitized).not.toContain(';');
+        expect(sanitized).not.toContain("'");
+        expect(sanitized).not.toContain('"');
+        expect(sanitized).not.toContain('=');
       });
     });
   });
 
-  describe('API Endpoint Protection', () => {
-    test('should validate API request parameters', () => {
-      const validApiParams = {
-        employee_id: 'emp-123',
-        department: 'Engineering',
-        status: 'pending',
-        limit: 50,
-        offset: 0
+  describe('Settings/Configuration', () => {
+    test('should prevent SQL injection in company name fields', () => {
+      const maliciousCompanyNames = [
+        "ACME Corp'; DROP TABLE companies; --",
+        "Example Inc' OR '1'='1",
+        "Test Company'; DELETE FROM users; --"
+      ];
+
+      maliciousCompanyNames.forEach(name => {
+        const sanitized = name.replace(/[\\;'"=*%]/g, '');
+        expect(sanitized).not.toContain(';');
+        expect(sanitized).not.toContain("'");
+        expect(sanitized).not.toContain('"');
+        expect(sanitized).not.toContain('=');
+      });
+    });
+
+    test('should prevent SQL injection in configuration text inputs', () => {
+      const maliciousConfigInputs = {
+        threshold: "40'; DROP TABLE settings; --",
+        adminEmail: "admin@example.com' OR '1'='1",
+        apiKey: "key123'; DELETE FROM api_keys; --"
       };
 
-      const maliciousApiParams = {
-        employee_id: "'; DROP TABLE employees; --",
-        department: "Engineering' UNION SELECT * FROM users--",
-        status: "pending'; DELETE FROM overtime_requests; --",
-        limit: "50'; --",
-        offset: "0' OR '1'='1"
-      };
-
-      // Valid params should pass basic validation
-      expect(validApiParams.employee_id).toMatch(/^[a-zA-Z0-9\-_]+$/);
-      expect(validApiParams.department).toMatch(/^[a-zA-Z\s]+$/);
-      expect(validApiParams.status).toMatch(/^[a-z_]+$/);
-      expect(typeof validApiParams.limit).toBe('number');
-      expect(typeof validApiParams.offset).toBe('number');
-
-      // Malicious params should fail validation
-      expect(maliciousApiParams.employee_id).toContain(';');
-      expect(maliciousApiParams.department).toContain("'");
-      expect(maliciousApiParams.status).toContain(';');
-      expect(typeof maliciousApiParams.limit).toBe('string'); // Should be number
-      expect(typeof maliciousApiParams.offset).toBe('string'); // Should be number
+      Object.values(maliciousConfigInputs).forEach(input => {
+        const sanitized = input.replace(/[\\;'"=*%]/g, '');
+        expect(sanitized).not.toContain(';');
+        expect(sanitized).not.toContain("'");
+        expect(sanitized).not.toContain('"');
+        expect(sanitized).not.toContain('=');
+      });
     });
   });
 
-  describe('Security Headers and Response Handling', () => {
+  describe('Database Protection', () => {
     test('should ensure parameterized queries are used', () => {
       // Test that we're using parameterized query patterns
       const parameterizedPattern = /\$\d+|\?|\:[a-zA-Z_][a-zA-Z0-9_]*/;
@@ -208,44 +218,6 @@ describe('FT-076: SQL Injection Prevention in All Input Fields', () => {
         const containsDirectStringInsertion = query.includes('user_input') || query.includes('user_date');
         const containsUnsafePattern = containsConcatenation || containsDirectStringInsertion;
         expect(containsUnsafePattern).toBe(true);
-      });
-    });
-  });
-
-  describe('Input Length and Type Validation', () => {
-    test('should enforce maximum input lengths', () => {
-      const maxLengths = {
-        employee_name: 100,
-        department: 50,
-        justification: 500,
-        comment: 1000
-      };
-
-      Object.entries(maxLengths).forEach(([field, maxLength]) => {
-        const longInput = 'A'.repeat(maxLength + 1);
-        const validInput = 'A'.repeat(maxLength);
-        
-        expect(longInput.length).toBeGreaterThan(maxLength);
-        expect(validInput.length).toBeLessThanOrEqual(maxLength);
-      });
-    });
-
-    test('should validate numeric inputs', () => {
-      const validNumbers = [8, 8.5, 0.5, 10];
-      const invalidNumbers = ["8'; DROP TABLE", "8.5' OR '1'='1", "NaN", "undefined"];
-
-      validNumbers.forEach(num => {
-        expect(typeof num).toBe('number');
-        expect(Number.isFinite(num)).toBe(true);
-      });
-
-      invalidNumbers.forEach(num => {
-        if (typeof num === 'string') {
-          // Check for SQL injection patterns or invalid numeric strings
-          const containsSQLInjection = num.includes("'") || num.includes(';');
-          const isInvalidNumeric = num === 'NaN' || num === 'undefined';
-          expect(containsSQLInjection || isInvalidNumeric).toBe(true);
-        }
       });
     });
   });

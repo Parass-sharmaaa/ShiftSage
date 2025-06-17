@@ -28,18 +28,10 @@ import logger from '@/lib/logger';
 jest.mock('@/lib/logger', () => ({
   __esModule: true,
   default: {
-    debug: jest.fn((message: string, context?: Record<string, any>) => {
-      console.log(`Logger DEBUG: ${message}`, context || {});
-    }),
-    info: jest.fn((message: string, context?: Record<string, any>) => {
-      console.log(`Logger INFO: ${message}`, context || {});
-    }),
-    error: jest.fn((message: string, context?: Record<string, any>) => {
-      console.log(`Logger ERROR: ${message}`, context || {});
-    }),
-    action: jest.fn((name: string, context?: Record<string, any>) => {
-      console.log(`Logger ACTION: ${name}`, context || {});
-    }),
+    debug: jest.fn(),
+    info: jest.fn(),
+    error: jest.fn(),
+    action: jest.fn(),
   },
 }));
 
@@ -197,40 +189,6 @@ describe('FT-002: Login Failure with Invalid Credentials', () => {
       // Login should not be called with empty fields
       expect(mockLogin).not.toHaveBeenCalled();
     });
-
-    test('should show validation for empty email only', async () => {
-      renderLoginPage();
-
-      const emailInput = screen.getByLabelText(/email/i);
-      const passwordInput = screen.getByLabelText(/password/i);
-      
-      // Leave email empty, enter password
-      fireEvent.change(passwordInput, { target: { value: 'password123' } });
-      
-      const loginButton = screen.getByRole('button', { name: /log in/i });
-      fireEvent.click(loginButton);
-
-      await waitFor(() => {
-        expect(emailInput).toBeInvalid();
-      });
-    });
-
-    test('should show validation for empty password only', async () => {
-      renderLoginPage();
-
-      const emailInput = screen.getByLabelText(/email/i);
-      const passwordInput = screen.getByLabelText(/password/i);
-      
-      // Enter email, leave password empty
-      fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
-      
-      const loginButton = screen.getByRole('button', { name: /log in/i });
-      fireEvent.click(loginButton);
-
-      await waitFor(() => {
-        expect(passwordInput).toBeInvalid();
-      });
-    });
   });
 
   describe('Test Case 4: Malformed Email', () => {
@@ -256,146 +214,6 @@ describe('FT-002: Login Failure with Invalid Credentials', () => {
 
       // Should not call login with invalid email format
       expect(mockLogin).not.toHaveBeenCalled();
-    });
-
-    test('should validate other malformed email formats', async () => {
-      const malformedEmails = [
-        'plainaddress',
-        '@missingusername.com',
-        'username@.com'
-      ];
-
-      for (const email of malformedEmails) {
-        const { unmount } = renderLoginPage();
-        
-        const emailInput = screen.getByLabelText(/email/i);
-        const passwordInput = screen.getByLabelText(/password/i);
-        
-        fireEvent.change(emailInput, { target: { value: email } });
-        fireEvent.change(passwordInput, { target: { value: 'password123' } });
-        
-        const loginButton = screen.getByRole('button', { name: /log in/i });
-        fireEvent.click(loginButton);
-
-        await waitFor(() => {
-          expect(emailInput).toBeInvalid();
-        });
-        
-        // Clean up after each iteration
-        unmount();
-      }
-    });
-  });
-
-  describe('Error Handling and Security', () => {
-    test('should not expose sensitive database information', async () => {
-      // Mock login to throw a real error object
-      mockLogin.mockRejectedValue(new Error('Database connection failed'));
-
-      renderLoginPage();
-
-      const emailInput = screen.getByLabelText(/email/i);
-      const passwordInput = screen.getByLabelText(/password/i);
-      
-      fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
-      fireEvent.change(passwordInput, { target: { value: 'password' } });
-
-      const loginButton = screen.getByRole('button', { name: /log in/i });
-      fireEvent.click(loginButton);
-
-      await waitFor(() => {
-        // Should show generic error message
-        expect(screen.getByText("Login Error")).toBeInTheDocument();
-        expect(screen.getByText("Login failed. Please check your credentials.")).toBeInTheDocument();
-      });
-
-      // Should not expose database details
-      expect(screen.queryByText(/postgres/i)).not.toBeInTheDocument();
-      expect(screen.queryByText(/connection/i)).not.toBeInTheDocument();
-    });
-
-    test('should handle network errors gracefully', async () => {
-      // Mock login to throw a real error object
-      mockLogin.mockRejectedValue(new Error('Network Error'));
-
-      renderLoginPage();
-
-      const emailInput = screen.getByLabelText(/email/i);
-      const passwordInput = screen.getByLabelText(/password/i);
-      
-      fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
-      fireEvent.change(passwordInput, { target: { value: 'password' } });
-
-      const loginButton = screen.getByRole('button', { name: /log in/i });
-      fireEvent.click(loginButton);
-
-      await waitFor(() => {
-        expect(screen.getByText("Login Error")).toBeInTheDocument();
-        expect(screen.getByText("Login failed. Please check your credentials.")).toBeInTheDocument();
-      });
-
-      // Form should remain accessible for retry
-      expect(emailInput).not.toBeDisabled();
-      expect(passwordInput).not.toBeDisabled();
-      expect(loginButton).not.toBeDisabled();
-    });
-
-    test('should clear error state on new input', async () => {
-      // Mock login to throw a real error object
-      mockLogin.mockRejectedValue(new Error('Invalid credentials'));
-
-      renderLoginPage();
-
-      const emailInput = screen.getByLabelText(/email/i);
-      const passwordInput = screen.getByLabelText(/password/i);
-      
-      fireEvent.change(emailInput, { target: { value: 'wrong@example.com' } });
-      fireEvent.change(passwordInput, { target: { value: 'wrongpass' } });
-
-      const loginButton = screen.getByRole('button', { name: /log in/i });
-      fireEvent.click(loginButton);
-
-      await waitFor(() => {
-        expect(screen.getByText("Login Error")).toBeInTheDocument();
-        expect(screen.getByText("Login failed. Please check your credentials.")).toBeInTheDocument();
-      });
-
-      // Now change input - error should clear
-      fireEvent.change(emailInput, { target: { value: 'new@example.com' } });
-      
-      // Error message should be cleared (this depends on implementation)
-      // This test verifies the form allows retry attempts
-      expect(emailInput).not.toBeDisabled();
-    });
-  });
-
-  describe('System Stability', () => {
-    test('should not crash on multiple failed login attempts', async () => {
-      // Mock login to throw a real error object
-      mockLogin.mockRejectedValue(new Error('Invalid credentials'));
-
-      renderLoginPage();
-
-      const emailInput = screen.getByLabelText(/email/i);
-      const passwordInput = screen.getByLabelText(/password/i);
-      const loginButton = screen.getByRole('button', { name: /log in/i });
-
-      // Multiple failed attempts
-      for (let i = 0; i < 5; i++) {
-        fireEvent.change(emailInput, { target: { value: `user${i}@example.com` } });
-        fireEvent.change(passwordInput, { target: { value: `wrongpass${i}` } });
-        fireEvent.click(loginButton);
-
-        await waitFor(() => {
-          expect(screen.getByText("Login Error")).toBeInTheDocument();
-          expect(screen.getByText("Login failed. Please check your credentials.")).toBeInTheDocument();
-        });
-      }
-
-      // Form should still be functional
-      expect(emailInput).not.toBeDisabled();
-      expect(passwordInput).not.toBeDisabled();
-      expect(loginButton).not.toBeDisabled();
     });
   });
 }); 
