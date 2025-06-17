@@ -231,7 +231,7 @@ export const useAuthState = (): [
       subscription.unsubscribe();
       }
     };
-  }, []); // Simplified dependency array - only run once on mount
+  }, [setUser, setIsAuthenticated, setSession, setIsLoadingAuth, setIsInitialAuthCheck, setFetchingProfileForId, fetchUserProfile, fetchNotifications]); // These dependencies are needed to prevent stale closures
 
   return [state, authActions];
 };

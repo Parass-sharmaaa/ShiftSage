@@ -655,3 +655,4 @@
 ## 2023-07-24 (UTC+5:30)
 - Fixed overtime calculation tests to check for 1 decimal point precision instead of 2
 - Updated test cases in FT021-OvertimeCalculationAccuracy.test.tsx to match actual implementation
+- Fixed dependency array in useAuthState.ts to prevent potential stale closures

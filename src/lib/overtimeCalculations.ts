@@ -1,7 +1,16 @@
 /**
  * Calculate overtime hours between two time strings in HH:MM format
+ * @param startTime - Start time in HH:MM format
+ * @param endTime - End time in HH:MM format
+ * @returns Number of hours between start and end time, rounded to nearest quarter hour
+ * @throws Error if time format is invalid or end time is before start time (except for overnight shifts)
  */
 export function calculateOvertimeHours(startTime: string, endTime: string): number {
+  // Handle null or undefined inputs
+  if (!startTime || !endTime) {
+    throw new Error('Start time and end time are required');
+  }
+  
   // Validate time format
   const timeRegex = /^([01]?[0-9]|2[0-3]):[0-5][0-9]$/;
   
