@@ -5,9 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Login from '@/pages/auth/Login';
 import { AuthProvider } from '@/contexts/auth';
 import logger from '@/lib/logger';
-
-// Get the mocked supabase from the global setup
-const { supabase } = require('@/integrations/supabase/client');
+import { supabase } from '@/integrations/supabase/client';
 
 // Mock react-router-dom
 const mockNavigate = jest.fn();
@@ -19,6 +17,23 @@ jest.mock('react-router-dom', () => ({
 
 jest.mock('@/images/Shift-Sage.png', () => 'test-logo.png');
 
+// Mock supabase client
+jest.mock('@/integrations/supabase/client', () => ({
+  supabase: {
+    auth: {
+      signInWithPassword: jest.fn(),
+      getSession: jest.fn(),
+    },
+    from: jest.fn(() => ({
+      select: jest.fn(() => ({
+        eq: jest.fn(() => ({
+          single: jest.fn()
+        }))
+      }))
+    }))
+  }
+}));
+
 describe('FT-001: Login with Valid Credentials for All User Roles', () => {
   let queryClient: QueryClient;
   
@@ -27,31 +42,26 @@ describe('FT-001: Login with Valid Credentials for All User Roles', () => {
       email: 'dept.head@shiftsage.com',
       password: 'password123',
       role: 'department_head',
-      expectedDashboard: 'Department Head Dashboard'
     },
     {
       email: 'plant.manager@shiftsage.com', 
       password: 'password123',
       role: 'plant_manager',
-      expectedDashboard: 'Plant Manager Dashboard'
     },
     {
       email: 'hr@shiftsage.com',
       password: 'password123', 
       role: 'hr',
-      expectedDashboard: 'HR Dashboard'
     },
     {
       email: 'super.admin@shiftsage.com',
       password: 'password123',
       role: 'super_admin', 
-      expectedDashboard: 'Super Admin Dashboard'
     },
     {
       email: 'app.owner@shiftsage.com',
       password: 'password123',
       role: 'app_owner',
-      expectedDashboard: 'App Owner Dashboard'
     }
   ];
 
@@ -67,12 +77,12 @@ describe('FT-001: Login with Valid Credentials for All User Roles', () => {
     jest.clearAllMocks();
     
     // Default successful auth response
-    supabase.auth.signInWithPassword.mockResolvedValue({
+    (supabase.auth.signInWithPassword as jest.Mock).mockResolvedValue({
       data: { user: { id: 'test-user-id', email: 'test@example.com' }, session: {} },
       error: null
     });
     
-    supabase.auth.getSession.mockResolvedValue({
+    (supabase.auth.getSession as jest.Mock).mockResolvedValue({
       data: { session: null },
       error: null
     });
@@ -90,7 +100,7 @@ describe('FT-001: Login with Valid Credentials for All User Roles', () => {
     );
   };
 
-  describe.each(testUsers)('Role: $role', ({ email, password, role, expectedDashboard }) => {
+  describe.each(testUsers)('Role: $role', ({ email, password, role }) => {
     test(`should successfully login user with ${role} credentials`, async () => {
       // Pre-conditions: Browser open to login page, clear cache/cookies
       renderLoginPage();
@@ -111,7 +121,7 @@ describe('FT-001: Login with Valid Credentials for All User Roles', () => {
 
       // Step 4: Verify successful authentication
       await waitFor(() => {
-        expect(supabase.auth.signInWithPassword).toHaveBeenCalledWith({
+        expect((supabase.auth.signInWithPassword as jest.Mock).mock.calls[0][0]).toEqual({
           email,
           password
         });

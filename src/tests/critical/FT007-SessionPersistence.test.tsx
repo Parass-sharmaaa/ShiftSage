@@ -28,7 +28,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import App from '@/App';
 import { AuthProvider } from '@/contexts/auth';
-import { supabase } from '@/integrations/supabase/client';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+// import { supabase } from '@/integrations/supabase/client';
 
 // Mock Supabase auth - define first to avoid hoisting issues
 jest.mock('@/integrations/supabase/client', () => {

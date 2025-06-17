@@ -249,7 +249,6 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
-import { supabase } from '@/integrations/supabase/client';
 
 // Import the mocked component and cast it to any to avoid TypeScript errors
 import OvertimeFormImport from '@/components/overtime/OvertimeForm';

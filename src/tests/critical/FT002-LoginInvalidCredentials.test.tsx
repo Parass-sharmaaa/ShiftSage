@@ -1,5 +1,5 @@
 // Mock Supabase auth with 'var' to hoist it properly for Jest mocks
-var mockSupabaseAuth = {
+const mockSupabaseAuth = {
   signInWithPassword: jest.fn(),
   getSession: jest.fn(),
   onAuthStateChange: jest.fn(() => ({
@@ -8,21 +8,19 @@ var mockSupabaseAuth = {
 };
 
 // Mock sonner toast with 'var' to hoist it properly for Jest mocks
-var mockToast = {
+const mockToast = {
   error: jest.fn(),
   success: jest.fn(),
 };
 
 // Mock login function that properly throws errors for failures
-var mockLogin = jest.fn();
+const mockLogin = jest.fn();
 
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Login from '@/pages/auth/Login';
-import { AuthProvider } from '@/contexts/auth';
-import logger from '@/lib/logger';
 
 // Mock the logger to properly match HyperDXLogger interface
 jest.mock('@/lib/logger', () => ({

@@ -28,7 +28,7 @@ export function calculateOvertimeHours(startTime: string, endTime: string): numb
   }
 
   // Convert to minutes since midnight
-  let startMinutes = startHour * 60 + startMinute;
+  const startMinutes = startHour * 60 + startMinute;
   let endMinutes = endHour * 60 + endMinute;
 
   // Check for same time

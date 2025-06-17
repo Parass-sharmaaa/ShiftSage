@@ -26,7 +26,7 @@ interface Holiday {
 export function HolidaySettings() {
   const { user } = useAuth();
   const [holidays, setHolidays] = useState<Holiday[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [currentHoliday, setCurrentHoliday] = useState<Partial<Holiday>>({});

@@ -1,4 +1,4 @@
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, TooltipProps } from 'recharts'
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts'
 import { ValueType, NameType } from 'recharts/types/component/DefaultTooltipContent'
 import { Button } from '@/components/ui/button'
 import { Download } from 'lucide-react'
