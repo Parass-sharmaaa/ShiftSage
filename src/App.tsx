@@ -29,8 +29,6 @@ import DashboardReports from "./components/dashboard/sections/DashboardReports";
 // Auth components
 import Login from "./pages/auth/Login";
 // Register import removed as registration functionality is disabled
-import ForgotPassword from "./pages/auth/ForgotPassword";
-import ResetPassword from "./pages/auth/ResetPassword";
 import { AuthProvider } from "./contexts/auth"; 
 import { AuthGuard } from "./components/auth/AuthGuard";
 
@@ -52,8 +50,13 @@ const queryClient = new QueryClient({
   },
 });
 
+// Only log in non-test environment
+const shouldLog = process.env.NODE_ENV !== 'test';
+
 function App() {
-  logger.info("App component mounted");
+  if (shouldLog) {
+    logger.info("App component mounted");
+  }
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
@@ -68,16 +71,6 @@ function App() {
                 </AuthGuard>
               } />
               {/* Register route removed as registration functionality is disabled */}
-              <Route path="/forgot-password" element={
-                <AuthGuard requireAuth={false}>
-                  <ForgotPassword />
-                </AuthGuard>
-              } />
-              <Route path="/reset-password" element={
-                <AuthGuard requireAuth={false}>
-                  <ResetPassword />
-                </AuthGuard>
-              } />
               
               {/* Protected routes - require authentication */}
               <Route 

@@ -3,7 +3,15 @@
 // No 'any' types used
 
 import '@testing-library/jest-dom';
-import React from 'react';
+import * as React from 'react';
+
+// Make React available globally for components that use React.memo
+(global as unknown as { React: typeof React }).React = React;
+
+// Ensure React.memo is available
+if (!React.memo) {
+  (React as unknown as { memo: (component: unknown) => unknown }).memo = (component: unknown) => component;
+}
 
 // Mock import.meta.env globally for all test environments
 Object.defineProperty(globalThis, 'import.meta.env', {
@@ -34,62 +42,31 @@ Object.defineProperty(window, 'matchMedia', {
   })),
 });
 
-// Silence console errors in tests unless they're intentional
-const originalError = console.error;
-beforeEach(() => {
-  console.error = (...args) => {
-    if (
-      typeof args[0] === 'string' &&
-      (args[0].includes('Warning: ReactDOM.render is deprecated') ||
-      args[0].includes('Warning: An invalid form control'))
-    ) {
-      return;
-    }
-    originalError.call(console, ...args);
-  };
-});
+// Store the original console.error
+const originalConsoleError = console.error;
 
-afterEach(() => {
-  console.error = originalError;
-});
-
-// Global mocks for modules that use import.meta.env - placed before any imports
-jest.mock('@/integrations/supabase/client', () => ({
-  supabase: {
-    auth: {
-      refreshSession: jest.fn().mockResolvedValue({ data: {}, error: null }),
-      signOut: jest.fn().mockResolvedValue({ error: null }),
-      getUser: jest.fn().mockResolvedValue({ data: { user: null }, error: null }),
-      getSession: jest.fn().mockResolvedValue({ data: { session: null }, error: null })
-    },
-    from: jest.fn(() => ({
-      select: jest.fn().mockResolvedValue({ data: [], error: null }),
-      insert: jest.fn().mockResolvedValue({ data: [], error: null }),
-      update: jest.fn().mockResolvedValue({ data: [], error: null }),
-      delete: jest.fn().mockResolvedValue({ data: [], error: null }),
-      eq: jest.fn().mockReturnThis(),
-      order: jest.fn().mockReturnThis(),
-      limit: jest.fn().mockReturnThis()
-    })),
-    rpc: jest.fn().mockResolvedValue({ data: null, error: null })
+// Override console.error to filter out specific React warnings
+console.error = (...args: unknown[]) => {
+  const errorMessage = args[0];
+  
+  // Check if this is a warning about act(...) or other React warnings we want to suppress
+  if (typeof errorMessage === 'string' && (
+    errorMessage.includes('Warning: An update to') && errorMessage.includes('inside a test was not wrapped in act') ||
+    errorMessage.includes('Warning: ReactDOM.render is deprecated') ||
+    errorMessage.includes('Warning: An invalid form control') ||
+    errorMessage.includes('Warning: React.createFactory') ||
+    errorMessage.includes('not wrapped in act')
+  )) {
+    // Suppress the warning
+    return;
   }
-}));
+  
+  // Otherwise, pass through to the original console.error
+  originalConsoleError(...args);
+};
 
 // Mock for Lucide icons (compatible with Vitest and Jest)
 (globalThis as unknown as { mockLucideReact: () => unknown }).mockLucideReact = () => ({
   User: () => React.createElement('div', { 'data-testid': 'mock-user-icon' }),
   // Add other icons as needed
 });
-
-// Suppress console errors during tests
-const originalConsoleError = console.error;
-console.error = (...args: unknown[]) => {
-  if (
-    typeof args[0] === 'string' &&
-    (/Warning.*not wrapped in act/i.test(args[0]) ||
-      /Warning.*React.createFactory/i.test(args[0]))
-  ) {
-    return;
-  }
-  originalConsoleError(...args);
-};

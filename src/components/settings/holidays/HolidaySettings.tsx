@@ -26,7 +26,7 @@ interface Holiday {
 export function HolidaySettings() {
   const { user } = useAuth();
   const [holidays, setHolidays] = useState<Holiday[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [currentHoliday, setCurrentHoliday] = useState<Partial<Holiday>>({});
@@ -180,24 +180,13 @@ export function HolidaySettings() {
     }
   };
 
-  if (loading) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Company Holidays</CardTitle>
-          <CardDescription>Loading company holidays...</CardDescription>
-        </CardHeader>
-      </Card>
-    );
-  }
-
   return (
     <div className="space-y-6">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle>Company Holidays</CardTitle>
-            <CardDescription>Manage holidays for your company</CardDescription>
+            <CardTitle className="text-xl font-semibold mb-1">Company Holidays</CardTitle>
+            <CardDescription className="text-sm text-muted-foreground">Manage holidays for your company</CardDescription>
           </div>
           <Button onClick={handleAddHoliday}>Add Holiday</Button>
         </CardHeader>

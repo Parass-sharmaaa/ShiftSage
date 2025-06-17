@@ -1,5 +1,5 @@
 import React from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { CompanySettingsForm } from "./CompanySettingsForm"
 import { useCompanySettings } from "./useCompanySettings"
 import { Spinner } from "@/components/ui/spinner"
@@ -9,9 +9,7 @@ export function CompanySettingsCard() {
   
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Company Settings</CardTitle>
-      </CardHeader>
+      <CardHeader className="text-xl font-semibold mb-1">Company Settings</CardHeader>
       <CardContent>
         {isLoading ? (
           <div className="flex justify-center items-center py-8">

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useCallback } from "react"
 import { toast } from "sonner";
 import { UserRole } from "@/types";
 import { Employee } from "@/pages/employee/hooks/useEmployeeManagement";
@@ -63,7 +63,7 @@ export function useEmployeesList() {
 
   const canCreateEmployees = user && ["app_owner", "super_admin", "hr"].includes(user.role);
 
-  const handleDepartmentChange = async (userId: string, newDepartment: string) => {
+  const handleDepartmentChange = useCallback(async (userId: string, newDepartment: string) => {
     try {
       logger.debug("Handling department change", { userId, newDepartment });
       
@@ -83,9 +83,9 @@ export function useEmployeesList() {
       logger.error("Error changing department:", { error: String(error) });
       toast.error("Failed to update department");
     }
-  };
+  }, [queryClient]);
 
-  const addEmployee = async (employee: Omit<Employee, "id">) => {
+  const addEmployee = useCallback(async (employee: Omit<Employee, "id">) => {
     try {
       logger.debug("Adding new employee", { employee });
       
@@ -153,7 +153,7 @@ export function useEmployeesList() {
         toast.error("Failed to add employee: Unknown error");
       }
     }
-  };
+  }, [canCreateEmployees, user, queryClient]);
 
   return {
     users,

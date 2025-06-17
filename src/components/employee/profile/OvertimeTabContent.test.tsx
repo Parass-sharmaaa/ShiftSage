@@ -16,11 +16,11 @@ import { OvertimeTabContent } from './OvertimeTabContent';
 
 // Mock supabase client - must be done before importing
 jest.mock('@/integrations/supabase/client', () => ({
-  supabase: {
-    from: jest.fn(),
-    channel: jest.fn(),
-    removeChannel: jest.fn(),
-  },
+    supabase: {
+      from: jest.fn(),
+      channel: jest.fn(),
+      removeChannel: jest.fn(),
+    },
 }));
 
 // Import the mocked supabase

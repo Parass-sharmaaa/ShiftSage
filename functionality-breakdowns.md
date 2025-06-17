@@ -345,4 +345,37 @@ This file tracks the breakdown of core components and implementation steps for e
     - Multiple existing test files fixed for logger mock compatibility
     - Enhanced test setup with proper context providers and mocking
 
+### Overtime Request Submission Confirmation Modal - 2024-06-17
+- **Status**: In Progress
+- **Description**: Adds a confirmation modal when a user clicks "Submit" in the Overtime Request modal, asking for confirmation before final submission. This prevents accidental submissions and ensures user intent.
+- **Core Components**:
+  - NewOvertimeRequestModal (src/components/overtime/NewOvertimeRequestModal.tsx)
+  - Shadcn AlertDialog (src/components/ui/alert-dialog.tsx)
+- **Implementation Steps**:
+  1. Add state to control the confirmation modal visibility in NewOvertimeRequestModal. **(Done)**
+  2. Render AlertDialog with the required confirmation message and Confirm/Cancel buttons. **(Done)**
+  3. On "Submit Request" button, open the confirmation modal instead of directly submitting. **(Done)**
+  4. On "Confirm", call the existing handleSubmit logic and close both modals.
+  5. On "Cancel", close only the confirmation modal.
+  6. Ensure accessibility and focus trapping in the modal.
+  7. Style modal using Tailwind and Shadcn best practices.
+  8. Link this feature to at least 2–3 entries in shiftsage_test_cases.md for QA verification.
+  9. Update progress and document any errors/fixes.
+- **Progress Tracking**:
+  - [x] Step 1: State for confirmation modal added
+  - [x] Step 2: AlertDialog rendered with correct message and buttons
+  - [x] Step 3: Submit button opens confirmation modal
+  - [ ] Step 4: Confirm triggers handleSubmit and closes modals
+  - [ ] Step 5: Cancel closes only confirmation modal
+  - [ ] Step 6: Accessibility and focus trapping verified
+  - [ ] Step 7: Modal styled per Tailwind/Shadcn guidelines
+  - [ ] Step 8: Linked to test cases in shiftsage_test_cases.md
+  - [ ] Step 9: Progress and errors documented
+- **Notes**:
+  - Merged with relevant subtasks from shiftsage_functionality_breakdown.json ("Overtime Request Submission").
+  - This feature enhances user experience and reduces accidental OT submissions.
+  - Dependencies: Shadcn UI, existing OT request logic.
+  - Potential Challenges: Ensuring modal accessibility and correct focus management.
+  - Implementation in progress as of 2024-06-17.
+
 *(This section will be populated as we implement new features)* 

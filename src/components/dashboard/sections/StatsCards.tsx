@@ -1,8 +1,8 @@
-
-import { Clock, Users, ClipboardList } from "lucide-react"
+import { Clock, ClipboardCheck, TrendingUp, TrendingDown, AlertTriangle } from "lucide-react"
 import { Skeleton } from "@/components/ui/skeleton"
 import StatCard from "@/components/dashboard/StatCard"
 import { DashboardStats } from "@/types"
+import { motion } from "framer-motion"
 
 interface StatsCardsProps {
   loading: boolean
@@ -12,49 +12,103 @@ interface StatsCardsProps {
 const StatsCards = ({ loading, stats }: StatsCardsProps) => {
   if (loading) {
     return (
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <Skeleton className="h-[120px] w-full rounded-md" />
-        <Skeleton className="h-[120px] w-full rounded-md" />
-        <Skeleton className="h-[120px] w-full rounded-md" />
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {[1, 2, 3, 4].map((i) => (
+          <div className="relative h-[120px]" key={i}>
+            <Skeleton className="h-full w-full rounded-xl" />
+          </div>
+        ))}
       </div>
     );
   }
 
+  const container = {
+    hidden: { opacity: 0 },
+    show: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1
+      }
+    }
+  };
+
+  // Calculate approval rate
+  const totalRequests = stats.approvedRequests + stats.rejectedRequests + stats.pendingRequests;
+  const approvalRate = totalRequests > 0 
+    ? Math.round((stats.approvedRequests / totalRequests) * 100) 
+    : 0;
+
+  // Calculate week-over-week change (mocked for now)
+  const weekOverWeekChange = -6.1;
+
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+    <motion.div 
+      className="grid gap-4 md:grid-cols-2 lg:grid-cols-4"
+      variants={container}
+      initial="hidden"
+      animate="show"
+    >
       <StatCard 
-        title="Total Overtime Hours"
-        value={stats.totalHours.toFixed(1)}
-        icon={<Clock className="h-4 w-4" />}
-        trend={stats.totalHoursTrend !== undefined ? {
-          value: Number(stats.totalHoursTrend.toFixed(1)),
+        title="Total Requests (Month)"
+        value={stats.totalRequests}
+        icon={<ClipboardCheck className="h-5 w-5" />}
+        trend={{
+          value: 5.2,
           label: "from last month",
-          isPositive: stats.totalHoursTrend > 0
-        } : undefined}
+          isPositive: true
+        }}
+        iconVariant="info"
       />
+      
       <StatCard 
-        title="Pending Approvals"
+        title="Pending Approval"
         value={stats.pendingRequests}
-        icon={<ClipboardList className="h-4 w-4" />}
+        icon={<AlertTriangle className="h-5 w-5" />}
         trend={{
           value: 4,
           label: "since yesterday",
           isPositive: false
         }}
-        iconBgClassName="bg-amber-100"
+        iconVariant="warning"
       />
+      
       <StatCard 
-        title="Active Employees"
-        value="573"
-        icon={<Users className="h-4 w-4" />}
+        title="Approval Rate (Month)"
+        value={`${approvalRate}%`}
+        icon={<TrendingUp className="h-5 w-5" />}
         trend={{
-          value: 201,
-          label: "since last year",
+          value: 0.4,
+          label: "since last month",
           isPositive: true
         }}
-        iconBgClassName="bg-blue-100"
+        iconVariant="success"
       />
-    </div>
+      
+      <StatCard 
+        title="Overtime Hours (Month)"
+        value={stats.totalHours.toFixed(1)}
+        icon={<Clock className="h-5 w-5" />}
+        trend={{
+          value: 5.2,
+          label: "this month",
+          isPositive: true
+        }}
+        iconVariant="primary"
+      />
+      
+      <StatCard 
+        title="Week-on-Week Trend (Hrs)"
+        value={`${weekOverWeekChange}%`}
+        icon={<TrendingDown className="h-5 w-5" />}
+        trend={{
+          value: 6.1,
+          label: "change",
+          isPositive: false
+        }}
+        iconVariant="danger"
+        valueClassName="text-red-500"
+      />
+    </motion.div>
   );
 };
 

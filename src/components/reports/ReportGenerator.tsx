@@ -13,6 +13,7 @@ import DailyOvertimeReport from './DailyOvertimeReport';
 import DepartmentAllocationReport from './DepartmentAllocationReport';
 import { useAuth } from "@/contexts/auth";
 import { supabase } from "@/integrations/supabase/client"
+import * as XLSX from 'xlsx';
 
 interface ReportType {
   id: string
@@ -74,89 +75,196 @@ const ReportGenerator = () => {
       toast.error("Please select at least one report type");
       return;
     }
-    if (reportFormat !== 'pdf') {
-      toast.error('Only PDF export is supported at this time.');
-      return;
-    }
-    toast.info("Generating reports...", { description: "Your reports will be downloaded automatically if successful." });
+    if (reportFormat === 'pdf') {
+      toast.info("Generating reports...", { description: "Your reports will be downloaded automatically if successful." });
 
-    const renderAndExport = async (reportId: string) => {
-      const container = document.createElement('div');
-      container.style.position = 'fixed';
-      container.style.left = '-9999px';
-      container.style.top = '0px';
-      container.style.width = '210mm';
-      container.style.height = 'auto';
-      container.style.background = 'white';
-      document.body.appendChild(container);
+      const renderAndExport = async (reportId: string) => {
+        const container = document.createElement('div');
+        container.style.position = 'fixed';
+        container.style.left = '-9999px';
+        container.style.top = '0px';
+        container.style.width = '210mm';
+        container.style.height = 'auto';
+        container.style.background = 'white';
+        document.body.appendChild(container);
 
-      const root = createRoot(container);
-      let elementId = '';
-      let fileName = '';
-      let success = false;
+        const root = createRoot(container);
+        let elementId = '';
+        let fileName = '';
+        let success = false;
 
-      try {
-        // console.log(`[ReportGenerator] About to render: ${reportId}, Start: ${startDate?.toISOString()}, End: ${endDate?.toISOString()}, Dept: ${department}, ExportMode: true`);
+        try {
+          // console.log(`[ReportGenerator] About to render: ${reportId}, Start: ${startDate?.toISOString()}, End: ${endDate?.toISOString()}, Dept: ${department}, ExportMode: true`);
 
-        if (reportId === 'daily-overtime') {
-          elementId = 'daily-overtime-report-gen';
-          fileName = 'Daily Overtime Summary';
-          root.render(
-            <DailyOvertimeReport exportMode startDate={startDate} endDate={endDate} department={department} />
-          );
-        } else if (reportId === 'department-allocation') {
-          elementId = 'department-allocation-report-gen';
-          fileName = 'Department Allocation Report';
-          root.render(
-            <DepartmentAllocationReport exportMode startDate={startDate} endDate={endDate} department={department} />
-          );
-        } else {
-          console.warn('Unknown reportId for export:', reportId);
-          // Ensure container is unmounted and removed if we bail early due to unknown reportId
-          root.unmount(); 
+          if (reportId === 'daily-overtime') {
+            elementId = 'daily-overtime-report-gen';
+            fileName = 'Daily Overtime Summary';
+            root.render(
+              <DailyOvertimeReport exportMode startDate={startDate} endDate={endDate} department={department} />
+            );
+          } else if (reportId === 'department-allocation') {
+            elementId = 'department-allocation-report-gen';
+            fileName = 'Department Allocation Report';
+            root.render(
+              <DepartmentAllocationReport exportMode startDate={startDate} endDate={endDate} department={department} />
+            );
+          } else {
+            console.warn('Unknown reportId for export:', reportId);
+            // Ensure container is unmounted and removed if we bail early due to unknown reportId
+            root.unmount(); 
+            if (document.body.contains(container)) {
+              document.body.removeChild(container);
+            }
+            return; 
+          }
+
+          let currentTimeoutDuration = 3500; // Default timeout
+          if (reportId === 'department-allocation') {
+            // console.log('[ReportGenerator] Using extended timeout (6000ms) for Department Allocation report.');
+            currentTimeoutDuration = 6000; 
+          } 
+          // else {
+          //   console.log(`[ReportGenerator] Using default timeout (${currentTimeoutDuration}ms) for ${reportId} report.`);
+          // }
+
+          await new Promise(resolve => setTimeout(resolve, currentTimeoutDuration));
+
+          await exportReportAsPDF(elementId, fileName);
+          success = true;
+        } catch (error) {
+          console.error(`Error generating ${fileName}:`, error);
+          toast.error(`Failed to generate or export ${fileName}. Please check console for details.`);
+        } finally {
+          root.unmount();
           if (document.body.contains(container)) {
             document.body.removeChild(container);
           }
-          return; 
         }
+        return success;
+      };
 
-        let currentTimeoutDuration = 3500; // Default timeout
-        if (reportId === 'department-allocation') {
-          // console.log('[ReportGenerator] Using extended timeout (6000ms) for Department Allocation report.');
-          currentTimeoutDuration = 6000; 
-        } 
-        // else {
-        //   console.log(`[ReportGenerator] Using default timeout (${currentTimeoutDuration}ms) for ${reportId} report.`);
-        // }
+      let allSuccessful = true;
+      for (const reportId of selectedReports) {
+        const result = await renderAndExport(reportId);
+        if (!result) allSuccessful = false;
+      }
 
-        await new Promise(resolve => setTimeout(resolve, currentTimeoutDuration));
-
-        await exportReportAsPDF(elementId, fileName);
-        success = true;
-      } catch (error) {
-        console.error(`Error generating ${fileName}:`, error);
-        toast.error(`Failed to generate or export ${fileName}. Please check console for details.`);
-      } finally {
-        root.unmount();
-        if (document.body.contains(container)) {
-          document.body.removeChild(container);
+      if (selectedReports.length > 0) {
+        if (allSuccessful) {
+          toast.success('All selected reports processed and downloads initiated.');
+        } else {
+          toast.warning('Some reports failed to generate. Please check notifications and console.');
         }
       }
-      return success;
-    };
-
-    let allSuccessful = true;
-    for (const reportId of selectedReports) {
-      const result = await renderAndExport(reportId);
-      if (!result) allSuccessful = false;
+      return;
     }
-
-    if (selectedReports.length > 0) {
-      if (allSuccessful) {
-        toast.success('All selected reports processed and downloads initiated.');
-      } else {
-        toast.warning('Some reports failed to generate. Please check notifications and console.');
+    if (reportFormat === "excel") {
+      toast.info('Generating Excel reports...');
+      for (const reportId of selectedReports) {
+        if (reportId === 'daily-overtime') {
+          // Fetch daily overtime data (same as DailyOvertimeReport)
+          const { data: depts } = await supabase
+            .from('departments')
+            .select('name')
+            .eq('is_del', 'N')
+            .order('name');
+          const departmentList = Array.from(new Set((depts || []).map(d => d.name))).sort();
+          let query = supabase
+            .from('overtime_requests')
+            .select('department, date, hours')
+            .eq('status', 'approved');
+          if (department && department !== 'all') {
+            query = query.eq('department', department);
+          }
+          if (startDate) {
+            query = query.gte('date', formatDate(startDate, 'yyyy-MM-dd'));
+          }
+          if (endDate) {
+            query = query.lte('date', formatDate(endDate, 'yyyy-MM-dd'));
+          }
+          const { data: overtimeRequests } = await query;
+          // Generate all dates in range
+          const allDates = getAllDatesInRange(startDate, endDate);
+          // Group requests by date
+          const requestsByDate = {};
+          (overtimeRequests || []).forEach(req => {
+            if (!req.date) return;
+            if (!requestsByDate[req.date]) requestsByDate[req.date] = [];
+            requestsByDate[req.date].push(req);
+          });
+          // Build rows for every date in range
+          const rows = allDates.map(dateObj => {
+            const dateStr = formatDate(dateObj, 'yyyy-MM-dd');
+            const displayDate = formatDate(dateObj, 'MMM dd, yyyy');
+            const row = {
+              date: displayDate,
+              total: 0,
+              ...Object.fromEntries(departmentList.map(dept => [dept, 0]))
+            };
+            (requestsByDate[dateStr] || []).forEach(req => {
+              if (req.department && departmentList.includes(req.department)) {
+                const hours = Number(req.hours) || 0;
+                row[req.department] = (Number(row[req.department]) || 0) + hours;
+                row.total = (Number(row.total) || 0) + hours;
+              }
+            });
+            return row;
+          });
+          exportDailyOvertimeToExcel(rows, departmentList);
+        } else if (reportId === 'department-allocation') {
+          // Fetch department allocation data (same as DepartmentAllocationReport)
+          const { data: departments } = await supabase
+            .from('departments')
+            .select('name')
+            .eq('is_del', 'N')
+            .order('name');
+          const { data: employees } = await supabase
+            .from('employees')
+            .select('department')
+            .not('department', 'is', null);
+          const empCountMap: Record<string, number> = {};
+          (employees || []).forEach(emp => {
+            if (!emp.department) return;
+            empCountMap[emp.department] = Number(empCountMap[emp.department] || 0) + 1;
+          });
+          let query = supabase
+            .from('overtime_requests')
+            .select('department, hours')
+            .eq('status', 'approved');
+          if (department && department !== 'all') {
+            query = query.eq('department', department);
+          }
+          if (startDate) {
+            query = query.gte('date', formatDate(startDate, 'yyyy-MM-dd'));
+          }
+          if (endDate) {
+            query = query.lte('date', formatDate(endDate, 'yyyy-MM-dd'));
+          }
+          const { data: overtimeRequests } = await query;
+          const deptHours: Record<string, number> = {};
+          (overtimeRequests || []).forEach(req => {
+            if (!req.department) return;
+            deptHours[req.department] = Number(deptHours[req.department] || 0) + Number(req.hours || 0);
+          });
+          const totalHours = Object.values(deptHours).reduce((sum: number, hours: number) => sum + hours, 0);
+          const chartData = (departments || [])
+            .map(dept => {
+              const hours = deptHours[dept.name] || 0;
+              const empCount = empCountMap[dept.name] || 0;
+              return {
+                name: dept.name,
+                value: Number(hours.toFixed(1)),
+                percentage: totalHours ? Number(((hours / totalHours) * 100).toFixed(1)) : 0,
+                avgPerEmployee: empCount ? Number((hours / empCount).toFixed(1)) : null
+              };
+            })
+            .filter(d => d.value > 0)
+            .sort((a, b) => b.value - a.value);
+          exportDepartmentAllocationToExcel(chartData);
+        }
       }
+      toast.success('Excel reports generated and downloaded.');
+      return;
     }
   }
 
@@ -165,6 +273,78 @@ const ReportGenerator = () => {
       description: "Your report template has been saved for future use"
     })
   }
+
+  const exportDailyOvertimeToExcel = (data, departmentList) => {
+    if (!data || !data.length) return;
+    const wsData = [];
+    // Header
+    wsData.push(['Date', ...departmentList, 'Total']);
+    // Rows
+    data.forEach(row => {
+      wsData.push([
+        row.date,
+        ...departmentList.map(dept => Number(row[dept]).toFixed(1)),
+        Number(row.total).toFixed(1)
+      ]);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Daily Overtime');
+    try {
+      XLSX.writeFile(wb, 'DailyOvertimeReport.xlsx', { bookType: 'xlsx', type: 'binary' });
+    } catch {
+      toast.error('Failed to download Daily Overtime Excel report.');
+    }
+  };
+
+  const exportDepartmentAllocationToExcel = (data) => {
+    if (!data || !data.length) return;
+    const wsData = [];
+    wsData.push(['Department', 'Hours', 'Percentage', 'Avg. Per Employee']);
+    data.forEach(row => {
+      wsData.push([
+        row.name,
+        row.value,
+        row.percentage,
+        row.avgPerEmployee !== null ? row.avgPerEmployee : ''
+      ]);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Department Allocation');
+    try {
+      XLSX.writeFile(wb, 'DepartmentAllocationReport.xlsx', { bookType: 'xlsx', type: 'binary' });
+    } catch {
+      try {
+        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        const blob = new Blob([wbout], { type: 'application/octet-stream' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'DepartmentAllocationReport.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      } catch {
+        toast.error('Failed to download Department Allocation Excel report.');
+      }
+    }
+  };
+
+  // Helper to generate all dates between two dates (inclusive)
+  const getAllDatesInRange = (start, end) => {
+    const dates = [];
+    const current = new Date(start);
+    current.setHours(0,0,0,0);
+    const last = new Date(end);
+    last.setHours(0,0,0,0);
+    while (current <= last) {
+      dates.push(new Date(current));
+      current.setDate(current.getDate() + 1);
+    }
+    return dates;
+  };
 
   return (
     <div className="grid gap-6 md:grid-cols-4">
@@ -243,8 +423,7 @@ const ReportGenerator = () => {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="pdf">PDF</SelectItem>
-            <SelectItem value="xlsx">Excel</SelectItem>
-            <SelectItem value="csv">CSV</SelectItem>
+            <SelectItem value="excel">Excel</SelectItem>
           </SelectContent>
         </Select>
       </div>

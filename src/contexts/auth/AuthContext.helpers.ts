@@ -7,8 +7,6 @@ export const AuthContext = createContext<AuthContextType>({
   login: async () => false,
   register: async () => {},
   logout: async () => {},
-  resetPassword: async () => {},
-  confirmPasswordReset: async () => {},
   notifications: [],
   unreadNotificationsCount: 0,
   markNotificationAsRead: () => {},
