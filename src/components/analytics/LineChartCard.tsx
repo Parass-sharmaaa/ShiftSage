@@ -1,7 +1,8 @@
+import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
 import { ChartContainer, ChartConfig, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
-import { LineChart, Line, XAxis, YAxis, CartesianGrid } from "recharts"
+import { LineChart, Line, XAxis, YAxis } from "recharts"
 import { OvertimeTrend } from "@/types"
 import { TrendingUp } from "lucide-react"
 
@@ -41,12 +42,12 @@ const LineChartCard = ({ data, isLoading }: LineChartCardProps) => {
               data={data}
               accessibilityLayer
             >
-              <CartesianGrid vertical={false} />
               <XAxis
                 dataKey="date"
                 tickLine={false}
                 tickMargin={10}
-                axisLine={false}
+                axisLine={true}
+                stroke="hsl(var(--muted-foreground)/40)"
                 angle={-45}
                 textAnchor="end"
                 height={70}
@@ -54,7 +55,8 @@ const LineChartCard = ({ data, isLoading }: LineChartCardProps) => {
               <YAxis
                 tickLine={false}
                 tickMargin={10}
-                axisLine={false}
+                axisLine={true}
+                stroke="hsl(var(--muted-foreground)/40)"
                 tickFormatter={(value) => `${value}h`}
               />
               <ChartTooltip
@@ -62,12 +64,26 @@ const LineChartCard = ({ data, isLoading }: LineChartCardProps) => {
                 content={<ChartTooltipContent indicator="dashed" />}
               />
               <Line 
-                type="monotone" 
+                type="natural" 
                 dataKey="hours" 
                 stroke="var(--color-hours)" 
                 strokeWidth={2}
                 activeDot={{ r: 6, strokeWidth: 0 }} 
-                dot={{ r: 4, strokeWidth: 0 }}
+                dot={(props: { cx?: number; cy?: number; payload?: { hours: number } }) => {
+                  // Hide dots when value is zero or very small
+                  if (props.payload && (props.payload.hours === 0 || props.payload.hours < 0.1)) {
+                    return null;
+                  }
+                  return (
+                    <circle
+                      cx={props.cx}
+                      cy={props.cy}
+                      r={4}
+                      fill="var(--color-hours)"
+                      strokeWidth={0}
+                    />
+                  );
+                }}
               />
             </LineChart>
           </ChartContainer>

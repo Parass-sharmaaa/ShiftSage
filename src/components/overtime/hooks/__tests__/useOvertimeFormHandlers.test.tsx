@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react';
 import { useOvertimeFormHandlers } from '../useOvertimeFormHandlers';
 import { useOvertime } from '@/contexts/overtime/useOvertime';
 import { useNavigate } from 'react-router-dom';
-import { createMockUser,  } from '@/test/testHelpers';
+import { createMockUserProfile } from '@/tests/helpers/testUtils';
 
 // Mock the useOvertime hook and useNavigate
 jest.mock('@/contexts/overtime/useOvertime', () => ({
@@ -13,34 +13,33 @@ jest.mock('react-router-dom', () => ({
   useNavigate: jest.fn()
 }));
 
-// Mock the individual handler hooks
-jest.mock('../overtime-handlers/useEmployeeHandlers', () => ({
-  useEmployeeHandlers: jest.fn().mockReturnValue({
-    handleEmployeeSelect: jest.fn(),
-    handleShiftSelect: jest.fn()
+// Mock the individual services and dependencies
+jest.mock('@/services/overtimeService', () => ({
+  fetchEmployeeActiveShiftTimes: jest.fn().mockResolvedValue({
+    start_time: '09:00',
+    end_time: '17:00'
   })
 }));
 
-jest.mock('../overtime-handlers/useFormInputHandlers', () => ({
-  useFormInputHandlers: jest.fn().mockReturnValue({
-    handleDateChange: jest.fn(),
-    handleTimeChange: jest.fn(),
-    handleJustificationChange: jest.fn()
-  })
+jest.mock('@/integrations/supabase/client', () => ({
+  supabase: {
+    from: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnValue({
+        eq: jest.fn().mockReturnValue({
+          single: jest.fn().mockResolvedValue({
+            data: { employee_name: 'Test Employee' }
+          })
+        })
+      })
+    })
+  }
 }));
 
-jest.mock('../overtime-handlers/useNavigationHandlers', () => ({
-  useNavigationHandlers: jest.fn().mockReturnValue({
-    handleCancel: jest.fn(),
-    handleSuccessNavigation: jest.fn()
-  })
-}));
-
-jest.mock('../overtime-handlers/useSubmissionHandlers', () => ({
-  useSubmissionHandlers: jest.fn().mockReturnValue({
-    handleSubmit: jest.fn(),
-    handleVpApprovalContinue: jest.fn()
-  })
+jest.mock('sonner', () => ({
+  toast: {
+    error: jest.fn(),
+    success: jest.fn()
+  }
 }));
 
 describe('useOvertimeFormHandlers', () => {
@@ -62,7 +61,7 @@ describe('useOvertimeFormHandlers', () => {
   
   test('useOvertimeFormHandlers returns all handler functions', () => {
     const { result } = renderHook(() => useOvertimeFormHandlers({
-      user: createMockUser({ role: 'department_head' }),
+      user: createMockUserProfile('department_head'),
       selectedEmployeeId: '',
       setSelectedEmployeeId: jest.fn(),
       selectedEmployeeName: '',
@@ -93,8 +92,9 @@ describe('useOvertimeFormHandlers', () => {
     expect(result.current.handleDateChange).toBeDefined();
     expect(result.current.handleTimeChange).toBeDefined();
     expect(result.current.handleJustificationChange).toBeDefined();
+    expect(result.current.handleCustomReasonData).toBeDefined();
+    expect(result.current.handleReasonModeChange).toBeDefined();
     expect(result.current.handleSubmit).toBeDefined();
     expect(result.current.handleCancel).toBeDefined();
-
   });
 });

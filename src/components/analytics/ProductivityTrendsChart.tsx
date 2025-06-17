@@ -1,7 +1,7 @@
+import React from 'react';
 import {
   Line,
   LineChart,
-  CartesianGrid,
   XAxis,
   YAxis
 } from "recharts"
@@ -76,12 +76,12 @@ const ProductivityTrendsChart = ({ data }: ProductivityTrendsChartProps) => {
             data={chartData}
             accessibilityLayer
           >
-            <CartesianGrid vertical={false} />
             <XAxis
               dataKey="month"
               tickLine={false}
               tickMargin={10}
-              axisLine={false}
+              axisLine={true}
+              stroke="hsl(var(--muted-foreground)/40)"
             />
             <YAxis 
               yAxisId="left"
@@ -90,7 +90,8 @@ const ProductivityTrendsChart = ({ data }: ProductivityTrendsChartProps) => {
               tickMargin={10} 
               domain={[0.80, 1.00]}
               tickCount={5}
-              axisLine={false}
+              axisLine={true}
+              stroke="hsl(var(--muted-foreground)/40)"
             />
             <YAxis 
               yAxisId="right"
@@ -99,7 +100,8 @@ const ProductivityTrendsChart = ({ data }: ProductivityTrendsChartProps) => {
               tickMargin={10}
               domain={[11000, 13000]}
               tickCount={5}
-              axisLine={false}
+              axisLine={true}
+              stroke="hsl(var(--muted-foreground)/40)"
               tickFormatter={(value) => `${value}`}
             />
             <ChartTooltip
@@ -108,7 +110,7 @@ const ProductivityTrendsChart = ({ data }: ProductivityTrendsChartProps) => {
             />
             <Line
               yAxisId="left"
-              type="monotone"
+              type="natural"
               dataKey="productivityIndex"
               stroke="var(--color-productivityIndex)" 
               strokeWidth={2}
@@ -117,7 +119,7 @@ const ProductivityTrendsChart = ({ data }: ProductivityTrendsChartProps) => {
             />
             <Line
               yAxisId="right"
-              type="monotone"
+              type="natural"
               dataKey="unitsProduced"
               stroke="var(--color-unitsProduced)" 
               strokeWidth={2}

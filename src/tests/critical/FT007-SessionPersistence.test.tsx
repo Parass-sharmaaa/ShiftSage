@@ -1,3 +1,16 @@
+import { describe, expect, beforeEach, afterEach } from '@jest/globals';
+import { render } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AuthProvider } from '@/contexts/auth/AuthContext';
+import App from '@/App';
+import { BrowserRouter } from 'react-router-dom';
+import React from 'react';
+
+// Commented out unused imports and variables
+// import { renderWithProviders } from '@/tests/helpers/renderWithProviders';
+// import { createMockUserProfile, createMockAuthContext } from '@/tests/helpers/testUtils';
+// const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
 // Mock the logger first to avoid the import.meta error
 jest.mock('@/lib/logger', () => ({
   __esModule: true,
@@ -21,22 +34,12 @@ jest.mock('@/components/employee/EmployeeTable', () => ({
   EmployeeTable: () => React.createElement('div', { 'data-testid': 'employee-table' }, 'Employee Table'),
 }));
 
-import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
-import { BrowserRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-import App from '@/App';
-import { AuthProvider } from '@/contexts/auth';
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-// import { supabase } from '@/integrations/supabase/client';
-
 // Mock Supabase auth - define first to avoid hoisting issues
 jest.mock('@/integrations/supabase/client', () => {
   const mockAuth = {
     signInWithPassword: jest.fn(),
     getSession: jest.fn(),
-    onAuthStateChange: jest.fn(function(callback) {
+    onAuthStateChange: jest.fn(function() {
       return {
         data: { subscription: { unsubscribe: jest.fn() } }
       };

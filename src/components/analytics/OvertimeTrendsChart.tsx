@@ -1,19 +1,11 @@
 import React from 'react';
-import {
-  Line,
-  LineChart,
-  CartesianGrid,
-  XAxis,
-  YAxis,
-} from "recharts"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
 import { 
-  Card, 
-  CardContent, 
-  CardDescription, 
-  CardHeader, 
-  CardTitle,
-  CardFooter
-} from "@/components/ui/card"
+  LineChart, 
+  Line, 
+  XAxis, 
+  YAxis
+} from "recharts"
 import { Download, TrendingUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ShiftOvertimeTrend } from "@/types"
@@ -113,17 +105,18 @@ const OvertimeTrendsChart = React.memo(({ data, isLoading = false }: OvertimeTre
               data={chartData}
               accessibilityLayer
             >
-              <CartesianGrid vertical={false} />
               <XAxis
                 dataKey="month"
                 tickLine={false}
                 tickMargin={10}
-                axisLine={false}
+                axisLine={true}
+                stroke="hsl(var(--muted-foreground)/40)"
               />
               <YAxis
                 tickLine={false}
                 tickMargin={10}
-                axisLine={false}
+                axisLine={true}
+                stroke="hsl(var(--muted-foreground)/40)"
                 tickFormatter={(value) => `${value}h`}
               />
               <ChartTooltip

@@ -1,7 +1,8 @@
+import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
 import { ChartContainer, ChartConfig, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, XAxis, YAxis } from 'recharts';
 import { OvertimeByDepartment } from "@/types"
 import { TrendingUp } from "lucide-react"
 
@@ -42,12 +43,12 @@ const BarChartCard = ({ data, isLoading }: BarChartCardProps) => {
               accessibilityLayer
               barSize={40}
             >
-              <CartesianGrid vertical={false} />
               <XAxis
                 dataKey="department"
                 tickLine={false}
                 tickMargin={10}
-                axisLine={false}
+                axisLine={true}
+                stroke="hsl(var(--muted-foreground)/40)"
                 angle={-45}
                 textAnchor="end"
                 height={70}
@@ -55,7 +56,8 @@ const BarChartCard = ({ data, isLoading }: BarChartCardProps) => {
               <YAxis
                 tickLine={false}
                 tickMargin={10}
-                axisLine={false}
+                axisLine={true}
+                stroke="hsl(var(--muted-foreground)/40)"
                 tickFormatter={(value) => `${value}h`}
               />
               <ChartTooltip

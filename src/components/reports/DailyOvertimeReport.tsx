@@ -1,4 +1,4 @@
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, TooltipProps } from 'recharts'
 import { ValueType, NameType } from 'recharts/types/component/DefaultTooltipContent'
 import { Button } from '@/components/ui/button'
 import { Download } from 'lucide-react'
@@ -189,9 +189,23 @@ const DailyOvertimeReport = ({ exportMode = false, startDate, endDate, departmen
               margin={{ top: 20, right: 40, left: 80, bottom: 20 }}
               barCategoryGap="50%"
             >
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-              <XAxis type="number" unit="h" tick={{ fontSize: '0.8rem' }} />
-              <YAxis type="category" dataKey="date" width={100} tick={{ fontSize: '0.75rem' }} />
+              <XAxis 
+                type="number" 
+                unit="h" 
+                tick={{ fontSize: '0.8rem' }} 
+                axisLine={true} 
+                stroke="hsl(var(--muted-foreground)/40)" 
+                tickLine={false}
+              />
+              <YAxis 
+                type="category" 
+                dataKey="date" 
+                width={100} 
+                tick={{ fontSize: '0.75rem' }} 
+                axisLine={true} 
+                stroke="hsl(var(--muted-foreground)/40)" 
+                tickLine={false}
+              />
               <Tooltip content={<CustomTooltip />} cursor={{ fill: 'hsl(var(--muted-foreground) / 0.1)' }}/>
               <Legend wrapperStyle={{ paddingTop: '20px' }} />
               {departmentList.map(dept => (
