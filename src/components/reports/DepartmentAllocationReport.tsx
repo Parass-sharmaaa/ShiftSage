@@ -187,7 +187,7 @@ const DepartmentAllocationReport = ({ exportMode = false, startDate, endDate, de
             </Button>
           )}
         </div>
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid md:grid-cols-2 gap-6 overflow-x-auto min-w-[900px]">
           <Card>
             <CardHeader>
               <CardTitle>Visual Distribution</CardTitle>

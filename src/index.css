@@ -165,3 +165,8 @@
 .nav-link-inactive {
   color: hsl(var(--muted-foreground));
 }
+
+html, body, #root {
+  height: 100%;
+  overflow: hidden;
+}
