@@ -9,9 +9,7 @@ export function CompanySettingsCard() {
   
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Company Settings</CardTitle>
-      </CardHeader>
+      <CardHeader className="text-xl font-semibold mb-1">Company Settings</CardHeader>
       <CardContent>
         {isLoading ? (
           <div className="flex justify-center items-center py-8">

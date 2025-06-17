@@ -80,8 +80,8 @@ export function DepartmentSettings() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <div>
-          <CardTitle>Department Management</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-xl font-semibold mb-1">Department Management</CardTitle>
+          <CardDescription className="text-sm text-muted-foreground">
             Add, edit or remove departments in your company
           </CardDescription>
         </div>

@@ -113,13 +113,17 @@ const EnhancedAnalyticsContainer = () => {
                     department: dept.department || 'Unknown',
                     hours: dept.hours || 0,
                     perEmployee: dept.perEmployee || 0 // Ensure perEmployee exists
-                  }))} 
+                  }))}
+                  isLoading={isDeptComparisonLoading}
                 />
               </div>
               <div className="rounded-lg border bg-card text-card-foreground shadow-sm p-6">
                 <h3 className="text-lg font-medium mb-2">Monthly Overtime</h3>
                 <p className="text-sm text-muted-foreground mb-4">Hours per month</p>
-                <MonthlyOvertimeBarChart requests={monthlyData || []} />
+                <MonthlyOvertimeBarChart 
+                  requests={monthlyData || []} 
+                  isLoading={isMonthlyDataLoading}
+                />
               </div>
             </div>
 
@@ -149,7 +153,8 @@ const EnhancedAnalyticsContainer = () => {
                       approver_comment: null,
                       vp_approval_required: false
                     })) : []
-                  } 
+                  }
+                  isLoading={isApprovalDataLoading}
                 />
               </div>
               <div className="rounded-lg border bg-card text-card-foreground shadow-sm p-6">
@@ -174,6 +179,7 @@ const EnhancedAnalyticsContainer = () => {
                     approver_comment: null,
                     vp_approval_required: false
                   }))}
+                  isLoading={isDeptComparisonLoading}
                 />
               </div>
             </div>

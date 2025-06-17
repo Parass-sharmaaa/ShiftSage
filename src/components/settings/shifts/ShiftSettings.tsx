@@ -97,8 +97,8 @@ export function ShiftSettings() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <div>
-          <CardTitle>Shift Management</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-xl font-semibold mb-1">Shift Management</CardTitle>
+          <CardDescription className="text-sm text-muted-foreground">
             Configure and manage work shifts
           </CardDescription>
         </div>
