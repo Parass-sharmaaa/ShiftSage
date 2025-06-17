@@ -7,7 +7,8 @@ import {
   TableHeader, 
   TableRow 
 } from "@/components/ui/table";
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import * as React from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { OvertimeRequest } from "@/types/supabase-types";

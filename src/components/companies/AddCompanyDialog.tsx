@@ -93,25 +93,20 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
                 
                 // Only create profile if it doesn't exist
                 if (!existingProfile) {
-                  const { error: profileError } = await supabase
-                    .from('profiles')
-                    .upsert({
-                      id: userId,
-                      email: formData.contact_email,
-                      name: formData.contact_person || formData.contact_email,
-                      first_name: formData.contact_person ? formData.contact_person.split(' ')[0] : '',
-                      last_name: formData.contact_person ? formData.contact_person.split(' ').slice(1).join(' ') : '',
-                      role: formData.contact_role,
-                      is_active: true,
-                      created_at: new Date().toISOString(),
-                      updated_at: new Date().toISOString()
-                    });
-                  
+                  const { error: profileError } = await supabase.rpc('create_profile_if_not_exists', {
+                    p_id: userId,
+                    p_email: formData.contact_email,
+                    p_name: formData.contact_person || formData.contact_email,
+                    p_first_name: formData.contact_person ? formData.contact_person.split(' ')[0] : '',
+                    p_last_name: formData.contact_person ? formData.contact_person.split(' ').slice(1).join(' ') : '',
+                    p_role: formData.contact_role
+                  });
+                
                   if (profileError) {
                     logger.error('Error creating user profile:', { error: profileError.message });
                     toast.error('User created but profile setup failed. Contact support.');
                   }
-                }
+                }                
               } catch (profileException) {
                 logger.error('Exception creating user profile:', { error: profileException.message });
               }
