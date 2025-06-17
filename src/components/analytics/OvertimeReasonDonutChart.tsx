@@ -22,6 +22,35 @@ interface OvertimeReasonDonutChartHandle {
   download: () => void;
 }
 
+// Categorize justifications into common reasons
+const categorizeReason = (justification: string): string => {
+  const text = justification.toLowerCase();
+  
+  if (text.includes('urgent') || text.includes('emergency') || text.includes('critical')) {
+    return 'Urgent/Emergency';
+  }
+  if (text.includes('deadline') || text.includes('due') || text.includes('schedule')) {
+    return 'Project Deadline';
+  }
+  if (text.includes('staff') || text.includes('coverage') || text.includes('short') || text.includes('absent')) {
+    return 'Staff Coverage';
+  }
+  if (text.includes('client') || text.includes('customer') || text.includes('meeting')) {
+    return 'Client Requirements';
+  }
+  if (text.includes('maintenance') || text.includes('repair') || text.includes('fix')) {
+    return 'Maintenance';
+  }
+  if (text.includes('training') || text.includes('learning') || text.includes('skill')) {
+    return 'Training';
+  }
+  if (text.includes('peak') || text.includes('busy') || text.includes('volume') || text.includes('high demand')) {
+    return 'Peak Period';
+  }
+  
+  return 'Other';
+};
+
 const OvertimeReasonDonutChart = forwardRef<OvertimeReasonDonutChartHandle, OvertimeReasonDonutChartProps>(
   function OvertimeReasonDonutChart(
     { 
@@ -37,35 +66,6 @@ const OvertimeReasonDonutChart = forwardRef<OvertimeReasonDonutChartHandle, Over
   // Process overtime reason data from justification field
   const reasonData = useMemo(() => {
     if (!requests?.length) return [];
-
-    // Categorize justifications into common reasons
-    const categorizeReason = (justification: string): string => {
-      const text = justification.toLowerCase();
-      
-      if (text.includes('urgent') || text.includes('emergency') || text.includes('critical')) {
-        return 'Urgent/Emergency';
-      }
-      if (text.includes('deadline') || text.includes('due') || text.includes('schedule')) {
-        return 'Project Deadline';
-      }
-      if (text.includes('staff') || text.includes('coverage') || text.includes('short') || text.includes('absent')) {
-        return 'Staff Coverage';
-      }
-      if (text.includes('client') || text.includes('customer') || text.includes('meeting')) {
-        return 'Client Requirements';
-      }
-      if (text.includes('maintenance') || text.includes('repair') || text.includes('fix')) {
-        return 'Maintenance';
-      }
-      if (text.includes('training') || text.includes('learning') || text.includes('skill')) {
-        return 'Training';
-      }
-      if (text.includes('peak') || text.includes('busy') || text.includes('volume') || text.includes('high demand')) {
-        return 'Peak Period';
-      }
-      
-      return 'Other';
-    };
 
     const reasonCounts = requests.reduce((acc, request) => {
       const reason = categorizeReason(request.justification || 'Other');

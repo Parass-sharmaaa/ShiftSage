@@ -69,6 +69,17 @@ const DonutChart = ({
     )
   }
 
+  if (!data.length) {
+    return (
+      <div className={`flex items-center justify-center flex-col ${className}`} style={{ height }}>
+        <div className="text-muted-foreground text-center">
+          <p className="text-lg font-medium">No data available</p>
+          <p className="text-sm">Chart will appear when data is available</p>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.8 }}

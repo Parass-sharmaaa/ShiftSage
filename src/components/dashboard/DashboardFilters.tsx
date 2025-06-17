@@ -24,6 +24,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox"
 import { ChevronDown, RefreshCw } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useDebounce } from "@/hooks/useDebounce"
 
 export interface DashboardFiltersProps {
   onFiltersChange: (filters: DashboardFilters) => void
@@ -58,10 +59,13 @@ export default function DashboardFilters({
     statuses: []
   })
 
-  // Notify parent of filter changes immediately
+  // Debounce the filters to reduce excessive re-renders
+  const debouncedFilters = useDebounce(filters, 300)
+
+  // Notify parent of filter changes with debouncing
   useEffect(() => {
-    onFiltersChange(filters)
-  }, [filters, onFiltersChange])
+    onFiltersChange(debouncedFilters)
+  }, [debouncedFilters, onFiltersChange])
 
   const handleTimeRangeChange = (timeRange: string) => {
     setFilters(prev => ({ ...prev, timeRange }))

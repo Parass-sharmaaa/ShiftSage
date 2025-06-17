@@ -17,12 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-export interface TimeRangeOption {
-  value: string;
-  label: string;
-  days: number;
-}
+import { TimeRangeOption, filterChartDataByDateRange } from "@/lib/chartTheme";
 
 export interface InteractiveAreaChartProps {
   data: Array<Record<string, string | number>>;
@@ -90,61 +85,16 @@ export const InteractiveAreaChart: React.FC<InteractiveAreaChartProps> = ({
     onTimeRangeChange?.(value);
   };
 
-  // Generate complete date range and merge with existing data
+  // Use shared date filtering logic
   const filteredData = useMemo(() => {
-    if (!data || data.length === 0) {
-      return data;
-    }
-
-    if (!showTimeRangeSelector) {
-      return data;
-    }
-
-    const selectedOption = timeRangeOptions.find(opt => opt.value === selectedTimeRange);
-    if (!selectedOption) return data;
-
-    const today = new Date();
-    const endDate = new Date(today);
-    endDate.setHours(23, 59, 59, 999); // End of today
-    
-    const startDate = new Date(today);
-    startDate.setDate(startDate.getDate() - selectedOption.days + 1); // +1 to include today
-    startDate.setHours(0, 0, 0, 0); // Start of day
-
-    // Generate complete date range
-    const dateRange: Array<Record<string, string | number>> = [];
-    const currentDate = new Date(startDate);
-    
-    while (currentDate <= endDate) {
-      const dateStr = currentDate.toISOString().split('T')[0]; // YYYY-MM-DD format
-      
-      // Find existing data for this date
-      const existingDataPoint = data.find(item => {
-        const itemDateStr = new Date(item[dateKey]).toISOString().split('T')[0];
-        return itemDateStr === dateStr;
-      });
-
-      if (existingDataPoint) {
-        // Use existing data
-        dateRange.push(existingDataPoint);
-      } else {
-        // Create data point with zeros for all data keys
-        const emptyDataPoint: Record<string, string | number> = {
-          [dateKey]: dateStr,
-        };
-        
-        // Set all data keys to 0
-        dataKeys.forEach(key => {
-          emptyDataPoint[key] = 0;
-        });
-        
-        dateRange.push(emptyDataPoint);
-      }
-      
-      currentDate.setDate(currentDate.getDate() + 1);
-    }
-
-    return dateRange;
+    return filterChartDataByDateRange({
+      data,
+      selectedTimeRange,
+      timeRangeOptions,
+      dateKey,
+      dataKeys,
+      showTimeRangeSelector
+    });
   }, [data, selectedTimeRange, timeRangeOptions, dateKey, showTimeRangeSelector, dataKeys]);
 
   const hasData = filteredData && filteredData.length > 0;

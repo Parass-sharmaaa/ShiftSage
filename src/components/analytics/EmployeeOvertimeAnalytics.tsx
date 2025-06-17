@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { Download, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { exportSecureCSV, type CsvExportConfig } from "@/utils/csvSecurity";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 // Types for overtime data
@@ -176,44 +177,49 @@ const EmployeeOvertimeAnalytics = () => {
     return Object.values(map).sort((a, b) => b.totalHours - a.totalHours);
   }, [dayWiseData]);
 
-  // Function to handle table download
-  const handleDownload = (data: DayWiseData[] | EmployeeMonthlyData[], filename: string) => {
+  // Function to handle secure table download
+  const handleDownload = async (data: DayWiseData[] | EmployeeMonthlyData[], filename: string) => {
     try {
-      // Convert data to CSV format
-      let csvContent = '';
-      
       // For day-wise data
       if (filename.includes('day-wise')) {
-        csvContent = 'Date,Employee,Department,Hours\n';
-        data.forEach((item: DayWiseData | EmployeeMonthlyData) => {
-          if ('date' in item) {
-            csvContent += `${item.date},${item.employeeName},${item.department},${item.hours}\n`;
-          }
-        });
+        const headers = ['Date', 'Employee', 'Department', 'Hours'];
+        const csvData = (data as DayWiseData[]).map(item => [
+          item.date,
+          item.employeeName,
+          item.department,
+          item.hours
+        ]);
+
+        const config: CsvExportConfig = {
+          filename,
+          headers,
+          preventInjection: true
+        };
+
+        await exportSecureCSV(csvData, config);
       } 
       // For monthly data
       else {
-        csvContent = 'Employee,Total Hours,Monthly Breakdown\n';
-        data.forEach((item: DayWiseData | EmployeeMonthlyData) => {
-          if ('months' in item) {
-            const monthlyBreakdown = Object.entries(item.months)
-              .map(([month, hours]) => `${month}: ${hours}`)
-              .join('; ');
-            csvContent += `${item.employeeName},${item.totalHours},"${monthlyBreakdown}"\n`;
-          }
+        const headers = ['Employee', 'Total Hours', 'Monthly Breakdown'];
+        const csvData = (data as EmployeeMonthlyData[]).map(item => {
+          const monthlyBreakdown = Object.entries(item.months)
+            .map(([month, hours]) => `${month}: ${hours}`)
+            .join('; ');
+          return [
+            item.employeeName,
+            item.totalHours,
+            monthlyBreakdown
+          ];
         });
+
+        const config: CsvExportConfig = {
+          filename,
+          headers,
+          preventInjection: true
+        };
+
+        await exportSecureCSV(csvData, config);
       }
-      
-      // Create a blob and download link
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.setAttribute('href', url);
-      link.setAttribute('download', `${filename}.csv`);
-      link.style.visibility = 'hidden';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
       
       toast.success(`Downloaded ${filename}.csv successfully`);
     } catch (error) {

@@ -1,4 +1,3 @@
-
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { 
@@ -10,6 +9,8 @@ import { Calendar } from "@/components/ui/calendar"
 import { CalendarIcon, Filter } from "lucide-react"
 import { format as formatDate } from "date-fns"
 import { cn } from "@/lib/utils"
+import { useState, useEffect } from "react"
+import { useDebounce } from "@/hooks/useDebounce"
 
 interface FilterBarProps {
   startDate: Date | undefined
@@ -28,6 +29,22 @@ export function FilterBar({
   searchQuery,
   setSearchQuery
 }: FilterBarProps) {
+  // Local state for the search input
+  const [localSearchQuery, setLocalSearchQuery] = useState(searchQuery)
+  
+  // Debounce the search query to reduce excessive filtering
+  const debouncedSearchQuery = useDebounce(localSearchQuery, 300)
+  
+  // Update parent component when debounced search query changes
+  useEffect(() => {
+    setSearchQuery(debouncedSearchQuery)
+  }, [debouncedSearchQuery, setSearchQuery])
+  
+  // Sync local state with prop changes (for external resets)
+  useEffect(() => {
+    setLocalSearchQuery(searchQuery)
+  }, [searchQuery])
+
   return (
     <div className="flex flex-col md:flex-row gap-4 items-start">
       <div className="flex flex-col w-full md:w-auto md:flex-row gap-2">
@@ -92,8 +109,8 @@ export function FilterBar({
         <Input
           placeholder="Filter by justification, status..."
           className="w-full pl-3 pr-10"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          value={localSearchQuery}
+          onChange={(e) => setLocalSearchQuery(e.target.value)}
         />
         <Filter className="absolute right-3 top-2.5 h-4 w-4 text-muted-foreground" />
       </div>

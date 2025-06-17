@@ -7,6 +7,7 @@ import { Pagination, PaginationContent, PaginationItem, PaginationLink, Paginati
 import { Download, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
+import { exportSecureCSV, type CsvExportConfig } from "@/utils/csvSecurity"
 
 export interface DataTableColumn<T> {
   key: keyof T
@@ -140,38 +141,37 @@ export function DataTable<T extends Record<string, unknown>>({
     }
   }
 
-  // Handle CSV export
-  const handleExport = () => {
+  // Handle CSV export with security
+  const handleExport = async () => {
     if (!filteredAndSortedData.length) {
       toast.error("No data to export")
       return
     }
 
-    const headers = columns.map(col => col.header)
-    const csvData = filteredAndSortedData.map(row => 
-      columns.map(col => {
-        const value = row[col.key]
-        if (col.exportRender) {
-          return col.exportRender(value, row)
-        }
-        return typeof value === 'string' ? value : String(value)
-      })
-    )
+    try {
+      const headers = columns.map(col => col.header)
+      const csvData = filteredAndSortedData.map(row => 
+        columns.map(col => {
+          const value = row[col.key]
+          if (col.exportRender) {
+            return col.exportRender(value, row)
+          }
+          return value
+        })
+      )
 
-    const csvContent = [
-      headers.join(","),
-      ...csvData.map(row => row.map(cell => `"${cell}"`).join(","))
-    ].join("\n")
+      const config: CsvExportConfig = {
+        filename: exportFilename,
+        headers,
+        preventInjection: true
+      }
 
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
-    const link = document.createElement("a")
-    const url = URL.createObjectURL(blob)
-    link.setAttribute("href", url)
-    link.setAttribute("download", `${exportFilename}_${new Date().toISOString().split("T")[0]}.csv`)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    toast.success("Data exported successfully")
+      await exportSecureCSV(csvData, config)
+      toast.success("Data exported successfully")
+    } catch (error) {
+      console.error('CSV export failed:', error)
+      toast.error("Failed to export data")
+    }
   }
 
   if (isLoading) {
