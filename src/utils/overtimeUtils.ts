@@ -123,6 +123,7 @@ export function isVpApprovalRequired(totalHours: number, threshold: number): boo
 
 /**
  * Calculate overtime hours between two times
+ * If the total overtime for a day (all requests) reaches exactly 8 hours, the latest request is reduced by 0.75 hours (break deduction).
  * @param startTime - Start time in 24-hour format (HH:mm)
  * @param endTime - End time in 24-hour format (HH:mm)
  * @returns Object containing calculated hours and any validation errors
@@ -238,5 +239,27 @@ export async function checkAndUpdateVpApprovalStatus(
   } catch (error) {
     console.error('Error checking VP approval status:', error);
     return { requiresVpApproval: false };
+  }
+}
+
+/**
+ * Calculate the correct stored value for a new overtime request, applying break deduction if total reaches 8 hours.
+ * @param dailyRequests - Array of existing requests for the day (approved + pending)
+ * @param newRequestHours - Hours in the new request
+ * @returns { storedHours: number, totalForDay: number }
+ */
+export function calculateBreakDeductedOvertime(
+  dailyRequests: { hours: number; status: string }[],
+  newRequestHours: number
+): { storedHours: number; totalForDay: number } {
+  const totalExisting = dailyRequests.reduce((sum, req) => sum + Number(req.hours), 0);
+  const sum = totalExisting + newRequestHours;
+  if (sum < 8) {
+    return { storedHours: newRequestHours, totalForDay: sum };
+  } else if (sum === 8) {
+    const storedHours = Math.max(Number((newRequestHours - 0.75).toFixed(2)), 0);
+    return { storedHours, totalForDay: totalExisting + storedHours };
+  } else {
+    throw new Error('The maximum allowed per day is 8 hours.');
   }
 }

@@ -109,7 +109,7 @@ export function DataTable<T extends Record<string, unknown>>({
 
   // Apply sorting to filtered data
   const filteredAndSortedData = useMemo(() => {
-    let result = [...filteredData];
+    const result = [...filteredData];
     // Apply sorting
     if (sortField) {
       result.sort((a, b) => {

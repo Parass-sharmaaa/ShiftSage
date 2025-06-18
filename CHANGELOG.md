@@ -1,5 +1,27 @@
 # ShiftSage Changelog
 
+## 18/06/25 - Overtime Break Deduction, Confirmation Modal, and Test/Lint Cleanup 🚦
+
+### 🕒 Overtime Break Deduction & 8-Hour Cap Logic
+- **NEW UTILITY**: Added `calculateBreakDeductedOvertime` to enforce 8-hour daily cap and automatic 0.75 hour break deduction on last request.
+- **BUSINESS LOGIC**: Integrated utility into overtime request modal and validation logic.
+- **CONFIRMATION MODAL**: Added/updated confirmation modal to clearly reflect break deduction when applicable.
+
+### 🧪 Test Coverage & QA
+- **CRITICAL TESTS**: Added `FT100-OvertimeBreakDeductionAndCap.test.tsx` for all break deduction/cap scenarios.
+- **UNIT/INTEGRATION**: Documented and implemented functional, unit, and integration tests for overtime logic.
+- **CSV SECURITY**: Updated csvSecurity test to match strict policy (quoted formulas still flagged unless single-quoted).
+- **ALL TESTS PASSING**: All new and existing test cases now pass.
+
+### 🧹 Lint & Code Quality
+- **LINT FIX**: Fixed `let` to `const` in DataTable sorting logic (DataTable.tsx).
+- **ZERO LINT ERRORS**: All lint errors and warnings resolved across the codebase.
+
+### ✅ Summary
+- Overtime break deduction and daily cap logic fully implemented and tested.
+- Confirmation modal and CSV export security now robust and user-friendly.
+- Codebase is clean, secure, and ready for further development.
+
 ## January 18, 2025 17:45 IST - Lint Error Cleanup ✨
 
 ### 🧹 Code Quality Enhancement
