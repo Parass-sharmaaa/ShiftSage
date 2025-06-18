@@ -6,6 +6,8 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from '
 import { ExportButton } from '@/components/ui/ExportButton'
 import { BarChart3 } from 'lucide-react'
 import { format, subDays, isAfter, isBefore, startOfDay } from 'date-fns'
+import { toast } from "sonner"
+import { exportSecureCSV, type CsvExportConfig } from '@/utils/csvSecurity'
 
 interface DepartmentOvertimeBarChartProps {
   requests: Array<{
@@ -180,20 +182,18 @@ const DepartmentOvertimeBarChart: React.FC<DepartmentOvertimeBarChartProps> = ({
           <div className="flex items-center gap-2 ml-auto">
             <ExportButton 
               onClick={() => {
-                const csvContent = [
-                  ['Date', 'Total Hours', ...chartData.departments.map(d => d.replace(/_/g, ' '))].join(','),
-                  ...exportData.map(row => 
-                    Object.values(row).join(',')
-                  )
-                ].join('\n')
-                
-                const blob = new Blob([csvContent], { type: 'text/csv' })
-                const url = URL.createObjectURL(blob)
-                const link = document.createElement('a')
-                link.href = url
-                link.download = 'department-overtime-distribution.csv'
-                link.click()
-                URL.revokeObjectURL(url)
+                if (chartData.data.length === 0) return;
+                const headers = ['Date', 'Total Hours', ...chartData.departments.map(d => d.replace(/_/g, ' '))];
+                const csvData = exportData.map(row => Object.values(row));
+                const config: CsvExportConfig = {
+                  filename: 'department-overtime-distribution',
+                  headers,
+                  preventInjection: true
+                };
+                exportSecureCSV(csvData, config).catch(error => {
+                  console.error('Failed to export data:', error);
+                  toast.error('Failed to export data');
+                });
               }}
               disabled={chartData.data.length === 0}
             />

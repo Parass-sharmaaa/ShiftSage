@@ -98,6 +98,8 @@ const ApprovalStatusBarChart = forwardRef<ApprovalStatusBarChartHandle, Approval
       .sort((a, b) => a.fullDate.getTime() - b.fullDate.getTime());
     
     // Debug logging for negative values before transformation
+    // This can happen due to data inconsistencies or calculation errors in the source data
+    // We handle this by converting negative values to zero to prevent rendering issues
     const hasNegativeValuesBefore = sortedData.some(item => item.approved < 0 || item.rejected < 0);
     if (hasNegativeValuesBefore) {
       const negativeItems = sortedData.filter(item => item.approved < 0 || item.rejected < 0);

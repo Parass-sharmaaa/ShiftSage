@@ -91,42 +91,44 @@ export function DataTable<T extends Record<string, unknown>>({
       : <ArrowDown className="h-4 w-4 ml-1 text-primary" />
   }
 
-  // Filter and sort data
-  const filteredAndSortedData = useMemo(() => {
-    let filtered = data
-
+  // Filter data based on search query
+  const filteredData = useMemo(() => {
+    let filtered = data;
     // Apply search filter
     if (searchQuery.trim() && searchableColumns.length > 0) {
-      const query = searchQuery.toLowerCase().trim()
+      const query = searchQuery.toLowerCase().trim();
       filtered = data.filter(row => 
         searchableColumns.some(col => {
-          const value = row[col.key]
-          return String(value).toLowerCase().includes(query)
+          const value = row[col.key];
+          return String(value).toLowerCase().includes(query);
         })
-      )
+      );
     }
+    return filtered;
+  }, [data, searchQuery, searchableColumns]);
 
+  // Apply sorting to filtered data
+  const filteredAndSortedData = useMemo(() => {
+    let result = [...filteredData];
     // Apply sorting
     if (sortField) {
-      filtered.sort((a, b) => {
-        let aValue = a[sortField]
-        let bValue = b[sortField]
-
+      result.sort((a, b) => {
+        let aValue = a[sortField];
+        let bValue = b[sortField];
         // Handle different data types
         if (typeof aValue === 'number' && typeof bValue === 'number') {
-          return sortDirection === 'asc' ? aValue - bValue : bValue - aValue
+          return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
         } else {
-          aValue = String(aValue).toLowerCase()
-          bValue = String(bValue).toLowerCase()
-          if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1
-          if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1
-          return 0
+          aValue = String(aValue).toLowerCase();
+          bValue = String(bValue).toLowerCase();
+          if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
+          if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
+          return 0;
         }
-      })
+      });
     }
-
-    return filtered
-  }, [data, searchQuery, sortField, sortDirection, searchableColumns])
+    return result;
+  }, [filteredData, sortField, sortDirection]);
 
   // Calculate pagination
   const totalPages = Math.ceil(filteredAndSortedData.length / rowsPerPage)

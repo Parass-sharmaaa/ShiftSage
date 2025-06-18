@@ -292,11 +292,45 @@ export function validateCSVSecurity(csvContent: string): string[] {
   const lines = csvContent.split('\n');
   
   lines.forEach((line, index) => {
-    // Check for unescaped dangerous prefixes
-    const fields = line.split(',');
+    // Parse the line properly according to RFC 4180
+    const fields: string[] = [];
+    let currentField = '';
+    let inQuotes = false;
+    
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      
+      if (char === '"') {
+        if (inQuotes && i + 1 < line.length && line[i + 1] === '"') {
+          // Escaped quote inside quoted field
+          currentField += '"';
+          i++; // Skip the next quote
+        } else {
+          // Toggle quote state
+          inQuotes = !inQuotes;
+        }
+      } else if (char === ',' && !inQuotes) {
+        // End of field
+        fields.push(currentField);
+        currentField = '';
+      } else {
+        // Regular character
+        currentField += char;
+      }
+    }
+    
+    // Add the last field
+    fields.push(currentField);
+    
+    // Check each field for dangerous content
     fields.forEach((field, fieldIndex) => {
-      const unquotedField = field.trim().replace(/^"(.*)"$/, '$1');
-      if (hasDangerousPrefix(unquotedField) && !field.trim().startsWith('"')) {
+      const trimmedField = field.trim();
+      
+      // Check if the field starts with a dangerous prefix
+      // but is not properly escaped with a single quote prefix
+      if (hasDangerousPrefix(trimmedField) && 
+          !trimmedField.startsWith("'") && 
+          !trimmedField.startsWith("\"'")) {
         warnings.push(
           `Line ${index + 1}, Field ${fieldIndex + 1}: Potential CSV injection detected: "${field}"`
         );

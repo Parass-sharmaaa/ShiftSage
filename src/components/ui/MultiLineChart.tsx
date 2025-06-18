@@ -3,6 +3,7 @@ import { Line, LineChart, XAxis, YAxis, Legend } from "recharts";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import logger from '@/lib/logger';
+import { exportSecureCSV, type CsvExportConfig } from '@/utils/csvSecurity';
 
 import {
   Card,
@@ -66,36 +67,25 @@ const MultiLineChart = forwardRef<MultiLineChartHandle, MultiLineChartProps>(
           toast.error('No data available to download');
           return;
         }
-
         // Get all data keys (columns) from the first data item
         const headers = Object.keys(data[0]);
-        
-        // Create CSV content
-        const csvContent = [
-          headers.join(','),
-          ...data.map(row => 
-            headers.map(header => {
-              const value = row[header];
-              // Handle string values that might contain commas
-              return typeof value === 'string' && value.includes(',') 
-                ? `"${value}"` 
-                : String(value);
-            }).join(',')
-          )
-        ].join('\n');
-        
-        // Create blob and download
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.setAttribute('href', url);
-        link.setAttribute('download', `${exportFilename}_${new Date().toISOString().split('T')[0]}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-        
-        toast.success('Data downloaded successfully');
+        const csvData = data.map(row =>
+          headers.map(header => {
+            const value = row[header];
+            return value;
+          })
+        );
+        const config: CsvExportConfig = {
+          filename: exportFilename,
+          headers,
+          preventInjection: true
+        };
+        exportSecureCSV(csvData, config).then(() => {
+          toast.success('Data downloaded successfully');
+        }).catch(error => {
+          logger.error('Failed to download chart data:', error);
+          toast.error('Failed to download data');
+        });
       } catch (error) {
         logger.error('Failed to download chart data:', error);
         toast.error('Failed to download data');
