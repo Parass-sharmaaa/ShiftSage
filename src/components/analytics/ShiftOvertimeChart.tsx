@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import {
   Bar,
   BarChart,
-  CartesianGrid,
   XAxis,
   YAxis,
   Tooltip,
@@ -48,7 +47,7 @@ interface CustomTooltipProps {
     dataKey: string;
     name: string;
     color?: string;
-    payload: Record<string, any>;
+    payload: Record<string, number | string>;
   }>;
   label?: string;
 }
@@ -228,11 +227,6 @@ const ShiftOvertimeChart = ({
                       </linearGradient>
                     ))}
                   </defs>
-                  <CartesianGrid 
-                    strokeDasharray="3 3" 
-                    vertical={false}
-                    stroke="hsl(var(--border)/50)" 
-                  />
                   <XAxis
                     dataKey="shift"
                     tickLine={false}

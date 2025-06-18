@@ -46,16 +46,31 @@
     --status-approved: 142 71% 45%;
     --status-rejected: 0 84% 60%;
     
-    /* Shadcn Chart colors for light mode */
+    /* Chart theme colors for light mode - extracted from user theme images */
     --chart-label: 0 0% 0%;  /* black for light mode */
-    --chart-1: 214 80% 56%;  /* blue */
-    --chart-2: 25 95% 53%;   /* orange */
-    --chart-3: 142 71% 45%;  /* green */
-    --chart-4: 262 83% 58%;  /* purple */
-    --chart-5: 330 100% 65%; /* pink */
-    --chart-6: 187 75% 64%;  /* teal */
-    --chart-7: 43 96% 58%;   /* yellow */
-    --chart-8: 0 84% 60%;    /* red */
+    --chart-1: 355 76% 58%;  /* Coral/red (primary) */
+    --chart-2: 145 63% 49%;  /* Green (secondary) */
+    --chart-3: 35 83% 53%;   /* Amber/yellow (accent) */
+    --chart-4: 210 29% 24%;  /* Dark blue/navy */
+    --chart-5: 283 39% 53%;  /* Purple */
+    --chart-6: 28 79% 52%;   /* Orange */
+    --chart-7: 210 22% 30%;  /* Dark gray */
+    --chart-8: 168 76% 42%;  /* Turquoise */
+    --chart-9: 54 91% 62%;   /* Yellow */
+    --chart-10: 204 70% 53%; /* Light blue */
+    --chart-11: 210 14% 53%; /* Gray */
+    --chart-12: 282 44% 47%; /* Dark purple */
+    
+    /* Semantic chart colors for light mode */
+    --chart-success: 158 64% 52%;    /* Green */
+    --chart-warning: 32 95% 44%;     /* Orange */
+    --chart-error: 0 84% 60%;        /* Red */
+    --chart-info: 213 93% 68%;       /* Blue */
+    
+    /* Status chart colors for light mode */
+    --chart-approved: 158 64% 52%;   /* Green */
+    --chart-rejected: 0 84% 60%;     /* Red */
+    --chart-pending: 32 95% 44%;     /* Orange */
   }
 
   .dark {
@@ -98,18 +113,31 @@
     --status-approved: 142 71% 45%;
     --status-rejected: 0 84% 60%;
     
-    /* Shadcn Chart colors for dark mode */
+    /* Chart theme colors for dark mode - extracted from user's dark theme image */
     --chart-label: 0 0% 100%;  /* white for dark mode */
-    --chart-1: 214 100% 70%;  /* blue */
-    --chart-2: 25 95% 65%;    /* orange */
-    --chart-3: 142 71% 65%;   /* green */
-    --chart-4: 262 83% 70%;   /* purple */
-    --chart-5: 330 100% 70%;  /* pink */
-    --chart-6: 187 75% 70%;   /* teal */
-    --chart-7: 43 96% 70%;    /* yellow */
-    --chart-8: 0 84% 70%;     /* red */
-    --chart-orange: 25 100% 70%;
-    --chart-pink: 330 100% 75%;
+    --chart-1: 212 80% 60%;   /* Vibrant blue (primary) */
+    --chart-2: 38 92% 50%;    /* Bright orange (secondary) */
+    --chart-3: 142 71% 73%;   /* Bright green (third) */
+    --chart-4: 300 90% 80%;   /* Bright pink/purple (fourth) */
+    --chart-5: 188 100% 43%;  /* Cyan/teal */
+    --chart-6: 258 90% 76%;   /* Purple */
+    --chart-7: 0 84% 70%;     /* Red */
+    --chart-8: 84 81% 56%;    /* Lime */
+    --chart-9: 24 95% 64%;    /* Orange variant */
+    --chart-10: 238 84% 77%;  /* Indigo */
+    --chart-11: 173 80% 56%;  /* Teal */
+    --chart-12: 262 83% 70%;  /* Violet */
+    
+    /* Semantic chart colors for dark mode */
+    --chart-success: 142 71% 73%;    /* Green - vibrant */
+    --chart-warning: 38 92% 50%;     /* Orange - vibrant */
+    --chart-error: 0 84% 70%;        /* Red - vibrant */
+    --chart-info: 214 100% 71%;      /* Blue - vibrant */
+    
+    /* Status chart colors for dark mode */
+    --chart-approved: 142 71% 73%;   /* Green - vibrant */
+    --chart-rejected: 0 84% 70%;     /* Red - vibrant */
+    --chart-pending: 38 92% 50%;     /* Orange - vibrant */
   }
 }
 

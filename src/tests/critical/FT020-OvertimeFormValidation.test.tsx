@@ -250,9 +250,9 @@ import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 
-// Import the mocked component and cast it to any to avoid TypeScript errors
+// Import the mocked component with proper typing
 import OvertimeFormImport from '@/components/overtime/OvertimeForm';
-const OvertimeForm = OvertimeFormImport as any;
+const OvertimeForm = OvertimeFormImport as React.ComponentType & { mockImplementation: (impl: () => React.ReactElement) => void };
 
 describe('FT-020: Overtime Request Form Validation', () => {
   let queryClient: QueryClient;

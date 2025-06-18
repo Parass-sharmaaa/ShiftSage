@@ -22,7 +22,7 @@ export function ExportButton({ onClick, disabled = false }: ExportButtonProps) {
         title="Export data"
         type="button"
       >
-        <ArrowDownToLine className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+        <ArrowDownToLine className="h-4 w-4 text-foreground dark:text-gray-200 group-hover:text-primary transition-colors" />
         <span className="sr-only">Export data</span>
       </Button>
     </motion.div>

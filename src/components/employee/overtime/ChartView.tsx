@@ -1,6 +1,7 @@
+import React from 'react'
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, Legend } from 'recharts';
 import { format, parseISO } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OvertimeRequest } from "@/types/supabase-types"
@@ -136,14 +137,22 @@ export function ChartView({ employeeId, startDate, endDate, searchQuery }: Chart
   return (
     <div className="p-4 border rounded-md min-h-[300px]">
       <ResponsiveContainer width="100%" height={300}>
-        <BarChart data={chartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="month" />
-          <YAxis />
+        <LineChart data={chartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+          <XAxis 
+            dataKey="month" 
+            axisLine={true} 
+            stroke="hsl(var(--muted-foreground)/40)" 
+            tickLine={false}
+          />
+          <YAxis 
+            axisLine={true} 
+            stroke="hsl(var(--muted-foreground)/40)" 
+            tickLine={false}
+          />
           <Tooltip />
           <Legend />
-          <Bar dataKey="hours" fill="#8884d8" name="Approved Overtime Hours" />
-        </BarChart>
+          <Line type="monotone" dataKey="hours" stroke="#8884d8" activeDot={{ r: 8 }} />
+        </LineChart>
       </ResponsiveContainer>
     </div>
   )

@@ -141,11 +141,25 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
                   wrapperStyle={{ zIndex: 1000, outline: "none" }}
                 />
                 <Line 
-                  type="monotone" 
+                  type="natural" 
                   dataKey="hours" 
                   stroke="hsl(var(--chart-blue))" 
                   strokeWidth={2}
-                  dot={{ fill: "hsl(var(--chart-blue))", r: 4, strokeWidth: 0 }}
+                  dot={(props: { cx?: number; cy?: number; payload?: { hours: number } }) => {
+                    // Hide dots when value is zero or very small
+                    if (props.payload && (props.payload.hours === 0 || props.payload.hours < 0.1)) {
+                      return null;
+                    }
+                    return (
+                      <circle
+                        cx={props.cx}
+                        cy={props.cy}
+                        r={4}
+                        fill="hsl(var(--chart-blue))"
+                        strokeWidth={0}
+                      />
+                    );
+                  }}
                   activeDot={{ r: 6, strokeWidth: 0 }}
                 />
               </LineChart>

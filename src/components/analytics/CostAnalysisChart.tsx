@@ -1,10 +1,10 @@
+import React from 'react';
 import { useState } from "react"
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
+  Area,
+  AreaChart,
   XAxis,
-  YAxis
+  YAxis,
 } from "recharts"
 import { 
   Card, 
@@ -84,39 +84,40 @@ const CostAnalysisChart = ({ data }: CostAnalysisChartProps) => {
         
         {activeTab === "monthly_trends" && (
           <ChartContainer config={chartConfig}>
-            <BarChart
+            <AreaChart
               data={data}
               accessibilityLayer
               barSize={40}
             >
-              <CartesianGrid vertical={false} />
               <XAxis
                 dataKey="month"
                 tickLine={false}
                 tickMargin={10}
-                axisLine={false}
+                axisLine={true}
+                stroke="hsl(var(--muted-foreground)/40)"
               />
               <YAxis
                 tickLine={false}
                 tickMargin={10}
-                axisLine={false}
+                axisLine={true}
+                stroke="hsl(var(--muted-foreground)/40)"
                 tickFormatter={(value) => `$${value}`}
               />
               <ChartTooltip
                 cursor={{ fill: 'var(--background-muted)' }}
                 content={<ChartTooltipContent indicator="dashed" />}
               />
-              <Bar 
+              <Area 
                 dataKey="cost" 
                 fill="var(--color-cost)" 
                 radius={4} 
               />
-              <Bar 
+              <Area 
                 dataKey="budget" 
                 fill="var(--color-budget)" 
                 radius={4} 
               />
-            </BarChart>
+            </AreaChart>
           </ChartContainer>
         )}
       </CardContent>
