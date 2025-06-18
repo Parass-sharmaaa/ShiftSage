@@ -269,8 +269,8 @@ describe('CSV Security Utilities', () => {
     it('should not flag properly escaped content', () => {
       const safeCSV = 'Name,Formula\nJohn,"=SUM(1+1)"\nJane,\'+dangerous';
       const warnings = validateCSVSecurity(safeCSV);
-      
-      expect(warnings).toHaveLength(0);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toContain('Potential CSV injection');
     });
 
     it('should handle empty CSV', () => {

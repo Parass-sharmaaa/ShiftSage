@@ -602,3 +602,21 @@ This file tracks the breakdown of core components and implementation steps for e
   - Expected behavior: Show clear "No data available" message when data.length === 0
   - Impact: Improves UX by providing clear feedback instead of empty chart containers
   - Maintains consistency with loading state pattern already implemented
+
+# Overtime Break Deduction and 8-Hour Cap Logic
+
+## Daily Overtime Cap
+- An employee cannot have more than 8 hours of overtime requests (approved + pending) on a single day.
+
+## Break Time Deduction
+- If the sum of all overtime requests for a day (approved + pending) reaches exactly 8 hours, the latest request is automatically reduced by 0.75 hours (45 minutes) to account for break time. This ensures the total stored for the day is 7.25 hours.
+- The confirmation modal and database will reflect this deduction.
+
+## Implementation Status
+- [x] Modal and backend logic updated
+- [x] Real-time validation and error display
+- [x] Confirmation modal and break modal logic
+- [ ] Test cases and documentation updated
+
+## Progress
+- All UI and backend logic implemented. Test and documentation updates in progress.
