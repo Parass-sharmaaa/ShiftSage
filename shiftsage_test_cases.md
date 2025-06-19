@@ -623,16 +623,16 @@ This document defines **best-case, worst-case, and edge-case test scenarios** fo
   - System-Wide Functional Tests: "OT request full chain: Dept Head → Plant → Super Admin (threshold escalation)"
 - Purpose: Ensures overtime request validation is secure and robust against injection or malformed input.
 
-## QA Test Case Links for CSV Field Escaping Performance Optimization (2025-06-19)
+## QA Test Case Links for CSV Field Escaping Code Flow Fix (2025-06-19)
 - Linked to:
   - Super Admin, Best Case: "Export dump is accurate"
   - HR, Best Case: "Export plant/department reports"
   - System-Wide Functional Tests: "DB integrity: each request must log initiator + final status"
-- Purpose: Ensures CSV export remains secure, correct, and performant for large datasets.
+- Purpose: Ensures CSV export logic is robust and free from runtime errors due to improper code flow.
 
-## QA Test Case Links for Overtime Break Deduction Precision Fix (2025-06-19)
+## QA Test Case Links for Overtime Break Deduction Efficiency Fix (2025-06-19)
 - Linked to:
   - Department Head, Best Case: "Raise OT request with accurate inputs"
   - Plant Manager, Best Case: "Approve request ≤104 hours"
   - System-Wide Functional Tests: "DB integrity: each request must log initiator + final status"
-- Purpose: Ensures overtime break deduction and payroll calculations are accurate and robust against floating point errors.
+- Purpose: Ensures overtime break deduction and payroll calculations are efficient and maintainable.

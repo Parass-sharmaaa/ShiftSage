@@ -267,7 +267,7 @@ export function calculateBreakDeductedOvertime(
     const storedHours = Math.max(Number((newHours - breakDeduction).toFixed(2)), 0);
     return { 
       storedHours, 
-      totalForDay: Number((totalExisting + storedHours).toFixed(2))
+      totalForDay: Number((sum - (newHours - storedHours)).toFixed(2))
     };
   } else {
     throw new Error('The maximum allowed per day is 8 hours.');

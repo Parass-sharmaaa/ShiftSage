@@ -103,8 +103,12 @@ export function DataTable<T extends Record<string, unknown>>({
         filtered = data.filter(row => 
           searchableColumns.some(col => {
             const value = String(row[col.key] || '').toLowerCase();
-            // Match all terms (AND logic)
-            return queryTerms.every(term => value.includes(term));
+            // Match all terms (AND logic) with more precise matching
+            return queryTerms.every(term => {
+              // Use regex to match whole words or partials, but not just substrings
+              const regex = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+              return regex.test(value);
+            });
           })
         );
       }

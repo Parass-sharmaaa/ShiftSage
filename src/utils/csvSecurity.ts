@@ -139,14 +139,10 @@ export function escapeCSVField(
 ): string {
   const { preventInjection = true, forceQuote = false } = options;
   
-  // Convert to string and handle null/undefined
   if (value === null || value === undefined) return '';
-  
   let stringValue = String(value);
-  
   // Early optimization: if empty string, return immediately
   if (stringValue === '') return '';
-  
   // Sanitize control characters
   stringValue = sanitizeControlCharacters(stringValue);
   

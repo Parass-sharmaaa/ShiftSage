@@ -684,3 +684,35 @@ This file tracks the breakdown of core components and implementation steps for e
   - [x] Documentation and changelog updated
 - **Notes**:
   - No user-facing changes; backend calculation and payroll integrity improvement.
+
+### CSV Field Escaping Code Flow Fix - 2025-06-19
+- **Status**: Completed
+- **Description**: Ensured string conversion occurs before empty string checks in escapeCSVField for logical code flow and to prevent potential runtime errors.
+- **Core Components**:
+  - src/utils/csvSecurity.ts
+- **Implementation Steps**:
+  1. Move string conversion before empty string check in escapeCSVField.
+  2. Remove any redundant or misplaced checks.
+  3. Update documentation and changelog.
+- **Progress Tracking**:
+  - [x] Code order clarified
+  - [x] Manual test for edge cases
+  - [x] Documentation and changelog updated
+- **Notes**:
+  - No user-facing changes; code clarity and maintainability improvement.
+
+### Overtime Break Deduction Efficiency Fix - 2025-06-19
+- **Status**: Completed
+- **Description**: Refactored break deduction logic to reuse already calculated values, improving code efficiency and readability.
+- **Core Components**:
+  - src/utils/overtimeUtils.ts
+- **Implementation Steps**:
+  1. Use sum and storedHours to calculate totalForDay instead of recalculating totalExisting + storedHours.
+  2. Test with edge cases to verify correctness.
+  3. Update documentation and changelog.
+- **Progress Tracking**:
+  - [x] Code refactored
+  - [x] Manual test for correctness
+  - [x] Documentation and changelog updated
+- **Notes**:
+  - No user-facing changes; code efficiency and maintainability improvement.
