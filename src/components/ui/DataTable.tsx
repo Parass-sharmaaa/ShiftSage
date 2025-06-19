@@ -91,18 +91,23 @@ export function DataTable<T extends Record<string, unknown>>({
       : <ArrowDown className="h-4 w-4 ml-1 text-primary" />
   }
 
-  // Filter data based on search query
+  // Filter data based on search query with memoized intermediate results
   const filteredData = useMemo(() => {
     let filtered = data;
     // Apply search filter
     if (searchQuery.trim() && searchableColumns.length > 0) {
       const query = searchQuery.toLowerCase().trim();
-      filtered = data.filter(row => 
-        searchableColumns.some(col => {
-          const value = row[col.key];
-          return String(value).toLowerCase().includes(query);
-        })
-      );
+      const queryTerms = query.split(/\s+/).filter(term => term.length > 0);
+      // Only filter if we have valid search terms
+      if (queryTerms.length > 0) {
+        filtered = data.filter(row => 
+          searchableColumns.some(col => {
+            const value = String(row[col.key] || '').toLowerCase();
+            // Match all terms (AND logic)
+            return queryTerms.every(term => value.includes(term));
+          })
+        );
+      }
     }
     return filtered;
   }, [data, searchQuery, searchableColumns]);

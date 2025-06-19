@@ -140,24 +140,27 @@ export function escapeCSVField(
   const { preventInjection = true, forceQuote = false } = options;
   
   // Convert to string and handle null/undefined
-  let stringValue = value === null || value === undefined ? '' : String(value);
+  if (value === null || value === undefined) return '';
+  
+  let stringValue = String(value);
+  
+  // Early optimization: if empty string, return immediately
+  if (stringValue === '') return '';
   
   // Sanitize control characters
   stringValue = sanitizeControlCharacters(stringValue);
   
   // Check if quoting is needed before injection prevention
-  // This ensures we don't double-quote dangerous formulas
-  const requiresQuoting = forceQuote || needsQuoting(stringValue);
+  const needsQuotes = forceQuote || needsQuoting(stringValue);
   
-  // Prevent CSV injection if enabled
-  if (preventInjection) {
-    stringValue = sanitizeFormulaPrefix(stringValue);
+  // Optimize: combine operations when possible
+  if (preventInjection && hasDangerousPrefix(stringValue)) {
+    stringValue = `'${stringValue}`;
   }
   
-  if (requiresQuoting) {
+  if (needsQuotes) {
     // Escape internal quotes and wrap in quotes
-    const escapedValue = escapeQuotes(stringValue);
-    return `"${escapedValue}"`;
+    return `"${stringValue.replace(/\"/g, '""')}"`;
   }
   
   return stringValue;

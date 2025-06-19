@@ -1,5 +1,25 @@
 # ShiftSage Changelog
 
+## June 19, 2025 (UTC+5:30) - ApprovalStatusBarChart Logging Enhancement
+
+### 🛠️ Code Quality
+- **ApprovalStatusBarChart**: Enhanced negative value debug logging. Now logs arrays of negative approved/rejected values for easier troubleshooting of data inconsistencies. No user-facing changes.
+
+## June 19, 2025 (UTC+5:30) - DataTable Search Performance Optimization
+
+### ⚡️ Performance Improvement
+- **DataTable**: Optimized search filtering logic to use AND logic for all search terms, improving performance and precision for large datasets. No user-facing changes.
+
+## June 19, 2025 (UTC+5:30) - Daily Overtime Validation Security Fix
+
+### 🔒 Security Fix
+- **NewOvertimeRequestModal**: Added type checking and sanitization for employee_id and date parameters in daily overtime validation query to prevent potential SQL injection or query errors. No user-facing changes.
+
+## June 19, 2025 (UTC+5:30) - Overtime Break Deduction Precision Fix
+
+### 🧮 Precision Fix
+- **overtimeUtils**: Improved floating point precision handling in break deduction logic to ensure accurate overtime calculations and prevent payroll discrepancies. No user-facing changes.
+
 ## 18/06/25 - Overtime Break Deduction, Confirmation Modal, and Test/Lint Cleanup 🚦
 
 ### 🕒 Overtime Break Deduction & 8-Hour Cap Logic

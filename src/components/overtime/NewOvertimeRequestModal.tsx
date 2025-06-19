@@ -300,8 +300,8 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       const { data: dailyRequests, error: dailyError } = await supabase
         .from('overtime_requests')
         .select('hours, status')
-        .eq('employee_id', selectedEmployee.id)
-        .eq('date', fromDate);
+        .eq('employee_id', typeof selectedEmployee?.id === 'string' ? selectedEmployee.id : '')
+        .eq('date', typeof fromDate === 'string' ? fromDate : '');
       if (cancelled) return;
       if (dailyError) {
         setDailyOvertimeError('Could not check daily overtime hours.');

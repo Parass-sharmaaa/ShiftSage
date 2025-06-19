@@ -601,3 +601,38 @@ This document defines **best-case, worst-case, and edge-case test scenarios** fo
 - Step 1: Submit requests as above to reach 8 hours
 - Step 2: On confirmation modal, verify that the total hours shown for the last request is the deducted value
 - Step 3: In the database, verify that the stored value is the deducted value
+
+## QA Test Case Links for ApprovalStatusBarChart Logging Refactor (2025-06-19)
+- Linked to:
+  - App Owner, Best Case: "Analytics dashboard loads"
+  - Super Admin, Best Case: "Full analytics dashboard access"
+  - Super Admin, Best Case: "Export dump is accurate"
+- Purpose: Ensures chart data integrity and developer visibility into negative value anomalies in analytics data.
+
+## QA Test Case Links for DataTable Search Performance Optimization (2025-06-19)
+- Linked to:
+  - App Owner, Best Case: "Analytics dashboard loads"
+  - Super Admin, Best Case: "Export dump is accurate"
+  - HR, Best Case: "Export plant/department reports"
+- Purpose: Ensures DataTable search and export remain accurate and performant with large datasets.
+
+## QA Test Case Links for Daily Overtime Validation Security Fix (2025-06-19)
+- Linked to:
+  - Department Head, Best Case: "Raise OT request with accurate inputs"
+  - Plant Manager, Worst Case: "Attempts to approve >104 hours"
+  - System-Wide Functional Tests: "OT request full chain: Dept Head → Plant → Super Admin (threshold escalation)"
+- Purpose: Ensures overtime request validation is secure and robust against injection or malformed input.
+
+## QA Test Case Links for CSV Field Escaping Performance Optimization (2025-06-19)
+- Linked to:
+  - Super Admin, Best Case: "Export dump is accurate"
+  - HR, Best Case: "Export plant/department reports"
+  - System-Wide Functional Tests: "DB integrity: each request must log initiator + final status"
+- Purpose: Ensures CSV export remains secure, correct, and performant for large datasets.
+
+## QA Test Case Links for Overtime Break Deduction Precision Fix (2025-06-19)
+- Linked to:
+  - Department Head, Best Case: "Raise OT request with accurate inputs"
+  - Plant Manager, Best Case: "Approve request ≤104 hours"
+  - System-Wide Functional Tests: "DB integrity: each request must log initiator + final status"
+- Purpose: Ensures overtime break deduction and payroll calculations are accurate and robust against floating point errors.
