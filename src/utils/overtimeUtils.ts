@@ -242,6 +242,10 @@ export async function checkAndUpdateVpApprovalStatus(
   }
 }
 
+// Constants for overtime calculations
+const BREAK_DEDUCTION = 0.75; // 45 minutes break deduction in decimal hours
+const FLOAT_COMPARISON_EPSILON = 0.001; // Small value for floating point comparisons
+
 /**
  * Calculate the correct stored value for a new overtime request, applying break deduction if total reaches 8 hours.
  * @param dailyRequests - Array of existing requests for the day (approved + pending)
@@ -262,9 +266,8 @@ export function calculateBreakDeductedOvertime(
   
   if (sum < 8) {
     return { storedHours: newHours, totalForDay: sum };
-  } else if (Math.abs(sum - 8) < 0.001) { // Use epsilon comparison for floating point
-    const breakDeduction = 0.75;
-    const storedHours = Math.max(Math.round((newHours - breakDeduction) * 100) / 100, 0);
+  } else if (Math.abs(sum - 8) < FLOAT_COMPARISON_EPSILON) { // Use epsilon comparison for floating point
+    const storedHours = Math.max(Math.round((newHours - BREAK_DEDUCTION) * 100) / 100, 0);
     return { 
       storedHours, 
       totalForDay: Math.round((sum - (newHours - storedHours)) * 100) / 100

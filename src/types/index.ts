@@ -23,6 +23,7 @@ export interface User {
   workerType?: string;
   companyId?: string | null; 
   companyName?: string | null;
+  employee_id?: string; // Added to match employees table and support dropdown display
 }
 
 export interface Company {

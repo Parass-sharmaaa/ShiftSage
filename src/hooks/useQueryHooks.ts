@@ -382,6 +382,7 @@ export function useSearchableInfiniteEmployees({
       shift: string;
       residency: string;
       worker_type: string;
+      employee_id: string;
     }>;
     totalCount: number;
     page: number;
@@ -414,7 +415,7 @@ export function useSearchableInfiniteEmployees({
       try {
         let query = supabase
           .from('employees')
-          .select('*', { count: 'exact' });
+          .select('*, employee_id', { count: 'exact' });
 
         // Apply search filter if provided
         if (searchQuery && searchQuery.trim() !== '') {
@@ -474,7 +475,8 @@ export function useSearchableInfiniteEmployees({
             status: emp_db.status || 'Active',
             shift: emp_db.shift || '',
             residency: emp_db.residency || 'Resident',
-            worker_type: emp_db.worker_type || 'Full-time'
+            worker_type: emp_db.worker_type || 'Full-time',
+            employee_id: emp_db.employee_id || '',
           };
         });
         
