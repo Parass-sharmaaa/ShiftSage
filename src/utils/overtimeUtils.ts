@@ -253,21 +253,21 @@ export function calculateBreakDeductedOvertime(
   newRequestHours: number
 ): { storedHours: number; totalForDay: number } {
   // Use precise calculation with fixed decimal places
-  const totalExisting = Number(dailyRequests.reduce((sum, req) => {
+  const totalExisting = Math.round(dailyRequests.reduce((sum, req) => {
     return sum + (Number(req.hours) || 0);
-  }, 0).toFixed(2));
+  }, 0) * 100) / 100;
   
-  const newHours = Number(Number(newRequestHours).toFixed(2));
-  const sum = Number((totalExisting + newHours).toFixed(2));
+  const newHours = Math.round(Number(newRequestHours) * 100) / 100;
+  const sum = Math.round((totalExisting + newHours) * 100) / 100;
   
   if (sum < 8) {
     return { storedHours: newHours, totalForDay: sum };
   } else if (Math.abs(sum - 8) < 0.001) { // Use epsilon comparison for floating point
     const breakDeduction = 0.75;
-    const storedHours = Math.max(Number((newHours - breakDeduction).toFixed(2)), 0);
+    const storedHours = Math.max(Math.round((newHours - breakDeduction) * 100) / 100, 0);
     return { 
       storedHours, 
-      totalForDay: Number((sum - (newHours - storedHours)).toFixed(2))
+      totalForDay: Math.round((sum - (newHours - storedHours)) * 100) / 100
     };
   } else {
     throw new Error('The maximum allowed per day is 8 hours.');

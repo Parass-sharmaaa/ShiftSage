@@ -339,6 +339,19 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     return () => { cancelled = true; };
   }, [selectedEmployee, fromDate, startTime, endTime]);
 
+  // Helper functions to extract employee ID and format dates
+  const getEmployeeId = useCallback(() => {
+    return typeof selectedEmployee?.id === 'string' ? selectedEmployee.id : '';
+  }, [selectedEmployee?.id]);
+
+  const getFormattedDate = useCallback((date: any) => {
+    return typeof date === 'string' ? date : '';
+  }, []);
+
+  const getFormattedDateISO = useCallback((date: any) => {
+    return new Date(date).toISOString().split('T')[0];
+  }, []);
+
   // Update handleSubmit to accept options for skipping break time check and using adjusted hours
   const handleSubmit = async (
     e?: React.FormEvent,
@@ -367,8 +380,8 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         ? adjustedBreakTimeHours
         : (options?.adjustedHours ?? totalHours);
       // Check daily overtime limit (max 8 hours per day, excluding rejected requests)
-      const employeeId = typeof selectedEmployee?.id === 'string' ? selectedEmployee.id : '';
-      const formattedDateForQuery = typeof fromDate === 'string' ? fromDate : '';
+      const employeeId = getEmployeeId();
+      const formattedDateForQuery = getFormattedDate(fromDate);
       const { data: dailyRequests, error: dailyError } = await supabase
         .from('overtime_requests')
         .select('hours, status')
@@ -463,7 +476,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       setSubmitting(true);
       
       // Format date for consistency
-      const formattedDateISO = new Date(fromDate).toISOString().split('T')[0];
+      const formattedDateISO = getFormattedDateISO(fromDate);
       
       // Create employee name from selected employee
       const employeeName = `${selectedEmployee.firstName || ''} ${selectedEmployee.lastName || ''}`.trim();
@@ -615,7 +628,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     // ... (rest of validation and submission logic, replacing totalHours with adjustedHours)
     // ...
     // Format date for consistency
-    const formattedDateISO = new Date(fromDate).toISOString().split('T')[0];
+    const formattedDateISO = getFormattedDateISO(fromDate);
     // Create employee name from selected employee
     const employeeName = `${selectedEmployee.firstName || ''} ${selectedEmployee.lastName || ''}`.trim();
     // Prepare RPC parameters
