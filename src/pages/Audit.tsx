@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { Download, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { exportSecureCSV, type CsvExportConfig } from "@/utils/csvSecurity";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
@@ -278,35 +279,49 @@ const Audit = () => {
     return sorted;
   }, [monthlyRows, monthlySortField, monthlySortDirection]);
 
-  // Function to handle CSV download
-  const handleDownload = (data: DayWiseData[] | EmployeeMonthRow[], filename: string) => {
+  // Function to handle secure CSV download
+  const handleDownload = async (data: DayWiseData[] | EmployeeMonthRow[], filename: string) => {
     try {
-      let csvContent = '';
       // For day-wise data
       if (data.length > 0 && 'date' in data[0]) {
-        csvContent = 'Overtime date,Date created,Employee,Department,Hours,Created By,Approver\n';
-        data.forEach(item => {
-          const dateCreated = item.dateCreated ? new Date(item.dateCreated).toLocaleString() : '-';
-          csvContent += `"${item.date}","${dateCreated}","${item.employeeName}","${item.department}","${item.hours}","${item.createdByName || '-'}","${item.approverName || '-'}"\n`;
-        });
+        const headers = ['Overtime date', 'Date created', 'Employee', 'Department', 'Hours', 'Created By', 'Approver'];
+        const csvData = (data as DayWiseData[]).map(item => [
+          item.date,
+          item.dateCreated ? new Date(item.dateCreated).toLocaleString() : '-',
+          item.employeeName,
+          item.department,
+          item.hours,
+          item.createdByName || '-',
+          item.approverName || '-'
+        ]);
+
+        const config: CsvExportConfig = {
+          filename,
+          headers,
+          preventInjection: true
+        };
+
+        await exportSecureCSV(csvData, config);
       } 
       // For monthly data (flattened)
       else if (data.length > 0 && 'month' in data[0]) {
-        csvContent = 'Employee,Department,Month,Hours\n';
-        (data as EmployeeMonthRow[]).forEach(item => {
-          csvContent += `"${item.employeeName}","${item.department}","${item.month}","${item.hours}"\n`;
-        });
+        const headers = ['Employee', 'Department', 'Month', 'Hours'];
+        const csvData = (data as EmployeeMonthRow[]).map(item => [
+          item.employeeName,
+          item.department,
+          item.month,
+          item.hours
+        ]);
+
+        const config: CsvExportConfig = {
+          filename,
+          headers,
+          preventInjection: true
+        };
+
+        await exportSecureCSV(csvData, config);
       }
-      // Create a blob and download link
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.setAttribute('href', url);
-      link.setAttribute('download', `${filename}.csv`);
-      link.style.visibility = 'hidden';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      
       toast.success(`Downloaded ${filename}.csv successfully`);
     } catch (error) {
       toast.error('Failed to download data');

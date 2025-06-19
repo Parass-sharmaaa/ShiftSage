@@ -1,19 +1,21 @@
-import { useEffect, useState, useMemo, useRef } from "react";
+import { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/contexts/auth";
 import { useOvertime } from "@/contexts/overtime/useOvertime";
 import { useNavigate } from "react-router-dom";
 import StatMetricCard from "@/components/analytics/StatMetricCard";
 import DepartmentComparisonChart from "@/components/analytics/DepartmentComparisonChart";
-import MonthlyOvertimeBarChart from "@/components/analytics/MonthlyOvertimeBarChart";
-import ApprovalStatusBarChart from "@/components/analytics/ApprovalStatusBarChart";
 import DepartmentTrendlineChart from "@/components/analytics/DepartmentTrendlineChart";
+import ApprovalStatusDonutChart from "@/components/analytics/ApprovalStatusDonutChart";
+import OvertimeReasonDonutChart from "@/components/analytics/OvertimeReasonDonutChart";
+import RejectionReasonDonutChart from "@/components/analytics/RejectionReasonDonutChart";
+import EmployeeOvertimeTable from "@/components/analytics/EmployeeOvertimeTable";
+import DashboardFilters, { DashboardFilters as FilterType } from "@/components/dashboard/DashboardFilters";
 import { 
   useDepartmentComparison, 
   useAnalyticsData
 } from "@/hooks/useAnalyticsQueryHooks";
-import { Button } from "@/components/ui/button";
-import { Download, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Update the DashboardStats type to include trend data
@@ -38,6 +40,13 @@ const Index = () => {
     totalHoursTrend: 0,
     approvalRateTrend: 0,
     pendingTrend: 0
+  });
+
+  // Filter state
+  const [currentFilters, setCurrentFilters] = useState<FilterType>({
+    timeRange: "30d",
+    departments: [],
+    statuses: []
   });
 
   useEffect(() => {
@@ -67,20 +76,137 @@ const Index = () => {
   // Analytics data hooks
   const { overtimeRequests } = useAnalyticsData();
 
+  // Filter handling
+  const handleFiltersChange = useCallback((filters: FilterType) => {
+    setCurrentFilters(filters);
+  }, []);
+
+  // Apply filters to overtime requests
+  const filteredOvertimeRequests = useMemo(() => {
+    if (!overtimeRequests) return [];
+    
+    return overtimeRequests.filter(req => {
+      // Department filter - if departments selected, request must be in one of them
+      if (currentFilters.departments.length > 0 && !currentFilters.departments.includes(req.department || '')) {
+        return false;
+      }
+      
+      // Status filter - if statuses selected, request must be in one of them
+      if (currentFilters.statuses.length > 0 && !currentFilters.statuses.includes(req.status || '')) {
+        return false;
+      }
+      
+      // Time range filter
+      if (currentFilters.timeRange !== "all") {
+        const reqDate = new Date(req.date || req.submittedAt || req.submitted_at);
+        
+        // Skip invalid dates
+        if (isNaN(reqDate.getTime())) {
+          return false;
+        }
+        
+        const now = new Date();
+        
+        if (currentFilters.timeRange === "calendar_month") {
+          // Current calendar month
+          const startOfCurrentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+          const endOfCurrentMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+          if (reqDate < startOfCurrentMonth || reqDate > endOfCurrentMonth) {
+            return false;
+          }
+        } else if (currentFilters.timeRange === "last_calendar_month") {
+          // Previous calendar month
+          const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+          const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+          if (reqDate < startOfLastMonth || reqDate > endOfLastMonth) {
+            return false;
+          }
+        } else {
+          // Existing day-based filters
+          const daysBackMap: Record<string, number> = {
+            "7d": 7,
+            "30d": 30,
+            "90d": 90,
+            "365d": 365
+          };
+          const daysBack = daysBackMap[currentFilters.timeRange];
+          
+          if (daysBack) {
+            const cutoffDate = new Date(now.getTime() - (daysBack * 24 * 60 * 60 * 1000));
+            if (reqDate < cutoffDate) {
+              return false;
+            }
+          }
+        }
+      }
+      
+      return true;
+    });
+  }, [overtimeRequests, currentFilters]);
+
+  // Generate filtered department comparison data from filtered overtime requests
+  const filteredDepartmentData = useMemo(() => {
+    if (!filteredOvertimeRequests?.length) return [];
+    
+    // Group approved requests by department
+    const departmentData: { [key: string]: { hours: number, employees: Set<string>, employeeDetails: Map<string, { name: string, hours: number }> } } = {};
+    
+    const approvedRequests = filteredOvertimeRequests.filter(req => req.status === 'approved');
+    
+    approvedRequests.forEach(req => {
+        const requestDepartment = req.department || 'Unknown';
+        
+        if (!departmentData[requestDepartment]) {
+          departmentData[requestDepartment] = { 
+            hours: 0, 
+            employees: new Set(),
+            employeeDetails: new Map()
+          };
+        }
+        
+        departmentData[requestDepartment].hours += req.hours || 0;
+        
+        // Track employee data
+        const employeeId = req.employeeId || req.employee_id;
+        const employeeName = req.employeeName || req.employee_name || 'Unknown Employee';
+        
+        if (employeeId) {
+          departmentData[requestDepartment].employees.add(employeeId);
+          const currentHours = departmentData[requestDepartment].employeeDetails.get(employeeId)?.hours || 0;
+          departmentData[requestDepartment].employeeDetails.set(employeeId, {
+            name: employeeName,
+            hours: currentHours + (req.hours || 0)
+          });
+        }
+      });
+    
+    // Convert to DepartmentComparison format
+    return Object.entries(departmentData)
+      .map(([dept, data]) => ({
+        department: dept,
+        hours: data.hours,
+        perEmployee: data.employees.size > 0 ? data.hours / data.employees.size : 0,
+        employeeBreakdown: Array.from(data.employeeDetails.values())
+          .map(emp => ({ name: emp.name, hours: emp.hours }))
+          .sort((a, b) => b.hours - a.hours)
+      }))
+      .sort((a, b) => b.hours - a.hours);
+  }, [filteredOvertimeRequests]);
+
   // Wrap 'now' in useMemo for stable reference
   const now = useMemo(() => new Date(), []);
   const startOfMonth = useMemo(() => new Date(now.getFullYear(), now.getMonth(), 1), [now]);
   const endOfMonth = useMemo(() => new Date(now.getFullYear(), now.getMonth() + 1, 0), [now]);
   const currentMonthRequests = useMemo(() => {
-    if (!overtimeRequests || !user) return [];
-    return overtimeRequests.filter(req => {
+    if (!filteredOvertimeRequests || !user) return [];
+    return filteredOvertimeRequests.filter(req => {
       const reqDate = new Date(req.date || req.submittedAt || req.submitted_at);
       const isCurrentMonth = !isNaN(reqDate.getTime()) && reqDate >= startOfMonth && reqDate <= endOfMonth;
       const isDeptHead = user.role === 'department_head';
       const isOwnDept = !isDeptHead || (user.department && user.department.includes(req.department as string));
       return isCurrentMonth && isOwnDept;
     });
-  }, [overtimeRequests, user, startOfMonth, endOfMonth]);
+  }, [filteredOvertimeRequests, user, startOfMonth, endOfMonth]);
 
   // Calculate card values for the current month
   const totalRequestsMonth = currentMonthRequests.length;
@@ -112,33 +238,34 @@ const Index = () => {
     return ((week2Hours - week1Hours) / week1Hours) * 100;
   }, [currentMonthRequests, startOfMonth, now]);
 
-  // Filter approved requests for the monthly overtime chart
-  const approvedOvertimeRequests = useMemo(() => {
-    if (!overtimeRequests) return [];
-    return overtimeRequests.filter(req => req.status === 'approved');
-  }, [overtimeRequests]);
-  
   const departmentComparisonChartRef = useRef<{ download: () => void }>(null);
 
   // Calculate pending requests for all time, filtered by department if department head
   const pendingRequestsAll = useMemo(() => {
-    if (!overtimeRequests || !user) return 0;
-    return overtimeRequests.filter(req => {
+    if (!filteredOvertimeRequests || !user) return 0;
+    return filteredOvertimeRequests.filter(req => {
       const isDeptHead = user.role === 'department_head';
       const isOwnDept = !isDeptHead || (user.department && user.department.includes(req.department as string));
       return isOwnDept && (req.status === 'pending' || req.status === 'pending_vp_approval');
     }).length;
-  }, [overtimeRequests, user]);
+  }, [filteredOvertimeRequests, user]);
+
+  // Check if filters are active
+  const hasActiveFilters = useMemo(() => {
+    return (
+      currentFilters.departments.length > 0 || 
+      currentFilters.statuses.length > 0 ||
+      currentFilters.timeRange !== "30d"
+    );
+  }, [currentFilters]);
 
   return (
     <div className="container mx-auto p-6">
       <section className="mb-10">
         {user ? (
-          <div className="space-y-8">
+          <div className="space-y-6">
             <div className="flex w-full flex-nowrap gap-x-4">
-              <div
-                className="w-1/5 transition-all duration-200 hover:shadow-lg rounded-2xl border border-gray-200 dark:border-gray-600 cursor-pointer dark:shadow-[0_2px_12px_rgba(0,0,0,0.5)] dark:hover:shadow-[0_4px_24px_rgba(0,0,0,0.7)]"
-              >
+              <div className="w-1/5">
                 <StatMetricCard
                   title={<div className="flex items-center gap-1 whitespace-nowrap">Total Requests
                     <TooltipProvider>
@@ -167,12 +294,11 @@ const Index = () => {
                     label: "from last month",
                     isPositive: (stats.totalHoursTrend || 0) > 0
                   }}
-                  className="w-full h-full flex flex-col justify-center"
                 />
               </div>
               
-              <div
-                className="w-1/5 transition-all duration-200 hover:shadow-lg rounded-2xl border border-gray-200 dark:border-gray-600 cursor-pointer dark:shadow-[0_2px_12px_rgba(0,0,0,0.5)] dark:hover:shadow-[0_4px_24px_rgba(0,0,0,0.7)]"
+              <div 
+                className="w-1/5"
                 onClick={user?.role !== 'department_head' ? handlePendingRequestsClick : undefined}
               >
                 <StatMetricCard
@@ -203,13 +329,10 @@ const Index = () => {
                     label: "since yesterday",
                     isPositive: (stats.pendingTrend || 0) > 0
                   }}
-                  className="w-full h-full flex flex-col justify-center"
                 />
               </div>
               
-              <div
-                className="w-1/5 transition-all duration-200 hover:shadow-lg rounded-2xl border border-gray-200 dark:border-gray-600 cursor-pointer dark:shadow-[0_2px_12px_rgba(0,0,0,0.5)] dark:hover:shadow-[0_4px_24px_rgba(0,0,0,0.7)]"
-              >
+              <div className="w-1/5">
                 <StatMetricCard
                   title={<div className="flex items-center gap-1 whitespace-nowrap">Approval Rate
                     <TooltipProvider>
@@ -238,13 +361,10 @@ const Index = () => {
                     label: "since last month",
                     isPositive: (stats.approvalRateTrend || 0) > 0
                   }}
-                  className="w-full h-full flex flex-col justify-center"
                 />
               </div>
               
-              <div
-                className="w-1/5 transition-all duration-200 hover:shadow-lg rounded-2xl border border-gray-200 dark:border-gray-600 cursor-pointer dark:shadow-[0_2px_12px_rgba(0,0,0,0.5)] dark:hover:shadow-[0_4px_24px_rgba(0,0,0,0.7)]"
-              >
+              <div className="w-1/5">
                 <StatMetricCard
                   title={<div className="flex items-center gap-1 whitespace-nowrap">Overtime Hours
                     <TooltipProvider>
@@ -273,13 +393,10 @@ const Index = () => {
                     label: "this month",
                     isPositive: (stats.totalHoursTrend || 0) > 0
                   }}
-                  className="w-full h-full flex flex-col justify-center"
                 />
               </div>
               
-              <div
-                className="w-1/5 transition-all duration-200 hover:shadow-lg rounded-2xl border border-gray-200 dark:border-gray-600 cursor-pointer dark:shadow-[0_2px_12px_rgba(0,0,0,0.5)] dark:hover:shadow-[0_4px_24px_rgba(0,0,0,0.7)]"
-              >
+              <div className="w-1/5">
                 <StatMetricCard
                   title={<div className="flex items-center gap-1 whitespace-nowrap">Weekly Trend
                     <TooltipProvider>
@@ -311,112 +428,77 @@ const Index = () => {
                     label: "change",
                     isPositive: weekOnWeekTrendMonth > 0
                   }}
-                  className="w-full h-full flex flex-col justify-center"
                 />
               </div>
             </div>
             
-            {/* Department Comparison and Monthly Overtime Charts */}
-            <div className="grid gap-6 md:grid-cols-2">
-              {/* Department Comparison Chart */}
-              <div className="border rounded-lg overflow-hidden">
-                <div className="flex items-center justify-between p-4 border-b">
-                  <h3 className="text-lg font-medium">Monthly Department Comparison</h3>
-                </div>
-                <div className="p-4 relative">
-                  <div className="absolute right-4 top-0">
-                    <Button variant="ghost" size="icon" onClick={() => departmentComparisonChartRef.current?.download()}>
-                      <Download className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  {departmentComparisonData && (
-                    <DepartmentComparisonChart
-                      ref={departmentComparisonChartRef}
-                      data={departmentComparisonData}
-                      standalone={true}
-                    />
-                  )}
-                </div>
+            {/* Filters Bar */}
+            <div className="sticky top-0 z-10 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 border-b shadow-sm mt-4 mb-4 py-3">
+              <DashboardFilters 
+                onFiltersChange={handleFiltersChange}
+                departments={departmentComparisonData?.map(d => d.department) || []}
+                isLoading={false}
+                className="bg-muted/30 border-2 border-border/80"
+              />
+            </div>
+
+            {/* Dashboard Layout: 2x2 Donut Grid with Center Bar Chart */}
+            <div className="space-y-6">
+              {/* Top Row: 2x2 Donut Charts */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {/* Top Left: Department Hours */}
+                <DepartmentComparisonChart
+                  ref={departmentComparisonChartRef}
+                  data={filteredDepartmentData}
+                  title="Overtime by Department"
+                  hasActiveFilters={hasActiveFilters}
+                />
+                
+                                {/* Top Right: Approval Status */}
+                <ApprovalStatusDonutChart
+                  requests={filteredOvertimeRequests || []}
+                  title="Approved vs Rejected %"
+                  isLoading={false}
+                  hasActiveFilters={hasActiveFilters}
+                />
+
+                {/* Bottom Left: Overtime Reasons */}
+                <OvertimeReasonDonutChart
+                  requests={filteredOvertimeRequests || []}
+                  title="Overtime Reasons"
+                  isLoading={false}
+                  hasActiveFilters={hasActiveFilters}
+                />
+
+                {/* Bottom Right: Rejection Reasons */}
+                <RejectionReasonDonutChart
+                  requests={filteredOvertimeRequests || []}
+                  title="Rejection Reasons"
+                  isLoading={false}
+                  hasActiveFilters={hasActiveFilters}
+                />
               </div>
-              
-              {/* Monthly Overtime Chart */}
-              <div className="border rounded-lg overflow-hidden">
-                <div className="flex items-center justify-between p-4 border-b">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-lg font-medium">Monthly Overtime</h3>
-                  </div>
-                </div>
-                <div className="p-4 relative">
-                  <div className="absolute right-4 top-0">
-                    <Button 
-                      variant="ghost" 
-                      size="icon"
-                      onClick={() => {
-                        // Create a temporary element to trigger the download
-                        const tempButton = document.createElement('button');
-                        tempButton.setAttribute('data-download-monthly-chart', 'true');
-                        document.body.appendChild(tempButton);
-                        tempButton.click();
-                        document.body.removeChild(tempButton);
-                      }}
-                    >
-                      <Download className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  {approvedOvertimeRequests.length > 0 ? (
-                    <MonthlyOvertimeBarChart
-                      requests={approvedOvertimeRequests}
-                      standalone={true}
-                    />
-                  ) : (
-                    <div className="flex flex-col items-center justify-center h-[350px] text-center">
-                      <p className="text-muted-foreground mb-2">No overtime data available</p>
-                      <p className="text-sm text-muted-foreground">Submit approved overtime requests to see monthly trends</p>
-                    </div>
-                  )}
-                </div>
+
+              {/* Center Row: Department Overtime Distribution Bar Chart */}
+              <div className="grid grid-cols-1">
+                <DepartmentTrendlineChart
+                  requests={filteredOvertimeRequests || []}
+                  title="Department Overtime Distribution"
+                  isLoading={false}
+                  filters={currentFilters}
+                />
               </div>
             </div>
 
-
-            
-            {/* Department Trendline and Approval Status Charts */}
-            <div className="grid gap-6 md:grid-cols-2">
-              {/* Department Trendline Chart */}
-              <div className="border rounded-lg overflow-hidden bg-card">
-                <div className="flex items-center justify-between p-4">
-                  <h3 className="text-lg font-medium">Trend per Department</h3>
-                </div>
-                <div>
-                  <DepartmentTrendlineChart
-                    requests={overtimeRequests.filter(req => req.status === 'approved')}
-                    title=""
-                    description=""
-                  />
-                </div>
+            {/* Employee Overtime Data Table */}
+            {filteredDepartmentData && (
+              <div className="mt-8">
+                <EmployeeOvertimeTable
+                  data={filteredDepartmentData}
+                  isLoading={false}
+                />
               </div>
-
-              {/* Approval Status Chart */}
-              <div className="border rounded-lg overflow-hidden bg-card">
-                <div className="flex items-center justify-between p-4">
-                  <h3 className="text-lg font-medium">Approved vs Rejected</h3>
-                </div>
-                <div>
-                  {overtimeRequests && overtimeRequests.length > 0 ? (
-                    <ApprovalStatusBarChart
-                      requests={overtimeRequests}
-                      title=""
-                      description=""
-                    />
-                  ) : (
-                    <div className="flex flex-col items-center justify-center h-64 text-center text-muted-foreground">
-                      <p>No approval data available.</p>
-                      <p className="text-sm">Data will appear here once overtime requests are processed.</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
+            )}
           </div>
         ) : (
           <Card>

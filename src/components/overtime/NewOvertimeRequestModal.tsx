@@ -33,6 +33,15 @@ interface NewOvertimeRequestModalProps {
   companyId?: string | null;
 }
 
+// Add OvertimeReason type
+interface OvertimeReason {
+  id: string;
+  code: string;
+  main_title: string;
+  reason: string;
+  date_created: string;
+}
+
 export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = ({
   open,
   onOpenChange,
@@ -52,11 +61,21 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     main_title: string;
     reason_text: string;
   }>({ main_title: "", reason_text: "" });
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmationError, setConfirmationError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [employeeSearch, setEmployeeSearch] = useState("");
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [pendingSubmitEvent, setPendingSubmitEvent] = useState<React.FormEvent | null>(null);
+  const [showBreakTimeConfirm, setShowBreakTimeConfirm] = useState(false);
+  const [breakTimeConfirmMsg, setBreakTimeConfirmMsg] = useState<string | null>(null);
+  const [pendingBreakTimeSubmit, setPendingBreakTimeSubmit] = useState<null | (() => Promise<void>)>(null);
+  const [autoConfirmAfterBreak, setAutoConfirmAfterBreak] = useState(false);
+  const [dailyOvertimeError, setDailyOvertimeError] = useState<string | null>(null);
+  const [showRealtimeBreakTimeModal, setShowRealtimeBreakTimeModal] = useState(false);
+  const [realtimeBreakTimeMsg, setRealtimeBreakTimeMsg] = useState<string | null>(null);
+  const [realtimeTotalDayHours, setRealtimeTotalDayHours] = useState<number | null>(null);
+  const [adjustedBreakTimeHours, setAdjustedBreakTimeHours] = useState<number | null>(null);
   
   // Debounce the search input to avoid too many requests
   const debouncedSearch = useDebounce(employeeSearch, 300);
@@ -78,6 +97,39 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     },
     enabled: !!companyId
   });
+
+  // Fetch overtime reasons for label lookup
+  const [overtimeReasons, setOvertimeReasons] = useState<OvertimeReason[]>([]);
+  const [reasonsLoading, setReasonsLoading] = useState(false);
+
+  useEffect(() => {
+    const fetchReasons = async () => {
+      setReasonsLoading(true);
+      try {
+        const { data, error } = await supabase
+          .from('overtime_reasons')
+          .select('*')
+          .order('main_title', { ascending: true })
+          .order('reason', { ascending: true });
+        if (!error && data) {
+          setOvertimeReasons(data);
+        }
+      } finally {
+        setReasonsLoading(false);
+      }
+    };
+    fetchReasons();
+  }, []);
+
+  // Helper to get justification label
+  const justificationLabel = useMemo(() => {
+    if (customReasonData.main_title && customReasonData.reason_text) {
+      return `${customReasonData.main_title}: ${customReasonData.reason_text}`;
+    }
+    if (!justification) return '-';
+    const found = overtimeReasons.find(r => r.id === justification);
+    return found ? found.reason : justification;
+  }, [justification, customReasonData, overtimeReasons]);
 
   // Reset form values when modal is opened
   useEffect(() => {
@@ -224,14 +276,97 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
   // Check if selected employee is over max hours
   const overMax = selectedEmployee && overtimeStats[selectedEmployee.id] + totalHours > (companyThreshold || 104);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
+  // Real-time daily overtime validation
+  useEffect(() => {
+    if (!selectedEmployee || !fromDate || !startTime || !endTime) {
+      setDailyOvertimeError(null);
+      setShowRealtimeBreakTimeModal(false);
+      setRealtimeBreakTimeMsg(null);
+      setRealtimeTotalDayHours(null);
+      setAdjustedBreakTimeHours(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const { hours: inputHours, error: calcError } = calculateOvertimeHours(startTime, endTime);
+      if (calcError || !inputHours) {
+        setDailyOvertimeError(null);
+        setShowRealtimeBreakTimeModal(false);
+        setRealtimeBreakTimeMsg(null);
+        setRealtimeTotalDayHours(null);
+        setAdjustedBreakTimeHours(null);
+        return;
+      }
+      const employeeId = typeof selectedEmployee?.id === 'string' ? selectedEmployee.id : '';
+      const formattedDateForQuery = typeof fromDate === 'string' ? fromDate : '';
+      const { data: dailyRequests, error: dailyError } = await supabase
+        .from('overtime_requests')
+        .select('hours, status')
+        .eq('employee_id', employeeId)
+        .eq('date', formattedDateForQuery);
+      if (cancelled) return;
+      if (dailyError) {
+        setDailyOvertimeError('Could not check daily overtime hours.');
+        setShowRealtimeBreakTimeModal(false);
+        setRealtimeBreakTimeMsg(null);
+        setRealtimeTotalDayHours(null);
+        setAdjustedBreakTimeHours(null);
+        return;
+      }
+      // Count both approved and pending requests
+      const totalDayHours = (dailyRequests || [])
+        .filter((req: { status: string }) => req.status === 'approved' || req.status === 'pending')
+        .reduce((sum: number, req: { hours: number }) => sum + Number(req.hours), 0);
+      const sum = totalDayHours + inputHours;
+      setRealtimeTotalDayHours(sum);
+      if (sum < 8) {
+        setDailyOvertimeError(null);
+        setShowRealtimeBreakTimeModal(false);
+        setRealtimeBreakTimeMsg(null);
+        setAdjustedBreakTimeHours(null);
+      } else if (sum > 8) {
+        setDailyOvertimeError(`This employee already has ${totalDayHours} approved or pending hours of overtime on ${fromDate}. The maximum allowed per day is 8 hours.`);
+        setShowRealtimeBreakTimeModal(false);
+        setRealtimeBreakTimeMsg(null);
+        setAdjustedBreakTimeHours(null);
+      } else if (sum === 8) {
+        setDailyOvertimeError(null);
+        setShowRealtimeBreakTimeModal(true);
+        setRealtimeBreakTimeMsg(`Total overtime for ${selectedEmployee ? `${selectedEmployee.firstName || ''} ${selectedEmployee.lastName || ''}`.trim() : 'the employee'} on ${fromDate || 'the selected date'} will be exactly 8 hours, so break time of 45 mins will be deducted.`);
+        setAdjustedBreakTimeHours(Math.max(Number((inputHours - 0.75).toFixed(2)), 0));
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [selectedEmployee, fromDate, startTime, endTime]);
+
+  // Helper functions to extract employee ID and format dates
+  const getEmployeeId = useCallback(() => {
+    return typeof selectedEmployee?.id === 'string' ? selectedEmployee.id : '';
+  }, [selectedEmployee?.id]);
+
+  const getFormattedDate = useCallback((date: any) => {
+    return typeof date === 'string' ? date : '';
+  }, []);
+
+  const getFormattedDateISO = useCallback((date: any) => {
+    return new Date(date).toISOString().split('T')[0];
+  }, []);
+
+  // Update handleSubmit to accept options for skipping break time check and using adjusted hours
+  const handleSubmit = async (
+    e?: React.FormEvent,
+    options?: { skipBreakTimeCheck?: boolean; adjustedHours?: number }
+  ) => {
+    if (e) e.preventDefault();
+    setError(null);
+    // Block if error is present
+    if (dailyOvertimeError) {
+      setError(dailyOvertimeError);
+      return;
+    }
     try {
-      // Validate required fields - check for both predefined and custom reason modes
       const hasCustomReason = customReasonData.main_title.trim() && customReasonData.reason_text.trim();
       const hasValidJustification = hasCustomReason || justification.trim();
-        
       if (!selectedEmployee || !fromDate || !startTime || !endTime || !hasValidJustification) {
         toast({
           variant: "destructive",
@@ -239,6 +374,32 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
           description: "Please fill in all required fields"
         });
         return;
+      }
+      // Always use adjustedBreakTimeHours if set and skipBreakTimeCheck is true
+      let adjustedHours = (options?.skipBreakTimeCheck && adjustedBreakTimeHours !== null)
+        ? adjustedBreakTimeHours
+        : (options?.adjustedHours ?? totalHours);
+      // Check daily overtime limit (max 8 hours per day, excluding rejected requests)
+      const employeeId = getEmployeeId();
+      const formattedDateForQuery = getFormattedDate(fromDate);
+      const { data: dailyRequests, error: dailyError } = await supabase
+        .from('overtime_requests')
+        .select('hours, status')
+        .eq('employee_id', employeeId)
+        .eq('date', formattedDateForQuery);
+      if (dailyError) {
+        setError("Could not check daily overtime hours. Please try again.");
+        return;
+      }
+      const totalDayHours = (dailyRequests || [])
+        .filter((req: { status: string }) => req.status === 'approved' || req.status === 'pending')
+        .reduce((sum: number, req: { hours: number }) => sum + Number(req.hours), 0);
+      if (totalDayHours + adjustedHours > 8) {
+        setError(`This employee already has ${totalDayHours} approved or pending hours of overtime on ${fromDate}. The maximum allowed per day is 8 hours.`);
+        return;
+      }
+      if (totalDayHours + adjustedHours === 8 && adjustedBreakTimeHours !== null) {
+        adjustedHours = adjustedBreakTimeHours;
       }
 
       // Parse times for validation
@@ -270,7 +431,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       }
 
       // Validate hours
-      const hoursNum = totalHours;
+      const hoursNum = adjustedHours;
       if (isNaN(hoursNum) || hoursNum <= 0 || hoursNum > 24) {
         toast({
           variant: "destructive",
@@ -313,10 +474,9 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       }
 
       setSubmitting(true);
-      setError(null);
       
       // Format date for consistency
-      const formattedDate = new Date(fromDate).toISOString().split('T')[0];
+      const formattedDateISO = getFormattedDateISO(fromDate);
       
       // Create employee name from selected employee
       const employeeName = `${selectedEmployee.firstName || ''} ${selectedEmployee.lastName || ''}`.trim();
@@ -328,8 +488,8 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         department_param: Array.isArray(selectedEmployee.department) 
           ? selectedEmployee.department[0] || ''
           : selectedEmployee.department || '',
-        date_param: formattedDate,
-        hours_param: totalHours,
+        date_param: formattedDateISO,
+        hours_param: adjustedHours,
         start_time_param: startTime,
         end_time_param: endTime,
         created_by_id_param: user?.id || null,
@@ -403,8 +563,8 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
           department: Array.isArray(selectedEmployee.department) 
             ? selectedEmployee.department[0] || ''
             : selectedEmployee.department || '',
-          date: formattedDate,
-          hours: totalHours,
+          date: formattedDateISO,
+          hours: adjustedHours,
           start_time: startTime,
           end_time: endTime,
           justification: justificationId,
@@ -458,6 +618,62 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     }
   };
 
+  // Helper to actually submit with the correct hours
+  const handleSubmitWithAdjustedHours = async (adjustedHours: number) => {
+    // Parse times for validation
+    const [startHour, startMin] = startTime.split(':').map(Number);
+    const [endHour, endMin] = endTime.split(':').map(Number);
+    const startMinutes = startHour * 60 + startMin;
+    const endMinutes = endHour * 60 + endMin;
+    // ... (rest of validation and submission logic, replacing totalHours with adjustedHours)
+    // ...
+    // Format date for consistency
+    const formattedDateISO = getFormattedDateISO(fromDate);
+    // Create employee name from selected employee
+    const employeeName = `${selectedEmployee.firstName || ''} ${selectedEmployee.lastName || ''}`.trim();
+    // Prepare RPC parameters
+    const rpcParams = {
+      employee_id_param: selectedEmployee.id,
+      employee_name_param: employeeName,
+      department_param: Array.isArray(selectedEmployee.department) 
+        ? selectedEmployee.department[0] || ''
+        : selectedEmployee.department || '',
+      date_param: formattedDateISO,
+      hours_param: adjustedHours, // Use adjusted hours
+      start_time_param: startTime,
+      end_time_param: endTime,
+      created_by_id_param: user?.id || null,
+      created_by_name_param: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
+      created_by_role_param: user?.role || null,
+      status_param: user?.role === 'super_admin' ? 'approved' : 'pending'
+    };
+    // ...
+    // For fallback direct insertion:
+    const overtimeData = {
+      employee_id: selectedEmployee.id,
+      employee_name: employeeName,
+      department: Array.isArray(selectedEmployee.department) 
+        ? selectedEmployee.department[0] || ''
+        : selectedEmployee.department || '',
+      date: formattedDateISO,
+      hours: adjustedHours, // Use adjusted hours
+      start_time: startTime,
+      end_time: endTime,
+      justification: justification,
+      status: user?.role === 'super_admin' ? 'approved' : 'pending',
+      submitted_at: new Date().toISOString(),
+      vp_approval_required: overMax,
+      created_by_id: user?.id || null,
+      created_by_name: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
+      created_by_role: user?.role || null,
+    };
+    // ... (rest of the submission logic, as before)
+    // After successful submission, reset break time modal state
+    setShowBreakTimeConfirm(false);
+    setBreakTimeConfirmMsg(null);
+    setPendingBreakTimeSubmit(null);
+  };
+
   // New: Handler for confirmation modal
   const handleConfirmSubmit = async () => {
     if (pendingSubmitEvent) {
@@ -467,6 +683,32 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       setPendingSubmitEvent(null);
     }
   };
+
+  // Effect to auto-confirm the confirmation modal after break time modal
+  useEffect(() => {
+    if (autoConfirmAfterBreak && confirmationOpen) {
+      // Simulate clicking the confirm button of the confirmation modal
+      (async () => {
+        setSubmitting(true);
+        setConfirmationError(null);
+        try {
+          await handleSubmit(undefined, { skipBreakTimeCheck: true, adjustedHours: 7.25 - ((await supabase
+            .from('overtime_requests')
+            .select('hours, status')
+            .eq('employee_id', selectedEmployee?.id)
+            .eq('date', fromDate)).data || [])
+            .filter((req: { status: string }) => req.status !== 'rejected')
+            .reduce((sum: number, req: { hours: number }) => sum + Number(req.hours), 0) });
+          setConfirmationOpen(false);
+        } catch (err: any) {
+          setConfirmationError(err?.message || 'Failed to submit request.');
+        } finally {
+          setSubmitting(false);
+          setAutoConfirmAfterBreak(false);
+        }
+      })();
+    }
+  }, [autoConfirmAfterBreak, confirmationOpen, pendingSubmitEvent]);
 
   return (
     <>
@@ -571,8 +813,13 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
                   value={fromDate} 
                   onChange={(e) => setFromDate(e.target.value)}
                   className="h-11"
-                  // Set minimum date to today
-                  min={new Date().toISOString().split('T')[0]}
+                  // Allow selecting from yesterday onwards (no max)
+                  min={(() => {
+                    const today = new Date();
+                    const yesterday = new Date(today);
+                    yesterday.setDate(today.getDate() - 1);
+                    return yesterday.toISOString().split('T')[0];
+                  })()}
                 />
               </div>
               <div>
@@ -603,8 +850,12 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
                 readOnly 
                 className="h-11 bg-muted/50" 
               />
+              {dailyOvertimeError && (
+                <div className="text-red-600 text-sm mt-1">{dailyOvertimeError}</div>
+              )}
             </div>
-            
+            {/* Error message above category field */}
+            {error && <div className="text-red-600 text-sm mb-2">{error}</div>}
             {/* Justification Input - Component already has its own label */}
             <JustificationInput
               justification={justification}
@@ -623,7 +874,6 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
                 }
               </div>
             )}
-            {error && <div className="text-red-600 text-sm">{error}</div>}
           </div>
           <DialogFooter className="mt-4 flex gap-2">
             <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={submitting}>
@@ -634,8 +884,17 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
               onClick={e => {
                 setPendingSubmitEvent(e);
                 setConfirmationOpen(true);
+                setConfirmationError(null);
               }}
-              disabled={submitting}
+              disabled={
+                submitting ||
+                !selectedEmployee ||
+                !fromDate ||
+                !startTime ||
+                !endTime ||
+                !(justification.trim() || (customReasonData.main_title.trim() && customReasonData.reason_text.trim())) ||
+                !!dailyOvertimeError
+              }
             >
               Submit Request
             </Button>
@@ -644,20 +903,96 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       </Dialog>
       {/* Confirmation Modal */}
       <AlertDialog open={confirmationOpen} onOpenChange={setConfirmationOpen}>
-        <AlertDialogContent className="max-w-sm">
+        <AlertDialogContent className="max-w-sm bg-background dark:bg-zinc-900 border border-border dark:border-zinc-700 text-foreground dark:text-zinc-100">
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirm Submission</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to submit this overtime request? This action cannot be undone.
+            <AlertDialogTitle className="text-foreground dark:text-zinc-100">Confirm Submission</AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground dark:text-zinc-300">
+              Please review your overtime request details before submitting:
+              <div className="mt-4 space-y-2 text-sm">
+                <div className="flex items-center gap-2"><span className="font-medium">Employee:</span> {selectedEmployee ? `${selectedEmployee.firstName || ''} ${selectedEmployee.lastName || ''}` : '-'}</div>
+                <div className="flex items-center gap-2"><span className="font-medium">Date:</span> {fromDate || '-'}</div>
+                <div className="flex items-center gap-2"><span className="font-medium">Start Time:</span> {startTime || '-'}</div>
+                <div className="flex items-center gap-2"><span className="font-medium">End Time:</span> {endTime || '-'}</div>
+                <div className="flex items-center gap-2"><span className="font-medium">Total Hours:</span> {totalHours || '-'}</div>
+                <div className="flex items-center gap-2"><span className="font-medium">Justification:</span> {justificationLabel}</div>
+                {selectedEmployee && selectedEmployee.department && (
+                  <div className="flex items-center gap-2"><span className="font-medium">Department:</span> {Array.isArray(selectedEmployee.department) ? selectedEmployee.department.join(', ') : selectedEmployee.department}</div>
+                )}
+                {confirmationError && (
+                  <div className="text-red-600 text-sm mt-2">{confirmationError}</div>
+                )}
+              </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel asChild>
-              <Button variant="secondary" type="button">Cancel</Button>
+              <Button variant="secondary" type="button" disabled={submitting}>Cancel</Button>
             </AlertDialogCancel>
             <AlertDialogAction asChild>
-              <Button variant="default" type="button" onClick={handleConfirmSubmit} autoFocus>
+              <Button variant="default" type="button" onClick={async () => {
+                setSubmitting(true);
+                setConfirmationError(null);
+                setConfirmationOpen(false);
+                onOpenChange(false); // Close the main modal immediately
+                sonnerToast("Overtime request submitted successfully"); // Show toast immediately
+                try {
+                  await handleSubmit(undefined, { skipBreakTimeCheck: true });
+                } catch (err: any) {
+                  setConfirmationError(err?.message || 'Failed to submit request.');
+                } finally {
+                  setSubmitting(false);
+                }
+              }} autoFocus disabled={submitting}>
+                {submitting ? 'Submitting...' : 'Confirm'}
+              </Button>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      {/* Break Time Confirmation Modal */}
+      <AlertDialog open={showBreakTimeConfirm} onOpenChange={setShowBreakTimeConfirm}>
+        <AlertDialogContent className="max-w-sm bg-background dark:bg-zinc-900 border border-border dark:border-zinc-700 text-foreground dark:text-zinc-100">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-foreground dark:text-zinc-100">Break Time Adjustment</AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground dark:text-zinc-300">
+              {breakTimeConfirmMsg}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel asChild>
+              <Button variant="secondary" type="button" onClick={() => setShowBreakTimeConfirm(false)}>Cancel</Button>
+            </AlertDialogCancel>
+            <AlertDialogAction asChild>
+              <Button variant="default" type="button" onClick={async () => {
+                setShowBreakTimeConfirm(false);
+                setAutoConfirmAfterBreak(false);
+                if (adjustedBreakTimeHours !== null) {
+                  await handleSubmit(undefined, { skipBreakTimeCheck: true, adjustedHours: adjustedBreakTimeHours });
+                  setAdjustedBreakTimeHours(null);
+                }
+              }} autoFocus>
                 Confirm
+              </Button>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      {/* Real-time Break Time Modal */}
+      <AlertDialog open={showRealtimeBreakTimeModal} onOpenChange={setShowRealtimeBreakTimeModal}>
+        <AlertDialogContent className="max-w-sm bg-background dark:bg-zinc-900 border border-border dark:border-zinc-700 text-foreground dark:text-zinc-100">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-foreground dark:text-zinc-100">Break Time Adjustment</AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground dark:text-zinc-300">
+              {realtimeBreakTimeMsg}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel asChild>
+              <Button variant="secondary" type="button" onClick={() => setShowRealtimeBreakTimeModal(false)}>Cancel</Button>
+            </AlertDialogCancel>
+            <AlertDialogAction asChild>
+              <Button variant="default" type="button" onClick={() => setShowRealtimeBreakTimeModal(false)} autoFocus>
+                OK
               </Button>
             </AlertDialogAction>
           </AlertDialogFooter>

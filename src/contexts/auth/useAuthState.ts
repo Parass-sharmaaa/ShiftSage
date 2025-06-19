@@ -11,13 +11,13 @@ import logger from '@/lib/logger';
 // Check if we're in a test environment - function to allow dynamic checking
 const isTestEnvironment = () => process.env.NODE_ENV === 'test';
 
-// Utility function to safely update state in tests
-const safeStateUpdate = (callback: () => void) => {
-  if (isTestEnvironment()) {
-    return;
-  }
-  callback();
-};
+// Utility function to safely update state in tests - keeping for potential future use
+// const safeStateUpdate = (callback: () => void) => {
+//   if (isTestEnvironment()) {
+//     return;
+//   }
+//   callback();
+// };
 
 export const useAuthState = (): [
   AuthState,
@@ -233,7 +233,7 @@ export const useAuthState = (): [
       subscription.unsubscribe();
       }
     };
-  }, [setUser, setIsAuthenticated, setSession, setIsLoadingAuth, setIsInitialAuthCheck, setFetchingProfileForId, fetchUserProfile, fetchNotifications]); // These dependencies are needed to prevent stale closures
+  }, [setUser, setIsAuthenticated, setSession, setIsLoadingAuth, authActions, fetchingProfileForId, isInitialAuthCheck, setNotifications, fetchUserProfile, fetchNotifications]); // These dependencies are needed to prevent stale closures
 
   return [state, authActions];
 };

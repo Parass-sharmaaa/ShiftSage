@@ -51,8 +51,16 @@ const StatMetricCard = ({ title, value, trend, icon, className }: StatMetricCard
   }
   
   return (
-    <Card className={cn("overflow-hidden", className)}>
-      <CardContent className="p-6">
+    <Card className={cn(
+      "overflow-hidden transition-all duration-200 hover:shadow-lg cursor-pointer", 
+      "shadow-sm border-2 border-gray-200 dark:border-gray-600", 
+      "dark:shadow-md dark:hover:shadow-xl",
+      "hover:border-gray-300 dark:hover:border-gray-500",
+      "bg-card dark:bg-card",
+      "w-full h-full flex flex-col justify-center",
+      className
+    )}>
+      <CardContent className="p-6 flex flex-col justify-center h-full">
         <div className="flex items-center gap-2 mb-2 text-sm text-muted-foreground">
           {getIcon()}
           {title}

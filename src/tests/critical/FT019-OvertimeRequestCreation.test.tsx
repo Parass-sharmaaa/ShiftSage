@@ -236,7 +236,7 @@ describe('FT-019: Overtime Request Creation with Valid Data', () => {
     jest.clearAllMocks();
     
     // Set up the mock functions on the supabase object
-    jest.spyOn(supabase, 'from').mockImplementation((table) => {
+    jest.spyOn(supabase, 'from').mockImplementation(() => {
       const mock = {
         select: selectMock,
         insert: insertMock,
@@ -246,7 +246,7 @@ describe('FT-019: Overtime Request Creation with Valid Data', () => {
         order: jest.fn().mockReturnThis(),
         limit: jest.fn().mockReturnThis(),
       };
-      return mock as any;
+      return mock as unknown as ReturnType<typeof supabase.from>;
     });
   });
 

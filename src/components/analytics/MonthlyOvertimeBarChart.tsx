@@ -1,10 +1,10 @@
 import React, { useState, useMemo, forwardRef, useImperativeHandle } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { OvertimeRequest } from "@/types";
 import { BarChart3, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 import logger from '@/lib/logger';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import AnalyticsTabs from "./AnalyticsTabs";
@@ -45,7 +45,7 @@ interface CustomTooltipProps {
     dataKey: string;
     name: string;
     color?: string;
-    payload: Record<string, any>;
+    payload: Record<string, number | string>;
   }>;
   label?: string;
 }
@@ -71,7 +71,6 @@ const MonthlyOvertimeBarChart = forwardRef<MonthlyOvertimeBarChartHandle, Monthl
     {
   requests,
       title = "Monthly Overtime",
-      description = "Overtime hours by month",
       isLoading = false,
       standalone = false,
       showTabs = true,
@@ -268,11 +267,6 @@ const MonthlyOvertimeBarChart = forwardRef<MonthlyOvertimeBarChartHandle, Monthl
                 </linearGradient>
               ))}
             </defs>
-            <CartesianGrid 
-              strokeDasharray="3 3" 
-              vertical={false}
-              stroke="hsl(var(--border)/50)" 
-            />
             <XAxis
               dataKey="month"
               tickLine={false}
@@ -355,12 +349,6 @@ const MonthlyOvertimeBarChart = forwardRef<MonthlyOvertimeBarChartHandle, Monthl
                 </linearGradient>
               ))}
             </defs>
-            <CartesianGrid 
-              strokeDasharray="3 3" 
-              horizontal={true}
-              vertical={false}
-              stroke="hsl(var(--border)/50)" 
-            />
             <XAxis
               type="number"
               tickLine={false}
@@ -446,15 +434,12 @@ const MonthlyOvertimeBarChart = forwardRef<MonthlyOvertimeBarChartHandle, Monthl
   
   return (
     <Card className="shadow-md hover:shadow-lg transition-shadow duration-200">
-      <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="text-xl font-bold flex items-center">
-              <BarChart3 className="w-5 h-5 mr-2 text-primary" />
-              {title}
-            </CardTitle>
-            <CardDescription>{description}</CardDescription>
-          </div>
+      <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0 border-b py-4 px-6">
+        <CardTitle className="text-xl font-bold text-left flex items-center">
+          <BarChart3 className="w-5 h-5 mr-2 text-primary" />
+          {title}
+        </CardTitle>
+        <div className="flex items-center gap-2 ml-auto">
           <ExportButton onClick={handleDownload} disabled={(activeTab === "hours" && !hasDataHours) || (activeTab === "reason" && !hasDataReason) || isLoading} />
         </div>
       </CardHeader>

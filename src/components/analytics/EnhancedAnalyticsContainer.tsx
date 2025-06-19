@@ -157,31 +157,27 @@ const EnhancedAnalyticsContainer = () => {
                   isLoading={isApprovalDataLoading}
                 />
               </div>
-              <div className="rounded-lg border bg-card text-card-foreground shadow-sm p-6">
-                <h3 className="text-lg font-medium mb-2">Department Trends</h3>
-                <p className="text-sm text-muted-foreground mb-4">Overtime trends by department</p>
-                <DepartmentTrendlineChart 
-                  requests={(departmentComparisonData || []).map(dept => ({
-                    id: `dept-${dept.department}-${dept.hours}`,
-                    employee_id: 'sample-employee',
-                    employee_name: 'Sample Employee',
-                    department: dept.department || 'Unknown',
-                    date: new Date().toISOString(),
-                    hours: dept.hours || 0,
-                    start_time: null,
-                    end_time: null,
-                    justification: '',
-                    status: 'approved',
-                    submitted_at: new Date().toISOString(),
-                    updated_at: null,
-                    approver_id: null,
-                    approver_name: null,
-                    approver_comment: null,
-                    vp_approval_required: false
-                  }))}
-                  isLoading={isDeptComparisonLoading}
-                />
-              </div>
+              <DepartmentTrendlineChart 
+                requests={(departmentComparisonData || []).map(dept => ({
+                  id: `dept-${dept.department}-${dept.hours}`,
+                  employee_id: 'sample-employee',
+                  employee_name: 'Sample Employee',
+                  department: dept.department || 'Unknown',
+                  date: new Date().toISOString(),
+                  hours: dept.hours || 0,
+                  start_time: null,
+                  end_time: null,
+                  justification: '',
+                  status: 'approved',
+                  submitted_at: new Date().toISOString(),
+                  updated_at: null,
+                  approver_id: null,
+                  approver_name: null,
+                  approver_comment: null,
+                  vp_approval_required: false
+                }))}
+                isLoading={isDeptComparisonLoading}
+              />
             </div>
           </div>
         </TabsContent>
@@ -218,30 +214,26 @@ const EnhancedAnalyticsContainer = () => {
                   } 
                 />
               </div>
-              <div className="rounded-lg border bg-card text-card-foreground shadow-sm p-6">
-                <h3 className="text-lg font-medium mb-2">Department Trends</h3>
-                <p className="text-sm text-muted-foreground mb-4">Overtime trends by department</p>
-                <DepartmentTrendlineChart 
-                  requests={(departmentComparisonData || []).map(dept => ({
-                    id: `dept-${dept.department}-${dept.hours}`,
-                    employee_id: 'sample-employee',
-                    employee_name: 'Sample Employee',
-                    department: dept.department || 'Unknown',
-                    date: new Date().toISOString(),
-                    hours: dept.hours || 0,
-                    start_time: null,
-                    end_time: null,
-                    justification: '',
-                    status: 'approved',
-                    submitted_at: new Date().toISOString(),
-                    updated_at: null,
-                    approver_id: null,
-                    approver_name: null,
-                    approver_comment: null,
-                    vp_approval_required: false
-                  }))}
-                />
-              </div>
+              <DepartmentTrendlineChart 
+                requests={(departmentComparisonData || []).map(dept => ({
+                  id: `dept-${dept.department}-${dept.hours}`,
+                  employee_id: 'sample-employee',
+                  employee_name: 'Sample Employee',
+                  department: dept.department || 'Unknown',
+                  date: new Date().toISOString(),
+                  hours: dept.hours || 0,
+                  start_time: null,
+                  end_time: null,
+                  justification: '',
+                  status: 'approved',
+                  submitted_at: new Date().toISOString(),
+                  updated_at: null,
+                  approver_id: null,
+                  approver_name: null,
+                  approver_comment: null,
+                  vp_approval_required: false
+                }))}
+              />
             </div>
           </div>
         </TabsContent>

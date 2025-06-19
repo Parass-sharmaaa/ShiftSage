@@ -10,12 +10,16 @@ import { useAuth } from "@/contexts/auth"
 import { UserRole } from "@/types"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { ClockIcon } from "lucide-react"
+import { useDebounce } from "@/hooks/useDebounce"
 
 export function OvertimeSection() {
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [departmentFilter, setDepartmentFilter] = useState<string>("all")
   const [selectedRequests, setSelectedRequests] = useState<string[]>([])
+  
+  // Debounce the search query to reduce excessive filtering
+  const debouncedSearchQuery = useDebounce(searchQuery, 300)
   
   const { user } = useAuth()
   const { overtimeRequests, loading, getAllRequests } = useOvertime()
@@ -47,13 +51,13 @@ export function OvertimeSection() {
     return overtimeRequests;
   }, [overtimeRequests, isPlantManager, isDepartmentHead, isSuperAdmin, getAllRequests, user?.department]);
   
-  // Memoize filtered and sorted results
+  // Memoize filtered and sorted results with debounced search query
   const filteredRequests = useMemo(() => {
     return baseRequests.filter(request => {
       const matchesSearch = 
-        (request.employeeName?.toLowerCase() || '').includes(searchQuery.toLowerCase()) || 
-        (request.department?.toLowerCase() || '').includes(searchQuery.toLowerCase()) ||
-        (request.justification?.toLowerCase() || '').includes(searchQuery.toLowerCase());
+        (request.employeeName?.toLowerCase() || '').includes(debouncedSearchQuery.toLowerCase()) || 
+        (request.department?.toLowerCase() || '').includes(debouncedSearchQuery.toLowerCase()) ||
+        (request.justification?.toLowerCase() || '').includes(debouncedSearchQuery.toLowerCase());
       
       const matchesStatus = statusFilter === "all" || request.status === statusFilter
       
@@ -69,7 +73,7 @@ export function OvertimeSection() {
       const dateB = b.date ? new Date(b.date) : new Date(0);
       return dateB.getTime() - dateA.getTime();
     });
-  }, [baseRequests, searchQuery, statusFilter, departmentFilter, isDepartmentHead]);
+  }, [baseRequests, debouncedSearchQuery, statusFilter, departmentFilter, isDepartmentHead]);
   
   // Memoize unique departments - for department heads, this should only show their department
   const departments = useMemo(() => {
@@ -189,7 +193,7 @@ export function OvertimeSection() {
             ? "View and manage high threshold overtime requests"
             : isPlantManager
               ? "View and manage all overtime requests"
-              : `View and manage overtime requests for ${user?.department?.join(', ')} department(s)`}
+              : `View and manage overtime requests for ${Array.isArray(user?.department) ? user.department.join(', ') : user?.department || 'your'} department(s)`}
         </CardDescription>
       </CardHeader>
       <CardContent>
