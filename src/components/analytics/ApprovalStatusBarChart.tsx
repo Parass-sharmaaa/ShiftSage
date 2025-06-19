@@ -103,7 +103,11 @@ const ApprovalStatusBarChart = forwardRef<ApprovalStatusBarChartHandle, Approval
     const hasNegativeValuesBefore = sortedData.some(item => item.approved < 0 || item.rejected < 0);
     if (hasNegativeValuesBefore) {
       const negativeItems = sortedData.filter(item => item.approved < 0 || item.rejected < 0);
-      logger.error('[ApprovalStatusBarChart] Found negative values in source data:', { negativeItems });
+      logger.error('[ApprovalStatusBarChart] Found negative values in source data:', {
+        negativeItems,
+        negativeApproved: negativeItems.map(i => i.approved).filter(v => v < 0),
+        negativeRejected: negativeItems.map(i => i.rejected).filter(v => v < 0)
+      });
     }
     
     const formattedData = sortedData.map(({ date, approved, rejected }) => ({
