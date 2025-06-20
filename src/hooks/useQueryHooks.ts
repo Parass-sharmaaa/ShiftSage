@@ -421,7 +421,7 @@ export function useSearchableInfiniteEmployees({
         if (searchQuery && searchQuery.trim() !== '') {
           const searchTerm = `%${searchQuery.trim().toLowerCase()}%`;
           query = query.or(
-            `first_name.ilike.${searchTerm},last_name.ilike.${searchTerm},email.ilike.${searchTerm}`
+            `first_name.ilike.${searchTerm},last_name.ilike.${searchTerm},email.ilike.${searchTerm},employee_id.ilike.${searchTerm}`
           );
         }
 

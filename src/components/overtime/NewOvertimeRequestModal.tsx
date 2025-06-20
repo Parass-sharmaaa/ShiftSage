@@ -176,7 +176,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     return employees.filter(emp => {
       const name = (emp.name || `${emp.firstName || ''} ${emp.lastName || ''}`).toLowerCase();
       const email = (emp.email || '').toLowerCase();
-      const empId = ('employee_id' in emp && emp.employee_id ? String(emp.employee_id) : '').toLowerCase();
+      const empId = (emp?.employee_id ? String(emp.employee_id) : '').toLowerCase();
       return name.includes(query) || email.includes(query) || empId.includes(query);
     });
   }, [employees, sanitizedSearch]);
@@ -791,7 +791,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
                               <div key={emp.id} ref={isLast ? lastEmployeeRef : null}>
                                 <SelectItem value={emp.id} className="px-3 py-3 pl-10" key={emp.id}>
                                   <div className="flex items-center gap-2 w-full">
-                                    <span className="font-mono text-xs text-muted-foreground bg-muted px-2 py-1 rounded min-w-[60px] text-left">{'employee_id' in emp && emp.employee_id ? String(emp.employee_id) : '-'}</span>
+                                    <span className="font-mono text-xs text-muted-foreground bg-muted px-2 py-1 rounded min-w-[60px] text-left">{emp?.employee_id ? String(emp.employee_id) : '-'}</span>
                                     <span className="font-small break-words whitespace-normal max-w-xs">{emp.name}</span>
                                   </div>
                                 </SelectItem>
