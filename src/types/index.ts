@@ -199,7 +199,7 @@ export interface DepartmentComparison {
   department: string;
   hours: number;
   perEmployee: number;
-  employeeBreakdown?: Array<{ name: string; hours: number }>;
+  employeeBreakdown?: Array<{ name: string; hours: number; employee_id?: string }>;
 }
 
 export interface ResidencyData {

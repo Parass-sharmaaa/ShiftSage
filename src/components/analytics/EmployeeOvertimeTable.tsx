@@ -3,7 +3,7 @@ import { DataTable, DataTableColumn } from "@/components/ui/DataTable"
 import { DepartmentComparison } from "@/types"
 import { useAuth } from "@/contexts/auth"
 
-export interface EmployeeOvertimeRow {
+export interface EmployeeOvertimeRow extends Record<string, unknown> {
   employeeName: string
   employeeId: string
   month: string
@@ -37,9 +37,10 @@ export function EmployeeOvertimeTable({
         const deptSpecificData = data.find(d => d.department === userDeptName)
         if (deptSpecificData && deptSpecificData.employeeBreakdown) {
           deptSpecificData.employeeBreakdown.forEach(emp => {
-            // Generate a simple employee ID from name (first letter + last 4 chars)
-            const employeeId = emp.name.replace(/\s+/g, '').toUpperCase().slice(0, 1) + 
-                             emp.name.replace(/\s+/g, '').slice(-4).toUpperCase().padEnd(4, '0')
+            // Use actual employee_id from database or fallback to generated ID if not available
+            const employeeId = emp.employee_id || 
+                             (emp.name.replace(/\s+/g, '').toUpperCase().slice(0, 1) + 
+                             emp.name.replace(/\s+/g, '').slice(-4).toUpperCase().padEnd(4, '0'))
             
             tableRows.push({
               employeeName: emp.name,
@@ -57,9 +58,10 @@ export function EmployeeOvertimeTable({
       data.forEach(deptData => {
         if (deptData.employeeBreakdown) {
           deptData.employeeBreakdown.forEach(emp => {
-            // Generate a simple employee ID from name (first letter + last 4 chars)
-            const employeeId = emp.name.replace(/\s+/g, '').toUpperCase().slice(0, 1) + 
-                             emp.name.replace(/\s+/g, '').slice(-4).toUpperCase().padEnd(4, '0')
+            // Use actual employee_id from database or fallback to generated ID if not available
+            const employeeId = emp.employee_id || 
+                             (emp.name.replace(/\s+/g, '').toUpperCase().slice(0, 1) + 
+                             emp.name.replace(/\s+/g, '').slice(-4).toUpperCase().padEnd(4, '0'))
             
             tableRows.push({
               employeeName: emp.name,

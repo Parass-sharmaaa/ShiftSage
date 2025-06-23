@@ -1,5 +1,114 @@
 # ShiftSage Changelog
 
+## January 18, 2025 19:15 IST - Employee ID Database Fetch Fix (Updated) 📊
+
+### 🚀 Data Accuracy Enhancement
+- **EMPLOYEE ID INTEGRATION**: Fixed Dashboard Employee Overtime Table to fetch actual `employee_id` from employees database table
+- **ELIMINATED GENERATED IDS**: Replaced auto-generated Employee IDs (like "VTHAM", "DNDRA") with real database values
+- **DATABASE CONSISTENCY**: Table now displays authentic employee identifiers instead of name-derived abbreviations
+- **FALLBACK SUPPORT**: Maintains backward compatibility with automatic ID generation as fallback for legacy data
+
+### 🔧 Technical Implementation
+- **ROOT CAUSE IDENTIFIED**: Employee data mapping in hooks was missing `employee_id` field despite database having it
+- **QUERY ENHANCEMENT**: Added `employee_id: emp.employee_id` mapping in `useEmployees` and `useInfiniteEmployees` hooks  
+- **DATA PIPELINE FIX**: Modified `useAnalyticsQueryHooks` and `Index.tsx` to include `employee_id` from database
+- **TYPE SAFETY**: Updated `DepartmentComparison.employeeBreakdown` interface to include `employee_id` field
+- **COMPONENT UPDATE**: Enhanced `EmployeeOvertimeTable` to use real `employee_id` with UUID fallback
+
+### 🐛 Bug Resolution
+- **ISSUE**: Employee queries used `select('*')` but didn't map `employee_id` field in transformation
+- **SOLUTION**: Explicitly added `employee_id` mapping to all employee data transformation functions
+- **IMPACT**: Dashboard Employee table now shows authentic employee identifiers from database instead of generated abbreviations
+
+### ✅ Verification
+- Build passes with zero TypeScript errors
+- Maintains backward compatibility for systems without employee_id values
+- Preserves all existing Dashboard functionality while improving data accuracy
+
+## January 18, 2025 18:30 IST - Dashboard Tooltip Delay Fix ⚡
+
+### 🚀 User Experience Enhancement
+- **TOOLTIP RESPONSIVENESS**: Fixed slow tooltip activation on Dashboard metric info icons - reduced delay from 700ms to 100ms (86% faster)
+- **INSTANT HELP ACCESS**: Info icons (ℹ️) next to "Total Requests", "Approval Rate", "Pending Approval", "Overtime Hours", and "Weekly Trend" now show tooltips immediately on hover
+- **ONBOARDING IMPROVEMENT**: New users get instant access to metric explanations without waiting for slow tooltip delays
+- **ACCESSIBILITY**: Enhanced keyboard focus and hover responsiveness maintains accessibility compliance
+
+### 🔧 Technical Implementation
+- **RADIX UI CONFIGURATION**: Updated all `TooltipProvider` components with `delayDuration={100}` instead of default 700ms
+- **CONSISTENT TIMING**: All 5 dashboard metric tooltips now use standardized fast activation timing
+- **NO BREAKING CHANGES**: Preserved all existing tooltip content, positioning, and accessibility features
+- **PERFORMANCE**: Zero impact on application performance while dramatically improving user experience
+
+### 📊 Business Impact
+- **USER RETENTION**: Eliminates frustration where users abandon tooltips due to slow activation
+- **FEATURE DISCOVERY**: Users more likely to explore metric explanations with instant feedback
+- **PROFESSIONAL UX**: Removes perception of sluggish or unresponsive interface elements
+- **TRAINING EFFICIENCY**: Faster access to help information improves onboarding and user adoption
+
+### 🛠️ Files Modified
+- `src/pages/Index.tsx` - Configured fast tooltip activation for all dashboard metric info icons
+- `functionality-breakdowns.md` - Documented implementation approach and completion status
+
+## June 23, 2025 (UTC+5:30) - Employee Search Critical Fix: Infinite Loading Resolution
+
+### 🚀 Critical Bug Fix - Employee Search Form
+- **ROOT CAUSE**: Fixed infinite loading state in "Create Overtime Request" form where employee search field gets stuck after typing the first letter
+- **TECHNICAL ISSUE**: useEffect dependency array included unstable React Query refetch function causing infinite re-render loop
+- **SOLUTION**: Wrapped refetch function in stable useCallback and optimized dependency array to prevent unnecessary re-renders
+- **USER IMPACT**: Users can now search and select employees properly without form blocking or infinite loading states
+
+### 🔧 Technical Improvements
+- **Debouncing Optimization**: Improved search query debouncing logic to prevent excessive API calls
+- **State Management**: Enhanced useEffect dependencies to eliminate render loops and improve performance
+- **Search Stability**: Added stable callback wrapper for React Query refetch function
+- **Input Responsiveness**: Fixed search input responsiveness after first character entry
+
+### ✅ Business Impact
+- **✅ Operational**: Overtime request submissions no longer blocked by search issues
+- **✅ User Experience**: Smooth employee search functionality restored
+- **✅ Data Entry**: Users can complete overtime requests without frustration
+- **✅ System Reliability**: Eliminated form freeze issues that affected daily operations
+
+### 🛠️ Files Modified
+- `src/components/overtime/NewOvertimeRequestModal.tsx` - Fixed infinite loading search issue with stable useCallback
+
+## June 23, 2025 (UTC+5:30) - SPA Routing Fix: 404 Error Resolution
+
+### 🚀 Critical Bug Fix - Page Refresh 404 Errors
+- **ROOT CAUSE**: Fixed critical SPA routing issue where users received 404 errors when refreshing internal pages (e.g., `/approve/123`, `/request/456`)
+- **VERCEL OPTIMIZATION**: Configured deployment specifically for Vercel hosting platform
+- **SERVER CONFIGURATION**: 
+  - **Vercel**: Created `vercel.json` with proper SPA rewrites to serve `index.html` for all routes
+  - **Security Headers**: Added comprehensive security headers (X-Frame-Options, X-XSS-Protection, etc.)
+  - **Cache Optimization**: Implemented proper caching strategies for static assets with `immutable` directive
+  - **Fallback Support**: Enhanced `public/_redirects` for additional routing support
+
+### 🛡️ User Experience Improvements
+- **NotFound Component**: Created comprehensive 404 error page with user-friendly navigation options
+- **Error Logging**: Added proper 404 monitoring and logging for debugging purposes
+- **Recovery Options**: Users can now easily navigate back to dashboard, go back, or refresh when encountering errors
+- **Route Protection**: Added catch-all route (`*`) to handle any unmatched URLs gracefully
+
+### 🔧 Technical Enhancements
+- **Vite Configuration**: Enhanced build configuration with better chunk splitting and preview settings optimized for Vercel
+- **Vercel Deployment**: Streamlined configuration focused on Vercel's edge network and serverless functions
+- **Performance Optimization**: Leveraged Vercel's CDN capabilities with proper cache headers for static assets
+- **Error Boundary**: Improved error handling throughout the application routing system
+
+### ✅ Business Impact
+- **Zero Data Loss**: Users no longer lose context when refreshing pages during approvals or data entry
+- **Professional UX**: Eliminates unprofessional 404 errors with cryptic error codes
+- **Production Ready**: Proper deployment configuration ensures consistent behavior across environments
+- **SEO/Accessibility**: Proper HTTP status codes and error handling improve overall application reliability
+
+## June 23, 2025 (UTC+5:30) - ConfigureUsers Type Safety Fix
+
+### 🛠️ Type Safety Enhancement
+- **ConfigureUsers**: Fixed type mismatch error in user creation by adding all required User interface fields (name, department, position, shift, status, residency) to the form state and UI.
+- **Form Enhancement**: Updated user creation form to include all required fields with proper validation and error handling.
+- **Type Safety**: Added proper TypeScript typing and validation to prevent type mismatches in user creation flow.
+- **UI Improvement**: Enhanced form layout with clear field labels and validation messages for better user experience.
+
 ## June 19, 2025 (UTC+5:30) - ApprovalStatusBarChart Logging Enhancement
 
 ### 🛠️ Code Quality

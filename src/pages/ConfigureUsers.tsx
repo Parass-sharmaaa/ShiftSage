@@ -37,7 +37,13 @@ const ConfigureUsersPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [newUser, setNewUser] = useState({
     email: "",
-    role: "employee",
+    role: "employee" as UserRole,
+    name: "",
+    department: "",
+    position: "",
+    shift: "",
+    status: "active",
+    residency: "",
   });
   const [isCreating, setIsCreating] = useState(false);
   const { toast } = useToast();
@@ -61,6 +67,9 @@ const ConfigureUsersPage = () => {
           name: "John Doe",
           department: "Engineering",
           position: "Software Engineer",
+          shift: "Morning",
+          status: "active",
+          residency: "Resident",
         },
         {
           id: "2",
@@ -69,6 +78,9 @@ const ConfigureUsersPage = () => {
           name: "Jane Smith",
           department: "Marketing",
           position: "Marketing Manager",
+          shift: "Morning",
+          status: "active",
+          residency: "Resident",
         },
         {
           id: "3",
@@ -77,6 +89,9 @@ const ConfigureUsersPage = () => {
           name: "Admin User",
           department: "IT",
           position: "System Administrator",
+          shift: "Morning",
+          status: "active",
+          residency: "Resident",
         },
       ];
       setUsers(mockUsers);
@@ -109,6 +124,15 @@ const ConfigureUsersPage = () => {
   };
 
   const createUser = async () => {
+    if (!newUser.email || !newUser.name || !newUser.department || !newUser.position) {
+      toast({
+        title: "Validation Error",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsCreating(true);
     try {
       // Simulate creating a user
@@ -120,6 +144,12 @@ const ConfigureUsersPage = () => {
       setNewUser({
         email: "",
         role: "employee",
+        name: "",
+        department: "",
+        position: "",
+        shift: "",
+        status: "active",
+        residency: "",
       });
       toast({
         title: "User Created",
@@ -174,18 +204,63 @@ const ConfigureUsersPage = () => {
             <h2 className="text-lg font-semibold">Create New User</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="name">Full Name *</Label>
+                <Input
+                  type="text"
+                  id="name"
+                  name="name"
+                  value={newUser.name}
+                  onChange={handleInputChange}
+                  placeholder="Enter full name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="email">Email *</Label>
                 <Input
                   type="email"
                   id="email"
                   name="email"
                   value={newUser.email}
                   onChange={handleInputChange}
+                  placeholder="Enter email address"
                 />
               </div>
               <div>
-                <Label htmlFor="role">Role</Label>
-                <Select onValueChange={(role) => handleSelectChange(role as UserRole)}>
+                <Label htmlFor="department">Department *</Label>
+                <Input
+                  type="text"
+                  id="department"
+                  name="department"
+                  value={newUser.department}
+                  onChange={handleInputChange}
+                  placeholder="Enter department"
+                />
+              </div>
+              <div>
+                <Label htmlFor="position">Position *</Label>
+                <Input
+                  type="text"
+                  id="position"
+                  name="position"
+                  value={newUser.position}
+                  onChange={handleInputChange}
+                  placeholder="Enter position"
+                />
+              </div>
+              <div>
+                <Label htmlFor="shift">Shift</Label>
+                <Input
+                  type="text"
+                  id="shift"
+                  name="shift"
+                  value={newUser.shift}
+                  onChange={handleInputChange}
+                  placeholder="Enter shift (optional)"
+                />
+              </div>
+              <div>
+                <Label htmlFor="role">Role *</Label>
+                <Select onValueChange={(role) => handleSelectChange(role as UserRole)} value={newUser.role}>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select a role" />
                   </SelectTrigger>
@@ -193,6 +268,8 @@ const ConfigureUsersPage = () => {
                     <SelectItem value="employee">Employee</SelectItem>
                     <SelectItem value="department_head">Department Head</SelectItem>
                     <SelectItem value="super_admin">Super Admin</SelectItem>
+                    <SelectItem value="hr">HR</SelectItem>
+                    <SelectItem value="plant_manager">Plant Manager</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

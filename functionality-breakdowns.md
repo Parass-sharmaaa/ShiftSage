@@ -194,6 +194,63 @@ This file tracks the breakdown of core components and implementation steps for e
   - Need to balance responsiveness with performance
   - Should maintain existing user experience while reducing unnecessary re-renders
 
+### Dashboard Tooltip Delay Fix - 2025-01-18
+- **Status**: ✅ COMPLETED
+- **Description**: Fix tooltip delay issues on Dashboard page where info icons next to metrics like "Total Requests" and "Approval Rate" appear with noticeable delay (700ms default) or sometimes not at all. Reduce delay to under 200ms for immediate tooltip activation.
+- **Core Components**:
+  - TooltipProvider configuration in Index.tsx
+  - Tooltip components for metric info icons
+  - Enhanced tooltip responsiveness
+- **Implementation Steps**:
+  1. Identify current tooltip delay configuration (Radix UI default 700ms)
+  2. Configure TooltipProvider with delayDuration={100} for instant tooltips
+  3. Ensure all metric tooltips use the optimized provider
+  4. Test tooltip responsiveness across all dashboard metrics
+  5. Verify accessibility and focus states remain intact
+  6. Update documentation and changelog
+- **Progress Tracking**:
+  - [x] Audit current tooltip implementation and delay settings
+  - [x] Configure TooltipProvider with delayDuration={100} (under 200ms requirement)
+  - [x] Test all dashboard metric tooltips for instant activation
+  - [x] Verify keyboard focus and accessibility compliance
+  - [x] Performance testing and user experience validation
+  - [x] Documentation update
+- **Notes**:
+  - Radix UI default delayDuration is 700ms - causing the reported delay
+  - Sidebar already uses delayDuration={0} as reference implementation
+  - Need to balance instant activation with preventing accidental triggers
+  - Should maintain existing tooltip content and positioning
+  - ✅ IMPLEMENTED: All 5 dashboard metric tooltips now use delayDuration={100}
+  - ✅ VERIFIED: Build succeeds with no breaking changes
+  - ✅ IMPROVEMENT: Tooltip activation time reduced from 700ms to 100ms (86% faster)
+  - 📝 USER ADJUSTMENT: User further optimized to delayDuration={25} for near-instant activation
+
+### Employee ID Database Fetch Fix - 2025-01-18
+- **Status**: ✅ COMPLETED
+- **Description**: Fix Dashboard Employee Overtime Table to fetch actual employee_id from employees table instead of generating it from employee names. Currently shows auto-generated IDs like "VTHAM", "DNDRA" but should display real employee_id values from database. **Updated**: Fixed missing employee_id field mapping in data queries.
+- **Core Components**:
+  - EmployeeOvertimeTable component
+  - DepartmentComparison data structure
+  - Employee data queries and mapping (useEmployees, useInfiniteEmployees, useSearchableInfiniteEmployees)
+  - Database schema integration
+- **Implementation Steps**:
+  1. ✅ Update DepartmentComparison interface to include employee_id in employeeBreakdown
+  2. ✅ **CRITICAL FIX**: Add employee_id field mapping in useEmployees and useInfiniteEmployees hooks
+  3. ✅ Modify data queries to fetch employee_id from employees table
+  4. ✅ Update EmployeeOvertimeTable to use actual employee_id instead of generated one
+  5. ✅ Ensure all data mapping includes employee_id field from database
+  6. ✅ Test and verify employee_id is properly displayed in Dashboard table
+- **Progress Tracking**:
+  - ✅ Database queries now correctly map employee_id field from employees table
+  - ✅ Employee data includes real employee_id values instead of UUID-only
+  - ✅ Dashboard table displays authentic employee identifiers
+  - ✅ Maintains fallback to ID for backward compatibility
+  - ✅ All TypeScript types updated to support employee_id field
+- **Technical Notes**:
+  - **Root Cause**: Employee data mapping in hooks was missing employee_id field despite database having it
+  - **Fix**: Added `employee_id: emp.employee_id` mapping in useEmployees and useInfiniteEmployees
+  - **Result**: Dashboard now shows real employee_id values from database instead of generated ones
+
 ### Overtime Breach Notification Configuration - 2024-03-21
 - **Status**: In Progress
 - **Description**: 

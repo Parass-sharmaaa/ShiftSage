@@ -200,15 +200,19 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     }, {} as Record<string, User[]>);
   }, [filteredEmployees]);
 
+  // Stable refetch callback to prevent unnecessary re-renders
+  const handleRefetchEmployees = useCallback(() => {
+    refetchEmployees();
+  }, [refetchEmployees]);
+
   // Reset search when the search query changes
   useEffect(() => {
-    if (sanitizedSearch !== debouncedSearch && debouncedSearch !== employeeSearch) return;
+    // Only trigger refetch when sanitizedSearch actually changes and equals debouncedSearch
+    if (sanitizedSearch !== debouncedSearch) return;
     
-    // Only refetch if we need to - either empty search with no data, or non-empty search
-    if ((!sanitizedSearch && (!employees || employees.length === 0)) || sanitizedSearch) {
-      refetchEmployees();
-    }
-  }, [sanitizedSearch, refetchEmployees, employees, debouncedSearch, employeeSearch]);
+    // Refetch employees when search changes
+    handleRefetchEmployees();
+  }, [sanitizedSearch, debouncedSearch, handleRefetchEmployees]);
 
   // Observer for intersection with last employee item
   const observer = useRef<IntersectionObserver | null>(null);

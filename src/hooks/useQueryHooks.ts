@@ -184,7 +184,8 @@ export function useEmployees({
           status: emp.status || 'Active',
           shift: emp.shift || '',
           residency: emp.residency || 'Resident',
-          worker_type: emp.worker_type || 'Full-time'
+          worker_type: emp.worker_type || 'Full-time',
+          employee_id: emp.employee_id // Add employee_id from database
         }));
         
         return {
@@ -323,7 +324,8 @@ export function useInfiniteEmployees({
             status: emp_db.status || 'Active',
             shift: emp_db.shift || '',
             residency: emp_db.residency || 'Resident',
-            worker_type: emp_db.worker_type || 'Full-time'
+            worker_type: emp_db.worker_type || 'Full-time',
+            employee_id: emp_db.employee_id // Add employee_id from database
           };
         });
         

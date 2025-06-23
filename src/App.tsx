@@ -32,6 +32,9 @@ import Login from "./pages/auth/Login";
 import { AuthProvider } from "./contexts/auth"; 
 import { AuthGuard } from "./components/auth/AuthGuard";
 
+// Error components
+import NotFound from "./components/common/NotFound";
+
 // Overtime context
 import { OvertimeProvider } from "./contexts/overtime";
 
@@ -131,6 +134,9 @@ function App() {
                   </AuthGuard>
                 } />
               </Route>
+              
+              {/* Catch-all route for 404 handling */}
+              <Route path="*" element={<NotFound />} />
             </Routes>
           </OvertimeProvider>
         </EmployeesProvider>

@@ -74,7 +74,7 @@ const Index = () => {
   const { data: departmentComparisonData } = useDepartmentComparison();
   
   // Analytics data hooks
-  const { overtimeRequests } = useAnalyticsData();
+  const { overtimeRequests, employees } = useAnalyticsData();
 
   // Filter handling
   const handleFiltersChange = useCallback((filters: FilterType) => {
@@ -149,7 +149,7 @@ const Index = () => {
     if (!filteredOvertimeRequests?.length) return [];
     
     // Group approved requests by department
-    const departmentData: { [key: string]: { hours: number, employees: Set<string>, employeeDetails: Map<string, { name: string, hours: number }> } } = {};
+    const departmentData: { [key: string]: { hours: number, employees: Set<string>, employeeDetails: Map<string, { name: string, hours: number, employee_id?: string }> } } = {};
     
     const approvedRequests = filteredOvertimeRequests.filter(req => req.status === 'approved');
     
@@ -166,16 +166,17 @@ const Index = () => {
         
         departmentData[requestDepartment].hours += req.hours || 0;
         
-        // Track employee data
-        const employeeId = req.employeeId || req.employee_id;
-        const employeeName = req.employeeName || req.employee_name || 'Unknown Employee';
-        
-        if (employeeId) {
-          departmentData[requestDepartment].employees.add(employeeId);
-          const currentHours = departmentData[requestDepartment].employeeDetails.get(employeeId)?.hours || 0;
-          departmentData[requestDepartment].employeeDetails.set(employeeId, {
-            name: employeeName,
-            hours: currentHours + (req.hours || 0)
+        // Find the employee for this request
+        const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
+        if (employee?.id) {
+          departmentData[requestDepartment].employees.add(employee.id);
+          const currentHours = departmentData[requestDepartment].employeeDetails.get(employee.id)?.hours || 0;
+          // Use actual employee_id from database
+          const employeeId = employee.employee_id || employee.id;
+          departmentData[requestDepartment].employeeDetails.set(employee.id, {
+            name: `${employee.firstName || ''} ${employee.lastName || ''}`.trim() || 'Unknown Employee',
+            hours: currentHours + (req.hours || 0),
+            employee_id: employeeId // Use actual employee_id from database or fallback to id
           });
         }
       });
@@ -187,11 +188,11 @@ const Index = () => {
         hours: data.hours,
         perEmployee: data.employees.size > 0 ? data.hours / data.employees.size : 0,
         employeeBreakdown: Array.from(data.employeeDetails.values())
-          .map(emp => ({ name: emp.name, hours: emp.hours }))
+          .map(emp => ({ name: emp.name, hours: emp.hours, employee_id: emp.employee_id }))
           .sort((a, b) => b.hours - a.hours)
       }))
       .sort((a, b) => b.hours - a.hours);
-  }, [filteredOvertimeRequests]);
+  }, [filteredOvertimeRequests, employees]);
 
   // Wrap 'now' in useMemo for stable reference
   const now = useMemo(() => new Date(), []);
@@ -268,7 +269,7 @@ const Index = () => {
               <div className="w-1/5">
                 <StatMetricCard
                   title={<div className="flex items-center gap-1 whitespace-nowrap">Total Requests
-                    <TooltipProvider>
+                    <TooltipProvider delayDuration={25}>
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
@@ -303,7 +304,7 @@ const Index = () => {
               >
                 <StatMetricCard
                   title={<div className="flex items-center gap-1 whitespace-nowrap">Pending Approval
-                    <TooltipProvider>
+                    <TooltipProvider delayDuration={25}>
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
@@ -335,7 +336,7 @@ const Index = () => {
               <div className="w-1/5">
                 <StatMetricCard
                   title={<div className="flex items-center gap-1 whitespace-nowrap">Approval Rate
-                    <TooltipProvider>
+                    <TooltipProvider delayDuration={25}>
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
@@ -367,7 +368,7 @@ const Index = () => {
               <div className="w-1/5">
                 <StatMetricCard
                   title={<div className="flex items-center gap-1 whitespace-nowrap">Overtime Hours
-                    <TooltipProvider>
+                    <TooltipProvider delayDuration={25}>
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
@@ -399,7 +400,7 @@ const Index = () => {
               <div className="w-1/5">
                 <StatMetricCard
                   title={<div className="flex items-center gap-1 whitespace-nowrap">Weekly Trend
-                    <TooltipProvider>
+                    <TooltipProvider delayDuration={25}>
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
