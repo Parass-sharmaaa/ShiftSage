@@ -57,54 +57,97 @@ const RequestRow = memo(({
 
   return (
     <TableRow key={request.id}>
-      <TableCell>
-        <Checkbox 
-          checked={isSelected} 
-          onCheckedChange={() => toggleSelectRequest(request.id)}
-          aria-label={`Select request ${request.id}`}
-        />
+      <TableCell className="text-center">
+        <div className="flex justify-center">
+          <Checkbox 
+            checked={isSelected} 
+            onCheckedChange={() => toggleSelectRequest(request.id)}
+            aria-label={`Select request ${request.id}`}
+          />
+        </div>
       </TableCell>
-      <TableCell>{request.employee_name}</TableCell>
-      <TableCell>{request.department}</TableCell>
-      <TableCell>{request.date}</TableCell>
-      <TableCell>{request.hours}</TableCell>
-      <TableCell className="max-w-[200px] truncate">{request.justification_text || request.justification}</TableCell>
-      <TableCell>
-        <Badge 
-          variant={
-            request.status === "approved" ? "default" : 
-            request.status === "rejected" ? "destructive" : 
-            "outline"
-          }
-          className={request.status === "approved" ? "bg-green-500 hover:bg-green-600" : ""}
-        >
-          {request.status.charAt(0).toUpperCase() + request.status.slice(1).replace(/_/g, ' ')}
-        </Badge>
+      <TableCell className="text-center">{request.employee_name}</TableCell>
+      <TableCell className="text-center">{request.department}</TableCell>
+      <TableCell className="text-center">{request.date}</TableCell>
+      <TableCell className="text-center">{request.hours}</TableCell>
+      <TableCell className="max-w-[200px] truncate text-center">{request.justification_text || request.justification}</TableCell>
+      <TableCell className="text-center">
+        <div className="flex justify-center">
+          <Badge 
+            variant={
+              request.status === "approved" ? "default" : 
+              request.status === "rejected" ? "destructive" : 
+              "outline"
+            }
+            className={request.status === "approved" ? "bg-green-500 hover:bg-green-600" : ""}
+          >
+            {request.status.charAt(0).toUpperCase() + request.status.slice(1).replace(/_/g, ' ')}
+          </Badge>
+        </div>
       </TableCell>
       {hideSubmittedByColumn ? null : (
-        <TableCell>{request.created_by_name || '-'}</TableCell>
+        <TableCell className="text-center">{request.created_by_name || '-'}</TableCell>
       )}
-      <TableCell className="text-right">
+      <TableCell className="text-center">
         {showActions ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm">
-                <MoreHorizontal className="h-4 w-4" />
-                <span className="sr-only">Open menu</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-card">
-              <DropdownMenuItem asChild className="cursor-pointer">
-                <Link to={`/request/${request.id}`}>
-                  <Eye className="mr-2 h-4 w-4" />
-                  View Details
-                </Link>
-              </DropdownMenuItem>
+          <div className="flex justify-center">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm">
+                  <MoreHorizontal className="h-4 w-4" />
+                  <span className="sr-only">Open menu</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="bg-card">
+                <DropdownMenuItem asChild className="cursor-pointer">
+                  <Link to={`/request/${request.id}`}>
+                    <Eye className="mr-2 h-4 w-4" />
+                    View Details
+                  </Link>
+                </DropdownMenuItem>
 
-              {/* Plant Manager: Approve/reject only if request creator is a department head */}
-              {userRole === 'plant_manager' &&
-                request.status === 'pending' &&
-                request.created_by_role?.toLowerCase() === 'department_head' && (
+                {/* Plant Manager: Approve/reject only if request creator is a department head */}
+                {userRole === 'plant_manager' &&
+                  request.status === 'pending' &&
+                  request.created_by_role?.toLowerCase() === 'department_head' && (
+                    <>
+                      <DropdownMenuItem asChild className="cursor-pointer text-green-600">
+                        <Link to={`/approve/${request.id}`}>
+                          <Check className="mr-2 h-4 w-4" />
+                          Approve
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild className="cursor-pointer text-red-600">
+                        <Link to={`/reject/${request.id}`}>
+                          <X className="mr-2 h-4 w-4" />
+                          Reject
+                        </Link>
+                      </DropdownMenuItem>
+                    </>
+                  )}
+
+                {/* Super Admin: Approve all plant manager requests and all threshold-exceeding requests */}
+                {userRole === 'super_admin' &&
+                  (isPlantManagerRequest || exceedsThreshold) &&
+                  (request.status === 'pending' || request.status === 'pending_vp_approval') && (
+                    <>
+                      <DropdownMenuItem asChild className="cursor-pointer text-green-600">
+                        <Link to={`/approve/${request.id}`}>
+                          <Check className="mr-2 h-4 w-4" />
+                          Approve
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild className="cursor-pointer text-red-600">
+                        <Link to={`/reject/${request.id}`}>
+                          <X className="mr-2 h-4 w-4" />
+                          Reject
+                        </Link>
+                      </DropdownMenuItem>
+                    </>
+                  )}
+
+                {/* Other roles: unchanged logic */}
+                {userRole !== 'super_admin' && userRole !== 'plant_manager' && userRole !== 'department_head' && request.status === 'pending' && (
                   <>
                     <DropdownMenuItem asChild className="cursor-pointer text-green-600">
                       <Link to={`/approve/${request.id}`}>
@@ -120,46 +163,9 @@ const RequestRow = memo(({
                     </DropdownMenuItem>
                   </>
                 )}
-
-              {/* Super Admin: Approve all plant manager requests and all threshold-exceeding requests */}
-              {userRole === 'super_admin' &&
-                (isPlantManagerRequest || exceedsThreshold) &&
-                (request.status === 'pending' || request.status === 'pending_vp_approval') && (
-                  <>
-                    <DropdownMenuItem asChild className="cursor-pointer text-green-600">
-                      <Link to={`/approve/${request.id}`}>
-                        <Check className="mr-2 h-4 w-4" />
-                        Approve
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild className="cursor-pointer text-red-600">
-                      <Link to={`/reject/${request.id}`}>
-                        <X className="mr-2 h-4 w-4" />
-                        Reject
-                      </Link>
-                    </DropdownMenuItem>
-                  </>
-                )}
-
-              {/* Other roles: unchanged logic */}
-              {userRole !== 'super_admin' && userRole !== 'plant_manager' && userRole !== 'department_head' && request.status === 'pending' && (
-                <>
-                  <DropdownMenuItem asChild className="cursor-pointer text-green-600">
-                    <Link to={`/approve/${request.id}`}>
-                      <Check className="mr-2 h-4 w-4" />
-                      Approve
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild className="cursor-pointer text-red-600">
-                    <Link to={`/reject/${request.id}`}>
-                      <X className="mr-2 h-4 w-4" />
-                      Reject
-                    </Link>
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         ) : (
           <span>-</span>
         )}
@@ -190,21 +196,23 @@ export const OvertimeRequestsTable = memo(function OvertimeRequestsTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-12">
-              <Checkbox 
-                checked={isAllSelected} 
-                onCheckedChange={toggleSelectAll}
-                aria-label="Select all"
-              />
+            <TableHead className="w-12 text-center">
+              <div className="flex justify-center">
+                <Checkbox 
+                  checked={isAllSelected} 
+                  onCheckedChange={toggleSelectAll}
+                  aria-label="Select all"
+                />
+              </div>
             </TableHead>
-            <TableHead>Employee</TableHead>
-            <TableHead>Department</TableHead>
-            <TableHead>Date</TableHead>
-            <TableHead>Hours</TableHead>
-            <TableHead>Reason</TableHead>
-            <TableHead>Status</TableHead>
-            {hideSubmittedByColumn ? null : <TableHead className="whitespace-nowrap">Submitted By</TableHead>}
-            {showActionsColumn && <TableHead className="text-right">Actions</TableHead>}
+            <TableHead className="text-center">Employee</TableHead>
+            <TableHead className="text-center">Department</TableHead>
+            <TableHead className="text-center">Date</TableHead>
+            <TableHead className="text-center">Hours</TableHead>
+            <TableHead className="text-center">Reason</TableHead>
+            <TableHead className="text-center">Status</TableHead>
+            {hideSubmittedByColumn ? null : <TableHead className="whitespace-nowrap text-center">Submitted By</TableHead>}
+            {showActionsColumn && <TableHead className="text-center">Actions</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>

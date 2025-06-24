@@ -11,7 +11,7 @@ import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue, SelectGr
 import { toast } from "@/components/ui/use-toast";
 import { toast as sonnerToast } from "sonner";
 import { calculateOvertimeHours, getCompanyOvertimeThreshold } from "@/utils/overtimeUtils";
-import { Loader2, Check } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useDebounce } from "@/hooks/useDebounce";
 import { JustificationInput } from "./form/JustificationInput";
 import {
@@ -69,12 +69,10 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
   const [pendingSubmitEvent, setPendingSubmitEvent] = useState<React.FormEvent | null>(null);
   const [showBreakTimeConfirm, setShowBreakTimeConfirm] = useState(false);
   const [breakTimeConfirmMsg, setBreakTimeConfirmMsg] = useState<string | null>(null);
-  const [pendingBreakTimeSubmit, setPendingBreakTimeSubmit] = useState<null | (() => Promise<void>)>(null);
   const [autoConfirmAfterBreak, setAutoConfirmAfterBreak] = useState(false);
   const [dailyOvertimeError, setDailyOvertimeError] = useState<string | null>(null);
   const [showRealtimeBreakTimeModal, setShowRealtimeBreakTimeModal] = useState(false);
   const [realtimeBreakTimeMsg, setRealtimeBreakTimeMsg] = useState<string | null>(null);
-  const [realtimeTotalDayHours, setRealtimeTotalDayHours] = useState<number | null>(null);
   const [adjustedBreakTimeHours, setAdjustedBreakTimeHours] = useState<number | null>(null);
   
   // Debounce the search input to avoid too many requests
@@ -85,7 +83,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     if (!debouncedSearch) return '';
     // Remove characters that could be used for SQL injection
     // but allow hyphens and underscores which are common in names
-    return debouncedSearch.replace(/[\\;'\"=*%]/g, '');
+    return debouncedSearch.replace(/[\\;'"=*%]/g, '');
   }, [debouncedSearch]);
 
   // Helper function to format employee ID for display
@@ -300,8 +298,6 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       setDailyOvertimeError(null);
       setShowRealtimeBreakTimeModal(false);
       setRealtimeBreakTimeMsg(null);
-      setRealtimeTotalDayHours(null);
-      setAdjustedBreakTimeHours(null);
       return;
     }
     let cancelled = false;
@@ -311,8 +307,6 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         setDailyOvertimeError(null);
         setShowRealtimeBreakTimeModal(false);
         setRealtimeBreakTimeMsg(null);
-        setRealtimeTotalDayHours(null);
-        setAdjustedBreakTimeHours(null);
         return;
       }
       const employeeId = typeof selectedEmployee?.id === 'string' ? selectedEmployee.id : '';
@@ -327,8 +321,6 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         setDailyOvertimeError('Could not check daily overtime hours.');
         setShowRealtimeBreakTimeModal(false);
         setRealtimeBreakTimeMsg(null);
-        setRealtimeTotalDayHours(null);
-        setAdjustedBreakTimeHours(null);
         return;
       }
       // Count both approved and pending requests
@@ -336,7 +328,6 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         .filter((req: { status: string }) => req.status === 'approved' || req.status === 'pending')
         .reduce((sum: number, req: { hours: number }) => sum + Number(req.hours), 0);
       const sum = totalDayHours + inputHours;
-      setRealtimeTotalDayHours(sum);
       if (sum < 8) {
         setDailyOvertimeError(null);
         setShowRealtimeBreakTimeModal(false);
@@ -707,7 +698,6 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     // After successful submission, reset break time modal state
     setShowBreakTimeConfirm(false);
     setBreakTimeConfirmMsg(null);
-    setPendingBreakTimeSubmit(null);
   };
 
   // New: Handler for confirmation modal

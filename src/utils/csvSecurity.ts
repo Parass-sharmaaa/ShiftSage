@@ -152,7 +152,7 @@ export function escapeCSVField(
   }
   if (needsQuotes) {
     // Escape internal quotes and wrap in quotes
-    return `"${stringValue.replace(/\"/g, '""')}"`;
+    return `"${stringValue.replace(/"/g, '""')}"`;
   }
   return stringValue;
 }

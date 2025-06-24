@@ -1,5 +1,35 @@
 # ShiftSage Changelog
 
+## June 26, 2025 - Table Alignment & UI Consistency Improvements 🧹
+- **Table Alignment**: Standardized center alignment for all table headers and cell content across the application
+- **UI Consistency**: Applied consistent styling to all data tables (home page, audit page, profile page)
+- **Pagination Enhancement**: Fixed pagination layout with proper left-right alignment of content and controls
+- **Visual Harmony**: Ensured consistent badge and status indicator placement with centered content
+- **Component Reusability**: Updated DataTable component to maintain consistent styling across all instances
+- **Mobile Experience**: Improved readability on small screens with centered content
+- **Navigation Fix**: Corrected alignment of "Showing entries" text and pagination controls to be on same line
+
+## June 25, 2025 - Responsive Data Table Implementation 📊
+- **Table Component Upgrade**: Replaced custom table with Shadcn/TanStack data table in Audit page
+- **Overflow Fix**: Resolved critical horizontal overflow issue that was breaking the page layout
+- **Enhanced Features**: Added column visibility toggle, improved sorting, and better pagination
+- **Improved Search**: Enhanced search functionality with case-insensitive matching across employee names and departments
+- **Visual Consistency**: Applied center alignment to all table headers and cell content for better readability
+- **Advanced Pagination**: Added numbered page navigation with smart ellipsis for large datasets
+- **Package Addition**: Added @tanstack/react-table dependency for robust table functionality
+- **Mobile Optimization**: Ensured proper display and usability across all device sizes
+- **UI Consistency**: Aligned with Shadcn design system for better visual coherence
+- **Improved UX**: Connected search input directly to table column filtering for better performance
+
+## June 24, 2025 - Responsive Table Implementation & Accessibility Improvements 📱
+- **Responsive Layout**: Fixed table overflow issues on Audit page with horizontal scrolling container
+- **Mobile Optimization**: Implemented column hiding for less important data on small screens
+- **Text Handling**: Added text truncation with tooltips for long content to maintain readability
+- **Adaptive UI**: Created responsive layout for filters and buttons that stack on mobile
+- **Media Queries**: Added new `useMediaQuery` hook for responsive design across the application
+- **Accessibility**: Ensured table remains accessible on all device sizes with proper ARIA attributes
+- **Performance**: Optimized table rendering to prevent layout shifts during responsive adjustments
+
 ## June 23, 2025 - Advanced Performance, Security & Type Safety Improvements 🚀
 - **Performance Enhancement**: Fixed sanitized search regex escaping in NewOvertimeRequestModal for proper memoization
 - **Security Hardening**: Added 100-character size limits to logged values in NotFound component to prevent log flooding attacks
