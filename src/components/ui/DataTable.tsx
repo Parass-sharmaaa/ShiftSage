@@ -266,12 +266,13 @@ export function DataTable<T extends Record<string, unknown>>({
                       <TableHead 
                         key={String(column.key)}
                         className={cn(
+                          "text-center",
                           column.sortable !== false ? "cursor-pointer hover:bg-muted/50 select-none" : "",
                           column.className
                         )}
                         onClick={() => column.sortable !== false ? handleSort(String(column.key)) : undefined}
                       >
-                        <div className="flex items-center">
+                        <div className="flex items-center justify-center">
                           {column.header}
                           {getSortIcon(String(column.key))}
                         </div>
@@ -283,7 +284,13 @@ export function DataTable<T extends Record<string, unknown>>({
                   {paginatedData.map((row, index) => (
                     <TableRow key={index} className="hover:bg-muted/50">
                       {columns.map((column) => (
-                        <TableCell key={String(column.key)} className={column.className}>
+                        <TableCell 
+                          key={String(column.key)} 
+                          className={cn(
+                            "text-center",
+                            column.className
+                          )}
+                        >
                           {column.render 
                             ? column.render(row[column.key], row)
                             : String(row[column.key])

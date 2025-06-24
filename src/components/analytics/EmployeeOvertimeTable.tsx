@@ -111,7 +111,7 @@ export function EmployeeOvertimeTable({
       key: 'hoursWorked',
       header: 'Hours Worked',
       sortable: true,
-      className: 'text-right font-semibold',
+      className: 'font-semibold',
       render: (value: number) => `${value.toFixed(1)}h`,
       exportRender: (value: number) => value.toFixed(1)
     },
