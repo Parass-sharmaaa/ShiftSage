@@ -3,6 +3,7 @@ import { useAuth } from '@/contexts/auth';
 import { useEmployees, useOvertimeRequests } from './useQueryHooks';
 import logger from '@/lib/logger';
 import { ShiftOvertimeTrend, ProductivityMetric } from '@/types';
+import { DepartmentDataMap, DepartmentComparisonResult, EmployeeAnalyticsDetail } from '@/types/analytics';
 
 /**
  * Hook to fetch analytics data using React Query
@@ -66,7 +67,7 @@ export const useDepartmentComparison = (dateRange?: { start: string; end: string
           return [];
         }
         
-        const departmentData: { [key: string]: { hours: number, employees: Set<string>, employeeDetails: Map<string, { name: string, hours: number, employee_id?: string }> } } = {};
+        const departmentData: DepartmentDataMap = {};
         
         approvedRequestsInDateRange.forEach(req => {
           // Use the department from the overtime request itself for grouping
@@ -96,7 +97,7 @@ export const useDepartmentComparison = (dateRange?: { start: string; end: string
           }
         });
         
-        const result = Object.entries(departmentData)
+        const result: DepartmentComparisonResult[] = Object.entries(departmentData)
           .map(([dept, data]) => ({
             department: dept,
             hours: data.hours,

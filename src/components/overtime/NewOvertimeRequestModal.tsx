@@ -80,12 +80,12 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
   // Debounce the search input to avoid too many requests
   const debouncedSearch = useDebounce(employeeSearch, 300);
 
-  // Sanitize search input to prevent SQL injection
+  // Sanitize search query to prevent injection
   const sanitizedSearch = useMemo(() => {
     if (!debouncedSearch) return '';
     // Remove characters that could be used for SQL injection
     // but allow hyphens and underscores which are common in names
-    return debouncedSearch.replace(/[\\;'"=*%]/g, '');
+    return debouncedSearch.replace(/[\\;'\"=*%]/g, '');
   }, [debouncedSearch]);
 
   // Helper function to format employee ID for display
@@ -371,10 +371,16 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       // Validate that the date is actually valid, not just properly formatted
       const [year, month, day] = date.split('-').map(Number);
       const dateObj = new Date(year, month - 1, day);
+      
+      // Check if the date is valid and not in the future
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
       if (
         dateObj.getFullYear() === year &&
         dateObj.getMonth() === month - 1 &&
-        dateObj.getDate() === day
+        dateObj.getDate() === day &&
+        dateObj <= today
       ) {
         return date; // Valid ISO format YYYY-MM-DD
       }

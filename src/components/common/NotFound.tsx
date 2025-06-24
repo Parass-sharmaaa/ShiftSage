@@ -14,9 +14,9 @@ const NotFound: React.FC = () => {
     // Log the 404 for monitoring
     try {
       // Sanitize data before logging
-      const sanitizedPath = location.pathname.replace(/[<>"']/g, '');
-      const sanitizedSearch = location.search.replace(/[<>"']/g, '');
-      const sanitizedReferrer = document.referrer.replace(/[<>"']/g, '');
+      const sanitizedPath = location.pathname.replace(/[<>\"']/g, '').substring(0, 100);
+      const sanitizedSearch = location.search.replace(/[<>\"']/g, '').substring(0, 100);
+      const sanitizedReferrer = document.referrer.replace(/[<>\"']/g, '').substring(0, 100);
       
       logger.error('404 Page Not Found', { 
         path: sanitizedPath, 
