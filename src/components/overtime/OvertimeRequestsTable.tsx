@@ -20,6 +20,11 @@ import {
 import { OvertimeRequest, UserRole, User } from "@/types"
 import { Link } from "react-router-dom"
 
+// Utility function to format status string
+const formatStatus = (status: string): string => {
+  return status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, ' ');
+};
+
 export interface OvertimeRequestsTableProps {
   filteredRequests: (OvertimeRequest & { justification_text?: string })[]
   selectedRequests: string[]
@@ -81,7 +86,7 @@ const RequestRow = memo(({
             }
             className={request.status === "approved" ? "bg-green-500 hover:bg-green-600" : ""}
           >
-            {request.status.charAt(0).toUpperCase() + request.status.slice(1).replace(/_/g, ' ')}
+            {formatStatus(request.status)}
           </Badge>
         </div>
       </TableCell>

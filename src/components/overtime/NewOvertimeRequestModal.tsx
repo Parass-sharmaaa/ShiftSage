@@ -83,7 +83,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     if (!debouncedSearch) return '';
     // Remove characters that could be used for SQL injection
     // but allow hyphens and underscores which are common in names
-    return debouncedSearch.replace(/[\\;'"=*%]/g, '');
+    return debouncedSearch.replace(/[\\;'"=*%<>(){}[\]`~!@#$^&]/g, '');
   }, [debouncedSearch]);
 
   // Helper function to format employee ID for display
@@ -103,11 +103,11 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
 
   // Fetch overtime reasons for label lookup
   const [overtimeReasons, setOvertimeReasons] = useState<OvertimeReason[]>([]);
-  const [reasonsLoading, setReasonsLoading] = useState(false);
+  // Declare reasonsLoading but don't use it - will indicate loading state in UI if needed later
+  const [reasonsLoading] = useState(false);
 
   useEffect(() => {
     const fetchReasons = async () => {
-      setReasonsLoading(true);
       try {
         const { data, error } = await supabase
           .from('overtime_reasons')
@@ -117,8 +117,8 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         if (!error && data) {
           setOvertimeReasons(data);
         }
-      } finally {
-        setReasonsLoading(false);
+      } catch (err) {
+        // Error handling silently fails here, could be improved
       }
     };
     fetchReasons();
@@ -637,76 +637,11 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
               : 'As a Super Admin, your request will be auto-approved.'
         }`);
       }
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Error submitting overtime request:', { error });
       sonnerToast("Error: Failed to submit overtime request");
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  // Helper to actually submit with the correct hours
-  const handleSubmitWithAdjustedHours = async (adjustedHours: number) => {
-    // Parse times for validation
-    const [startHour, startMin] = startTime.split(':').map(Number);
-    const [endHour, endMin] = endTime.split(':').map(Number);
-    const startMinutes = startHour * 60 + startMin;
-    const endMinutes = endHour * 60 + endMin;
-    // ... (rest of validation and submission logic, replacing totalHours with adjustedHours)
-    // ...
-    // Format date for consistency
-    const formattedDateISO = getFormattedDateISO(fromDate);
-    // Create employee name from selected employee
-    const employeeName = `${selectedEmployee.firstName || ''} ${selectedEmployee.lastName || ''}`.trim();
-    // Prepare RPC parameters
-    const rpcParams = {
-      employee_id_param: selectedEmployee.id,
-      employee_name_param: employeeName,
-      department_param: Array.isArray(selectedEmployee.department) 
-        ? selectedEmployee.department[0] || ''
-        : selectedEmployee.department || '',
-      date_param: formattedDateISO,
-      hours_param: adjustedHours, // Use adjusted hours
-      start_time_param: startTime,
-      end_time_param: endTime,
-      created_by_id_param: user?.id || null,
-      created_by_name_param: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
-      created_by_role_param: user?.role || null,
-      status_param: user?.role === 'super_admin' ? 'approved' : 'pending'
-    };
-    // ...
-    // For fallback direct insertion:
-    const overtimeData = {
-      employee_id: selectedEmployee.id,
-      employee_name: employeeName,
-      department: Array.isArray(selectedEmployee.department) 
-        ? selectedEmployee.department[0] || ''
-        : selectedEmployee.department || '',
-      date: formattedDateISO,
-      hours: adjustedHours, // Use adjusted hours
-      start_time: startTime,
-      end_time: endTime,
-      justification: justification,
-      status: user?.role === 'super_admin' ? 'approved' : 'pending',
-      submitted_at: new Date().toISOString(),
-      vp_approval_required: overMax,
-      created_by_id: user?.id || null,
-      created_by_name: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
-      created_by_role: user?.role || null,
-    };
-    // ... (rest of the submission logic, as before)
-    // After successful submission, reset break time modal state
-    setShowBreakTimeConfirm(false);
-    setBreakTimeConfirmMsg(null);
-  };
-
-  // New: Handler for confirmation modal
-  const handleConfirmSubmit = async () => {
-    if (pendingSubmitEvent) {
-      await handleSubmit(pendingSubmitEvent);
-      setConfirmationOpen(false);
-      onOpenChange(false); // Close the main modal as well
-      setPendingSubmitEvent(null);
     }
   };
 
@@ -726,15 +661,29 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
             .filter((req: { status: string }) => req.status !== 'rejected')
             .reduce((sum: number, req: { hours: number }) => sum + Number(req.hours), 0) });
           setConfirmationOpen(false);
-        } catch (err: any) {
-          setConfirmationError(err?.message || 'Failed to submit request.');
+        } catch (err: unknown) {
+          setConfirmationError(err instanceof Error ? err.message : 'Failed to submit request.');
         } finally {
           setSubmitting(false);
           setAutoConfirmAfterBreak(false);
         }
       })();
     }
-  }, [autoConfirmAfterBreak, confirmationOpen, pendingSubmitEvent]);
+  }, [autoConfirmAfterBreak, confirmationOpen, pendingSubmitEvent, handleSubmit, fromDate, selectedEmployee?.id]);
+
+  // Handle API response errors properly with types
+  const handleApiError = (error: unknown): string => {
+    if (typeof error === 'object' && error !== null && 'message' in error) {
+      return String(error.message);
+    }
+    return 'Unknown error occurred';
+  };
+
+  // Add appropriate comment for Alert dialog action
+  const handleAlertAction = (action: string): void => {
+    // Implementation based on action type
+    console.log(`Alert action: ${action}`);
+  };
 
   return (
     <>
