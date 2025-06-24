@@ -83,7 +83,8 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     if (!debouncedSearch) return '';
     // Remove characters that could be used for SQL injection
     // but allow hyphens and underscores which are common in names
-    return debouncedSearch.replace(/[\\;'"=*%<>(){}[\]`~!@#$^&]/g, '');
+    // eslint-disable-next-line no-useless-escape
+    return debouncedSearch.replace(/[\\;'\"=*%<>(){}[\]`~!@#$^&]/g, '');
   }, [debouncedSearch]);
 
   // Helper function to format employee ID for display
