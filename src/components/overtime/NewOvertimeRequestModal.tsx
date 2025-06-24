@@ -11,7 +11,7 @@ import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue, SelectGr
 import { toast } from "@/components/ui/use-toast";
 import { toast as sonnerToast } from "sonner";
 import { calculateOvertimeHours, getCompanyOvertimeThreshold } from "@/utils/overtimeUtils";
-import { Loader2 } from "lucide-react";
+import { Loader2, Check } from "lucide-react";
 import { useDebounce } from "@/hooks/useDebounce";
 import { JustificationInput } from "./form/JustificationInput";
 import {
@@ -80,13 +80,18 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
   // Debounce the search input to avoid too many requests
   const debouncedSearch = useDebounce(employeeSearch, 300);
 
-  // Sanitize search input to prevent SQL injection
+  // Sanitize search query to prevent injection
   const sanitizedSearch = useMemo(() => {
     if (!debouncedSearch) return '';
     // Remove characters that could be used for SQL injection
     // but allow hyphens and underscores which are common in names
-    return debouncedSearch.replace(/[\\;'"=*%]/g, '');
+    return debouncedSearch.replace(/[\\;'\"=*%]/g, '');
   }, [debouncedSearch]);
+
+  // Helper function to format employee ID for display
+  const formatEmployeeId = useCallback((emp: User) => {
+    return emp?.employee_id ? String(emp.employee_id) : '-';
+  }, []);
 
   // Fetch company threshold
   const { data: companyThreshold } = useQuery({
@@ -169,18 +174,27 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     return infiniteEmployeesData.pages.flatMap(page => page.employees || []);
   }, [infiniteEmployeesData]);
 
-  // Group employees by department for display
+  // Filter employees based on search query (now includes employee_id)
+  const filteredEmployees = useMemo(() => {
+    if (!sanitizedSearch || !employees) return employees || [];
+    const query = sanitizedSearch.toLowerCase();
+    return employees.filter(emp => {
+      const name = (emp.name || `${emp.firstName || ''} ${emp.lastName || ''}`).toLowerCase();
+      const email = (emp.email || '').toLowerCase();
+      const empId = formatEmployeeId(emp).toLowerCase();
+      return name.includes(query) || email.includes(query) || empId.includes(query);
+    });
+  }, [employees, sanitizedSearch, formatEmployeeId]);
+
+  // Group filtered employees by department for display
   const groupedEmployees = useMemo(() => {
-    if (!employees || employees.length === 0) return {};
-    
-    return employees.reduce((acc, employee) => {
-      // Ensure department is an array and handle cases where it might be a string or undefined
+    if (!filteredEmployees || filteredEmployees.length === 0) return {};
+    return filteredEmployees.reduce((acc, employee) => {
       const departments = Array.isArray(employee.department) 
         ? employee.department 
         : typeof employee.department === 'string' 
           ? [employee.department] 
           : ['Undefined Department'];
-      
       departments.forEach(dept => {
         if (!acc[dept]) {
           acc[dept] = [];
@@ -189,17 +203,21 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       });
       return acc;
     }, {} as Record<string, User[]>);
-  }, [employees]);
+  }, [filteredEmployees]);
+
+  // Stable refetch callback to prevent unnecessary re-renders
+  const handleRefetchEmployees = useCallback(() => {
+    refetchEmployees();
+  }, [refetchEmployees]);
 
   // Reset search when the search query changes
   useEffect(() => {
-    if (sanitizedSearch !== debouncedSearch && debouncedSearch !== employeeSearch) return;
+    // Only trigger refetch when sanitizedSearch actually changes and equals debouncedSearch
+    if (sanitizedSearch !== debouncedSearch) return;
     
-    // Only refetch if we need to - either empty search with no data, or non-empty search
-    if ((!sanitizedSearch && (!employees || employees.length === 0)) || sanitizedSearch) {
-      refetchEmployees();
-    }
-  }, [sanitizedSearch, refetchEmployees, employees, debouncedSearch, employeeSearch]);
+    // Refetch employees when search changes
+    handleRefetchEmployees();
+  }, [sanitizedSearch, debouncedSearch, handleRefetchEmployees]);
 
   // Observer for intersection with last employee item
   const observer = useRef<IntersectionObserver | null>(null);
@@ -349,6 +367,24 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
   }, []);
 
   const getFormattedDateISO = useCallback((date: any) => {
+    if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      // Validate that the date is actually valid, not just properly formatted
+      const [year, month, day] = date.split('-').map(Number);
+      const dateObj = new Date(year, month - 1, day);
+      
+      // Check if the date is valid and not in the future
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      if (
+        dateObj.getFullYear() === year &&
+        dateObj.getMonth() === month - 1 &&
+        dateObj.getDate() === day &&
+        dateObj <= today
+      ) {
+        return date; // Valid ISO format YYYY-MM-DD
+      }
+    }
     return new Date(date).toISOString().split('T')[0];
   }, []);
 
@@ -713,11 +749,11 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="w-full max-w-lg h-[90vh] max-h-[90vh]">
+        <DialogContent className="w-full max-w-2xl h-[90vh] max-h-[90vh]">
           <DialogHeader>
             <DialogTitle>New Overtime Request</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 h-full overflow-y-auto">
+          <div className="space-y-4 h-full overflow-y-auto px-4 pb-4">
             {/* Employee Dropdown - Combined select and search in one component */}
             <div>
               <label className="block mb-2 text-sm font-medium">Employee</label>
@@ -734,8 +770,9 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
                   <SelectValue placeholder="Select employee...">
                     {selectedEmployee && (
                       <div className="flex items-center justify-between w-full">
-                        <span className="truncate">
-                          {selectedEmployee.firstName || ''} {selectedEmployee.lastName || ''}
+                        <span className="flex items-center gap-2">
+                          <span className="font-mono text-xs text-muted-foreground bg-muted px-2 py-1 rounded min-w-[60px] text-left">{formatEmployeeId(selectedEmployee)}</span>
+                          <span className="truncate">{selectedEmployee.firstName || ''} {selectedEmployee.lastName || ''}</span>
                         </span>
                         <span className="ml-2 text-xs text-muted-foreground bg-muted px-2 py-1 rounded">
                           {(overtimeStats[selectedEmployee.id] || 0).toFixed(1)}h this month
@@ -776,10 +813,10 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
                                            department === Object.keys(groupedEmployees)[Object.keys(groupedEmployees).length - 1];
                             return (
                               <div key={emp.id} ref={isLast ? lastEmployeeRef : null}>
-                                <SelectItem value={emp.id} className="px-3 py-3">
-                                  <div className="flex flex-col gap-1">
+                                <SelectItem value={emp.id} className="px-3 py-3 pl-10" key={emp.id}>
+                                  <div className="flex items-center gap-2 w-full">
+                                    <span className="font-mono text-xs text-muted-foreground bg-muted px-2 py-1 rounded min-w-[60px] text-left">{formatEmployeeId(emp)}</span>
                                     <span className="font-small break-words whitespace-normal max-w-xs">{emp.name}</span>
-                                    <span className="text-xs text-muted-foreground">{emp.email}</span>
                                   </div>
                                 </SelectItem>
                               </div>

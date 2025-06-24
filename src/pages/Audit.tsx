@@ -56,18 +56,18 @@ const Audit = () => {
     companyId: companyId || '', // Empty string if undefined
     department: userRole === 'department_head' && userDept.length > 0 ? userDept : undefined,
     enabled: !!companyId // Only run query if companyId exists
-  });
-  
+      });
+
   // Function to handle data refresh
   const handleRefresh = async () => {
-    try {
-      toast.loading('Refreshing data...');
-      await refetch();
-      toast.success('Data refreshed successfully');
-    } catch (err) {
-      toast.error('Failed to refresh data');
-      console.error('Refresh error:', err);
-    }
+    await toast.promise(
+      refetch(),
+      {
+        loading: 'Refreshing data...',
+        success: 'Data refreshed successfully',
+        error: 'Failed to refresh data',
+      }
+    );
   };
 
   // Sorting/filter state
@@ -76,6 +76,8 @@ const Audit = () => {
   const [currentDayWisePage, setCurrentDayWisePage] = useState<number>(1);
   const [currentMonthlyPage, setCurrentMonthlyPage] = useState<number>(1);
   const rowsPerPage = 10;
+
+
 
   const monthOptions = [
     { value: 'all', label: 'All Months' },
@@ -363,147 +365,149 @@ const Audit = () => {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Tabs and Refresh button in a single row */}
-      <div className="flex items-center justify-between w-full mb-4">
-        <div className="flex-1">
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="inline-flex">
-              <TabsTrigger value="day-wise">Day Wise</TabsTrigger>
-              <TabsTrigger value="monthly">Monthly</TabsTrigger>
-            </TabsList>
-          </Tabs>
+    <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+
+      {/* Filters */}
+      <div className="flex flex-col md:flex-row items-center gap-4">
+        <div className="flex-1 w-full md:w-auto">
+          <Input 
+            placeholder="Search by name, department, ID..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full"
+          />
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleRefresh}
-          disabled={isLoading}
-          className="ml-2"
-        >
-          <RefreshCw className="mr-2 h-4 w-4" />
-          Refresh Data
-        </Button>
+        <div className="flex items-center gap-2 w-full md:w-auto">
+          <span className="text-sm font-medium whitespace-nowrap">Filter by Month:</span>
+          <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+            <SelectTrigger className="w-full md:w-[180px]">
+              <SelectValue placeholder="Select month" />
+            </SelectTrigger>
+            <SelectContent>
+              {monthOptions.map(option => (
+                <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
-      {/* Tab Content */}
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        {/* Day-wise Tab Content */}
-        <TabsContent value="day-wise">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <div>
-                <CardTitle className="text-base font-medium">Day-wise Overtime Hours</CardTitle>
-              </div>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => handleDownload(sortedDayWiseData as DayWiseData[], 'day-wise-overtime')}
-                disabled={sortedDayWiseData.length === 0}
-              >
-                <Download className="mr-2 h-4 w-4" />
-                Download
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-2">
-                <div className="relative flex-1 max-w-sm">
-                  <Input
-                    placeholder="Search by employee, department, or date..."
-                    value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
-                      setCurrentDayWisePage(1);
-                      setCurrentMonthlyPage(1);
-                    }}
-                  />
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium whitespace-nowrap">Filter by Month:</span>
-                  <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                    <SelectTrigger className="w-[180px]">
-                      <SelectValue placeholder="Select month" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {monthOptions.map((month) => (
-                        <SelectItem key={month.value} value={month.value}>
-                          {month.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="overflow-x-auto rounded-2xl shadow-md min-h-[440px]">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="cursor-pointer select-none" onClick={() => {
-                        if (dayWiseSortField === 'date') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
-                        else { setDayWiseSortField('date'); setDayWiseSortDirection('asc'); }
-                      }}>Overtime date {dayWiseSortField === 'date' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
-                      <TableHead className="cursor-pointer select-none" onClick={() => {
-                        if (dayWiseSortField === 'dateCreated') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
-                        else { setDayWiseSortField('dateCreated'); setDayWiseSortDirection('asc'); }
-                      }}>Date created {dayWiseSortField === 'dateCreated' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
-                      <TableHead className="cursor-pointer select-none" onClick={() => {
-                        if (dayWiseSortField === 'employeeName') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
-                        else { setDayWiseSortField('employeeName'); setDayWiseSortDirection('asc'); }
-                      }}>Employee {dayWiseSortField === 'employeeName' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
-                      <TableHead className="cursor-pointer select-none" onClick={() => {
-                        if (dayWiseSortField === 'department') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
-                        else { setDayWiseSortField('department'); setDayWiseSortDirection('asc'); }
-                      }}>Department {dayWiseSortField === 'department' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
-                      <TableHead className="cursor-pointer select-none" onClick={() => {
-                        if (dayWiseSortField === 'hours') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
-                        else { setDayWiseSortField('hours'); setDayWiseSortDirection('asc'); }
-                      }}>Hours {dayWiseSortField === 'hours' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
-                      <TableHead className="cursor-pointer select-none" onClick={() => {
-                        if (dayWiseSortField === 'createdByName') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
-                        else { setDayWiseSortField('createdByName'); setDayWiseSortDirection('asc'); }
-                      }}>Created By {dayWiseSortField === 'createdByName' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
-                      <TableHead className="cursor-pointer select-none" onClick={() => {
-                        if (dayWiseSortField === 'approverName') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
-                        else { setDayWiseSortField('approverName'); setDayWiseSortDirection('asc'); }
-                      }}>Approver {dayWiseSortField === 'approverName' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle>Day-wise Overtime Records</CardTitle>
+          <div className="flex items-center space-x-2">
+            <Button onClick={handleRefresh} variant="outline" size="sm">
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Refresh
+            </Button>
+            <Button 
+              onClick={() => handleDownload(sortedDayWiseData as DayWiseData[], 'day-wise-overtime')}
+              variant="outline"
+              size="sm"
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Download CSV
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="cursor-pointer select-none" onClick={() => {
+                  if (dayWiseSortField === 'date') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
+                  else { setDayWiseSortField('date'); setDayWiseSortDirection('asc'); }
+                }}>Overtime date {dayWiseSortField === 'date' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
+                <TableHead className="cursor-pointer select-none" onClick={() => {
+                  if (dayWiseSortField === 'dateCreated') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
+                  else { setDayWiseSortField('dateCreated'); setDayWiseSortDirection('asc'); }
+                }}>Date created {dayWiseSortField === 'dateCreated' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
+                <TableHead className="cursor-pointer select-none" onClick={() => {
+                  if (dayWiseSortField === 'employeeName') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
+                  else { setDayWiseSortField('employeeName'); setDayWiseSortDirection('asc'); }
+                }}>Employee {dayWiseSortField === 'employeeName' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
+                <TableHead className="cursor-pointer select-none" onClick={() => {
+                  if (dayWiseSortField === 'department') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
+                  else { setDayWiseSortField('department'); setDayWiseSortDirection('asc'); }
+                }}>Department {dayWiseSortField === 'department' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
+                <TableHead className="cursor-pointer select-none" onClick={() => {
+                  if (dayWiseSortField === 'hours') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
+                  else { setDayWiseSortField('hours'); setDayWiseSortDirection('asc'); }
+                }}>Hours {dayWiseSortField === 'hours' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
+                <TableHead className="cursor-pointer select-none" onClick={() => {
+                  if (dayWiseSortField === 'createdByName') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
+                  else { setDayWiseSortField('createdByName'); setDayWiseSortDirection('asc'); }
+                }}>Created By {dayWiseSortField === 'createdByName' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
+                <TableHead className="cursor-pointer select-none" onClick={() => {
+                  if (dayWiseSortField === 'approverName') setDayWiseSortDirection(dayWiseSortDirection === 'asc' ? 'desc' : 'asc');
+                  else { setDayWiseSortField('approverName'); setDayWiseSortDirection('asc'); }
+                }}>Approver {dayWiseSortField === 'approverName' ? (dayWiseSortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {sortedDayWiseData.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-4">No overtime records found</TableCell>
+                </TableRow>
+              ) : (
+                sortedDayWiseData
+                  .filter(row => {
+                    if (!searchQuery.trim()) return true;
+                    const query = searchQuery.toLowerCase();
+                    return (
+                      row.employeeName.toLowerCase().includes(query) ||
+                      row.department.toLowerCase().includes(query) ||
+                      row.date.toLowerCase().includes(query) ||
+                      (row.createdByName?.toLowerCase().includes(query) ?? false) ||
+                      (row.approverName?.toLowerCase().includes(query) ?? false)
+                    );
+                  })
+                  .slice((currentDayWisePage - 1) * rowsPerPage, currentDayWisePage * rowsPerPage)
+                  .map((row, idx) => (
+                    <TableRow key={idx}>
+                      <TableCell>{row.date}</TableCell>
+                      <TableCell>{row.dateCreated ? new Date(row.dateCreated).toLocaleString() : '-'}</TableCell>
+                      <TableCell>{row.employeeName}</TableCell>
+                      <TableCell>{row.department}</TableCell>
+                      <TableCell>{row.hours}</TableCell>
+                      <TableCell>{row.createdByName || '-'}</TableCell>
+                      <TableCell>{row.approverName || '-'}</TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {sortedDayWiseData.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={7} className="text-center py-4">No overtime records found</TableCell>
-                      </TableRow>
-                    ) : (
-                      sortedDayWiseData
-                        .filter(row => {
-                          if (!searchQuery.trim()) return true;
-                          const query = searchQuery.toLowerCase();
-                          return (
-                            row.employeeName.toLowerCase().includes(query) ||
-                            row.department.toLowerCase().includes(query) ||
-                            row.date.toLowerCase().includes(query) ||
-                            (row.createdByName?.toLowerCase().includes(query) ?? false) ||
-                            (row.approverName?.toLowerCase().includes(query) ?? false)
-                          );
-                        })
-                        .slice((currentDayWisePage - 1) * rowsPerPage, currentDayWisePage * rowsPerPage)
-                        .map((row, idx) => (
-                          <TableRow key={idx}>
-                            <TableCell>{row.date}</TableCell>
-                            <TableCell>{row.dateCreated ? new Date(row.dateCreated).toLocaleString() : '-'}</TableCell>
-                            <TableCell>{row.employeeName}</TableCell>
-                            <TableCell>{row.department}</TableCell>
-                            <TableCell>{row.hours}</TableCell>
-                            <TableCell>{row.createdByName || '-'}</TableCell>
-                            <TableCell>{row.approverName || '-'}</TableCell>
-                          </TableRow>
-                        ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-              {/* Row count info */}
-              {(() => {
-                const filtered = sortedDayWiseData.filter(row => {
+                  ))
+              )}
+            </TableBody>
+          </Table>
+          {/* Row count info */}
+          {(() => {
+            const filtered = sortedDayWiseData.filter(row => {
+              if (!searchQuery.trim()) return true;
+              const query = searchQuery.toLowerCase();
+              return (
+                row.employeeName.toLowerCase().includes(query) ||
+                row.department.toLowerCase().includes(query) ||
+                row.date.toLowerCase().includes(query) ||
+                (row.createdByName?.toLowerCase().includes(query) ?? false) ||
+                (row.approverName?.toLowerCase().includes(query) ?? false)
+              );
+            });
+            const total = filtered.length;
+            const start = total === 0 ? 0 : (currentDayWisePage - 1) * rowsPerPage + 1;
+            const end = Math.min(currentDayWisePage * rowsPerPage, total);
+            return (
+              <div className="text-xs text-muted-foreground mt-2">Showing {start}–{end} of {total} records</div>
+            );
+          })()}
+          {/* Pagination always visible */}
+          <div className="mt-4">
+            <Pagination>
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious 
+                    onClick={() => setCurrentDayWisePage(prev => Math.max(prev - 1, 1))}
+                    className={currentDayWisePage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                  />
+                </PaginationItem>
+                {Array.from({ length: Math.max(1, Math.ceil(sortedDayWiseData.filter(row => {
                   if (!searchQuery.trim()) return true;
                   const query = searchQuery.toLowerCase();
                   return (
@@ -513,25 +517,20 @@ const Audit = () => {
                     (row.createdByName?.toLowerCase().includes(query) ?? false) ||
                     (row.approverName?.toLowerCase().includes(query) ?? false)
                   );
-                });
-                const total = filtered.length;
-                const start = total === 0 ? 0 : (currentDayWisePage - 1) * rowsPerPage + 1;
-                const end = Math.min(currentDayWisePage * rowsPerPage, total);
-                return (
-                  <div className="text-xs text-muted-foreground mt-2">Showing {start}–{end} of {total} records</div>
-                );
-              })()}
-              {/* Pagination always visible */}
-              <div className="mt-4">
-                <Pagination>
-                  <PaginationContent>
-                    <PaginationItem>
-                      <PaginationPrevious 
-                        onClick={() => setCurrentDayWisePage(prev => Math.max(prev - 1, 1))}
-                        className={currentDayWisePage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                      />
-                    </PaginationItem>
-                    {Array.from({ length: Math.max(1, Math.ceil(sortedDayWiseData.filter(row => {
+                }).length / rowsPerPage)) }).map((_, i) => (
+                  <PaginationItem key={i}>
+                    <PaginationLink 
+                      isActive={currentDayWisePage === i + 1}
+                      onClick={() => setCurrentDayWisePage(i + 1)}
+                      className="cursor-pointer"
+                    >
+                      {i + 1}
+                    </PaginationLink>
+                  </PaginationItem>
+                ))}
+                <PaginationItem>
+                  <PaginationNext 
+                    onClick={() => setCurrentDayWisePage(prev => Math.min(prev + 1, Math.max(1, Math.ceil(sortedDayWiseData.filter(row => {
                       if (!searchQuery.trim()) return true;
                       const query = searchQuery.toLowerCase();
                       return (
@@ -541,224 +540,26 @@ const Audit = () => {
                         (row.createdByName?.toLowerCase().includes(query) ?? false) ||
                         (row.approverName?.toLowerCase().includes(query) ?? false)
                       );
-                    }).length / rowsPerPage)) }).map((_, i) => (
-                      <PaginationItem key={i}>
-                        <PaginationLink 
-                          isActive={currentDayWisePage === i + 1}
-                          onClick={() => setCurrentDayWisePage(i + 1)}
-                          className="cursor-pointer"
-                        >
-                          {i + 1}
-                        </PaginationLink>
-                      </PaginationItem>
-                    ))}
-                    <PaginationItem>
-                      <PaginationNext 
-                        onClick={() => setCurrentDayWisePage(prev => Math.min(prev + 1, Math.max(1, Math.ceil(sortedDayWiseData.filter(row => {
-                          if (!searchQuery.trim()) return true;
-                          const query = searchQuery.toLowerCase();
-                          return (
-                            row.employeeName.toLowerCase().includes(query) ||
-                            row.department.toLowerCase().includes(query) ||
-                            row.date.toLowerCase().includes(query) ||
-                            (row.createdByName?.toLowerCase().includes(query) ?? false) ||
-                            (row.approverName?.toLowerCase().includes(query) ?? false)
-                          );
-                        }).length / rowsPerPage))))}
-                        className={currentDayWisePage === Math.max(1, Math.ceil(sortedDayWiseData.filter(row => {
-                          if (!searchQuery.trim()) return true;
-                          const query = searchQuery.toLowerCase();
-                          return (
-                            row.employeeName.toLowerCase().includes(query) ||
-                            row.department.toLowerCase().includes(query) ||
-                            row.date.toLowerCase().includes(query) ||
-                            (row.createdByName?.toLowerCase().includes(query) ?? false) ||
-                            (row.approverName?.toLowerCase().includes(query) ?? false)
-                          );
-                        }).length / rowsPerPage)) ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                      />
-                    </PaginationItem>
-                  </PaginationContent>
-                </Pagination>
-              </div>
-              {/* END Daywise Pagination */}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Monthly Tab Content */}
-        <TabsContent value="monthly">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <div>
-                <CardTitle className="text-base font-medium">Monthly Overtime Summary</CardTitle>
-              </div>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => handleDownload(sortedMonthlyRows as EmployeeMonthRow[], 'monthly-overtime')}
-                disabled={sortedMonthlyRows.length === 0}
-              >
-                <Download className="mr-2 h-4 w-4" />
-                Download
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-2">
-                <div className="relative flex-1 max-w-sm">
-                  <Input
-                    placeholder="Search by employee, department, or month..."
-                    value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
-                      setCurrentMonthlyPage(1);
-                    }}
-                  />
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium whitespace-nowrap">Filter by Month:</span>
-                  <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                    <SelectTrigger className="w-[180px]">
-                      <SelectValue placeholder="Select month" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {monthOptions.map((month) => (
-                        <SelectItem key={month.value} value={month.value}>
-                          {month.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="overflow-x-auto rounded-2xl shadow-md min-h-[440px]">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="cursor-pointer select-none" onClick={() => {
-                        if (monthlySortField === 'employeeName') setMonthlySortDirection(monthlySortDirection === 'asc' ? 'desc' : 'asc');
-                        else { setMonthlySortField('employeeName'); setMonthlySortDirection('asc'); }
-                      }}>Employee {monthlySortField === 'employeeName' ? (monthlySortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
-                      <TableHead className="cursor-pointer select-none" onClick={() => {
-                        if (monthlySortField === 'department') setMonthlySortDirection(monthlySortDirection === 'asc' ? 'desc' : 'asc');
-                        else { setMonthlySortField('department'); setMonthlySortDirection('asc'); }
-                      }}>Department {monthlySortField === 'department' ? (monthlySortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
-                      <TableHead className="cursor-pointer select-none" onClick={() => {
-                        if (monthlySortField === 'month') setMonthlySortDirection(monthlySortDirection === 'asc' ? 'desc' : 'asc');
-                        else { setMonthlySortField('month'); setMonthlySortDirection('asc'); }
-                      }}>Month {monthlySortField === 'month' ? (monthlySortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
-                      <TableHead className="cursor-pointer select-none" onClick={() => {
-                        if (monthlySortField === 'hours') setMonthlySortDirection(monthlySortDirection === 'asc' ? 'desc' : 'asc');
-                        else { setMonthlySortField('hours'); setMonthlySortDirection('asc'); }
-                      }}>Hours {monthlySortField === 'hours' ? (monthlySortDirection === 'asc' ? '▲' : '▼') : ''}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {sortedMonthlyRows.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={4} className="text-center py-4">No overtime records found</TableCell>
-                      </TableRow>
-                    ) : (
-                      sortedMonthlyRows
-                        .filter(row => {
-                          if (!searchQuery.trim()) return true;
-                          const query = searchQuery.toLowerCase();
-                          return (
-                            row.employeeName.toLowerCase().includes(query) ||
-                            row.department.toLowerCase().includes(query) ||
-                            row.month.toLowerCase().includes(query)
-                          );
-                        })
-                        .slice((currentMonthlyPage - 1) * rowsPerPage, currentMonthlyPage * rowsPerPage)
-                        .map((row) => (
-                          <TableRow key={`${row.employeeId}-${row.month}`}>
-                            <TableCell>{row.employeeName}</TableCell>
-                            <TableCell>{row.department}</TableCell>
-                            <TableCell>{row.month}</TableCell>
-                            <TableCell>{row.hours}</TableCell>
-                          </TableRow>
-                        ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-              {/* Row count info */}
-              {(() => {
-                const filtered = sortedMonthlyRows.filter(row => {
-                  if (!searchQuery.trim()) return true;
-                  const query = searchQuery.toLowerCase();
-                  return (
-                    row.employeeName.toLowerCase().includes(query) ||
-                    row.department.toLowerCase().includes(query) ||
-                    row.month.toLowerCase().includes(query)
-                  );
-                });
-                const total = filtered.length;
-                const start = total === 0 ? 0 : (currentMonthlyPage - 1) * rowsPerPage + 1;
-                const end = Math.min(currentMonthlyPage * rowsPerPage, total);
-                return (
-                  <div className="text-xs text-muted-foreground mt-2">Showing {start}–{end} of {total} records</div>
-                );
-              })()}
-              {/* Pagination always visible */}
-              <div className="mt-4">
-                <Pagination>
-                  <PaginationContent>
-                    <PaginationItem>
-                      <PaginationPrevious 
-                        onClick={() => setCurrentMonthlyPage(prev => Math.max(prev - 1, 1))}
-                        className={currentMonthlyPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                      />
-                    </PaginationItem>
-                    {Array.from({ length: Math.max(1, Math.ceil(sortedMonthlyRows.filter(row => {
+                    }).length / rowsPerPage))))}
+                    className={currentDayWisePage === Math.max(1, Math.ceil(sortedDayWiseData.filter(row => {
                       if (!searchQuery.trim()) return true;
                       const query = searchQuery.toLowerCase();
                       return (
                         row.employeeName.toLowerCase().includes(query) ||
                         row.department.toLowerCase().includes(query) ||
-                        row.month.toLowerCase().includes(query)
+                        row.date.toLowerCase().includes(query) ||
+                        (row.createdByName?.toLowerCase().includes(query) ?? false) ||
+                        (row.approverName?.toLowerCase().includes(query) ?? false)
                       );
-                    }).length / rowsPerPage)) }).map((_, i) => (
-                      <PaginationItem key={i}>
-                        <PaginationLink 
-                          isActive={currentMonthlyPage === i + 1}
-                          onClick={() => setCurrentMonthlyPage(i + 1)}
-                          className="cursor-pointer"
-                        >
-                          {i + 1}
-                        </PaginationLink>
-                      </PaginationItem>
-                    ))}
-                    <PaginationItem>
-                      <PaginationNext 
-                        onClick={() => setCurrentMonthlyPage(prev => Math.min(prev + 1, Math.max(1, Math.ceil(sortedMonthlyRows.filter(row => {
-                          if (!searchQuery.trim()) return true;
-                          const query = searchQuery.toLowerCase();
-                          return (
-                            row.employeeName.toLowerCase().includes(query) ||
-                            row.department.toLowerCase().includes(query) ||
-                            row.month.toLowerCase().includes(query)
-                          );
-                        }).length / rowsPerPage))))}
-                        className={currentMonthlyPage === Math.max(1, Math.ceil(sortedMonthlyRows.filter(row => {
-                          if (!searchQuery.trim()) return true;
-                          const query = searchQuery.toLowerCase();
-                          return (
-                            row.employeeName.toLowerCase().includes(query) ||
-                            row.department.toLowerCase().includes(query) ||
-                            row.month.toLowerCase().includes(query)
-                          );
-                        }).length / rowsPerPage)) ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                      />
-                    </PaginationItem>
-                  </PaginationContent>
-                </Pagination>
-              </div>
-              {/* END Monthly Pagination */}
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+                    }).length / rowsPerPage)) ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          </div>
+          {/* END Daywise Pagination */}
+        </CardContent>
+      </Card>
     </div>
   );
 };

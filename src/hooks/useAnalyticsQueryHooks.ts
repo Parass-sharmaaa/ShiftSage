@@ -3,6 +3,7 @@ import { useAuth } from '@/contexts/auth';
 import { useEmployees, useOvertimeRequests } from './useQueryHooks';
 import logger from '@/lib/logger';
 import { ShiftOvertimeTrend, ProductivityMetric } from '@/types';
+import { DepartmentDataMap, DepartmentComparisonResult, EmployeeAnalyticsDetail } from '@/types/analytics';
 
 /**
  * Hook to fetch analytics data using React Query
@@ -66,7 +67,7 @@ export const useDepartmentComparison = (dateRange?: { start: string; end: string
           return [];
         }
         
-        const departmentData: { [key: string]: { hours: number, employees: Set<string>, employeeDetails: Map<string, { name: string, hours: number }> } } = {};
+        const departmentData: DepartmentDataMap = {};
         
         approvedRequestsInDateRange.forEach(req => {
           // Use the department from the overtime request itself for grouping
@@ -86,14 +87,17 @@ export const useDepartmentComparison = (dateRange?: { start: string; end: string
           if (employee?.id) {
             departmentData[requestDepartment].employees.add(employee.id);
             const currentHours = departmentData[requestDepartment].employeeDetails.get(employee.id)?.hours || 0;
+            // Use actual employee_id from database
+            const employeeId = employee.employee_id || employee.id;
             departmentData[requestDepartment].employeeDetails.set(employee.id, {
               name: employee.firstName && employee.lastName ? `${employee.firstName} ${employee.lastName}` : 'Unknown Employee',
-              hours: currentHours + (req.hours || 0)
+              hours: currentHours + (req.hours || 0),
+              employee_id: employeeId // Use actual employee_id from database or fallback to id
             });
           }
         });
         
-        const result = Object.entries(departmentData)
+        const result: DepartmentComparisonResult[] = Object.entries(departmentData)
           .map(([dept, data]) => ({
             department: dept,
             hours: data.hours,
@@ -101,7 +105,7 @@ export const useDepartmentComparison = (dateRange?: { start: string; end: string
             // For the "Per Employee" tab, these details will be used.
             // The component displaying the chart will need to aggregate these top N employees across all departments if that's the view.
             employeeBreakdown: Array.from(data.employeeDetails.values())
-              .map(emp => ({ name: emp.name, hours: emp.hours }))
+              .map(emp => ({ name: emp.name, hours: emp.hours, employee_id: emp.employee_id }))
               .sort((a, b) => b.hours - a.hours)
           }))
           .sort((a, b) => b.hours - a.hours);

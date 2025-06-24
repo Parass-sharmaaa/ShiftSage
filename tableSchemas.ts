@@ -45,6 +45,7 @@ export const TableSchemas = {
     created_at: "timestamp with time zone (NOT NULL, DEFAULT now())",
     updated_at: "timestamp with time zone (NOT NULL, DEFAULT now())",
     company_id: "uuid (FOREIGN KEY, FK → companies.id)",
+    employee_id: "text",
   },
   holidays: {
     id: "uuid (PRIMARY KEY, NOT NULL, DEFAULT gen_random_uuid(), FK → holidays.id)",

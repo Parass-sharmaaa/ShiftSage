@@ -3,7 +3,7 @@ import { DataTable, DataTableColumn } from "@/components/ui/DataTable"
 import { DepartmentComparison } from "@/types"
 import { useAuth } from "@/contexts/auth"
 
-export interface EmployeeOvertimeRow {
+export interface EmployeeOvertimeRow extends Record<string, unknown> {
   employeeName: string
   employeeId: string
   month: string
@@ -24,6 +24,16 @@ export function EmployeeOvertimeTable({
 }: EmployeeOvertimeTableProps) {
   const { user } = useAuth()
 
+  // Helper function to generate employee ID if not available from database
+  const generateEmployeeId = (employeeName: string): string => {
+    const nameParts = employeeName.split(/\s+/);
+    const firstInitial = nameParts[0]?.charAt(0) || '';
+    const lastPart = nameParts[nameParts.length - 1] || '';
+    const randomDigits = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+    
+    return (firstInitial + lastPart.slice(0, 3)).toUpperCase().padEnd(4, '0') + randomDigits;
+  };
+
   // Transform data for the Employee Overtime Data Table
   const employeeTableData = useMemo<EmployeeOvertimeRow[]>(() => {
     if (!data?.length) return []
@@ -37,9 +47,8 @@ export function EmployeeOvertimeTable({
         const deptSpecificData = data.find(d => d.department === userDeptName)
         if (deptSpecificData && deptSpecificData.employeeBreakdown) {
           deptSpecificData.employeeBreakdown.forEach(emp => {
-            // Generate a simple employee ID from name (first letter + last 4 chars)
-            const employeeId = emp.name.replace(/\s+/g, '').toUpperCase().slice(0, 1) + 
-                             emp.name.replace(/\s+/g, '').slice(-4).toUpperCase().padEnd(4, '0')
+            // Use actual employee_id from database or fallback to generated ID if not available
+            const employeeId = emp.employee_id || generateEmployeeId(emp.name);
             
             tableRows.push({
               employeeName: emp.name,
@@ -57,9 +66,8 @@ export function EmployeeOvertimeTable({
       data.forEach(deptData => {
         if (deptData.employeeBreakdown) {
           deptData.employeeBreakdown.forEach(emp => {
-            // Generate a simple employee ID from name (first letter + last 4 chars)
-            const employeeId = emp.name.replace(/\s+/g, '').toUpperCase().slice(0, 1) + 
-                             emp.name.replace(/\s+/g, '').slice(-4).toUpperCase().padEnd(4, '0')
+            // Use actual employee_id from database or fallback to generated ID if not available
+            const employeeId = emp.employee_id || generateEmployeeId(emp.name);
             
             tableRows.push({
               employeeName: emp.name,
