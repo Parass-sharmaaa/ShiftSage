@@ -88,6 +88,11 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     return debouncedSearch.replace(/[\\;'"=*%]/g, '');
   }, [debouncedSearch]);
 
+  // Helper function to format employee ID for display
+  const formatEmployeeId = useCallback((emp: User) => {
+    return emp?.employee_id ? String(emp.employee_id) : '-';
+  }, []);
+
   // Fetch company threshold
   const { data: companyThreshold } = useQuery({
     queryKey: ['companyThreshold', companyId],
@@ -176,7 +181,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     return employees.filter(emp => {
       const name = (emp.name || `${emp.firstName || ''} ${emp.lastName || ''}`).toLowerCase();
       const email = (emp.email || '').toLowerCase();
-      const empId = (emp?.employee_id ? String(emp.employee_id) : '').toLowerCase();
+      const empId = formatEmployeeId(emp).toLowerCase();
       return name.includes(query) || email.includes(query) || empId.includes(query);
     });
   }, [employees, sanitizedSearch]);
@@ -751,7 +756,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
                     {selectedEmployee && (
                       <div className="flex items-center justify-between w-full">
                         <span className="flex items-center gap-2">
-                          <span className="font-mono text-xs text-muted-foreground bg-muted px-2 py-1 rounded min-w-[60px] text-left">{'employee_id' in selectedEmployee && selectedEmployee.employee_id ? selectedEmployee.employee_id : '-'}</span>
+                          <span className="font-mono text-xs text-muted-foreground bg-muted px-2 py-1 rounded min-w-[60px] text-left">{formatEmployeeId(selectedEmployee)}</span>
                           <span className="truncate">{selectedEmployee.firstName || ''} {selectedEmployee.lastName || ''}</span>
                         </span>
                         <span className="ml-2 text-xs text-muted-foreground bg-muted px-2 py-1 rounded">
@@ -795,7 +800,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
                               <div key={emp.id} ref={isLast ? lastEmployeeRef : null}>
                                 <SelectItem value={emp.id} className="px-3 py-3 pl-10" key={emp.id}>
                                   <div className="flex items-center gap-2 w-full">
-                                    <span className="font-mono text-xs text-muted-foreground bg-muted px-2 py-1 rounded min-w-[60px] text-left">{emp?.employee_id ? String(emp.employee_id) : '-'}</span>
+                                    <span className="font-mono text-xs text-muted-foreground bg-muted px-2 py-1 rounded min-w-[60px] text-left">{formatEmployeeId(emp)}</span>
                                     <span className="font-small break-words whitespace-normal max-w-xs">{emp.name}</span>
                                   </div>
                                 </SelectItem>

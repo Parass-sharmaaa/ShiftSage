@@ -242,7 +242,12 @@ export async function checkAndUpdateVpApprovalStatus(
   }
 }
 
-// Constants for overtime calculations
+/**
+ * Constants for overtime calculations
+ * BREAK_DEDUCTION - Standard break time (45 minutes) converted to decimal hours
+ * FLOAT_COMPARISON_EPSILON - Small value used for floating point equality comparisons
+ * to avoid precision errors when comparing values like 8.0 and 8.000001
+ */
 const BREAK_DEDUCTION = 0.75; // 45 minutes break deduction in decimal hours
 const FLOAT_COMPARISON_EPSILON = 0.001; // Small value for floating point comparisons
 

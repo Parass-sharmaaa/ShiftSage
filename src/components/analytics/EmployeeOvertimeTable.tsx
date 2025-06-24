@@ -24,6 +24,12 @@ export function EmployeeOvertimeTable({
 }: EmployeeOvertimeTableProps) {
   const { user } = useAuth()
 
+  // Helper function to generate employee ID if not available from database
+  const generateEmployeeId = (employeeName: string): string => {
+    return employeeName.replace(/\s+/g, '').toUpperCase().slice(0, 1) + 
+           employeeName.replace(/\s+/g, '').slice(-4).toUpperCase().padEnd(4, '0');
+  };
+
   // Transform data for the Employee Overtime Data Table
   const employeeTableData = useMemo<EmployeeOvertimeRow[]>(() => {
     if (!data?.length) return []
@@ -38,9 +44,7 @@ export function EmployeeOvertimeTable({
         if (deptSpecificData && deptSpecificData.employeeBreakdown) {
           deptSpecificData.employeeBreakdown.forEach(emp => {
             // Use actual employee_id from database or fallback to generated ID if not available
-            const employeeId = emp.employee_id || 
-                             (emp.name.replace(/\s+/g, '').toUpperCase().slice(0, 1) + 
-                             emp.name.replace(/\s+/g, '').slice(-4).toUpperCase().padEnd(4, '0'))
+            const employeeId = emp.employee_id || generateEmployeeId(emp.name);
             
             tableRows.push({
               employeeName: emp.name,
@@ -59,9 +63,7 @@ export function EmployeeOvertimeTable({
         if (deptData.employeeBreakdown) {
           deptData.employeeBreakdown.forEach(emp => {
             // Use actual employee_id from database or fallback to generated ID if not available
-            const employeeId = emp.employee_id || 
-                             (emp.name.replace(/\s+/g, '').toUpperCase().slice(0, 1) + 
-                             emp.name.replace(/\s+/g, '').slice(-4).toUpperCase().padEnd(4, '0'))
+            const employeeId = emp.employee_id || generateEmployeeId(emp.name);
             
             tableRows.push({
               employeeName: emp.name,

@@ -12,11 +12,15 @@ const NotFound: React.FC = () => {
 
   React.useEffect(() => {
     // Log the 404 for monitoring
-    logger.error('404 Page Not Found', { 
-      path: location.pathname, 
-      search: location.search,
-      referrer: document.referrer 
-    });
+    try {
+      logger.error('404 Page Not Found', { 
+        path: location.pathname, 
+        search: location.search,
+        referrer: document.referrer 
+      });
+    } catch (error) {
+      console.error('Failed to log 404 error:', error);
+    }
   }, [location]);
 
   const handleGoHome = () => {

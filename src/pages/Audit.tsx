@@ -56,8 +56,8 @@ const Audit = () => {
     companyId: companyId || '', // Empty string if undefined
     department: userRole === 'department_head' && userDept.length > 0 ? userDept : undefined,
     enabled: !!companyId // Only run query if companyId exists
-  });
-  
+      });
+
   // Function to handle data refresh
   const handleRefresh = async () => {
     await toast.promise(
@@ -76,6 +76,8 @@ const Audit = () => {
   const [currentDayWisePage, setCurrentDayWisePage] = useState<number>(1);
   const [currentMonthlyPage, setCurrentMonthlyPage] = useState<number>(1);
   const rowsPerPage = 10;
+
+
 
   const monthOptions = [
     { value: 'all', label: 'All Months' },
