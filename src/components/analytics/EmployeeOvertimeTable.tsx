@@ -26,8 +26,12 @@ export function EmployeeOvertimeTable({
 
   // Helper function to generate employee ID if not available from database
   const generateEmployeeId = (employeeName: string): string => {
-    return employeeName.replace(/\s+/g, '').toUpperCase().slice(0, 1) + 
-           employeeName.replace(/\s+/g, '').slice(-4).toUpperCase().padEnd(4, '0');
+    const nameParts = employeeName.split(/\s+/);
+    const firstInitial = nameParts[0]?.charAt(0) || '';
+    const lastPart = nameParts[nameParts.length - 1] || '';
+    const randomDigits = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+    
+    return (firstInitial + lastPart.slice(0, 3)).toUpperCase().padEnd(4, '0') + randomDigits;
   };
 
   // Transform data for the Employee Overtime Data Table

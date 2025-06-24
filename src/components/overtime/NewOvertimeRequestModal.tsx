@@ -176,7 +176,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
 
   // Filter employees based on search query (now includes employee_id)
   const filteredEmployees = useMemo(() => {
-    if (!sanitizedSearch) return employees;
+    if (!sanitizedSearch || !employees) return employees || [];
     const query = sanitizedSearch.toLowerCase();
     return employees.filter(emp => {
       const name = (emp.name || `${emp.firstName || ''} ${emp.lastName || ''}`).toLowerCase();
@@ -184,7 +184,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       const empId = formatEmployeeId(emp).toLowerCase();
       return name.includes(query) || email.includes(query) || empId.includes(query);
     });
-  }, [employees, sanitizedSearch]);
+  }, [employees, sanitizedSearch, formatEmployeeId]);
 
   // Group filtered employees by department for display
   const groupedEmployees = useMemo(() => {
@@ -368,7 +368,16 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
 
   const getFormattedDateISO = useCallback((date: any) => {
     if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      return date; // Already in ISO format YYYY-MM-DD
+      // Validate that the date is actually valid, not just properly formatted
+      const [year, month, day] = date.split('-').map(Number);
+      const dateObj = new Date(year, month - 1, day);
+      if (
+        dateObj.getFullYear() === year &&
+        dateObj.getMonth() === month - 1 &&
+        dateObj.getDate() === day
+      ) {
+        return date; // Valid ISO format YYYY-MM-DD
+      }
     }
     return new Date(date).toISOString().split('T')[0];
   }, []);

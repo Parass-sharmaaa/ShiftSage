@@ -13,10 +13,15 @@ const NotFound: React.FC = () => {
   React.useEffect(() => {
     // Log the 404 for monitoring
     try {
+      // Sanitize data before logging
+      const sanitizedPath = location.pathname.replace(/[<>"']/g, '');
+      const sanitizedSearch = location.search.replace(/[<>"']/g, '');
+      const sanitizedReferrer = document.referrer.replace(/[<>"']/g, '');
+      
       logger.error('404 Page Not Found', { 
-        path: location.pathname, 
-        search: location.search,
-        referrer: document.referrer 
+        path: sanitizedPath, 
+        search: sanitizedSearch,
+        referrer: sanitizedReferrer 
       });
     } catch (error) {
       console.error('Failed to log 404 error:', error);
