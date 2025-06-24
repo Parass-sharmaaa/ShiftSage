@@ -52,23 +52,27 @@ export function OvertimeTable({ records }: OvertimeTableProps) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Date</TableHead>
-            <TableHead>Hours</TableHead>
-            <TableHead>Justification</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Approver</TableHead>
-            <TableHead>Comments</TableHead>
+            <TableHead className="text-center">Date</TableHead>
+            <TableHead className="text-center">Hours</TableHead>
+            <TableHead className="text-center">Justification</TableHead>
+            <TableHead className="text-center">Status</TableHead>
+            <TableHead className="text-center">Approver</TableHead>
+            <TableHead className="text-center">Comments</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {records.map((record) => (
             <TableRow key={record.id}>
-              <TableCell>{formatDate(record.date)}</TableCell>
-              <TableCell>{record.hours}</TableCell>
-              <TableCell>{record.justification}</TableCell>
-              <TableCell>{getStatusBadge(record.status)}</TableCell>
-              <TableCell>{record.approverName || '-'}</TableCell>
-              <TableCell>{record.approverComment || '-'}</TableCell>
+              <TableCell className="text-center">{formatDate(record.date)}</TableCell>
+              <TableCell className="text-center">{record.hours}</TableCell>
+              <TableCell className="text-center">{record.justification}</TableCell>
+              <TableCell className="text-center">
+                <div className="flex justify-center">
+                  {getStatusBadge(record.status)}
+                </div>
+              </TableCell>
+              <TableCell className="text-center">{record.approverName || '-'}</TableCell>
+              <TableCell className="text-center">{record.approverComment || '-'}</TableCell>
             </TableRow>
           ))}
         </TableBody>

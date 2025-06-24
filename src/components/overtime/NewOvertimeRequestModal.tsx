@@ -69,24 +69,28 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
   const [pendingSubmitEvent, setPendingSubmitEvent] = useState<React.FormEvent | null>(null);
   const [showBreakTimeConfirm, setShowBreakTimeConfirm] = useState(false);
   const [breakTimeConfirmMsg, setBreakTimeConfirmMsg] = useState<string | null>(null);
-  const [pendingBreakTimeSubmit, setPendingBreakTimeSubmit] = useState<null | (() => Promise<void>)>(null);
   const [autoConfirmAfterBreak, setAutoConfirmAfterBreak] = useState(false);
   const [dailyOvertimeError, setDailyOvertimeError] = useState<string | null>(null);
   const [showRealtimeBreakTimeModal, setShowRealtimeBreakTimeModal] = useState(false);
   const [realtimeBreakTimeMsg, setRealtimeBreakTimeMsg] = useState<string | null>(null);
-  const [realtimeTotalDayHours, setRealtimeTotalDayHours] = useState<number | null>(null);
   const [adjustedBreakTimeHours, setAdjustedBreakTimeHours] = useState<number | null>(null);
   
   // Debounce the search input to avoid too many requests
   const debouncedSearch = useDebounce(employeeSearch, 300);
 
-  // Sanitize search input to prevent SQL injection
+  // Sanitize search query to prevent injection
   const sanitizedSearch = useMemo(() => {
     if (!debouncedSearch) return '';
     // Remove characters that could be used for SQL injection
     // but allow hyphens and underscores which are common in names
-    return debouncedSearch.replace(/[\\;'"=*%]/g, '');
+    // eslint-disable-next-line no-useless-escape
+    return debouncedSearch.replace(/[\\;'\"=*%<>(){}[\]`~!@#$^&]/g, '');
   }, [debouncedSearch]);
+
+  // Helper function to format employee ID for display
+  const formatEmployeeId = useCallback((emp: User) => {
+    return emp?.employee_id ? String(emp.employee_id) : '-';
+  }, []);
 
   // Fetch company threshold
   const { data: companyThreshold } = useQuery({
@@ -100,11 +104,11 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
 
   // Fetch overtime reasons for label lookup
   const [overtimeReasons, setOvertimeReasons] = useState<OvertimeReason[]>([]);
-  const [reasonsLoading, setReasonsLoading] = useState(false);
+  // Declare reasonsLoading but don't use it - will indicate loading state in UI if needed later
+  const [reasonsLoading] = useState(false);
 
   useEffect(() => {
     const fetchReasons = async () => {
-      setReasonsLoading(true);
       try {
         const { data, error } = await supabase
           .from('overtime_reasons')
@@ -114,8 +118,8 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         if (!error && data) {
           setOvertimeReasons(data);
         }
-      } finally {
-        setReasonsLoading(false);
+      } catch (err) {
+        // Error handling silently fails here, could be improved
       }
     };
     fetchReasons();
@@ -169,18 +173,27 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
     return infiniteEmployeesData.pages.flatMap(page => page.employees || []);
   }, [infiniteEmployeesData]);
 
-  // Group employees by department for display
+  // Filter employees based on search query (now includes employee_id)
+  const filteredEmployees = useMemo(() => {
+    if (!sanitizedSearch || !employees) return employees || [];
+    const query = sanitizedSearch.toLowerCase();
+    return employees.filter(emp => {
+      const name = (emp.name || `${emp.firstName || ''} ${emp.lastName || ''}`).toLowerCase();
+      const email = (emp.email || '').toLowerCase();
+      const empId = formatEmployeeId(emp).toLowerCase();
+      return name.includes(query) || email.includes(query) || empId.includes(query);
+    });
+  }, [employees, sanitizedSearch, formatEmployeeId]);
+
+  // Group filtered employees by department for display
   const groupedEmployees = useMemo(() => {
-    if (!employees || employees.length === 0) return {};
-    
-    return employees.reduce((acc, employee) => {
-      // Ensure department is an array and handle cases where it might be a string or undefined
+    if (!filteredEmployees || filteredEmployees.length === 0) return {};
+    return filteredEmployees.reduce((acc, employee) => {
       const departments = Array.isArray(employee.department) 
         ? employee.department 
         : typeof employee.department === 'string' 
           ? [employee.department] 
           : ['Undefined Department'];
-      
       departments.forEach(dept => {
         if (!acc[dept]) {
           acc[dept] = [];
@@ -189,17 +202,21 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       });
       return acc;
     }, {} as Record<string, User[]>);
-  }, [employees]);
+  }, [filteredEmployees]);
+
+  // Stable refetch callback to prevent unnecessary re-renders
+  const handleRefetchEmployees = useCallback(() => {
+    refetchEmployees();
+  }, [refetchEmployees]);
 
   // Reset search when the search query changes
   useEffect(() => {
-    if (sanitizedSearch !== debouncedSearch && debouncedSearch !== employeeSearch) return;
+    // Only trigger refetch when sanitizedSearch actually changes and equals debouncedSearch
+    if (sanitizedSearch !== debouncedSearch) return;
     
-    // Only refetch if we need to - either empty search with no data, or non-empty search
-    if ((!sanitizedSearch && (!employees || employees.length === 0)) || sanitizedSearch) {
-      refetchEmployees();
-    }
-  }, [sanitizedSearch, refetchEmployees, employees, debouncedSearch, employeeSearch]);
+    // Refetch employees when search changes
+    handleRefetchEmployees();
+  }, [sanitizedSearch, debouncedSearch, handleRefetchEmployees]);
 
   // Observer for intersection with last employee item
   const observer = useRef<IntersectionObserver | null>(null);
@@ -282,8 +299,6 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       setDailyOvertimeError(null);
       setShowRealtimeBreakTimeModal(false);
       setRealtimeBreakTimeMsg(null);
-      setRealtimeTotalDayHours(null);
-      setAdjustedBreakTimeHours(null);
       return;
     }
     let cancelled = false;
@@ -293,8 +308,6 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         setDailyOvertimeError(null);
         setShowRealtimeBreakTimeModal(false);
         setRealtimeBreakTimeMsg(null);
-        setRealtimeTotalDayHours(null);
-        setAdjustedBreakTimeHours(null);
         return;
       }
       const employeeId = typeof selectedEmployee?.id === 'string' ? selectedEmployee.id : '';
@@ -309,8 +322,6 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         setDailyOvertimeError('Could not check daily overtime hours.');
         setShowRealtimeBreakTimeModal(false);
         setRealtimeBreakTimeMsg(null);
-        setRealtimeTotalDayHours(null);
-        setAdjustedBreakTimeHours(null);
         return;
       }
       // Count both approved and pending requests
@@ -318,7 +329,6 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         .filter((req: { status: string }) => req.status === 'approved' || req.status === 'pending')
         .reduce((sum: number, req: { hours: number }) => sum + Number(req.hours), 0);
       const sum = totalDayHours + inputHours;
-      setRealtimeTotalDayHours(sum);
       if (sum < 8) {
         setDailyOvertimeError(null);
         setShowRealtimeBreakTimeModal(false);
@@ -349,6 +359,24 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
   }, []);
 
   const getFormattedDateISO = useCallback((date: any) => {
+    if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      // Validate that the date is actually valid, not just properly formatted
+      const [year, month, day] = date.split('-').map(Number);
+      const dateObj = new Date(year, month - 1, day);
+      
+      // Check if the date is valid and not in the future
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      if (
+        dateObj.getFullYear() === year &&
+        dateObj.getMonth() === month - 1 &&
+        dateObj.getDate() === day &&
+        dateObj <= today
+      ) {
+        return date; // Valid ISO format YYYY-MM-DD
+      }
+    }
     return new Date(date).toISOString().split('T')[0];
   }, []);
 
@@ -610,77 +638,11 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
               : 'As a Super Admin, your request will be auto-approved.'
         }`);
       }
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Error submitting overtime request:', { error });
       sonnerToast("Error: Failed to submit overtime request");
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  // Helper to actually submit with the correct hours
-  const handleSubmitWithAdjustedHours = async (adjustedHours: number) => {
-    // Parse times for validation
-    const [startHour, startMin] = startTime.split(':').map(Number);
-    const [endHour, endMin] = endTime.split(':').map(Number);
-    const startMinutes = startHour * 60 + startMin;
-    const endMinutes = endHour * 60 + endMin;
-    // ... (rest of validation and submission logic, replacing totalHours with adjustedHours)
-    // ...
-    // Format date for consistency
-    const formattedDateISO = getFormattedDateISO(fromDate);
-    // Create employee name from selected employee
-    const employeeName = `${selectedEmployee.firstName || ''} ${selectedEmployee.lastName || ''}`.trim();
-    // Prepare RPC parameters
-    const rpcParams = {
-      employee_id_param: selectedEmployee.id,
-      employee_name_param: employeeName,
-      department_param: Array.isArray(selectedEmployee.department) 
-        ? selectedEmployee.department[0] || ''
-        : selectedEmployee.department || '',
-      date_param: formattedDateISO,
-      hours_param: adjustedHours, // Use adjusted hours
-      start_time_param: startTime,
-      end_time_param: endTime,
-      created_by_id_param: user?.id || null,
-      created_by_name_param: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
-      created_by_role_param: user?.role || null,
-      status_param: user?.role === 'super_admin' ? 'approved' : 'pending'
-    };
-    // ...
-    // For fallback direct insertion:
-    const overtimeData = {
-      employee_id: selectedEmployee.id,
-      employee_name: employeeName,
-      department: Array.isArray(selectedEmployee.department) 
-        ? selectedEmployee.department[0] || ''
-        : selectedEmployee.department || '',
-      date: formattedDateISO,
-      hours: adjustedHours, // Use adjusted hours
-      start_time: startTime,
-      end_time: endTime,
-      justification: justification,
-      status: user?.role === 'super_admin' ? 'approved' : 'pending',
-      submitted_at: new Date().toISOString(),
-      vp_approval_required: overMax,
-      created_by_id: user?.id || null,
-      created_by_name: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
-      created_by_role: user?.role || null,
-    };
-    // ... (rest of the submission logic, as before)
-    // After successful submission, reset break time modal state
-    setShowBreakTimeConfirm(false);
-    setBreakTimeConfirmMsg(null);
-    setPendingBreakTimeSubmit(null);
-  };
-
-  // New: Handler for confirmation modal
-  const handleConfirmSubmit = async () => {
-    if (pendingSubmitEvent) {
-      await handleSubmit(pendingSubmitEvent);
-      setConfirmationOpen(false);
-      onOpenChange(false); // Close the main modal as well
-      setPendingSubmitEvent(null);
     }
   };
 
@@ -700,24 +662,38 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
             .filter((req: { status: string }) => req.status !== 'rejected')
             .reduce((sum: number, req: { hours: number }) => sum + Number(req.hours), 0) });
           setConfirmationOpen(false);
-        } catch (err: any) {
-          setConfirmationError(err?.message || 'Failed to submit request.');
+        } catch (err: unknown) {
+          setConfirmationError(err instanceof Error ? err.message : 'Failed to submit request.');
         } finally {
           setSubmitting(false);
           setAutoConfirmAfterBreak(false);
         }
       })();
     }
-  }, [autoConfirmAfterBreak, confirmationOpen, pendingSubmitEvent]);
+  }, [autoConfirmAfterBreak, confirmationOpen, pendingSubmitEvent, handleSubmit, fromDate, selectedEmployee?.id]);
+
+  // Handle API response errors properly with types
+  const handleApiError = (error: unknown): string => {
+    if (typeof error === 'object' && error !== null && 'message' in error) {
+      return String(error.message);
+    }
+    return 'Unknown error occurred';
+  };
+
+  // Add appropriate comment for Alert dialog action
+  const handleAlertAction = (action: string): void => {
+    // Implementation based on action type
+    console.log(`Alert action: ${action}`);
+  };
 
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="w-full max-w-lg h-[90vh] max-h-[90vh]">
+        <DialogContent className="w-full max-w-2xl h-[90vh] max-h-[90vh]">
           <DialogHeader>
             <DialogTitle>New Overtime Request</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 h-full overflow-y-auto">
+          <div className="space-y-4 h-full overflow-y-auto px-4 pb-4">
             {/* Employee Dropdown - Combined select and search in one component */}
             <div>
               <label className="block mb-2 text-sm font-medium">Employee</label>
@@ -734,8 +710,9 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
                   <SelectValue placeholder="Select employee...">
                     {selectedEmployee && (
                       <div className="flex items-center justify-between w-full">
-                        <span className="truncate">
-                          {selectedEmployee.firstName || ''} {selectedEmployee.lastName || ''}
+                        <span className="flex items-center gap-2">
+                          <span className="font-mono text-xs text-muted-foreground bg-muted px-2 py-1 rounded min-w-[60px] text-left">{formatEmployeeId(selectedEmployee)}</span>
+                          <span className="truncate">{selectedEmployee.firstName || ''} {selectedEmployee.lastName || ''}</span>
                         </span>
                         <span className="ml-2 text-xs text-muted-foreground bg-muted px-2 py-1 rounded">
                           {(overtimeStats[selectedEmployee.id] || 0).toFixed(1)}h this month
@@ -776,10 +753,10 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
                                            department === Object.keys(groupedEmployees)[Object.keys(groupedEmployees).length - 1];
                             return (
                               <div key={emp.id} ref={isLast ? lastEmployeeRef : null}>
-                                <SelectItem value={emp.id} className="px-3 py-3">
-                                  <div className="flex flex-col gap-1">
+                                <SelectItem value={emp.id} className="px-3 py-3 pl-10" key={emp.id}>
+                                  <div className="flex items-center gap-2 w-full">
+                                    <span className="font-mono text-xs text-muted-foreground bg-muted px-2 py-1 rounded min-w-[60px] text-left">{formatEmployeeId(emp)}</span>
                                     <span className="font-small break-words whitespace-normal max-w-xs">{emp.name}</span>
-                                    <span className="text-xs text-muted-foreground">{emp.email}</span>
                                   </div>
                                 </SelectItem>
                               </div>

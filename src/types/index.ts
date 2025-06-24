@@ -23,6 +23,7 @@ export interface User {
   workerType?: string;
   companyId?: string | null; 
   companyName?: string | null;
+  employee_id?: string; // Added to match employees table and support dropdown display
 }
 
 export interface Company {
@@ -198,7 +199,7 @@ export interface DepartmentComparison {
   department: string;
   hours: number;
   perEmployee: number;
-  employeeBreakdown?: Array<{ name: string; hours: number }>;
+  employeeBreakdown?: Array<{ name: string; hours: number; employee_id?: string }>;
 }
 
 export interface ResidencyData {
