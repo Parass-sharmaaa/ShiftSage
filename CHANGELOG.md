@@ -1,5 +1,19 @@
 # ShiftSage Changelog
 
+## June 27, 2025 - Super Admin Dashboard & Overtime Request Fixes 🛠️
+- **Super Admin Filtering**: Updated pending approval filtering logic for Super Admin to show:
+  - Requests with status 'pending' or 'pending_vp_approval' from Plant Managers
+  - Requests with status 'pending' or 'pending_vp_approval' from Department Heads with vp_approval_required=true
+- **Dashboard Consistency**: Aligned dashboard pending request counts with the same filtering logic
+- **Code Clarity**: Added detailed comments to explain the filtering conditions
+
+## June 27, 2025 - Overtime Previous Day Request & UI Fixes 🛠️
+- **Date Validation**: Fixed validation logic to properly accept overtime requests for the previous day
+- **Form UI**: Updated date inputs to allow selecting yesterday's date consistently across all forms
+- **Consistency**: Fixed conflict between UI allowing previous day selection but validation blocking submission
+- **Testing**: Updated validation error messages in test cases to match new validation logic
+- **UI Enhancement**: Fixed duplicate toast notifications when submitting overtime requests
+
 ## June 26, 2025 - Table Alignment & UI Consistency Improvements 🧹
 - **Table Alignment**: Standardized center alignment for all table headers and cell content across the application
 - **UI Consistency**: Applied consistent styling to all data tables (home page, audit page, profile page)

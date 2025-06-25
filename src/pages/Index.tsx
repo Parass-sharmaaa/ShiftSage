@@ -244,6 +244,21 @@ const Index = () => {
   // Calculate pending requests for all time, filtered by department if department head
   const pendingRequestsAll = useMemo(() => {
     if (!filteredOvertimeRequests || !user) return 0;
+    
+    // For Super Admin, apply the specific filtering logic
+    if (user.role === 'super_admin') {
+      return filteredOvertimeRequests.filter(req => 
+        // 1. status - pending or pending_vp_approval AND role - plant_manager
+        ((req.status === 'pending' || req.status === 'pending_vp_approval') && 
+         req.created_by_role?.toLowerCase() === 'plant_manager') ||
+        // 2. status - pending or pending_vp_approval AND role - department_head AND vp_approval_required = true
+        ((req.status === 'pending' || req.status === 'pending_vp_approval') && 
+         req.created_by_role?.toLowerCase() === 'department_head' && 
+         req.vp_approval_required === true)
+      ).length;
+    }
+    
+    // For other roles, use the existing logic
     return filteredOvertimeRequests.filter(req => {
       const isDeptHead = user.role === 'department_head';
       const isOwnDept = !isDeptHead || (user.department && user.department.includes(req.department as string));

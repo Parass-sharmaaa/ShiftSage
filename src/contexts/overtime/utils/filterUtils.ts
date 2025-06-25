@@ -38,11 +38,16 @@ export const filterPendingRequests = (
 ): OvertimeRequest[] => {
   if (!user) return [];
   
-  // For super_admin, show only requests that require VP approval
+  // For super_admin, show requests from plant managers or department heads with vp_approval_required
   if (user.role === 'super_admin') {
     return overtimeRequests.filter(req => 
-      req.vp_approval_required === true && 
-      (req.status?.toLowerCase() === 'pending_vp_approval' || req.status?.toLowerCase() === 'pending')
+      // 1. status - pending or pending_vp_approval AND role - plant_manager
+      ((req.status?.toLowerCase() === 'pending_vp_approval' || req.status?.toLowerCase() === 'pending') && 
+       req.created_by_role?.toLowerCase() === 'plant_manager') ||
+      // 2. status - pending or pending_vp_approval AND role - department_head AND vp_approval_required = true
+      ((req.status?.toLowerCase() === 'pending_vp_approval' || req.status?.toLowerCase() === 'pending') && 
+       req.created_by_role?.toLowerCase() === 'department_head' && 
+       req.vp_approval_required === true)
     );
   }
   

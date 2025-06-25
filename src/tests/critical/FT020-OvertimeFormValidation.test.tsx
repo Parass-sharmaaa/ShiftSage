@@ -98,7 +98,7 @@ const createMockOvertimeFormWithValidation = (config: MockFormConfig = {}) => {
     endTimeError: config.showEndTimeError ? 'End time is required' : '',
     reasonError: config.showReasonError ? 'Reason is required' : '',
     timeRangeError: config.showTimeRangeError ? 'End time must be after start time' : '',
-    pastDateError: config.showPastDateError ? 'Date cannot be in the past' : '',
+    pastDateError: config.showPastDateError ? 'Cannot create overtime request for dates more than 1 day in the past' : '',
     businessHoursError: config.showBusinessHoursError ? 'Outside normal business hours' : '',
     excessiveHoursError: config.showExcessiveHoursError ? 'Excessive overtime hours' : '',
     ...config.customErrors

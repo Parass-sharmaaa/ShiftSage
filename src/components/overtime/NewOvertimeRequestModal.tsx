@@ -368,11 +368,15 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       
+      // Calculate yesterday
+      const yesterday = new Date(today);
+      yesterday.setDate(yesterday.getDate() - 1);
+      
       if (
         dateObj.getFullYear() === year &&
         dateObj.getMonth() === month - 1 &&
         dateObj.getDate() === day &&
-        dateObj <= today
+        (dateObj >= yesterday) // Allow yesterday or today
       ) {
         return date; // Valid ISO format YYYY-MM-DD
       }
@@ -469,10 +473,14 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         return;
       }
 
-      // Validate date is not in the past
+      // Validate date is not too far in the past
       const selectedDate = new Date(fromDate);
       const today = new Date();
       today.setHours(0, 0, 0, 0);
+      
+      // Calculate yesterday
+      const yesterday = new Date(today);
+      yesterday.setDate(yesterday.getDate() - 1);
       
       // If selected date is today, ensure start time hasn't passed
       if (selectedDate.getTime() === today.getTime()) {
@@ -492,13 +500,16 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
           });
           return;
         }
-      } else if (selectedDate < today) {
+      } else if (selectedDate.getTime() === yesterday.getTime()) {
+        // Yesterday is acceptable
+        console.debug("Previous day overtime request detected, proceeding with submission");
+      } else if (selectedDate < yesterday) {
         toast({
           variant: "destructive",
-          title: "Validation Error",
-          description: "Cannot create overtime request for past dates"
-        });
-        return;
+            title: "Validation Error",
+            description: "Cannot create overtime request for dates more than 1 day in the past"
+          });
+          return;
       }
 
       setSubmitting(true);

@@ -49,7 +49,12 @@ export function TimeSelection({
           type="date"
           value={date}
           onChange={(e) => onDateChange(e.target.value)}
-          min={new Date().toISOString().split('T')[0]}
+          min={(() => {
+            const today = new Date();
+            const yesterday = new Date(today);
+            yesterday.setDate(today.getDate() - 1);
+            return yesterday.toISOString().split('T')[0];
+          })()}
           required
         />
       </div>
