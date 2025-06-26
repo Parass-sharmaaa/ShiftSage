@@ -187,7 +187,8 @@ export function EmployeeSearchSelect({
                   {empList.map((emp, index) => {
                     const isLast = index === empList.length - 1 && 
                                    department === Object.keys(groupedEmployees)[Object.keys(groupedEmployees).length - 1];
-                    return (
+                    // Use useMemo for complex list items
+                    const EmployeeItem = useMemo(() => (
                       <div key={emp.id} ref={isLast ? lastEmployeeRef : null}>
                         <SelectItem value={emp.id} className="px-3 py-3 pl-10" key={emp.id}>
                           <div className="flex items-center gap-2 w-full">
@@ -196,7 +197,9 @@ export function EmployeeSearchSelect({
                           </div>
                         </SelectItem>
                       </div>
-                    );
+                    ), [emp.id, emp.name, isLast, formatEmployeeId]); // Only re-render when these props change
+                    
+                    return EmployeeItem;
                   })}
                 </SelectGroup>
               ))}

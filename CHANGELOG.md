@@ -19,6 +19,8 @@
 - **Fixed duplicate "Overtime request submitted successfully" toast notifications
 - **Performance Improvement**: Memoized ConfirmationDialog component with custom comparison to prevent unnecessary re-renders
 - **Security Enhancement**: Strengthened date validation in useOvertimeRequestForm to prevent potential security vulnerabilities
+- **Performance Optimization**: Memoized employee list items in EmployeeSearchSelect to improve rendering performance for large lists
+- **Security Enhancement**: Added XSS protection in ConfirmationDialog by sanitizing user-provided content before rendering
 
 ## June 25, 2025 - Super Admin Dashboard & Overtime Request Fixes 🛠️
 - **Super Admin Filtering**: Updated pending approval filtering logic for Super Admin to show:

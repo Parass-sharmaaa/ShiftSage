@@ -25,6 +25,28 @@ interface ConfirmationDialogProps {
   details?: Record<string, string | number | null>;
 }
 
+// Helper function to sanitize strings and prevent XSS
+const sanitizeString = (value: string | number | null): string => {
+  if (value === null || value === undefined) return "-";
+  
+  // Convert to string if it's a number
+  const stringValue = typeof value === 'number' ? String(value) : value;
+  
+  // Replace potentially dangerous characters with HTML entities
+  return typeof stringValue === 'string' 
+    ? stringValue.replace(/[<>&"']/g, (char) => {
+        switch (char) {
+          case '<': return '&lt;';
+          case '>': return '&gt;';
+          case '&': return '&amp;';
+          case '"': return '&quot;';
+          case '\'': return '&#39;';
+          default: return char;
+        }
+      })
+    : "-";
+};
+
 function ConfirmationDialogComponent({
   open,
   onOpenChange,
@@ -47,13 +69,19 @@ function ConfirmationDialogComponent({
             {description}
             {Object.keys(details).length > 0 && (
               <div className="mt-4 space-y-2 text-sm">
-                {Object.entries(details).map(([key, value]) => (
-                  <div key={key} className="flex items-center gap-2">
-                    <span className="font-medium">{key}:</span> {value || "-"}
-                  </div>
-                ))}
+                {Object.entries(details).map(([key, value]) => {
+                  // Sanitize both key and value to prevent XSS
+                  const sanitizedKey = sanitizeString(key);
+                  const sanitizedValue = sanitizeString(value);
+                  
+                  return (
+                    <div key={key} className="flex items-center gap-2">
+                      <span className="font-medium">{sanitizedKey}:</span> {sanitizedValue}
+                    </div>
+                  );
+                })}
                 {error && (
-                  <div className="text-red-600 text-sm mt-2">{error}</div>
+                  <div className="text-red-600 text-sm mt-2">{sanitizeString(error)}</div>
                 )}
               </div>
             )}
