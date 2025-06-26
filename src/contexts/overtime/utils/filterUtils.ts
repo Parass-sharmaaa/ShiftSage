@@ -27,6 +27,20 @@ export const filterDepartmentRequests = (
 }
 
 /**
+ * Safely checks if a request status matches one of the expected statuses
+ * @param status - Status string to check
+ * @param expectedStatuses - Array of expected status strings
+ * @returns Boolean indicating if status matches any expected status
+ */
+export const hasStatusOf = (
+  status: string | undefined | null,
+  expectedStatuses: string[]
+): boolean => {
+  if (!status) return false;
+  return expectedStatuses.some(s => status.toLowerCase() === s.toLowerCase());
+};
+
+/**
  * Filter pending overtime requests based on user role
  * @param overtimeRequests - Array of all overtime requests
  * @param user - Current user
@@ -42,10 +56,10 @@ export const filterPendingRequests = (
   if (user.role === 'super_admin') {
     return overtimeRequests.filter(req => 
       // 1. status - pending or pending_vp_approval AND role - plant_manager
-      ((req.status?.toLowerCase() === 'pending_vp_approval' || req.status?.toLowerCase() === 'pending') && 
+      (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
        req.created_by_role?.toLowerCase() === 'plant_manager') ||
       // 2. status - pending or pending_vp_approval AND role - department_head AND vp_approval_required = true
-      ((req.status?.toLowerCase() === 'pending_vp_approval' || req.status?.toLowerCase() === 'pending') && 
+      (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
        req.created_by_role?.toLowerCase() === 'department_head' && 
        req.vp_approval_required === true)
     );
@@ -56,7 +70,7 @@ export const filterPendingRequests = (
     // Plant manager should see requests from ALL their departments
     if (!user.department || user.department.length === 0) return []; // No departments, no requests
     return overtimeRequests.filter(req => 
-      req.status?.toLowerCase() === 'pending' && 
+      hasStatusOf(req.status, ['pending']) && 
       user.department.includes(req.department as string) && // req.department is string
       req.vp_approval_required === false
     );
@@ -66,7 +80,7 @@ export const filterPendingRequests = (
   if (user.role === 'department_head') {
     if (!user.department || user.department.length === 0) return []; // No departments, no requests
     return overtimeRequests.filter(req => 
-      req.status?.toLowerCase() === 'pending' && 
+      hasStatusOf(req.status, ['pending']) && 
       user.department.includes(req.department as string) // req.department is string
     );
   }

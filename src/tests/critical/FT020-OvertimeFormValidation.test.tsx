@@ -407,7 +407,7 @@ describe('FT-020: Overtime Request Form Validation', () => {
       OvertimeForm.mockImplementation(() => 
         createMockOvertimeFormWithValidation({
           employee: '1',
-          date: '2023-01-01', // Past date
+          date: '2023-01-01', // Very old past date
           showPastDateError: true
         })
       );
@@ -418,7 +418,7 @@ describe('FT-020: Overtime Request Form Validation', () => {
       await user.click(submitButton);
 
       await waitFor(() => {
-        expect(screen.getByText(/date cannot be in the past/i)).toBeInTheDocument();
+        expect(screen.getByText(/Cannot create overtime request for dates more than 1 day in the past/i)).toBeInTheDocument();
       });
     });
 

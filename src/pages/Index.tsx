@@ -17,6 +17,7 @@ import {
 } from "@/hooks/useAnalyticsQueryHooks";
 import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { hasStatusOf } from "@/contexts/overtime/utils/filterUtils";
 
 // Update the DashboardStats type to include trend data
 interface EnhancedDashboardStats extends DashboardStats {
@@ -249,10 +250,10 @@ const Index = () => {
     if (user.role === 'super_admin') {
       return filteredOvertimeRequests.filter(req => 
         // 1. status - pending or pending_vp_approval AND role - plant_manager
-        ((req.status === 'pending' || req.status === 'pending_vp_approval') && 
+        (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
          req.created_by_role?.toLowerCase() === 'plant_manager') ||
         // 2. status - pending or pending_vp_approval AND role - department_head AND vp_approval_required = true
-        ((req.status === 'pending' || req.status === 'pending_vp_approval') && 
+        (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
          req.created_by_role?.toLowerCase() === 'department_head' && 
          req.vp_approval_required === true)
       ).length;
@@ -262,7 +263,7 @@ const Index = () => {
     return filteredOvertimeRequests.filter(req => {
       const isDeptHead = user.role === 'department_head';
       const isOwnDept = !isDeptHead || (user.department && user.department.includes(req.department as string));
-      return isOwnDept && (req.status === 'pending' || req.status === 'pending_vp_approval');
+      return isOwnDept && (hasStatusOf(req.status, ['pending', 'pending_vp_approval']));
     }).length;
   }, [filteredOvertimeRequests, user]);
 

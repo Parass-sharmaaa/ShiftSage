@@ -94,3 +94,14 @@ export function canEditRequest(user: User, request: OvertimeRequest): boolean {
   
   return (isCreator || isAdmin) && isPending;
 }
+
+/**
+ * Returns ISO string (YYYY-MM-DD) for yesterday's date
+ * Useful for date input min attribute to allow selecting yesterday
+ */
+export function getYesterdayDate(): string {
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  return yesterday.toISOString().split('T')[0];
+}
