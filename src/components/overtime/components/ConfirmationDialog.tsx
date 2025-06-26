@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -25,7 +25,7 @@ interface ConfirmationDialogProps {
   details?: Record<string, string | number | null>;
 }
 
-export function ConfirmationDialog({
+function ConfirmationDialogComponent({
   open,
   onOpenChange,
   title,
@@ -85,4 +85,16 @@ export function ConfirmationDialog({
       </AlertDialogContent>
     </AlertDialog>
   );
-} 
+}
+
+// Use memo with custom comparison to prevent unnecessary re-renders
+export const ConfirmationDialog = memo(ConfirmationDialogComponent, (prevProps, nextProps) => {
+  // Only re-render if these props change
+  return (
+    prevProps.open === nextProps.open &&
+    prevProps.isSubmitting === nextProps.isSubmitting &&
+    prevProps.error === nextProps.error &&
+    prevProps.title === nextProps.title &&
+    prevProps.description === nextProps.description
+  );
+}); 

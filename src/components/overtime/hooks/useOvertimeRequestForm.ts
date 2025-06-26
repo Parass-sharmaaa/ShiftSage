@@ -163,29 +163,40 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
   }, []);
 
   const getFormattedDateISO = useCallback((date: any) => {
-    if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      // Validate that the date is actually valid, not just properly formatted
-      const [year, month, day] = date.split('-').map(Number);
-      const dateObj = new Date(year, month - 1, day);
-      
-      // Calculate today and yesterday once for reuse
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      
-      // Calculate yesterday once and reuse
-      const yesterday = new Date(today);
-      yesterday.setDate(yesterday.getDate() - 1);
-      
-      if (
-        dateObj.getFullYear() === year &&
-        dateObj.getMonth() === month - 1 &&
-        dateObj.getDate() === day &&
-        (dateObj >= yesterday) // Allow yesterday or today
-      ) {
-        return date; // Valid ISO format YYYY-MM-DD
-      }
+    // First, ensure we're working with a string
+    if (typeof date !== 'string') {
+      return new Date().toISOString().split('T')[0]; // Default to today if invalid
     }
-    return new Date(date).toISOString().split('T')[0];
+    
+    // Validate the date format strictly (YYYY-MM-DD)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return new Date().toISOString().split('T')[0]; // Default to today if invalid format
+    }
+    
+    // Validate that the date is actually valid, not just properly formatted
+    const [year, month, day] = date.split('-').map(Number);
+    const dateObj = new Date(year, month - 1, day);
+    
+    // Calculate today and yesterday once for reuse
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    // Calculate yesterday once and reuse
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    
+    // Ensure the date components match what was parsed (validates actual date)
+    if (
+      dateObj.getFullYear() === year &&
+      dateObj.getMonth() === month - 1 &&
+      dateObj.getDate() === day &&
+      (dateObj >= yesterday) // Allow yesterday or today or future dates
+    ) {
+      return date; // Valid ISO format YYYY-MM-DD
+    }
+    
+    // If we get here, the date was invalid or too far in the past
+    return yesterday.toISOString().split('T')[0]; // Default to yesterday as minimum
   }, []);
 
   // Real-time daily overtime validation

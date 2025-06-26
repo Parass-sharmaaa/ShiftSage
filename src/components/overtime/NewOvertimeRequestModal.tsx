@@ -97,7 +97,7 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
           <div className="space-y-4 h-full overflow-y-auto px-4 pb-4">
             {/* Employee Dropdown - Using our extracted component */}
             <EmployeeSearchSelect 
-              value={selectedEmployee?.id || ''} 
+                value={selectedEmployee?.id || ''}
               onChange={setSelectedEmployee}
               userRole={userRole}
               userDepartment={userDepartment}
@@ -204,21 +204,21 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         title="Confirm Submission"
         description="Please review your overtime request details before submitting:"
         onConfirm={async () => {
-          setSubmitting(true);
-          setConfirmationError(null);
-          setConfirmationOpen(false);
-          onOpenChange(false); // Close the main modal immediately
+                setSubmitting(true);
+                setConfirmationError(null);
+                setConfirmationOpen(false);
+                onOpenChange(false); // Close the main modal immediately
           
-          try {
-            await handleSubmit(undefined, { skipBreakTimeCheck: true });
-          } catch (err: any) {
+                try {
+                  await handleSubmit(undefined, { skipBreakTimeCheck: true });
+                } catch (err: any) {
             toast({
               variant: "destructive",
               description: err?.message || 'Failed to submit request'
             });
-          } finally {
-            setSubmitting(false);
-          }
+                } finally {
+                  setSubmitting(false);
+                }
         }}
         isSubmitting={submitting}
         error={confirmationError}
@@ -242,9 +242,9 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         title="Break Time Adjustment"
         description={breakTimeConfirmMsg || ''}
         onConfirm={async () => {
-          setShowBreakTimeConfirm(false);
-          if (adjustedBreakTimeHours !== null) {
-            await handleSubmit(undefined, { skipBreakTimeCheck: true, adjustedHours: adjustedBreakTimeHours });
+                setShowBreakTimeConfirm(false);
+                if (adjustedBreakTimeHours !== null) {
+                  await handleSubmit(undefined, { skipBreakTimeCheck: true, adjustedHours: adjustedBreakTimeHours });
           }
         }}
       />

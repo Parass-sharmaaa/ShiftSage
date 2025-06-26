@@ -17,6 +17,8 @@
 - **Updated FT020-OvertimeFormValidation.test.tsx to reflect the new rule allowing overtime requests for one day in the past
 - **Fixed issue where Super Admin auto-approved overtime requests were not storing approver details (approver_id, approver_name, approver_comment)
 - **Fixed duplicate "Overtime request submitted successfully" toast notifications
+- **Performance Improvement**: Memoized ConfirmationDialog component with custom comparison to prevent unnecessary re-renders
+- **Security Enhancement**: Strengthened date validation in useOvertimeRequestForm to prevent potential security vulnerabilities
 
 ## June 25, 2025 - Super Admin Dashboard & Overtime Request Fixes 🛠️
 - **Super Admin Filtering**: Updated pending approval filtering logic for Super Admin to show:
