@@ -1,6 +1,42 @@
 # ShiftSage Changelog
 
-## June 26, 2025 - Table Alignment & UI Consistency Improvements 🧹
+## June 26, 2025 - Code Refactoring & Safety Improvements 🛠️
+- **Created Date Utility**: Added `getYesterdayDate()` utility function to centralize date calculation logic
+- **Null Safety**: Added `hasStatusOf()` helper function to safely check request status regardless of null/undefined values
+- **Consistent Property Access**: Updated status checking across components with improved null safety
+- **Reduced Code Duplication**: Eliminated duplicated code patterns for date calculations and status checks
+- **Improved Maintainability**: Consolidated common patterns into reusable utility functions
+- **Optimized Date Calculations**: Refactored to calculate yesterday's date once and reuse throughout functions
+- **Extended Implementation**: Applied consistent status checking pattern to all overtime filtering logic
+- **Major Component Refactoring**: Reduced NewOvertimeRequestModal.tsx file size by 75% through:
+  - Extracted form logic to a custom hook `useOvertimeRequestForm`
+  - Created reusable EmployeeSearchSelect component
+  - Created generic ConfirmationDialog component
+- **Fixed linter error in NewOvertimeRequestModal.tsx by replacing Next.js-style JSX global styles with standard DOM style injection
+- **Refactored NewOvertimeRequestModal.tsx to use extracted components and custom hooks for better maintainability
+- **Updated FT020-OvertimeFormValidation.test.tsx to reflect the new rule allowing overtime requests for one day in the past
+- **Fixed issue where Super Admin auto-approved overtime requests were not storing approver details (approver_id, approver_name, approver_comment)
+- **Fixed duplicate "Overtime request submitted successfully" toast notifications
+- **Performance Improvement**: Memoized ConfirmationDialog component with custom comparison to prevent unnecessary re-renders
+- **Security Enhancement**: Strengthened date validation in useOvertimeRequestForm to prevent potential security vulnerabilities
+- **Performance Optimization**: Memoized employee list items in EmployeeSearchSelect to improve rendering performance for large lists
+- **Security Enhancement**: Added XSS protection in ConfirmationDialog by sanitizing user-provided content before rendering
+
+## June 25, 2025 - Super Admin Dashboard & Overtime Request Fixes 🛠️
+- **Super Admin Filtering**: Updated pending approval filtering logic for Super Admin to show:
+  - Requests with status 'pending' or 'pending_vp_approval' from Plant Managers
+  - Requests with status 'pending' or 'pending_vp_approval' from Department Heads with vp_approval_required=true
+- **Dashboard Consistency**: Aligned dashboard pending request counts with the same filtering logic
+- **Code Clarity**: Added detailed comments to explain the filtering conditions
+
+## June 25, 2025 - Overtime Previous Day Request & UI Fixes 🛠️
+- **Date Validation**: Fixed validation logic to properly accept overtime requests for the previous day
+- **Form UI**: Updated date inputs to allow selecting yesterday's date consistently across all forms
+- **Consistency**: Fixed conflict between UI allowing previous day selection but validation blocking submission
+- **Testing**: Updated validation error messages in test cases to match new validation logic
+- **UI Enhancement**: Fixed duplicate toast notifications when submitting overtime requests
+
+## June 25, 2025 - Table Alignment & UI Consistency Improvements 🧹
 - **Table Alignment**: Standardized center alignment for all table headers and cell content across the application
 - **UI Consistency**: Applied consistent styling to all data tables (home page, audit page, profile page)
 - **Pagination Enhancement**: Fixed pagination layout with proper left-right alignment of content and controls
