@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react"
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle, DialogHeader, DialogDescription } from "@/components/ui/dialog"
 import { ShiftDialogForm } from "./ShiftDialogForm"
 import { ShiftsList } from "./ShiftsList"
 import { supabase } from "@/integrations/supabase/client"
@@ -131,9 +131,14 @@ export function ShiftSettings() {
       
       <Dialog open={isShiftDialogOpen} onOpenChange={setIsShiftDialogOpen}>
         <DialogContent>
-          <DialogTitle>
-            {selectedShift ? 'Edit Shift' : 'Add New Shift'}
-          </DialogTitle>
+          <DialogHeader>
+            <DialogTitle>
+              {selectedShift ? 'Edit Shift' : 'Add New Shift'}
+            </DialogTitle>
+            <DialogDescription>
+              {selectedShift ? 'Update the shift details below.' : 'Configure the work shift hours and details.'}
+            </DialogDescription>
+          </DialogHeader>
           <ShiftDialogForm 
             shift={selectedShift}
             onSave={handleSaveShift}

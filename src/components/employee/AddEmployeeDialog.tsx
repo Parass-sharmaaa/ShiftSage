@@ -36,14 +36,27 @@ const useLoadingTimeout = (initialState = false, timeoutDuration = 10000) => {
       clearTimeout(timeoutRef.current);
     }
     
-    // Set a new timeout
-    timeoutRef.current = setTimeout(() => {
-      if (isLoadingRef.current) {
-        setIsLoading(false);
-        toast.error(errorMessage);
-        logger.error(errorMessage);
-      }
-    }, timeoutDuration);
+    // Use requestIdleCallback when available for better performance
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      const requestId = window.requestIdleCallback(() => {
+        if (isLoadingRef.current) {
+          setIsLoading(false);
+          toast.error(errorMessage);
+          logger.error(errorMessage);
+        }
+      }, { timeout: timeoutDuration });
+      // Store the request ID for cleanup (convert to NodeJS.Timeout for compatibility)
+      timeoutRef.current = requestId as unknown as NodeJS.Timeout;
+    } else {
+      // Fallback to setTimeout for browsers without requestIdleCallback
+      timeoutRef.current = setTimeout(() => {
+        if (isLoadingRef.current) {
+          setIsLoading(false);
+          toast.error(errorMessage);
+          logger.error(errorMessage);
+        }
+      }, timeoutDuration);
+    }
   };
   
   const stopLoading = () => {

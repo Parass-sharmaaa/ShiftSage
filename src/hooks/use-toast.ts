@@ -6,9 +6,14 @@ import type {
 } from "@/components/ui/toast"
 
 const TOAST_LIMIT = 1
-const TOAST_REMOVE_DELAY = 1000000
+const TOAST_REMOVE_DELAY = 5000 // Reduced from 1,000,000ms to 5 seconds for reasonable UX
 
-const toastTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
+// Performance optimization: Use requestIdleCallback when available, fallback to setTimeout
+let timeoutManagerId: number | null = null;
+const BATCH_TIMEOUT_CHECK_INTERVAL = 2000; // Reduced frequency to every 2 seconds
+
+// Store toast removal times instead of individual timeouts
+const toastRemovalTimes = new Map<string, number>();
 
 let count = 0;
 function genId() {
@@ -34,19 +39,56 @@ interface State {
 }
 
 const addToRemoveQueue = (toastId: string) => {
-  if (toastTimeouts.has(toastId)) {
+  if (toastRemovalTimes.has(toastId)) {
     return
   }
 
-  const timeout = setTimeout(() => {
-    toastTimeouts.delete(toastId)
+  // Calculate removal time
+  const removalTime = Date.now() + TOAST_REMOVE_DELAY;
+  toastRemovalTimes.set(toastId, removalTime);
+
+  // Start the batch timeout manager if not already running
+  if (!timeoutManagerId && typeof window !== 'undefined') {
+    // Use requestIdleCallback when available to reduce performance impact
+    if ('requestIdleCallback' in window) {
+      timeoutManagerId = window.requestIdleCallback(processBatchedRemovals, { timeout: BATCH_TIMEOUT_CHECK_INTERVAL });
+    } else {
+      timeoutManagerId = (window as any).setTimeout(processBatchedRemovals, BATCH_TIMEOUT_CHECK_INTERVAL);
+    }
+  }
+}
+
+const processBatchedRemovals = () => {
+  const now = Date.now();
+  const toastsToRemove: string[] = [];
+  
+  // Check which toasts are ready to be removed
+  toastRemovalTimes.forEach((removalTime, toastId) => {
+    if (now >= removalTime) {
+      toastsToRemove.push(toastId);
+    }
+  });
+  
+  // Remove expired toasts
+  toastsToRemove.forEach(toastId => {
+    toastRemovalTimes.delete(toastId);
     dispatch({
       type: "REMOVE_TOAST",
       toastId: toastId,
-    })
-  }, TOAST_REMOVE_DELAY)
-
-  toastTimeouts.set(toastId, timeout)
+    });
+  });
+  
+  // Schedule next batch if there are still toasts to process
+  if (toastRemovalTimes.size > 0 && typeof window !== 'undefined') {
+    // Use requestIdleCallback when available to reduce performance impact
+    if ('requestIdleCallback' in window) {
+      timeoutManagerId = window.requestIdleCallback(processBatchedRemovals, { timeout: BATCH_TIMEOUT_CHECK_INTERVAL });
+    } else {
+      timeoutManagerId = (window as any).setTimeout(processBatchedRemovals, BATCH_TIMEOUT_CHECK_INTERVAL);
+    }
+  } else {
+    timeoutManagerId = null;
+  }
 }
 
 export const reducer = (state: State, action: Action): State => {

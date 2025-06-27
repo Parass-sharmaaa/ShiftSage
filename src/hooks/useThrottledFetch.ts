@@ -63,7 +63,21 @@ export function useThrottledFetch<T>(
     if (!force && timeSinceLastFetch < interval) {
       const delayTime = interval - timeSinceLastFetch;
       logger.debug(`[useThrottledFetch:${key}] Throttling fetch for ${delayTime}ms`);
-      await new Promise(resolve => setTimeout(resolve, delayTime));
+
+      // Add a small delay to prevent overwhelming the API
+      if (delayTime > 0) {
+        // Use requestIdleCallback when available for better performance
+        if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+          await new Promise(resolve => {
+            window.requestIdleCallback(() => resolve(undefined), { timeout: Math.min(delayTime, 100) });
+          });
+        } else {
+          // Fallback to setTimeout for browsers without requestIdleCallback
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+      }
+
+      logger.debug(`[useThrottledFetch:${key}] Starting fetch after ${timeSinceLastFetch}ms`);
     }
 
     try {
@@ -94,10 +108,21 @@ export function useThrottledFetch<T>(
       
       return null;
     } finally {
-      // Mark fetch as complete if component is still mounted
-      if (isMounted.current) {
-        setIsLoading(false);
-        fetchInProgress.current = false;
+      // Add a small delay after fetch to prevent rapid consecutive calls
+      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+        window.requestIdleCallback(() => {
+          // Mark fetch as complete if component is still mounted
+          if (isMounted.current) {
+            setIsLoading(false);
+            fetchInProgress.current = false;
+          }
+        }, { timeout: 50 });
+      } else {
+        // Mark fetch as complete if component is still mounted
+        if (isMounted.current) {
+          setIsLoading(false);
+          fetchInProgress.current = false;
+        }
       }
     }
   }, [fetchFn, interval, key, enabled]);
