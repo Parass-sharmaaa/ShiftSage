@@ -9,7 +9,7 @@ import { format } from "date-fns";
 import { CalendarIcon, Pencil, Trash } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner"
 import logger from '@/lib/logger';
 
@@ -237,6 +237,9 @@ export function HolidaySettings() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{isEditing ? "Edit Holiday" : "Add Holiday"}</DialogTitle>
+            <DialogDescription>
+              {isEditing ? "Update the holiday information below." : "Add a new holiday to your company calendar."}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">

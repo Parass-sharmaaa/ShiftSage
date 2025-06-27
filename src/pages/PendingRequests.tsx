@@ -7,6 +7,7 @@ import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import logger from '@/lib/logger';
 import { toast } from "sonner";
+import { hasStatusOf } from "@/contexts/overtime/utils/filterUtils";
 
 const PendingRequests = () => {
   const { overtimeRequests, refreshRequests } = useOvertime();
@@ -57,14 +58,18 @@ const PendingRequests = () => {
   if (user?.role === 'plant_manager' || user?.role === 'hr') {
     filteredRequests = allRequests.filter(req => 
       req.created_by_role?.toLowerCase() === 'department_head' && 
-      req.status === 'pending' &&
+      hasStatusOf(req.status, ['pending']) &&
       !req.vp_approval_required
     );
   } else if (user?.role === 'super_admin') {
     filteredRequests = allRequests.filter(req => 
-      (req.status === 'pending' && req.vp_approval_required) ||
-      (req.created_by_role?.toLowerCase() === 'plant_manager' && req.status === 'pending') ||
-      req.status === 'pending_vp_approval'
+      // 1. status - pending or pending_vp_approval AND role - plant_manager
+      (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
+       req.created_by_role?.toLowerCase() === 'plant_manager') ||
+      // 2. status - pending or pending_vp_approval AND role - department_head AND vp_approval_required = true
+      (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
+       req.created_by_role?.toLowerCase() === 'department_head' && 
+       req.vp_approval_required === true)
     );
   }
 

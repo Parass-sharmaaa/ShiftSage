@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 
 /**
  * A hook for debouncing a fast-changing value.
@@ -11,22 +11,45 @@ export function useDebounce<T>(value: T, delay: number = 500): T {
   const [debouncedValue, setDebouncedValue] = useState<T>(value);
   const previousValueRef = useRef<T>(value);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const pendingValueRef = useRef<T>(value);
+  const lastDelayRef = useRef<number>(delay);
+  
+  // Memoize the timeout handler to prevent recreating functions
+  const updateDebouncedValue = useCallback(() => {
+    setDebouncedValue(pendingValueRef.current);
+    timeoutRef.current = null;
+  }, []);
   
   useEffect(() => {
-    // Only set a new timeout if the value has changed
-    if (value !== previousValueRef.current) {
+    // Only set a new timeout if the value has actually changed or delay changed
+    const valueChanged = value !== previousValueRef.current;
+    const delayChanged = delay !== lastDelayRef.current;
+    
+    if (valueChanged || delayChanged) {
       previousValueRef.current = value;
+      pendingValueRef.current = value;
+      lastDelayRef.current = delay;
       
       // Clear any existing timeout
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
       }
       
-      // Set debouncedValue to value after the specified delay
-      timeoutRef.current = setTimeout(() => {
+      // Only create timeout if delay is positive and value actually changed
+      if (delay > 0 && valueChanged) {
+        // Use requestIdleCallback when available for better performance
+        if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+          timeoutRef.current = setTimeout(() => {
+            window.requestIdleCallback(updateDebouncedValue, { timeout: delay });
+          }, delay) as NodeJS.Timeout;
+        } else {
+          timeoutRef.current = setTimeout(updateDebouncedValue, delay);
+        }
+      } else if (delay <= 0 && valueChanged) {
+        // If no delay, update immediately but only if value changed
         setDebouncedValue(value);
-        timeoutRef.current = null;
-      }, delay);
+      }
     }
     
     // Cleanup function to clear timeout when component unmounts
@@ -34,9 +57,20 @@ export function useDebounce<T>(value: T, delay: number = 500): T {
     return () => {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
       }
     };
-  }, [value, delay]);
+  }, [value, delay, updateDebouncedValue]);
+  
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
+      }
+    };
+  }, []);
   
   return debouncedValue;
 } 

@@ -76,7 +76,7 @@ export function useSubmissionHandlers({
       
       if (prepared) {
         // If prepared but no approval needed, it was submitted directly
-        toast.success('Request submitted successfully');
+        // Toast is shown by the API/context, no need to duplicate it here
         handleSuccessNavigation();
       } else {
         // If prepare failed, try the legacy approach

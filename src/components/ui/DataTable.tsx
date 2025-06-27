@@ -139,11 +139,40 @@ export function DataTable<T extends Record<string, unknown>>({
     return result;
   }, [filteredData, sortField, sortDirection]);
 
-  // Calculate pagination
-  const totalPages = Math.ceil(filteredAndSortedData.length / rowsPerPage)
-  const startIndex = (currentPage - 1) * rowsPerPage
-  const endIndex = startIndex + rowsPerPage
-  const paginatedData = filteredAndSortedData.slice(startIndex, endIndex)
+  // Calculate pagination with memoized page numbers to prevent recalculation
+  const paginationData = useMemo(() => {
+    const totalPages = Math.ceil(filteredAndSortedData.length / rowsPerPage);
+    const startIndex = (currentPage - 1) * rowsPerPage;
+    const endIndex = startIndex + rowsPerPage;
+    const paginatedData = filteredAndSortedData.slice(startIndex, endIndex);
+    
+    // Pre-calculate page numbers to show
+    const pageNumbers = [];
+    if (totalPages <= 7) {
+      // If 7 or fewer pages, show all
+      for (let i = 1; i <= totalPages; i++) {
+        pageNumbers.push(i);
+      }
+    } else {
+      // Show first, last, current, and adjacent pages
+      const pagesToShow = new Set([1, totalPages]);
+      for (let i = Math.max(1, currentPage - 1); i <= Math.min(totalPages, currentPage + 1); i++) {
+        pagesToShow.add(i);
+      }
+      pageNumbers.push(...Array.from(pagesToShow).sort((a, b) => a - b));
+    }
+    
+    return {
+      totalPages,
+      startIndex,
+      endIndex,
+      paginatedData,
+      pageNumbers
+    };
+  }, [filteredAndSortedData, rowsPerPage, currentPage]);
+
+  // Use the memoized pagination data
+  const { totalPages, startIndex, endIndex, paginatedData, pageNumbers } = paginationData;
 
   // Handle page change
   const handlePageChange = (page: number) => {
@@ -323,35 +352,24 @@ export function DataTable<T extends Record<string, unknown>>({
                     </PaginationItem>
                     
                     {/* Page numbers */}
-                    {Array.from({ length: totalPages }, (_, i) => i + 1)
-                      .filter(page => {
-                        // Show first page, last page, current page, and 2 pages around current
-                        return page === 1 || 
-                               page === totalPages || 
-                               Math.abs(page - currentPage) <= 1
-                      })
-                      .map((page, index, array) => {
-                        // Add ellipsis if there's a gap
-                        const showEllipsis = index > 0 && page > array[index - 1] + 1
-                        return (
-                          <React.Fragment key={page}>
-                            {showEllipsis && (
-                              <PaginationItem>
-                                <span className="px-3 py-2 text-muted-foreground">...</span>
-                              </PaginationItem>
-                            )}
-                            <PaginationItem>
-                              <PaginationLink
-                                onClick={() => handlePageChange(page)}
-                                isActive={currentPage === page}
-                                className="cursor-pointer"
-                              >
-                                {page}
-                              </PaginationLink>
-                            </PaginationItem>
-                          </React.Fragment>
-                        )
-                      })}
+                    {pageNumbers.map((page, index, array) => {
+                      // Add ellipsis if there's a gap
+                      const showEllipsis = index > 0 && page > array[index - 1] + 1
+                      return (
+                        <PaginationItem key={page}>
+                          {showEllipsis && (
+                            <span className="px-3 py-2 text-muted-foreground">...</span>
+                          )}
+                          <PaginationLink
+                            onClick={() => handlePageChange(page)}
+                            isActive={currentPage === page}
+                            className="cursor-pointer"
+                          >
+                            {page}
+                          </PaginationLink>
+                        </PaginationItem>
+                      )
+                    })}
                     
                     <PaginationItem>
                       <PaginationNext 
