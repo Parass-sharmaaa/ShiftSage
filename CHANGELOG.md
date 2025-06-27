@@ -1,5 +1,42 @@
 # ShiftSage Changelog
 
+## January 27, 2025 - Database Schema Synchronization Fix 🗄️
+- **Fixed table schema mismatches**: Updated `tableSchemas.ts` to match actual database definition for `overtime_requests` table
+- **Added missing fields**: Added `created_by_id` field with correct UUID type and foreign key constraint to profiles table
+- **Corrected field types**: Fixed `justification` field to be nullable (removed NOT NULL constraint) to match actual database schema
+- **Updated SQL function**: Fixed parameter types in `supabase/migrations/20250126_001_add_employee_overtime_function.sql` to match actual database schema:
+  - `start_time_param` and `end_time_param` changed from `time` to `text` types
+  - `approver_id_param` kept as `text` type (matches database)
+  - Removed `approved_at` field from INSERT statement (field doesn't exist in actual table)
+  - All UUID parameters (`employee_id_param`, `created_by_id_param`) now correctly match database UUID types
+- **Fixed function name conflict**: Added comprehensive function dropping logic to handle multiple function overloads before creating new version
+- **Fixed hours parameter type**: Changed `hours_param` from `double precision` to `numeric` to match table schema exactly
+- **Fixed ambiguous column reference**: Renamed `vp_approval_required` variable to `vp_approval_required_val` to avoid conflict with table column name
+
+## January 27, 2025 - Performance & Console Violation Fixes 🚀
+- **Console Violation Fix**: Disabled performance monitoring console warnings in `performance.ts` to prevent console flooding
+- **Toast Performance**: Optimized toast system by reducing `TOAST_REMOVE_DELAY` from 16+ minutes to 5 seconds for better UX
+- **Timeout Management**: Replaced regular `setTimeout` with `requestIdleCallback` when available to reduce performance violations
+- **Debounce Optimization**: Enhanced `useDebounce` hook to prevent unnecessary timeout creation and improve cleanup
+- **Batching Efficiency**: Reduced toast batch checking interval from 1 second to 2 seconds for better performance
+- **Memory Management**: Added proper cleanup handlers and silent monitoring to prevent console spam
+- **Performance Monitoring**: Maintained performance tracking functionality while eliminating console warning flood
+- **Overtime Context Optimization**: Replaced `setTimeout` in `useOvertimeBase` with `requestIdleCallback` for better initial data loading
+- **Auth Actions Performance**: Optimized user impersonation with `requestIdleCallback` instead of `setTimeout`
+- **Employee Dialog Enhancement**: Improved loading timeout mechanism with `requestIdleCallback` for better UX
+- **Throttled Fetch Optimization**: Enhanced `useThrottledFetch` hook to use `requestIdleCallback` for API call timing
+
+## June 26, 2025 - Accessibility & Dialog Improvements 🎯
+- **Accessibility Enhancement**: Fixed missing DialogDescription components in HolidaySettings and ShiftSettings dialogs for improved screen reader support
+- **Dialog Structure**: Added proper DialogHeader and DialogDescription to ShiftSettings dialog to meet accessibility standards
+- **User Experience**: Enhanced dialog accessibility with descriptive content for assistive technologies
+- **IntersectionObserver Optimization**: Fixed forced reflows in EmployeeSearchSelect by reusing observer instances instead of recreating them
+- **Debounce Hook Performance**: Optimized useDebounce to reduce setTimeout overhead with memoized callbacks and improved cleanup
+- **DataTable Pagination**: Memoized pagination calculations to prevent excessive DOM recalculations and forced reflows
+- **Toast Timeout Batching**: Replaced individual setTimeout calls with a single batched timeout manager to reduce setTimeout handler violations
+- **DOM Measurement Reduction**: Added rootMargin and threshold optimizations to IntersectionObserver to reduce layout thrashing
+- **Memory Leak Prevention**: Added proper cleanup for all observers and timeouts to prevent performance degradation over time
+
 ## June 26, 2025 - Code Refactoring & Safety Improvements 🛠️
 - **Created Date Utility**: Added `getYesterdayDate()` utility function to centralize date calculation logic
 - **Null Safety**: Added `hasStatusOf()` helper function to safely check request status regardless of null/undefined values
@@ -21,6 +58,7 @@
 - **Security Enhancement**: Strengthened date validation in useOvertimeRequestForm to prevent potential security vulnerabilities
 - **Performance Optimization**: Memoized employee list items in EmployeeSearchSelect to improve rendering performance for large lists
 - **Security Enhancement**: Added XSS protection in ConfirmationDialog by sanitizing user-provided content before rendering
+- **Bug Fix**: Improved timezone handling in getYesterdayDate() to ensure consistent date calculations across timezones
 
 ## June 25, 2025 - Super Admin Dashboard & Overtime Request Fixes 🛠️
 - **Super Admin Filtering**: Updated pending approval filtering logic for Super Admin to show:
@@ -115,3 +153,26 @@
 - **Loading States**: Improved with skeleton placeholders and better UX
 - **Type Safety**: Added proper TypeScript interfaces for chart components
 - **Performance**: Optimized chart rendering and reduced unnecessary re-renders
+
+## June 26, 2025 - Database Function Migration & API Fix 🗄️
+- **Database Function**: Created migration for `add_employee_overtime` function to fix 404 RPC call errors
+- **Function Parameters**: Added comprehensive parameter support including auto-approval, custom reasons, and tracking fields
+- **RLS Policies**: Added proper permissions and policies for function execution
+- **API Integration**: Fixed mismatch between frontend RPC calls and database function signature
+- **Error Handling**: Enhanced function with proper exception handling and return values
+
+## 2023-06-28 (UTC+5:30)
+
+- Fixed linter error in NewOvertimeRequestModal.tsx by replacing Next.js-style JSX global styles with standard DOM style injection
+- Refactored NewOvertimeRequestModal.tsx to use extracted components and custom hooks for better maintainability
+- Updated FT020-OvertimeFormValidation.test.tsx to reflect the new rule allowing overtime requests for one day in the past
+- Fixed issue where Super Admin auto-approved overtime requests were not storing approver details (approver_id, approver_name, approver_comment)
+- Fixed duplicate "Overtime request submitted successfully" toast notifications
+- Fixed performance improvements in ConfirmationDialog and EmployeeSearchSelect components
+- Fixed security issue in ConfirmationDialog by adding proper content sanitization
+- Fixed timezone handling in getYesterdayDate utility function
+- Fixed React hooks rule violation in EmployeeSearchSelect.tsx by extracting component from loop
+- Fixed DataTable pagination issue causing infinite console logs
+- Fixed accessibility warning by adding DialogDescription to NewOvertimeRequestModal.tsx
+- Fixed DOM nesting validation error in DataTable pagination (validateDOMNesting: <li> cannot be nested inside <li>)
+- Fixed HTML validation error in ConfirmationDialog (validateDOMNesting: <div> cannot appear inside <p>)

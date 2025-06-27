@@ -16,6 +16,32 @@ interface EmployeeSearchSelectProps {
   open?: boolean;
 }
 
+// Separate component for employee list item to avoid hook in loop issue
+const EmployeeListItem = React.memo(({ 
+  emp, 
+  isLast, 
+  lastEmployeeRef, 
+  formatEmployeeId 
+}: { 
+  emp: User; 
+  isLast: boolean; 
+  lastEmployeeRef: (node: HTMLDivElement | null) => void;
+  formatEmployeeId: (emp: User) => string;
+}) => {
+  return (
+    <div key={emp.id} ref={isLast ? lastEmployeeRef : null}>
+      <SelectItem value={emp.id} className="px-3 py-3 pl-10">
+        <div className="flex items-center gap-2 w-full">
+          <span className="font-mono text-xs text-muted-foreground bg-muted px-2 py-1 rounded min-w-[60px] text-left">{formatEmployeeId(emp)}</span>
+          <span className="font-small break-words whitespace-normal max-w-xs">{emp.name}</span>
+        </div>
+      </SelectItem>
+    </div>
+  );
+});
+
+EmployeeListItem.displayName = 'EmployeeListItem';
+
 export function EmployeeSearchSelect({ 
   value, 
   onChange, 
@@ -117,16 +143,36 @@ export function EmployeeSearchSelect({
   const lastEmployeeRef = useCallback((node: HTMLDivElement | null) => {
     if (isFetchingNextPage) return;
     
-    if (observer.current) observer.current.disconnect();
+    // Only create a new observer if we don't have one
+    if (!observer.current) {
+      observer.current = new IntersectionObserver(entries => {
+        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
+          fetchNextPage();
+        }
+      }, {
+        rootMargin: '10px', // Trigger slightly before element is visible
+        threshold: 0.1 // Only need small portion visible
+      });
+    }
     
-    observer.current = new IntersectionObserver(entries => {
-      if (entries[0].isIntersecting && hasNextPage) {
-        fetchNextPage();
+    // Disconnect previous observations but reuse the observer
+    if (observer.current) {
+      observer.current.disconnect();
+      if (node) {
+        observer.current.observe(node);
       }
-    });
-    
-    if (node) observer.current.observe(node);
+    }
   }, [isFetchingNextPage, fetchNextPage, hasNextPage]);
+
+  // Cleanup observer on unmount
+  useEffect(() => {
+    return () => {
+      if (observer.current) {
+        observer.current.disconnect();
+        observer.current = null;
+      }
+    };
+  }, []);
 
   return (
     <div>
@@ -187,19 +233,16 @@ export function EmployeeSearchSelect({
                   {empList.map((emp, index) => {
                     const isLast = index === empList.length - 1 && 
                                    department === Object.keys(groupedEmployees)[Object.keys(groupedEmployees).length - 1];
-                    // Use useMemo for complex list items
-                    const EmployeeItem = useMemo(() => (
-                      <div key={emp.id} ref={isLast ? lastEmployeeRef : null}>
-                        <SelectItem value={emp.id} className="px-3 py-3 pl-10" key={emp.id}>
-                          <div className="flex items-center gap-2 w-full">
-                            <span className="font-mono text-xs text-muted-foreground bg-muted px-2 py-1 rounded min-w-[60px] text-left">{formatEmployeeId(emp)}</span>
-                            <span className="font-small break-words whitespace-normal max-w-xs">{emp.name}</span>
-                          </div>
-                        </SelectItem>
-                      </div>
-                    ), [emp.id, emp.name, isLast, formatEmployeeId]); // Only re-render when these props change
                     
-                    return EmployeeItem;
+                    return (
+                      <EmployeeListItem
+                        key={emp.id}
+                        emp={emp}
+                        isLast={isLast}
+                        lastEmployeeRef={lastEmployeeRef}
+                        formatEmployeeId={formatEmployeeId}
+                      />
+                    );
                   })}
                 </SelectGroup>
               ))}

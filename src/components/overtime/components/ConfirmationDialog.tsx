@@ -67,25 +67,26 @@ function ConfirmationDialogComponent({
           <AlertDialogTitle className="text-foreground dark:text-zinc-100">{title}</AlertDialogTitle>
           <AlertDialogDescription className="text-muted-foreground dark:text-zinc-300">
             {description}
-            {Object.keys(details).length > 0 && (
-              <div className="mt-4 space-y-2 text-sm">
-                {Object.entries(details).map(([key, value]) => {
-                  // Sanitize both key and value to prevent XSS
-                  const sanitizedKey = sanitizeString(key);
-                  const sanitizedValue = sanitizeString(value);
-                  
-                  return (
-                    <div key={key} className="flex items-center gap-2">
-                      <span className="font-medium">{sanitizedKey}:</span> {sanitizedValue}
-                    </div>
-                  );
-                })}
-                {error && (
-                  <div className="text-red-600 text-sm mt-2">{sanitizeString(error)}</div>
-                )}
-              </div>
-            )}
           </AlertDialogDescription>
+          
+          {Object.keys(details).length > 0 && (
+            <div className="mt-4 space-y-2 text-sm text-muted-foreground dark:text-zinc-300">
+              {Object.entries(details).map(([key, value]) => {
+                // Sanitize both key and value to prevent XSS
+                const sanitizedKey = sanitizeString(key);
+                const sanitizedValue = sanitizeString(value);
+                
+                return (
+                  <div key={key} className="flex items-center gap-2">
+                    <span className="font-medium">{sanitizedKey}:</span> {sanitizedValue}
+                  </div>
+                );
+              })}
+              {error && (
+                <div className="text-red-600 text-sm mt-2">{sanitizeString(error)}</div>
+              )}
+            </div>
+          )}
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel asChild>

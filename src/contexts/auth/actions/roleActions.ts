@@ -107,11 +107,19 @@ export const useRoleActions = (
         setUser(userData);
         toast.success(`Now impersonating ${userData.name}`);
 
-        // Force reload analytics data
-        setTimeout(() => {
-          // This will trigger a re-fetch of analytics data with the new user context
-          window.location.reload();
-        }, 500);
+        // Force reload analytics data using requestIdleCallback for better performance
+        if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+          window.requestIdleCallback(() => {
+            // This will trigger a re-fetch of analytics data with the new user context
+            window.location.reload();
+          }, { timeout: 500 });
+        } else {
+          // Fallback for browsers without requestIdleCallback
+          setTimeout(() => {
+            // This will trigger a re-fetch of analytics data with the new user context
+            window.location.reload();
+          }, 500);
+        }
 
       } catch {
         logger.error('Exception when impersonating user');

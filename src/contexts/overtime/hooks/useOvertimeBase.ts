@@ -259,16 +259,41 @@ export const useOvertimeBase = () => {
       // Set flag immediately to prevent duplicate loading
       initialLoadRef.current = true;
       
-      // Fetch data with a slight delay between calls to avoid overwhelming Supabase
+      // Fetch data with optimized sequencing to avoid overwhelming Supabase
       const loadData = async () => {
         try {
           await fetchEmployees();
-          // Add a small delay between API calls
-          await new Promise(resolve => setTimeout(resolve, 300));
-          await fetchOvertimeRequests();
-          logger.info('[useOvertimeBase] Initial data load completed successfully');
+          
+          // Use requestIdleCallback for better performance instead of setTimeout
+          if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+            window.requestIdleCallback(async () => {
+              try {
+                await fetchOvertimeRequests();
+                logger.info('[useOvertimeBase] Initial data load completed successfully');
+              } catch (error) {
+                logger.error('[useOvertimeBase] Error loading overtime requests:', error);
+                toast.error('Failed to load overtime data. Please refresh the page.');
+                initialLoadRef.current = false;
+              }
+            }, { timeout: 300 });
+          } else {
+            // Fallback for browsers without requestIdleCallback
+            const timeoutId = setTimeout(async () => {
+              try {
+                await fetchOvertimeRequests();
+                logger.info('[useOvertimeBase] Initial data load completed successfully');
+              } catch (error) {
+                logger.error('[useOvertimeBase] Error loading overtime requests:', error);
+                toast.error('Failed to load overtime data. Please refresh the page.');
+                initialLoadRef.current = false;
+              }
+            }, 300);
+            
+            // Cleanup function to prevent memory leaks
+            return () => clearTimeout(timeoutId);
+          }
         } catch (error) {
-          logger.error('[useOvertimeBase] Error during initial data load:', error);
+          logger.error('[useOvertimeBase] Error during initial employee load:', error);
           toast.error('Failed to load application data. Please refresh the page.');
           // Reset the flag so we can try again if needed
           initialLoadRef.current = false;

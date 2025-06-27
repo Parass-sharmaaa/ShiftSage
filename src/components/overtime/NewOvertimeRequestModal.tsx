@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UserRole } from "@/types";
@@ -93,6 +93,9 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
         <DialogContent className="w-full max-w-2xl h-[90vh] max-h-[90vh]">
           <DialogHeader>
             <DialogTitle>New Overtime Request</DialogTitle>
+            <DialogDescription>
+              Create a new overtime request by filling out the form below.
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 h-full overflow-y-auto px-4 pb-4">
             {/* Employee Dropdown - Using our extracted component */}
