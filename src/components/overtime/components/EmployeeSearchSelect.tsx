@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
 import { Input } from "@/components/ui/input";
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
@@ -17,7 +17,7 @@ interface EmployeeSearchSelectProps {
 }
 
 // Separate component for employee list item to avoid hook in loop issue
-const EmployeeListItem = React.memo(({ 
+const EmployeeListItem = memo(({ 
   emp, 
   isLast, 
   lastEmployeeRef, 
@@ -140,10 +140,9 @@ export function EmployeeSearchSelect({
 
   // Observer for intersection with last employee item
   const observer = useRef<IntersectionObserver | null>(null);
-  const lastEmployeeRef = useCallback((node: HTMLDivElement | null) => {
-    if (isFetchingNextPage) return;
-    
-    // Only create a new observer if we don't have one
+  
+  // Create observer once and reuse it
+  useEffect(() => {
     if (!observer.current) {
       observer.current = new IntersectionObserver(entries => {
         if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
@@ -155,24 +154,25 @@ export function EmployeeSearchSelect({
       });
     }
     
-    // Disconnect previous observations but reuse the observer
-    if (observer.current) {
-      observer.current.disconnect();
-      if (node) {
-        observer.current.observe(node);
-      }
-    }
-  }, [isFetchingNextPage, fetchNextPage, hasNextPage]);
-
-  // Cleanup observer on unmount
-  useEffect(() => {
     return () => {
       if (observer.current) {
         observer.current.disconnect();
         observer.current = null;
       }
     };
-  }, []);
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+  
+  const lastEmployeeRef = useCallback((node: HTMLDivElement | null) => {
+    if (isFetchingNextPage) return;
+    
+    // Disconnect previous observations and observe new node
+    if (observer.current) {
+      observer.current.disconnect();
+      if (node) {
+        observer.current.observe(node);
+      }
+    }
+  }, [isFetchingNextPage]);
 
   return (
     <div>

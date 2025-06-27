@@ -12,6 +12,8 @@
 - **Fixed function name conflict**: Added comprehensive function dropping logic to handle multiple function overloads before creating new version
 - **Fixed hours parameter type**: Changed `hours_param` from `double precision` to `numeric` to match table schema exactly
 - **Fixed ambiguous column reference**: Renamed `vp_approval_required` variable to `vp_approval_required_val` to avoid conflict with table column name
+- **Fixed React.memo import error**: Added missing `memo` import to fix "Cannot read properties of undefined (reading 'memo')" error in EmployeeSearchSelect component tests
+- **Performance optimization**: Improved IntersectionObserver efficiency in EmployeeSearchSelect by creating observer once and reusing it instead of recreating on each render
 
 ## January 27, 2025 - Performance & Console Violation Fixes 🚀
 - **Console Violation Fix**: Disabled performance monitoring console warnings in `performance.ts` to prevent console flooding
