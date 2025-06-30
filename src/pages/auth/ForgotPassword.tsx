@@ -13,17 +13,44 @@ const ForgotPassword = () => {
   const [email, setEmail] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [debugInfo, setDebugInfo] = useState("");
   const { resetPassword } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setDebugInfo("");
 
     try {
+      // Log debug information
+      const currentOrigin = window.location.origin;
+      const redirectUrl = `${currentOrigin}/reset-password`;
+      
+      logger.info('Password reset attempt:', {
+        email,
+        currentOrigin,
+        redirectUrl,
+        userAgent: navigator.userAgent
+      });
+      
+      setDebugInfo(`Debug Info:
+        - Email: ${email}
+        - Origin: ${currentOrigin}
+        - Redirect URL: ${redirectUrl}
+        - Time: ${new Date().toISOString()}`);
+
       await resetPassword(email);
       setIsSubmitted(true);
     } catch (error) {
       logger.error("Password reset request failed:", error);
+      
+      // Enhanced error display
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      setDebugInfo(prev => `${prev}
+        - Error: ${errorMessage}
+        - Error Type: ${typeof error}
+        - Error Object: ${JSON.stringify(error, null, 2)}`);
+      
       toast.error("Failed to send password reset link. Please try again.");
     } finally {
       setIsLoading(false);
@@ -76,6 +103,16 @@ const ForgotPassword = () => {
                     required
                   />
                 </div>
+                
+                {/* Debug Information (temporary for troubleshooting) */}
+                {debugInfo && (
+                  <div className="bg-gray-50 border border-gray-200 rounded-md p-3">
+                    <details>
+                      <summary className="text-sm font-medium cursor-pointer">Debug Information</summary>
+                      <pre className="text-xs mt-2 whitespace-pre-wrap">{debugInfo}</pre>
+                    </details>
+                  </div>
+                )}
               </CardContent>
               <CardFooter className="flex-col space-y-4">
                 <Button type="submit" className="w-full" disabled={isLoading}>
