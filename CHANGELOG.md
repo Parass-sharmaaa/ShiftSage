@@ -1,5 +1,19 @@
 # ShiftSage Changelog
 
+## June 30, 2025 - Admin Password Reset System Implementation 🔐
+- **NEW FEATURE**: Admin Password Reset - Admins can now reset passwords for company users directly from User Management
+- **Admin Interface**: Added "Reset Password" button to user table actions for authorized admin roles
+- **Security Dialog**: Secure password reset dialog with validation, confirmation, and clear warnings
+- **Role-Based Access**: Only Super Admins, HR, Plant Managers, and App Owners can reset user passwords
+- **Enhanced UX**: Password visibility toggle, real-time validation, and clear feedback messages
+- **Error Handling**: Comprehensive error handling with specific messages for different failure scenarios
+- **Audit Trail**: Complete logging of all password reset attempts for security monitoring
+- **Service Layer**: Dedicated adminPasswordResetService using Supabase Edge Functions for secure operations
+- **Edge Function**: Created admin-password-reset Edge Function with proper authentication and authorization
+- **Permission Control**: Reset Password button only appears for users with appropriate admin privileges
+- **Component Architecture**: Modular design with reusable components and proper state management
+- **Security**: Server-side validation, role checking, and audit logging for all password reset operations
+
 ## June 30, 2025 - Password Recovery System Complete Implementation 🔐
 - **Critical Fix**: Added missing `/forgot-password` and `/reset-password` routes to App.tsx routing configuration
 - **Complete Password Reset Flow**: Fixed token extraction to use URL fragments (hash) instead of query parameters

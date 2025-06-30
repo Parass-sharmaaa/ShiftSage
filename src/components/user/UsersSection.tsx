@@ -1,4 +1,3 @@
-
 import { 
   Card, 
   CardContent, 
@@ -7,6 +6,7 @@ import {
   CardTitle 
 } from "@/components/ui/card";
 import { EditUserDialog } from "./EditUserDialog";
+import { AdminPasswordResetDialog } from "./AdminPasswordResetDialog";
 import { useAuth } from "@/contexts/auth";
 import { UsersSectionHeader } from "./sections/UsersSectionHeader";
 import { UsersContent } from "./sections/UsersContent";
@@ -22,11 +22,16 @@ export const UsersSection = () => {
     setIsNewUserDialogOpen,
     isEditDialogOpen,
     setIsEditDialogOpen,
+    isPasswordResetDialogOpen,
+    setIsPasswordResetDialogOpen,
+    passwordResetUser,
     isLoading,
     canCreateUsers,
     handleRoleChange,
     handleDepartmentChange,
     handleEditUser,
+    handlePasswordReset,
+    onResetPassword,
     saveEditedUser,
     createNewUser,
     deleteUser,
@@ -55,6 +60,7 @@ export const UsersSection = () => {
             handleDepartmentChange={handleDepartmentChange}
             handleEditUser={handleEditUser}
             deleteUser={deleteUser}
+            onResetPassword={handlePasswordReset}
           />
         </CardContent>
       </Card>
@@ -65,6 +71,13 @@ export const UsersSection = () => {
         user={editUser}
         onUserChange={setEditUser}
         onSave={saveEditedUser}
+      />
+      
+      <AdminPasswordResetDialog
+        open={isPasswordResetDialogOpen}
+        onOpenChange={setIsPasswordResetDialogOpen}
+        user={passwordResetUser}
+        onResetPassword={onResetPassword}
       />
     </>
   );

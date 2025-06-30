@@ -1,4 +1,3 @@
-
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserTable } from "../UserTable";
 import { EmptyUserState } from "./EmptyUserState";
@@ -24,6 +23,7 @@ interface UsersContentProps {
   handleDepartmentChange: (userId: string, newDepartment: string) => void;
   handleEditUser: (user: User) => void;
   deleteUser: (userId: string) => void;
+  onResetPassword: (user: User) => void;
 }
 
 export const UsersContent = ({
@@ -33,7 +33,8 @@ export const UsersContent = ({
   handleRoleChange,
   handleDepartmentChange,
   handleEditUser,
-  deleteUser
+  deleteUser,
+  onResetPassword
 }: UsersContentProps) => {
   if (isLoading) {
     return (
@@ -57,6 +58,7 @@ export const UsersContent = ({
       handleDepartmentChange={handleDepartmentChange}
       handleEditUser={handleEditUser}
       deleteUser={deleteUser}
+      onResetPassword={onResetPassword}
     />
   );
 };

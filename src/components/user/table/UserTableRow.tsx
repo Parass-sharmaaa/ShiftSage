@@ -1,4 +1,3 @@
-
 import { TableCell, TableRow } from "@/components/ui/table";
 import { User } from "@/types";
 import { RoleSelector } from "./RoleSelector";
@@ -12,6 +11,7 @@ interface UserTableRowProps {
   handleDepartmentChange: (userId: string, newDepartment: string) => void;
   handleEditUser: (user: User) => void;
   deleteUser: (userId: string) => void;
+  onResetPassword: (user: User) => void;
 }
 
 export const UserTableRow = ({
@@ -19,7 +19,8 @@ export const UserTableRow = ({
   handleRoleChange,
   handleDepartmentChange,
   handleEditUser,
-  deleteUser
+  deleteUser,
+  onResetPassword
 }: UserTableRowProps) => {
   return (
     <TableRow key={user.id}>
@@ -41,7 +42,8 @@ export const UserTableRow = ({
       <TableCell>
         <TableActions 
           onEdit={() => handleEditUser(user)} 
-          onDelete={() => deleteUser(user.id)} 
+          onDelete={() => deleteUser(user.id)}
+          onResetPassword={() => onResetPassword(user)}
         />
       </TableCell>
     </TableRow>

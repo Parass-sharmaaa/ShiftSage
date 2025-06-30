@@ -93,26 +93,28 @@ const ForgotPassword = () => {
             <form onSubmit={handleSubmit}>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">Email Address</Label>
                   <Input
                     id="email"
                     type="email"
-                    placeholder="your.email@example.com"
+                    placeholder="Enter your email address"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
+                    disabled={isLoading}
                   />
                 </div>
                 
-                {/* Debug Information (temporary for troubleshooting) */}
-                {debugInfo && (
-                  <div className="bg-gray-50 border border-gray-200 rounded-md p-3">
-                    <details>
-                      <summary className="text-sm font-medium cursor-pointer">Debug Information</summary>
-                      <pre className="text-xs mt-2 whitespace-pre-wrap">{debugInfo}</pre>
-                    </details>
+                {/* Debug Information */}
+                <details className="text-xs text-muted-foreground border rounded p-2">
+                  <summary className="cursor-pointer hover:text-foreground">Debug Information (Click to expand)</summary>
+                  <div className="mt-2 space-y-1">
+                    <p><strong>Current Origin:</strong> {window.location.origin}</p>
+                    <p><strong>Redirect URL:</strong> {window.location.origin}/reset-password</p>
+                    <p><strong>Environment:</strong> {window.location.origin.includes('localhost') ? 'Development' : 'Production'}</p>
+                    <p><strong>User Agent:</strong> {navigator.userAgent.substring(0, 50)}...</p>
                   </div>
-                )}
+                </details>
               </CardContent>
               <CardFooter className="flex-col space-y-4">
                 <Button type="submit" className="w-full" disabled={isLoading}>

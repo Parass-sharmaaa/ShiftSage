@@ -1,19 +1,14 @@
-import { Table, TableBody } from "@/components/ui/table";
-import { UserRole } from "@/types";
-import { UserTableHeader } from "./table/UserTableHeader";
+import {
+  Table,
+  TableBody,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { User } from "@/types";
 import { UserTableRow } from "./table/UserTableRow";
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: UserRole;
-  department: string;
-  position: string;
-  shift: string;
-  status: string;
-  residency: string;
-}
+import { UserTableHeader } from "./table/UserTableHeader";
+import { UserRole } from "@/types";
 
 interface UserTableProps {
   users: User[];
@@ -21,6 +16,7 @@ interface UserTableProps {
   handleDepartmentChange: (userId: string, newDepartment: string) => void;
   handleEditUser: (user: User) => void;
   deleteUser: (userId: string) => void;
+  onResetPassword: (user: User) => void;
 }
 
 export const UserTable = ({
@@ -28,7 +24,8 @@ export const UserTable = ({
   handleRoleChange,
   handleDepartmentChange,
   handleEditUser,
-  deleteUser
+  deleteUser,
+  onResetPassword
 }: UserTableProps) => {
   return (
     <Table>
@@ -42,6 +39,7 @@ export const UserTable = ({
             handleDepartmentChange={handleDepartmentChange}
             handleEditUser={handleEditUser}
             deleteUser={deleteUser}
+            onResetPassword={onResetPassword}
           />
         ))}
       </TableBody>
