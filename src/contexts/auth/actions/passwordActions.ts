@@ -11,7 +11,15 @@ export const usePasswordActions = () => {
       
       if (error) {
         logger.error('Password reset error:', { error: error.message });
-        toast.error(error.message);
+        
+        // Provide more helpful error messages based on common issues
+        if (error.message.includes('Email address not authorized')) {
+          toast.error('This email is not authorized. Please contact your administrator or configure custom SMTP.');
+        } else if (error.message.includes('rate limit')) {
+          toast.error('Too many password reset requests. Please wait before trying again.');
+        } else {
+          toast.error(`Email sending failed: ${error.message}. Please check SMTP configuration.`);
+        }
         throw error;
       }
       

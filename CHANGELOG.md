@@ -1,5 +1,13 @@
 # ShiftSage Changelog
 
+## January 27, 2025 - Password Recovery System Fixes 🔐
+- **Critical Fix**: Added missing `/forgot-password` and `/reset-password` routes to App.tsx routing configuration
+- **Authentication Enhancement**: Users can now properly access password recovery functionality through proper routing
+- **UX Improvement**: Added "Forgot your password?" link to Login component for better discoverability
+- **Security**: Password recovery system uses Supabase's secure `resetPasswordForEmail` with token-based verification
+- **Complete Flow**: Users can now request password reset via email and complete the reset process independently
+- **Admin Access Preserved**: Existing impersonation functionality for App Owners and Super Admins remains unchanged
+
 ## January 27, 2025 - Database Schema Synchronization Fix 🗄️
 - **Fixed table schema mismatches**: Updated `tableSchemas.ts` to match actual database definition for `overtime_requests` table
 - **Added missing fields**: Added `created_by_id` field with correct UUID type and foreign key constraint to profiles table
