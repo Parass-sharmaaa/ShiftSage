@@ -91,6 +91,8 @@ export interface OvertimeRequest {
   created_by_id?: string; // Person who created the request
   created_by_name?: string; // Name of the person who created the request
   created_by_role?: string; // Role of the person who created the request
+  // Add index signature to make compatible with DataTable
+  [key: string]: unknown;
 }
 
 export interface OvertimeReason {

@@ -35,6 +35,7 @@ export function useAuth() {
               role: profileData.role,
               department: profileData.department,
               company_id: profileData.company_id, // Add company_id
+              companyId: profileData.company_id, // Add companyId for backwards compatibility
               name: profileData.name || `${profileData.first_name || ''} ${profileData.last_name || ''}`.trim()
             });
             logger.info('[useAuth] Set user from session + profile');
@@ -61,6 +62,7 @@ export function useAuth() {
               role: profileData.role,
               department: profileData.department,
               company_id: profileData.company_id, // Add company_id
+              companyId: profileData.company_id, // Add companyId for backwards compatibility
               name: profileData.name || `${profileData.first_name || ''} ${profileData.last_name || ''}`.trim()
             });
             logger.info('[useAuth] Set user from profile (paras@metasage.ai)');

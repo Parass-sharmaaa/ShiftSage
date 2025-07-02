@@ -1,158 +1,169 @@
-import { useState } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import React, { useState } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Eye, EyeOff, Key, AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { User } from "@/types";
+import { Eye, EyeOff, AlertTriangle } from "lucide-react";
+import { toast } from "sonner";
 
 interface AdminPasswordResetDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  user: User | null;
+  userId: string;
+  userName: string;
   onResetPassword: (userId: string, newPassword: string) => Promise<void>;
 }
 
-export const AdminPasswordResetDialog = ({
-  open,
-  onOpenChange,
-  user,
-  onResetPassword
-}: AdminPasswordResetDialogProps) => {
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+export function AdminPasswordResetDialog({ 
+  open, 
+  onOpenChange, 
+  userId, 
+  userName,
+  onResetPassword 
+}: AdminPasswordResetDialogProps) {
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!user) return;
-    
-    if (newPassword !== confirmPassword) {
-      return; // Error will be shown in UI
-    }
-    
-    if (newPassword.length < 6) {
-      return; // Error will be shown in UI
+    if (!newPassword || !confirmPassword) {
+      toast.error('Please fill in all fields');
+      return;
     }
 
-    setIsLoading(true);
+    if (newPassword.length < 8) {
+      toast.error('Password must be at least 8 characters long');
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      toast.error('Passwords do not match');
+      return;
+    }
+
     try {
-      await onResetPassword(user.id, newPassword);
+      setIsSubmitting(true);
+      await onResetPassword(userId, newPassword);
       
-      // Reset form and close dialog
-      setNewPassword("");
-      setConfirmPassword("");
+      // Reset form
+      setNewPassword('');
+      setConfirmPassword('');
       setShowPassword(false);
+      setShowConfirmPassword(false);
+      
       onOpenChange(false);
-    } catch (error) {
-      // Error handling is done in the parent component
+    } catch {
+      // Error is already handled in the service
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
   const handleClose = () => {
-    setNewPassword("");
-    setConfirmPassword("");
+    setNewPassword('');
+    setConfirmPassword('');
     setShowPassword(false);
+    setShowConfirmPassword(false);
     onOpenChange(false);
   };
 
-  const passwordsMatch = newPassword === confirmPassword;
-  const isValidLength = newPassword.length >= 6;
-  const canSubmit = passwordsMatch && isValidLength && newPassword.length > 0;
-
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[400px]">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Key className="h-5 w-5 text-blue-600" />
-            Reset User Password
-          </DialogTitle>
+          <DialogTitle>Reset Password</DialogTitle>
           <DialogDescription>
-            Set a new password for <strong>{user?.name}</strong> ({user?.email})
+            Reset password for {userName}
           </DialogDescription>
         </DialogHeader>
         
+        <Alert>
+          <AlertTriangle className="h-4 w-4" />
+          <AlertDescription>
+            This will immediately change the user's password. Make sure to securely share the new password with them.
+          </AlertDescription>
+        </Alert>
+
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Alert className="border-yellow-200 bg-yellow-50">
-            <AlertTriangle className="h-4 w-4 text-yellow-600" />
-            <AlertDescription className="text-yellow-800">
-              The user will need to use this new password to log in. Consider sharing it securely.
-            </AlertDescription>
-          </Alert>
-          
           <div className="space-y-2">
-            <Label htmlFor="new-password">New Password</Label>
+            <Label htmlFor="newPassword">New Password</Label>
             <div className="relative">
               <Input
-                id="new-password"
+                id="newPassword"
                 type={showPassword ? "text" : "password"}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Enter new password"
+                placeholder="Enter new password (min 8 characters)"
                 required
-                minLength={6}
-                disabled={isLoading}
+                minLength={8}
               />
-              <button
+              <Button
                 type="button"
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                variant="ghost"
+                size="sm"
+                className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
                 onClick={() => setShowPassword(!showPassword)}
-                disabled={isLoading}
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" />
                 ) : (
                   <Eye className="h-4 w-4" />
                 )}
-              </button>
+              </Button>
             </div>
-            {newPassword.length > 0 && !isValidLength && (
-              <p className="text-xs text-red-500">Password must be at least 6 characters long</p>
-            )}
           </div>
-          
+
           <div className="space-y-2">
-            <Label htmlFor="confirm-password">Confirm New Password</Label>
-            <Input
-              id="confirm-password"
-              type={showPassword ? "text" : "password"}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Confirm new password"
-              required
-              minLength={6}
-              disabled={isLoading}
-            />
-            {confirmPassword.length > 0 && !passwordsMatch && (
-              <p className="text-xs text-red-500">Passwords do not match</p>
-            )}
+            <Label htmlFor="confirmPassword">Confirm Password</Label>
+            <div className="relative">
+              <Input
+                id="confirmPassword"
+                type={showConfirmPassword ? "text" : "password"}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm new password"
+                required
+                minLength={8}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              >
+                {showConfirmPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </Button>
+            </div>
           </div>
-          
-          <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
-            <Button 
-              type="button" 
-              variant="outline" 
+
+          <div className="flex justify-end space-x-2 pt-4">
+            <Button
+              type="button"
+              variant="outline"
               onClick={handleClose}
-              disabled={isLoading}
+              disabled={isSubmitting}
             >
               Cancel
             </Button>
-            <Button 
-              type="submit" 
-              disabled={!canSubmit || isLoading}
-              className="bg-blue-600 hover:bg-blue-700"
+            <Button
+              type="submit"
+              disabled={isSubmitting || !newPassword || !confirmPassword}
             >
-              {isLoading ? "Resetting..." : "Reset Password"}
+              {isSubmitting ? 'Resetting...' : 'Reset Password'}
             </Button>
-          </DialogFooter>
+          </div>
         </form>
       </DialogContent>
     </Dialog>
   );
-}; 
+} 

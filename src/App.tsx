@@ -136,7 +136,7 @@ function App() {
                   </AuthGuard>
                 } />
                 <Route path="users" element={
-                  <AuthGuard allowedRoles={['hr', 'super_admin']}>
+                  <AuthGuard allowedRoles={['super_admin']}>
                     <UserManagement />
                   </AuthGuard>
                 } />

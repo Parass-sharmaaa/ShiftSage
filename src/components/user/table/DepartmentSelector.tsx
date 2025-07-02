@@ -1,111 +1,79 @@
-import * as React from 'react';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useDepartments } from "@/hooks/useQueryHooks";
-import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
-import { Info, RefreshCw } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ChevronDown } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/auth";
 
 interface DepartmentSelectorProps {
   department: string;
-  onChange: (value: string) => void;
+  onChange: (newDepartment: string) => void;
 }
 
-// Fixed label for empty department value
-const UNASSIGNED_DEPT = "Unassigned";
+export function DepartmentSelector({ department, onChange }: DepartmentSelectorProps) {
+  const [departments, setDepartments] = useState<string[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAuth();
 
-export const DepartmentSelector = React.memo(function DepartmentSelector({ 
-  department, 
-  onChange 
-}: DepartmentSelectorProps) {
-  const { data: departments = [], isLoading, error, refetch } = useDepartments();
-  const [availableDepartments, setAvailableDepartments] = useState<string[]>([]);
-  const hasError = !!error;
-
-  // Process the current department and ensure it's a valid option
-  // This handles situations where an employee has a department not in the departments list
-  const effectiveDepartment = React.useMemo(() => {
-    if (!department || department === "" || department === "null" || department === "undefined") {
-      return UNASSIGNED_DEPT;
-    }
-    return department;
-  }, [department]);
-
-  // Ensure the current department is in the options list
   useEffect(() => {
-    if (departments) {
-      const deptList = [...departments];
+    const fetchDepartments = async () => {
+      if (!user?.companyId) return;
       
-      // Add unassigned option if not already present
-      if (!deptList.includes(UNASSIGNED_DEPT)) {
-        deptList.unshift(UNASSIGNED_DEPT);
-      }
-      
-      // Add the current department if it's not in the list (data consistency)
-      if (effectiveDepartment !== UNASSIGNED_DEPT && !deptList.includes(effectiveDepartment)) {
-        deptList.push(effectiveDepartment);
-      }
-      
-      setAvailableDepartments(deptList);
-    }
-  }, [departments, effectiveDepartment]);
+      try {
+        const { data, error } = await supabase
+          .from('departments')
+          .select('name')
+          .eq('company_id', user.companyId)
+          .order('name');
 
-  // Handler for value change
-  const handleDepartmentChange = (newValue: string) => {
-    // If user selects the "Unassigned" option, send empty string to backend
-    const valueToSend = newValue === UNASSIGNED_DEPT ? "" : newValue;
-    onChange(valueToSend);
-  };
+        if (error) throw error;
+        
+        const departmentNames = data?.map(dept => dept.name) || [];
+        setDepartments(departmentNames);
+      } catch (error) {
+        console.error('Error fetching departments:', error);
+        setDepartments([]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchDepartments();
+  }, [user?.companyId]);
+
+  const displayDepartment = department || "Unassigned";
 
   return (
-    <div className="flex items-center gap-2">
-      <Select 
-        value={effectiveDepartment} 
-        onValueChange={handleDepartmentChange}
-        disabled={isLoading}
-      >
-        <SelectTrigger className="w-[180px] bg-background text-foreground">
-          <SelectValue placeholder="Select department" />
-        </SelectTrigger>
-        <SelectContent>
-          {availableDepartments.length > 0 ? (
-            availableDepartments.map((dept) => (
-              <SelectItem key={dept} value={dept}>{dept}</SelectItem>
-            ))
-          ) : (
-            <SelectItem value={UNASSIGNED_DEPT}>{UNASSIGNED_DEPT}</SelectItem>
-          )}
-        </SelectContent>
-      </Select>
-      
-      {hasError && (
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-amber-500">
-              <Info className="h-4 w-4" />
-              <span className="sr-only">Department load error</span>
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-80 p-4">
-            <div className="space-y-2">
-              <h4 className="font-medium">Failed to load departments</h4>
-              <p className="text-sm text-muted-foreground">
-                There was a problem loading departments from the database. The selection may be unavailable or outdated.
-              </p>
-              <Button size="sm" onClick={() => refetch()}>
-                <RefreshCw className="h-4 w-4 mr-2" />
-                Retry
-              </Button>
-            </div>
-          </PopoverContent>
-        </Popover>
-      )}
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 justify-between font-normal text-left"
+          disabled={isLoading}
+        >
+          <span className="truncate">{displayDepartment}</span>
+          <ChevronDown className="h-4 w-4 ml-2 flex-shrink-0" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-48">
+        <DropdownMenuItem onClick={() => onChange("")}>
+          Unassigned
+        </DropdownMenuItem>
+        {departments.map((dept) => (
+          <DropdownMenuItem 
+            key={dept} 
+            onClick={() => onChange(dept)}
+          >
+            {dept}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
-});
+} 

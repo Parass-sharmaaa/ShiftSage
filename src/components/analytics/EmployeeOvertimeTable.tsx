@@ -2,6 +2,9 @@ import React, { useMemo } from "react"
 import { DataTable, DataTableColumn } from "@/components/ui/DataTable"
 import { DepartmentComparison } from "@/types"
 import { useAuth } from "@/contexts/auth"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Badge } from "@/components/ui/badge"
+import { User as UserIcon, Calendar, Clock, Building2 } from "lucide-react"
 
 export interface EmployeeOvertimeRow extends Record<string, unknown> {
   employeeName: string
@@ -91,36 +94,90 @@ export function EmployeeOvertimeTable({
       header: 'Employee Name',
       sortable: true,
       searchable: true,
-      className: 'font-medium'
+      className: 'text-left',
+      render: (value, row) => {
+        const getInitials = (name: string): string => {
+          if (!name) return '?';
+          const names = name.trim().split(' ');
+          if (names.length === 1) return names[0].charAt(0).toUpperCase();
+          return (names[0].charAt(0) + names[names.length - 1].charAt(0)).toUpperCase();
+        };
+
+        return (
+          <div className="flex items-center space-x-3">
+            <Avatar className="h-10 w-10 flex-shrink-0 ring-2 ring-background border-2 border-border">
+              <AvatarFallback className="bg-gradient-to-br from-blue-100 to-blue-200 text-blue-700 font-semibold">
+                {getInitials(String(value))}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex flex-col min-w-0">
+              <span className="font-semibold text-foreground truncate">{String(value)}</span>
+              <span className="text-sm text-muted-foreground truncate">
+                ID: {String(row.employeeId)}
+              </span>
+            </div>
+          </div>
+        );
+      },
+      exportRender: (value) => String(value)
     },
     {
       key: 'employeeId',
       header: 'Employee ID',
       sortable: true,
       searchable: true,
-      className: 'text-muted-foreground font-mono text-sm'
+      hidden: true, // Hide this since it's shown in the employee name column
+      render: (value) => (
+        <div className="text-center text-muted-foreground font-mono text-sm font-medium">
+          {String(value)}
+        </div>
+      ),
+      exportRender: (value) => String(value)
     },
     {
       key: 'month',
       header: 'Month',
       sortable: true,
       searchable: true,
-      className: 'text-sm'
+      render: (value) => (
+        <div className="text-center font-medium">
+          <div className="flex items-center justify-center gap-1">
+            <Calendar className="h-3 w-3 text-muted-foreground" />
+            {String(value)}
+          </div>
+        </div>
+      ),
+      exportRender: (value) => String(value)
     },
     {
       key: 'hoursWorked',
       header: 'Hours Worked',
       sortable: true,
-      className: 'font-semibold',
-      render: (value: number) => `${value.toFixed(1)}h`,
-      exportRender: (value: number) => value.toFixed(1)
+      searchable: false,
+      render: (value) => (
+        <div className="text-center">
+          <Badge variant="secondary" className="px-3 py-1.5 bg-blue-50 text-blue-700 border-blue-200 font-semibold">
+            <Clock className="h-3 w-3 mr-1" />
+            {Number(value).toFixed(1)}h
+          </Badge>
+        </div>
+      ),
+      exportRender: (value) => Number(value).toFixed(1)
     },
     {
       key: 'department',
       header: 'Department',
       sortable: true,
       searchable: true,
-      className: 'text-sm'
+      render: (value) => (
+        <div className="text-center">
+          <Badge variant="outline" className="bg-gray-50 text-gray-600 border-gray-200 whitespace-normal">
+            <Building2 className="h-3 w-3 mr-1" />
+            {String(value)}
+          </Badge>
+        </div>
+      ),
+      exportRender: (value) => String(value)
     }
   ]
 

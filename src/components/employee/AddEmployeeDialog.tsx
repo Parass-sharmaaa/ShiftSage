@@ -18,7 +18,7 @@ import logger from '@/lib/logger';
 import { Employee as ImportedEmployeeType } from "@/pages/employee/hooks/useEmployeeManagement"; // Import the correct Employee type
 
 // Custom hook for handling loading timeouts
-const useLoadingTimeout = (initialState = false, timeoutDuration = 10000) => {
+const useLoadingTimeout = (initialState = false, timeoutDuration = 20000) => { // Increased to 20 seconds
   const [isLoading, setIsLoading] = useState(initialState);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isLoadingRef = useRef(initialState);
@@ -36,27 +36,17 @@ const useLoadingTimeout = (initialState = false, timeoutDuration = 10000) => {
       clearTimeout(timeoutRef.current);
     }
     
-    // Use requestIdleCallback when available for better performance
-    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-      const requestId = window.requestIdleCallback(() => {
-        if (isLoadingRef.current) {
-          setIsLoading(false);
-          toast.error(errorMessage);
-          logger.error(errorMessage);
-        }
-      }, { timeout: timeoutDuration });
-      // Store the request ID for cleanup (convert to NodeJS.Timeout for compatibility)
-      timeoutRef.current = requestId as unknown as NodeJS.Timeout;
-    } else {
-      // Fallback to setTimeout for browsers without requestIdleCallback
-      timeoutRef.current = setTimeout(() => {
-        if (isLoadingRef.current) {
-          setIsLoading(false);
-          toast.error(errorMessage);
-          logger.error(errorMessage);
-        }
-      }, timeoutDuration);
-    }
+    // Use regular setTimeout to avoid requestIdleCallback issues
+    timeoutRef.current = setTimeout(() => {
+      if (isLoadingRef.current) {
+        setIsLoading(false);
+        // Only show timeout error if we're still in a loading state
+        logger.error('Loading timeout occurred:', { errorMessage });
+        toast.error(errorMessage, {
+          description: "This might be due to network issues. Please try again."
+        });
+      }
+    }, timeoutDuration);
   };
   
   const stopLoading = () => {
@@ -182,12 +172,18 @@ export const AddEmployeeDialog = ({
     }
   }, [open, hasInitialized]);
   
-  // Reset initialization flag when dialog closes
+  // Reset initialization flag when dialog closes and clear data
   useEffect(() => {
     if (!open) {
       setHasInitialized(false);
+      // Clear loading states to prevent unnecessary timeout notifications
+      stopLoadingDepartments();
+      stopLoadingShifts();
+      // Reset form data
+      setEmailError(null);
+      setIsSubmitting(false);
     }
-  }, [open]);
+  }, [open, stopLoadingDepartments, stopLoadingShifts]);
   
   // Fetch company ID for the current user
   useEffect(() => {
@@ -225,43 +221,55 @@ export const AddEmployeeDialog = ({
   
   // Fetch departments based on company ID
   useEffect(() => {
-    if (!companyId || !open || departments.length > 0) return;
+    if (!companyId || !open) return;
+    
+    // Only fetch if we don't have departments or dialog was just opened
+    if (departments.length > 0) return;
     
     const fetchDepartments = async () => {
-      startLoadingDepartments('Department loading timed out. Please try again.');
-      
       try {
         logger.debug('Fetching departments for company ID', { companyId });
+        
+        // Start loading with timeout
+        startLoadingDepartments('Department loading is taking longer than expected. Please check your connection and try again.');
+        
         const { data, error } = await supabase
           .from('departments')
           .select('id, name, company_id')
           .eq('company_id', companyId)
-          .eq('is_del', 'N');
+          .eq('is_del', 'N')
+          .order('name'); // Add ordering for consistent results
           
         if (error) {
-          throw error;
+          logger.error('Department fetch error:', { message: error.message, code: error.code });
+          throw new Error(`Failed to fetch departments: ${error.message}`);
         }
         
-        setDepartments(data || []);
-        logger.debug('Fetched departments', { count: data?.length || 0 });
+        const departmentData = data || [];
+        setDepartments(departmentData);
+        logger.debug('Fetched departments successfully', { count: departmentData.length });
         
-        // Set default department if available
-        if (data && data.length > 0) {
+        // Set default department if available and not already set
+        if (departmentData.length > 0 && !newEmployee.department) {
           setNewEmployee(prev => ({
             ...prev, 
-            department: data[0].name // Set to the first department name (string)
+            department: departmentData[0].name
           }));
         }
+        
       } catch (error) {
         logger.error('Error fetching departments:', error);
-        toast.error('Failed to load departments');
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+        toast.error(`Failed to load departments: ${errorMessage}`, {
+          description: "Please try refreshing the dialog or check your network connection."
+        });
       } finally {
         stopLoadingDepartments();
       }
     };
     
     fetchDepartments();
-  }, [companyId, open, startLoadingDepartments, stopLoadingDepartments, departments.length]);
+  }, [companyId, open, startLoadingDepartments, stopLoadingDepartments]);
   
   // Fetch shifts
   useEffect(() => {

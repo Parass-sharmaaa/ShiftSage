@@ -4,6 +4,7 @@ import { UserRole } from "@/types";
 import { supabase } from "@/integrations/supabase/client"
 import logger from '@/lib/logger';
 import { useEmployees } from "@/hooks/useQueryHooks";
+import { adminPasswordResetService } from "@/services/adminPasswordResetService";
 
 // Type definition for Employee
 export interface Employee {
@@ -45,6 +46,10 @@ export function useEmployeeManagement() {
   const [isChangeStatusDialogOpen, setIsChangeStatusDialogOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<null | Employee>(null);
   const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
+  
+  // Password reset state
+  const [isPasswordResetDialogOpen, setIsPasswordResetDialogOpen] = useState(false);
+  const [passwordResetEmployee, setPasswordResetEmployee] = useState<Employee | null>(null);
   
   // Use useEmployees hook for data, loading state, and refetch
   const { 
@@ -121,6 +126,21 @@ export function useEmployeeManagement() {
     logger.debug('Opening new user dialog');
     setSelectedEmployee(null);
     setIsNewUserDialogOpen(true);
+  }, []);
+
+  const handlePasswordReset = useCallback((employee: Employee) => {
+    logger.debug('Opening password reset dialog', { employee });
+    setPasswordResetEmployee(employee);
+    setIsPasswordResetDialogOpen(true);
+  }, []);
+
+  const onResetPassword = useCallback(async (userId: string, newPassword: string): Promise<void> => {
+    try {
+      await adminPasswordResetService.resetUserPassword(userId, newPassword);
+    } catch (error) {
+      // Error handling is done in the service
+      throw error;
+    }
   }, []);
 
   // Data update handlers
@@ -262,6 +282,14 @@ export function useEmployeeManagement() {
     setIsNewUserDialogOpen(open);
   };
 
+  const handlePasswordResetDialogClose = (open: boolean) => {
+    logger.debug('Password reset dialog state change', { open });
+    if (!open) {
+      setPasswordResetEmployee(null);
+    }
+    setIsPasswordResetDialogOpen(open);
+  };
+
   return {
     // State
     activeTab,
@@ -275,6 +303,10 @@ export function useEmployeeManagement() {
     users,
     isLoading,
     
+    // Password reset state
+    isPasswordResetDialogOpen,
+    passwordResetEmployee,
+    
     // Action handlers
     viewEmployeeProfile,
     handleEditUser,
@@ -282,6 +314,8 @@ export function useEmployeeManagement() {
     openChangeDepartmentDialog,
     openChangeStatusDialog,
     openNewUserDialog,
+    handlePasswordReset,
+    onResetPassword,
     saveEditedUser,
     saveDepartmentChange,
     saveStatusChange,
@@ -294,6 +328,7 @@ export function useEmployeeManagement() {
     handleChangeDeptDialogClose,
     handleChangeStatusDialogClose,
     handleNewUserDialogClose,
+    handlePasswordResetDialogClose,
     isNewUserDialogOpen
   };
 }

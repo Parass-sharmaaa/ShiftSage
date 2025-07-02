@@ -102,6 +102,7 @@ const DonutChart = ({
             outerRadius={outerRadius}
             strokeWidth={strokeWidth}
             stroke="hsl(var(--background))"
+            minAngle={8}
           >
             {showCenterLabel && (
               <Label
