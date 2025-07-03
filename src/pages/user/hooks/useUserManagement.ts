@@ -31,7 +31,7 @@ export function useUserManagement() {
   const [isChangeStatusDialogOpen, setIsChangeStatusDialogOpen] = useState(false);
   const [isPasswordResetDialogOpen, setIsPasswordResetDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<null | SystemUser>(null);
-  const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
+
   const [users, setUsers] = useState<SystemUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -255,54 +255,9 @@ export function useUserManagement() {
     }
   };
 
-  const handleNewUserDialogClose = (open: boolean) => {
-    setIsNewUserDialogOpen(open);
-  };
 
-  // Add user function for creating new users
-  const addUser = async (userData: Partial<Omit<SystemUser, 'id'>> & { email: string; name: string; role: string }) => {
-    try {
-      logger.debug('Adding new user', { userData });
-      
-      // First, create the user account in Supabase Auth
-      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-        email: userData.email,
-        password: 'DefaultPassword123!', // Use a default password - admin should reset it
-        email_confirm: true
-      });
 
-      if (authError) throw authError;
 
-      // Then update the profile with additional information
-      // Only assign department if the user is a department head
-      const isDepartmentHead = userData.role === 'department_head';
-      const assignedDepartment = isDepartmentHead ? (userData.department || '') : '';
-      
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .update({
-          name: userData.name,
-          role: userData.role,
-          department: assignedDepartment,
-          position: userData.position || '',
-          status: userData.status || 'active',
-          company_id: currentUser?.companyId,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', authData.user.id);
-
-      if (profileError) throw profileError;
-
-      // Refresh the users list
-      await fetchUsers();
-      setIsNewUserDialogOpen(false);
-      toast.success("User created successfully. Default password: DefaultPassword123!");
-    } catch (error) {
-      logger.error('Failed to create user', { error });
-      toast.error('Failed to create user');
-      throw error;
-    }
-  };
 
   return {
     activeTab,
@@ -330,9 +285,6 @@ export function useUserManagement() {
     handleChangeDeptDialogClose,
     handleChangeStatusDialogClose,
     handlePasswordResetDialogClose,
-    isNewUserDialogOpen,
-    handleNewUserDialogClose,
-    addUser,
     fetchUsers
   };
 } 

@@ -24,9 +24,7 @@ const UserManagementPage = () => {
     handleChangeDeptDialogClose,
     handleChangeStatusDialogClose,
     handlePasswordResetDialogClose,
-    isNewUserDialogOpen,
-    handleNewUserDialogClose,
-    addUser,
+
     users
   } = useUserManagement();
 
@@ -37,9 +35,6 @@ const UserManagementPage = () => {
         onEdit={handleEditUser}
         onChangeStatus={openChangeStatusDialog}
         onResetPassword={onResetPassword}
-        isNewUserDialogOpen={isNewUserDialogOpen}
-        onNewUserOpenChange={handleNewUserDialogClose}
-        addUser={addUser}
       />
       
       <UserDialogs

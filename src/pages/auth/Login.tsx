@@ -151,16 +151,6 @@ const Login = () => {
               </Button>
               
               <div className="text-center space-y-2">
-                {/* Temporarily disabled - Forgot password feature 
-                <p className="text-muted-foreground text-sm">
-                  <a 
-                    href="/forgot-password" 
-                    className="text-blue-600 hover:text-blue-800 font-medium underline-offset-4 hover:underline"
-                  >
-                    Forgot your password?
-                  </a>
-                </p>
-                */}
                 <p className="text-muted-foreground text-sm">
                   Contact your administrator if you need access
                 </p>

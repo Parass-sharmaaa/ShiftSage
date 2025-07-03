@@ -7,7 +7,6 @@ export interface AuthContextType {
   login: (email: string, password: string) => Promise<boolean>;
   register: (email: string, password: string, name: string) => Promise<void>;
   logout: () => Promise<void>;
-  resetPassword: (email: string) => Promise<void>;
   notifications: Notification[];
   unreadNotificationsCount: number;
   markNotificationAsRead: (id: string) => void;

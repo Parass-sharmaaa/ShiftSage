@@ -48,7 +48,7 @@ const DepartmentComparisonChart = forwardRef<DepartmentComparisonChartHandle, De
 
     // Return department totals sorted by hours (descending)
     return filteredData
-      .filter(dept => dept.hours > 0) // Include all departments with any overtime hours
+      .filter(dept => dept.hours > 0) // Only include departments with positive overtime hours
       .sort((a, b) => b.hours - a.hours)
       .map(dept => ({
         name: dept.department,

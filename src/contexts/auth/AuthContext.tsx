@@ -20,7 +20,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     login: actions.login,
     register: actions.register,
     logout: actions.logout,
-    resetPassword: actions.resetPassword,
     notifications: state.notifications,
     unreadNotificationsCount,
     markNotificationAsRead: actions.markNotificationAsRead,

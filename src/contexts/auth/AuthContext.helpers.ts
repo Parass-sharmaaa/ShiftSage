@@ -8,7 +8,6 @@ const defaultAuthContext: AuthContextType = {
   login: async () => false,
   register: async () => {},
   logout: async () => {},
-  resetPassword: async () => {},
   notifications: [],
   unreadNotificationsCount: 0,
   markNotificationAsRead: () => {},
