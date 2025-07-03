@@ -15,7 +15,6 @@ import { useEmployees } from "@/contexts/employees/EmployeesContext";
 import { FixedSizeList as List } from 'react-window';
 import InfiniteLoader from 'react-window-infinite-loader';
 import { debounce } from 'lodash';
-import { useAuth } from "@/contexts/auth";
 
 interface EmployeeTableProps {
   handleDepartmentChange: (employeeId: string, newDepartment: string) => void;
@@ -34,18 +33,12 @@ const COL_WIDTHS = {
   actions: '10%'
 };
 
-const TOTAL_WIDTH = '100%';
-
-
-
 export const EmployeeTable = React.memo(function EmployeeTable({
-  handleDepartmentChange,
   viewEmployeeProfile,
   handleEditUser,
   viewOvertimeHistory,
   openChangeStatusDialog
 }: EmployeeTableProps) {
-  const { user } = useAuth();
   const { 
     employees, 
     sortField: contextSortField, 
@@ -240,8 +233,7 @@ export const EmployeeTable = React.memo(function EmployeeTable({
         </div>
       </div>
     );
-  }, [employees, handleDepartmentChange, isItemLoaded, openChangeStatusDialog, handleEditUser, viewEmployeeProfile, viewOvertimeHistory, getStatusBadge, getInitials]);
-
+  }, []);
   return (
     <div className="w-full rounded-lg border bg-card shadow-sm">
       {/* Enhanced Table Header */}

@@ -55,8 +55,6 @@ export function UserTabs({
       <UserTable
         users={users}
         viewUserProfile={onViewProfile}
-        handleEditUser={onEdit}
-        openChangeStatusDialog={onChangeStatus}
         onResetPassword={onResetPassword}
       />
 

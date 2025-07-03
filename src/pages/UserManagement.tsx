@@ -12,7 +12,6 @@ const UserManagementPage = () => {
     selectedUser,
     viewUserProfile,
     handleEditUser,
-    openChangeDepartmentDialog,
     openChangeStatusDialog,
     saveEditedUser,
     saveDepartmentChange,
@@ -24,8 +23,6 @@ const UserManagementPage = () => {
     handleChangeDeptDialogClose,
     handleChangeStatusDialogClose,
     handlePasswordResetDialogClose,
-
-    users
   } = useUserManagement();
 
   return (

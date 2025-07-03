@@ -3,7 +3,6 @@ import { useProfileFetching } from "./useProfileFetching";
 import { useAuthBasicActions } from "./actions/authBasicActions";
 import { useNotificationActions } from "./actions/notificationActions";
 import { useRoleActions } from "./actions/roleActions";
-import { usePasswordActions } from "./actions/passwordActions";
 
 export const useAuthActions = (
   setUser: React.Dispatch<React.SetStateAction<UserProfile | null>>,
@@ -24,13 +23,11 @@ export const useAuthActions = (
   // Create other action modules
   const notificationActions = useNotificationActions(setNotifications);
   const roleActions = useRoleActions(setUser);
-  const passwordActions = usePasswordActions();
 
   // Return all actions and utilities
   return {
     ...basicActions,
     ...notificationActions,
-    ...passwordActions,
     switchRole: (role: UserRole) => roleActions.switchRole(role, basicActions.getCurrentUser()),
     impersonateUser: (userId: string) => roleActions.impersonateUser(userId, basicActions.getCurrentUser()),
     fetchUserProfile: profileUtils.fetchUserProfile,

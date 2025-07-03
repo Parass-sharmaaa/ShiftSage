@@ -243,7 +243,7 @@ export function RequestTable({
     header: 'Status',
     sortable: true,
     searchable: true,
-    render: (value, request) => <StatusBadge status={String(value)} />,
+    render: (value) => <StatusBadge status={String(value)} />,
     exportRender: (value) => String(value)
   });
 

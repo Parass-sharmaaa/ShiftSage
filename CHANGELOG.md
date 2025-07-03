@@ -1,6 +1,7 @@
 # ShiftSage Changelog
 
 ## July 3, 2025
+- Fixed test failures in FT007-SessionPersistence by adding UserTable mock and correcting prop usage.
 - Removed all self-service password reset functionality; only admin reset remains.
 - Removed all add user functionality from User Management.
 

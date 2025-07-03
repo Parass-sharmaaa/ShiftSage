@@ -4,7 +4,7 @@ import { DepartmentComparison } from "@/types"
 import { useAuth } from "@/contexts/auth"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { User as UserIcon, Calendar, Clock, Building2 } from "lucide-react"
+import { Calendar, Clock, Building2 } from "lucide-react"
 
 export interface EmployeeOvertimeRow extends Record<string, unknown> {
   employeeName: string

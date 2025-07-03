@@ -135,12 +135,7 @@ export function useEmployeeManagement() {
   }, []);
 
   const onResetPassword = useCallback(async (userId: string, newPassword: string): Promise<void> => {
-    try {
-      await adminPasswordResetService.resetUserPassword(userId, newPassword);
-    } catch (error) {
-      // Error handling is done in the service
-      throw error;
-    }
+    await adminPasswordResetService.resetUserPassword(userId, newPassword);
   }, []);
 
   // Data update handlers

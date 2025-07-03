@@ -2,7 +2,7 @@ import React, { useState, useMemo } from "react";
 import { useAuth } from "@/contexts/auth/useAuth";
 import { useDailyOvertimeRecords } from "@/hooks/useQueryHooks";
 import { Button } from "@/components/ui/button";
-import { Download, RefreshCw, Calendar, User as UserIcon, Building2, Clock, UserCheck, ShieldCheck } from "lucide-react";
+import { Download, RefreshCw, Calendar, Building2, Clock, UserCheck, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { exportSecureCSV, type CsvExportConfig } from "@/utils/csvSecurity";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";

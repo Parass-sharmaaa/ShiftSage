@@ -16,16 +16,12 @@ import { DataTable, DataTableColumn } from "@/components/ui/DataTable";
 interface UserTableProps {
   users: SystemUser[];
   viewUserProfile: (user: SystemUser) => void;
-  handleEditUser: (user: SystemUser) => void;
-  openChangeStatusDialog: (user: SystemUser) => void;
   onResetPassword: (user: SystemUser) => void;
 }
 
 export const UserTable = React.memo(function UserTable({
   users,
   viewUserProfile,
-  handleEditUser,
-  openChangeStatusDialog,
   onResetPassword
 }: UserTableProps) {
 

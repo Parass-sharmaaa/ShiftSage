@@ -269,7 +269,7 @@ export const AddEmployeeDialog = ({
     };
     
     fetchDepartments();
-  }, [companyId, open, startLoadingDepartments, stopLoadingDepartments]);
+  }, [companyId, open, startLoadingDepartments, stopLoadingDepartments, departments.length, newEmployee.department]);
   
   // Fetch shifts
   useEffect(() => {
