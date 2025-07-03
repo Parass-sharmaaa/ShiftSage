@@ -87,7 +87,7 @@ export function RequestTable({
   onActionComplete
 }: RequestTableProps) {
   const { user } = useAuth();
-  const { approveOvertimeRequest, rejectOvertimeRequest } = useOvertime();
+  const { approveOvertimeRequest, rejectOvertimeRequest, refreshRequests } = useOvertime();
   const isSuperAdmin = user?.role === 'super_admin';
   const [selectedRequest, setSelectedRequest] = useState<OvertimeRequest | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -153,7 +153,7 @@ export function RequestTable({
       className: 'text-left',
       render: (value, request) => {
         const employeeName = request.employeeName || request.employee_name || `Employee ${request.employeeId?.substring(0, 4) || 'Unknown'}`;
-    return (
+        return (
           <div className="flex items-center space-x-3">
             <Avatar className="h-10 w-10 flex-shrink-0 ring-2 ring-background border-2 border-border">
               <AvatarFallback className="bg-gradient-to-br from-blue-100 to-blue-200 text-blue-700 font-semibold">
@@ -163,7 +163,7 @@ export function RequestTable({
             <div className="flex flex-col min-w-0">
               <span className="font-semibold text-foreground truncate">{employeeName}</span>
               <span className="text-sm text-muted-foreground truncate">
-                ID: {request.employee_id ? request.employee_id.slice(0, 8) + '...' : 'Unknown'}
+                ID: {String(request.employee_display_id || 'Unknown')}
               </span>
             </div>
           </div>
@@ -395,12 +395,12 @@ export function RequestTable({
             showSearch: true,
             showColumnVisibility: true,
             showExport: true,
-            showRefresh: false,
+            showRefresh: true,
             emptyStateMessage: "No overtime requests found",
             noSearchResultsMessage: "No requests match your search criteria",
             exportFilename: 'overtime_requests'
           }}
-          onRefresh={onActionComplete}
+          onRefresh={async () => { await refreshRequests(); }}
         />
       </div>
 

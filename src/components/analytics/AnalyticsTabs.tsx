@@ -76,16 +76,19 @@ const AnalyticsTabs = ({
             )}
             whileHover={{ scale: isActive ? 1 : 1.05 }}
             whileTap={{ scale: 0.98 }}
+            transition={{ duration: 0.15, ease: "easeOut" }}
+            style={{ willChange: "transform" }}
           >
             {isActive && (
               <motion.span
                 className="absolute inset-0 bg-primary rounded-full"
                 layoutId={`${layoutIdPrefix}-activePill`}
                 transition={{
-                  type: "spring",
-                  stiffness: 500,
-                  damping: 30
+                  type: "tween",
+                  duration: 0.15,
+                  ease: "easeOut"
                 }}
+                style={{ willChange: "transform, opacity" }}
               />
             )}
             <span className={cn("relative z-10", isActive && "text-primary-foreground")}>

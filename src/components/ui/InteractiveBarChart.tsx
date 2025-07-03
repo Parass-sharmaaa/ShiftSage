@@ -107,8 +107,9 @@ export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = ({
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.5 }}
+      transition={{ duration: 0.15, ease: "easeOut" }}
       className="h-full"
+      style={{ willChange: "opacity" }}
     >
       {!hasData ? (
         <div className="flex items-center justify-center h-full flex-col">

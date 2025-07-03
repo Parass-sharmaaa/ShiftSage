@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useMemo, memo } from "react"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/contexts/auth"
 import { NavLink, useLocation } from "react-router-dom"
@@ -17,328 +17,202 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import ShiftSageLogo from "@/images/Shift-Sage.png"
-import { motion } from "framer-motion"
+
+// Memoized sidebar link component for better performance
+const SidebarLink = memo(({ 
+  link, 
+  isActive, 
+  collapsed
+}: {
+  link: { path: string; icon: JSX.Element; label: string };
+  isActive: boolean;
+  collapsed: boolean;
+}) => {
+  const linkClass = cn(
+    "flex items-center gap-3 px-4 py-2.5 text-sm font-medium rounded-md transition-all duration-150",
+    isActive 
+      ? "bg-primary/10 text-primary shadow-sm" 
+      : "text-muted-foreground hover:text-foreground hover:bg-accent",
+    collapsed && "justify-center px-2"
+  );
+
+  return (
+    <NavLink
+      to={link.path}
+      className={linkClass}
+      title={collapsed ? link.label : undefined}
+    >
+      {link.icon}
+      {!collapsed && (
+        <span>
+          {link.label}
+        </span>
+      )}
+      {!collapsed && isActive && (
+        <div 
+          className="ml-auto"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </div>
+      )}
+    </NavLink>
+  );
+});
+
+SidebarLink.displayName = "SidebarLink";
+
+// Memoized sidebar section component
+const SidebarSection = memo(({ 
+  title, 
+  links, 
+  collapsed, 
+  isActive
+}: {
+  title?: string;
+  links: Array<{ path: string; icon: JSX.Element; label: string }>;
+  collapsed: boolean;
+  isActive: (path: string) => boolean;
+}) => (
+  <div className={cn("py-2", collapsed && "px-2")}>
+    {!collapsed && title && (
+      <h2 className="mb-1 text-[13px] font-semibold tracking-widest text-gray-500 uppercase border-l-2 border-gray-300/60 pl-4 bg-transparent">
+        {title}
+      </h2>
+    )}
+    <div className="space-y-1 px-1 mt-5">
+      {links.map((link) => (
+        <SidebarLink
+          key={link.path}
+          link={link}
+          isActive={isActive(link.path)}
+          collapsed={collapsed}
+        />
+      ))}
+    </div>
+  </div>
+));
+
+SidebarSection.displayName = "SidebarSection";
 
 export function Sidebar({ className }: React.HTMLAttributes<HTMLDivElement>) {
   const { user } = useAuth()
   const location = useLocation()
-  const [collapsed, setCollapsed] = useState(false)
-  const [hoveredItem, setHoveredItem] = useState<string | null>(null)
 
-  if (!user) return null
+  // Memoized menu links for better performance
+  const menuSections = useMemo(() => {
+    // Common links for all users
+    const commonLinks = [
+      { path: "/", icon: <HomeIcon className="h-4 w-4" />, label: "Home" },
+      { path: "/audit", icon: <PieChartIcon className="h-4 w-4" />, label: "Audit" }
+      ];
+    
+    // Department Head specific links
+      const departmentHeadLinks: Array<{ path: string; icon: JSX.Element; label: string }> = [
+      // Department page has been removed as requested
+      ];
 
-  const toggleSidebar = () => {
-    setCollapsed(!collapsed)
-  }
+    // Plant Manager links
+    const plantManagerLinks = [
+      { path: "/pending-requests", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Pending Requests" }
+      // Department page has been removed as requested
+      ];
+    
+    // HR links
+    const hrLinks = [
+      { path: "/pending-requests", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Pending Requests" },
+      { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
+      { path: "/reports", icon: <FileTextIcon className="h-4 w-4" />, label: "Reports" },
+      { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Company Settings" },
+      ];
+
+    // Super Admin links
+    const superAdminLinks = [
+      { path: "/pending-requests", icon: <ShieldCheck className="h-4 w-4" />, label: "Approvals" },
+      { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
+      { path: "/users", icon: <ShieldCheck className="h-4 w-4" />, label: "User Management" },
+      { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Settings" },
+      ];
+    
+    // App Owner links - Removed Configure Users
+    const appOwnerLinks = [
+      { path: "/companies", icon: <Building className="h-4 w-4" />, label: "Companies" },
+      { path: "/impersonate", icon: <Crown className="h-4 w-4" />, label: "Impersonate Users" },
+      { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Settings" },
+      ];
+
+      const sections = [
+        { title: undefined, links: commonLinks }
+      ];
+
+      if (user?.role === 'department_head' && departmentHeadLinks.length > 0) {
+        sections.push({ title: "Department", links: departmentHeadLinks });
+      }
+      if (user?.role === 'plant_manager') {
+        sections.push({ title: "Management", links: plantManagerLinks });
+      }
+      if (user?.role === 'hr') {
+        sections.push({ title: "HR Tools", links: hrLinks });
+      }
+      if (user?.role === 'super_admin') {
+        sections.push({ title: "Administration", links: superAdminLinks });
+      }
+      if (user?.role === 'app_owner') {
+        sections.push({ title: "App Owner", links: appOwnerLinks });
+      }
+
+      return sections;
+    }, [user?.role]);
+
+  if (!user) return null;
 
   const isActive = (path: string) => {
     return location.pathname === path
   }
 
-  const linkClass = (path: string) => {
-    const isItemActive = isActive(path);
-    const isItemHovered = hoveredItem === path;
-    
-    return cn(
-      "flex items-center gap-3 px-4 py-2.5 text-sm font-medium rounded-md transition-all duration-200",
-      isItemActive 
-        ? "bg-primary/10 text-primary shadow-sm" 
-        : "text-muted-foreground hover:text-foreground",
-      (isItemHovered && !isItemActive) && "bg-accent",
-      collapsed && "justify-center px-2"
-    )
-  }
-
-  // Common links for all users
-  const commonLinks = [
-    { path: "/", icon: <HomeIcon className="h-4 w-4" />, label: "Home" },
-    { path: "/audit", icon: <PieChartIcon className="h-4 w-4" />, label: "Audit" }
-  ]
-  
-  // Department Head specific links
-  const departmentHeadLinks = [
-    // Department page has been removed as requested
-  ]
-
-  // Plant Manager links
-  const plantManagerLinks = [
-    { path: "/pending-requests", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Pending Requests" }
-    // Department page has been removed as requested
-  ]
-  
-  // HR links
-  const hrLinks = [
-    { path: "/pending-requests", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Pending Requests" },
-    { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
-    { path: "/reports", icon: <FileTextIcon className="h-4 w-4" />, label: "Reports" },
-    { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Company Settings" },
-  ]
-
-  // Super Admin links
-  const superAdminLinks = [
-    { path: "/pending-requests", icon: <ShieldCheck className="h-4 w-4" />, label: "Approvals" },
-    { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
-    { path: "/users", icon: <ShieldCheck className="h-4 w-4" />, label: "User Management" },
-    { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Settings" },
-  ]
-  
-  // App Owner links - Removed Configure Users
-  const appOwnerLinks = [
-    { path: "/companies", icon: <Building className="h-4 w-4" />, label: "Companies" },
-    { path: "/impersonate", icon: <Crown className="h-4 w-4" />, label: "Impersonate Users" },
-    { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Settings" },
-  ]
-
-  const sidebarVariants = {
-    expanded: { width: 256 },
-    collapsed: { width: 64 }
-  };
-
-  const logoContainerVariants = {
-    expanded: { justifyContent: "flex-start" },
-    collapsed: { justifyContent: "center" }
-  };
-
-  const logoTextVariants = {
-    expanded: { opacity: 1, display: "block" },
-    collapsed: { opacity: 0, display: "none", transition: { duration: 0.1 } }
-  };
-
-  const iconMotionProps = {
-    initial: { scale: 1 },
-    whileHover: { scale: 1.15 },
-    transition: { 
-      type: "spring" as const, 
-      stiffness: 400, 
-      damping: 10 
-    }
-  };
-
   return (
-    <motion.aside
+    <aside
       className={cn(
-        "py-0 h-full flex flex-col bg-background/80 border-r backdrop-blur-sm transition-all",
+        "py-0 h-full flex flex-col bg-background/80 border-r backdrop-blur-sm",
         className
       )}
-      variants={sidebarVariants}
-      initial={collapsed ? "collapsed" : "expanded"}
-      animate={collapsed ? "collapsed" : "expanded"}
-      transition={{ type: "spring", stiffness: 300, damping: 30 }}
+      style={{ width: 256 }}
     >
       <div className="h-16 flex items-center border-b px-4">
-        <motion.div 
-          className="flex items-center w-full"
-          variants={logoContainerVariants}
-          animate={collapsed ? "collapsed" : "expanded"}
-        >
-          <NavLink to="/" className="flex items-center focus:outline-none" aria-label="Go to home page">
-            <motion.img 
-              src={ShiftSageLogo} 
-              alt="ShiftSage Logo" 
-              className={`transition-all ${collapsed ? "h-9 w-9" : "h-10 w-10 mr-3"}`}
-              whileHover={{ scale: 1.05 }}
-              transition={{ type: "spring", stiffness: 400, damping: 10 }}
-            />
-            <motion.span 
-              className="font-bold text-xl tracking-tight"
-              variants={logoTextVariants}
-              animate={collapsed ? "collapsed" : "expanded"}
-            >
-              ShiftSage
-            </motion.span>
+        <div className="flex items-center w-full justify-center text-center">
+          <NavLink to="/" className="focus:outline-none" aria-label="Go to home page">
+            <div className="flex items-center justify-center gap-2">
+              <img 
+                src={ShiftSageLogo} 
+                alt="ShiftSage Logo" 
+                className="transition-all duration-150 h-10 w-10"
+              />
+              <span className="font-bold text-2xl tracking-tight">
+                ShiftSage
+              </span>
+            </div>
           </NavLink>
-        </motion.div>
-      </div>
-      <div className="flex-1 overflow-y-auto py-4 scrollbar-thin">
-        <div className="space-y-6">
-          <div className={cn("px-3 py-2", collapsed && "px-2")}>
-            <div className="flex items-center justify-between mb-4 px-1">
-              {!collapsed && (
-                <h2 className="text-xs uppercase font-semibold tracking-wider text-muted-foreground pl-2">
-                  Main Menu
-                </h2>
-              )}
-              <motion.div {...iconMotionProps}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={toggleSidebar}
-                  className="h-8 w-8 p-0 rounded-full"
-                  aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                >
-                  <PanelLeftIcon className={`h-4 w-4 transition-transform duration-200 ${collapsed ? "rotate-180" : ""}`} />
-                </Button>
-              </motion.div>
-            </div>
-            <div className="space-y-1 px-1">
-              {/* Common links for all users */}
-              {commonLinks.map((link) => (
-                <NavLink
-                  key={link.path}
-                  to={link.path}
-                  className={linkClass(link.path)}
-                  title={collapsed ? link.label : undefined}
-                  onMouseEnter={() => setHoveredItem(link.path)}
-                  onMouseLeave={() => setHoveredItem(null)}
-                >
-                  <motion.div {...iconMotionProps}>
-                    {link.icon}
-                  </motion.div>
-                  {!collapsed && (
-                    <span>{link.label}</span>
-                  )}
-                  {!collapsed && isActive(link.path) && (
-                    <motion.div 
-                      className="ml-auto"
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.2 }}
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </motion.div>
-                  )}
-                </NavLink>
-              ))}
-              
-              {/* Department Head specific links */}
-              {user.role === 'department_head' && 
-                departmentHeadLinks.map((link) => (
-                  <NavLink
-                    key={link.path}
-                    to={link.path}
-                    className={linkClass(link.path)}
-                    title={collapsed ? link.label : undefined}
-                    onMouseEnter={() => setHoveredItem(link.path)}
-                    onMouseLeave={() => setHoveredItem(null)}
-                  >
-                    <motion.div {...iconMotionProps}>
-                      {link.icon}
-                    </motion.div>
-                    {!collapsed && <span>{link.label}</span>}
-                    {!collapsed && isActive(link.path) && <ChevronRight className="ml-auto h-4 w-4" />}
-                  </NavLink>
-                ))}
-            </div>
-          </div>
-
-          {/* Plant Manager menu section */}
-          {user.role === 'plant_manager' && (
-            <div className={cn("px-3 py-2", collapsed && "px-2")}>
-              {!collapsed && (
-                <h2 className="mb-2 px-3 text-xs uppercase font-semibold tracking-wider text-muted-foreground">
-                  Management
-                </h2>
-              )}
-              <div className="space-y-1 px-1">
-                {plantManagerLinks.map((link) => (
-                  <NavLink
-                    key={link.path}
-                    to={link.path}
-                    className={linkClass(link.path)}
-                    title={collapsed ? link.label : undefined}
-                    onMouseEnter={() => setHoveredItem(link.path)}
-                    onMouseLeave={() => setHoveredItem(null)}
-                  >
-                    <motion.div {...iconMotionProps}>
-                      {link.icon}
-                    </motion.div>
-                    {!collapsed && <span>{link.label}</span>}
-                    {!collapsed && isActive(link.path) && <ChevronRight className="ml-auto h-4 w-4" />}
-                  </NavLink>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* HR menu section */}
-          {user.role === 'hr' && (
-            <div className={cn("px-3 py-2", collapsed && "px-2")}>
-              {!collapsed && (
-                <h2 className="mb-2 px-3 text-xs uppercase font-semibold tracking-wider text-muted-foreground">
-                  HR Tools
-                </h2>
-              )}
-              <div className="space-y-1 px-1">
-                {hrLinks.map((link) => (
-                  <NavLink
-                    key={link.path}
-                    to={link.path}
-                    className={linkClass(link.path)}
-                    title={collapsed ? link.label : undefined}
-                    onMouseEnter={() => setHoveredItem(link.path)}
-                    onMouseLeave={() => setHoveredItem(null)}
-                  >
-                    <motion.div {...iconMotionProps}>
-                      {link.icon}
-                    </motion.div>
-                    {!collapsed && <span>{link.label}</span>}
-                    {!collapsed && isActive(link.path) && <ChevronRight className="ml-auto h-4 w-4" />}
-                  </NavLink>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Super Admin menu section */}
-          {user.role === 'super_admin' && (
-            <div className={cn("px-3 py-2", collapsed && "px-2")}>
-              {!collapsed && (
-                <h2 className="mb-2 px-3 text-xs uppercase font-semibold tracking-wider text-muted-foreground">
-                  Administration
-                </h2>
-              )}
-              <div className="space-y-1 px-1">
-                {superAdminLinks.map((link) => (
-                  <NavLink
-                    key={link.path}
-                    to={link.path}
-                    className={linkClass(link.path)}
-                    title={collapsed ? link.label : undefined}
-                    onMouseEnter={() => setHoveredItem(link.path)}
-                    onMouseLeave={() => setHoveredItem(null)}
-                  >
-                    <motion.div {...iconMotionProps}>
-                      {link.icon}
-                    </motion.div>
-                    {!collapsed && <span>{link.label}</span>}
-                    {!collapsed && isActive(link.path) && <ChevronRight className="ml-auto h-4 w-4" />}
-                  </NavLink>
-                ))}
-              </div>
-            </div>
-          )}
-          
-          {/* App Owner menu section */}
-          {user.role === 'app_owner' && (
-            <div className={cn("px-3 py-2", collapsed && "px-2")}>
-              {!collapsed && (
-                <h2 className="mb-2 px-3 text-xs uppercase font-semibold tracking-wider text-muted-foreground">
-                  App Owner
-                </h2>
-              )}
-              <div className="space-y-1 px-1">
-                {appOwnerLinks.map((link) => (
-                  <NavLink
-                    key={link.path}
-                    to={link.path}
-                    className={linkClass(link.path)}
-                    title={collapsed ? link.label : undefined}
-                    onMouseEnter={() => setHoveredItem(link.path)}
-                    onMouseLeave={() => setHoveredItem(null)}
-                  >
-                    <motion.div {...iconMotionProps}>
-                      {link.icon}
-                    </motion.div>
-                    {!collapsed && <span>{link.label}</span>}
-                    {!collapsed && isActive(link.path) && <ChevronRight className="ml-auto h-4 w-4" />}
-                  </NavLink>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </div>
-    </motion.aside>
+      <div className="flex-1 overflow-y-auto">
+        <div className="space-y-6">
+          <SidebarSection
+            title="Main Menu"
+            links={menuSections[0].links}
+            collapsed={false}
+            isActive={isActive}
+          />
+          {menuSections.slice(1).map((section, index) => (
+            <SidebarSection
+              key={index}
+              title={section.title}
+              links={section.links}
+              collapsed={false}
+              isActive={isActive}
+            />
+          ))}
+        </div>
+      </div>
+    </aside>
   )
 }
 

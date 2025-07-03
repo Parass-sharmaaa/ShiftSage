@@ -84,9 +84,9 @@ const DonutChart = ({
     <motion.div
       initial={{ opacity: 0, scale: 0.8 }}
       animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.5 }}
+      transition={{ duration: 0.15, ease: "easeOut" }}
       className={`w-full ${className}`}
-      style={{ height }}
+      style={{ height, willChange: "opacity, transform" }}
     >
       <ChartContainer config={chartConfig} className="w-full h-full">
         <PieChart>
