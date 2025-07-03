@@ -4,7 +4,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination"
-import { Download, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react"
+import { 
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+  DropdownMenuCheckboxItem
+} from "@/components/ui/dropdown-menu";
+import { Download, Search, ArrowUpDown, ArrowUp, ArrowDown, ChevronDown, RefreshCw } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { exportSecureCSV, type CsvExportConfig } from "@/utils/csvSecurity"
@@ -17,6 +23,7 @@ export interface DataTableColumn<T> {
   className?: string
   render?: (value: unknown, row: T) => React.ReactNode
   exportRender?: (value: unknown, row: T) => string | number
+  hidden?: boolean // For column visibility
 }
 
 export interface DataTableConfig {
@@ -27,7 +34,11 @@ export interface DataTableConfig {
   showSearch?: boolean
   showExport?: boolean
   showPagination?: boolean
+  showColumnVisibility?: boolean
+  showRefresh?: boolean
   exportFilename?: string
+  emptyStateMessage?: string
+  noSearchResultsMessage?: string
 }
 
 interface DataTableProps<T> {
@@ -37,6 +48,7 @@ interface DataTableProps<T> {
   isLoading?: boolean
   className?: string
   config?: DataTableConfig
+  onRefresh?: () => void | Promise<void>
 }
 
 type SortDirection = 'asc' | 'desc'
@@ -47,7 +59,8 @@ export function DataTable<T extends Record<string, unknown>>({
   title,
   isLoading = false,
   className,
-  config = {}
+  config = {},
+  onRefresh
 }: DataTableProps<T>) {
   const {
     searchPlaceholder = "Search...",
@@ -57,16 +70,31 @@ export function DataTable<T extends Record<string, unknown>>({
     showSearch = true,
     showExport = true,
     showPagination = true,
-    exportFilename = 'data'
+    showColumnVisibility = true,
+    showRefresh = false,
+    exportFilename = 'data',
+    emptyStateMessage = "No data available",
+    noSearchResultsMessage = "No results found matching your search"
   } = config
 
   const [searchQuery, setSearchQuery] = useState<string>("")
   const [currentPage, setCurrentPage] = useState<number>(1)
   const [sortField, setSortField] = useState<string>(defaultSortField)
   const [sortDirection, setSortDirection] = useState<SortDirection>(defaultSortDirection)
+  const [columnVisibility, setColumnVisibility] = useState<Record<string, boolean>>(() => {
+    // Initialize column visibility based on hidden property
+    const initialVisibility: Record<string, boolean> = {}
+    columns.forEach(col => {
+      initialVisibility[String(col.key)] = !col.hidden
+    })
+    return initialVisibility
+  })
 
   // Get searchable columns
   const searchableColumns = columns.filter(col => col.searchable !== false)
+
+  // Get visible columns
+  const visibleColumns = columns.filter(col => columnVisibility[String(col.key)] !== false)
 
   // Handle sorting
   const handleSort = (field: string) => {
@@ -84,11 +112,29 @@ export function DataTable<T extends Record<string, unknown>>({
     if (!column?.sortable) return null
     
     if (sortField !== field) {
-      return <ArrowUpDown className="h-4 w-4 ml-1 text-muted-foreground" />
+      return <ArrowUpDown className="h-4 w-4 ml-2 text-muted-foreground" />
     }
     return sortDirection === 'asc' 
-      ? <ArrowUp className="h-4 w-4 ml-1 text-primary" />
-      : <ArrowDown className="h-4 w-4 ml-1 text-primary" />
+      ? <ArrowUp className="h-4 w-4 ml-2 text-primary" />
+      : <ArrowDown className="h-4 w-4 ml-2 text-primary" />
+  }
+
+  // Handle refresh
+  const handleRefresh = async () => {
+    if (!onRefresh) return
+    
+    try {
+      await toast.promise(
+        Promise.resolve(onRefresh()),
+        {
+          loading: 'Refreshing data...',
+          success: 'Data refreshed successfully',
+          error: 'Failed to refresh data',
+        }
+      );
+    } catch (error) {
+      console.error('Refresh failed:', error)
+    }
   }
 
   // Filter data based on search query with memoized intermediate results
@@ -105,9 +151,8 @@ export function DataTable<T extends Record<string, unknown>>({
             const value = String(row[col.key] || '').toLowerCase();
             // Match all terms (AND logic) with more precise matching
             return queryTerms.every(term => {
-              // Use regex to match whole words or partials, but not just substrings
-              const regex = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
-              return regex.test(value);
+              // Use simple includes for more flexible search
+              return value.includes(term);
             });
           })
         );
@@ -128,8 +173,8 @@ export function DataTable<T extends Record<string, unknown>>({
         if (typeof aValue === 'number' && typeof bValue === 'number') {
           return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
         } else {
-          aValue = String(aValue).toLowerCase();
-          bValue = String(bValue).toLowerCase();
+          aValue = String(aValue || '').toLowerCase();
+          bValue = String(bValue || '').toLowerCase();
           if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
           if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
           return 0;
@@ -189,9 +234,9 @@ export function DataTable<T extends Record<string, unknown>>({
     }
 
     try {
-      const headers = columns.map(col => col.header)
+      const headers = visibleColumns.map(col => col.header)
       const csvData = filteredAndSortedData.map(row => 
-        columns.map(col => {
+        visibleColumns.map(col => {
           const value = row[col.key]
           if (col.exportRender) {
             return col.exportRender(value, row)
@@ -228,11 +273,11 @@ export function DataTable<T extends Record<string, unknown>>({
 
   return (
     <Card className={cn("w-full", className)}>
-      {(title || showSearch || showExport) && (
+      {(title || showSearch || showExport || showColumnVisibility || showRefresh) && (
         <CardHeader className="pb-4">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             {title && <CardTitle className="text-lg font-semibold">{title}</CardTitle>}
-            {(showSearch || showExport) && (
+            {(showSearch || showExport || showColumnVisibility || showRefresh) && (
               <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                 {showSearch && (
                   <div className="relative">
@@ -248,18 +293,59 @@ export function DataTable<T extends Record<string, unknown>>({
                     />
                   </div>
                 )}
-                {showExport && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleExport}
-                    disabled={!filteredAndSortedData.length}
-                    className="whitespace-nowrap"
-                  >
-                    <Download className="h-4 w-4 mr-2" />
-                    Export CSV
-                  </Button>
-                )}
+                <div className="flex items-center gap-2">
+                  {showRefresh && onRefresh && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleRefresh}
+                      className="whitespace-nowrap"
+                    >
+                      <RefreshCw className="h-4 w-4 mr-2" />
+                      Refresh
+                    </Button>
+                  )}
+                  {showExport && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleExport}
+                      disabled={!filteredAndSortedData.length}
+                      className="whitespace-nowrap"
+                    >
+                      <Download className="h-4 w-4 mr-2" />
+                      Export CSV
+                    </Button>
+                  )}
+                  {showColumnVisibility && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" size="sm">
+                          Columns <ChevronDown className="ml-2 h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {columns.map((column) => {
+                          return (
+                            <DropdownMenuCheckboxItem
+                              key={String(column.key)}
+                              className="capitalize"
+                              checked={columnVisibility[String(column.key)] !== false}
+                              onCheckedChange={(value) =>
+                                setColumnVisibility(prev => ({
+                                  ...prev,
+                                  [String(column.key)]: !!value
+                                }))
+                              }
+                            >
+                              {column.header}
+                            </DropdownMenuCheckboxItem>
+                          )
+                        })}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -270,7 +356,7 @@ export function DataTable<T extends Record<string, unknown>>({
         {filteredAndSortedData.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-center">
             <div className="text-muted-foreground mb-2">
-              {searchQuery ? "No results found matching your search" : "No data available"}
+              {searchQuery ? noSearchResultsMessage : emptyStateMessage}
             </div>
             {searchQuery && (
               <Button 
@@ -290,19 +376,19 @@ export function DataTable<T extends Record<string, unknown>>({
             <div className="relative w-full overflow-auto">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    {columns.map((column) => (
+                  <TableRow className="bg-muted/50 border-b">
+                    {visibleColumns.map((column) => (
                       <TableHead 
                         key={String(column.key)}
                         className={cn(
-                          "text-center",
-                          column.sortable !== false ? "cursor-pointer hover:bg-muted/50 select-none" : "",
+                          "text-center font-semibold text-sm py-3 h-auto border-0",
+                          column.sortable !== false ? "cursor-pointer hover:bg-muted/70 select-none transition-colors" : "",
                           column.className
                         )}
                         onClick={() => column.sortable !== false ? handleSort(String(column.key)) : undefined}
                       >
-                        <div className="flex items-center justify-center">
-                          {column.header}
+                        <div className="flex items-center justify-center gap-1">
+                          <span className="font-semibold">{column.header}</span>
                           {getSortIcon(String(column.key))}
                         </div>
                       </TableHead>
@@ -311,18 +397,18 @@ export function DataTable<T extends Record<string, unknown>>({
                 </TableHeader>
                 <TableBody>
                   {paginatedData.map((row, index) => (
-                    <TableRow key={index} className="hover:bg-muted/50">
-                      {columns.map((column) => (
+                    <TableRow key={index} className="hover:bg-muted/50 transition-colors h-16 border-b border-border">
+                      {visibleColumns.map((column) => (
                         <TableCell 
                           key={String(column.key)} 
                           className={cn(
-                            "text-center",
+                            "text-center font-medium py-4 border-0 px-3",
                             column.className
                           )}
                         >
                           {column.render 
                             ? column.render(row[column.key], row)
-                            : String(row[column.key])
+                            : String(row[column.key] || '')
                           }
                         </TableCell>
                       ))}

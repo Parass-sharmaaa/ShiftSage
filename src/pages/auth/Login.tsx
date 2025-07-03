@@ -150,9 +150,11 @@ const Login = () => {
                 ) : "Log In"}
               </Button>
               
-              <p className="text-center text-muted-foreground text-sm mt-4">
-                Contact your administrator if you need access
-              </p>
+              <div className="text-center space-y-2">
+                <p className="text-muted-foreground text-sm">
+                  Contact your administrator if you need access
+                </p>
+              </div>
             </CardContent>
           </form>
         </Card>

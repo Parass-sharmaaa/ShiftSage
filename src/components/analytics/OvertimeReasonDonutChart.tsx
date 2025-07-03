@@ -88,10 +88,10 @@ const OvertimeReasonDonutChart = forwardRef<OvertimeReasonDonutChartHandle, Over
 
   // Convert data for DonutChart component
   const donutChartData = useMemo<DonutChartData[]>(() => {
-    return reasonData.map((item) => ({
+    return reasonData.map((item, index) => ({
       name: item.name,
       value: item.value,
-      fill: `var(--color-${item.name})`
+      fill: `hsl(var(--chart-${(index % 20) + 1}))`
     }));
   }, [reasonData]);
 

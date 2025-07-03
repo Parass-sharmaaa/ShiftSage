@@ -78,6 +78,7 @@ export function Sidebar({ className }: React.HTMLAttributes<HTMLDivElement>) {
   const superAdminLinks = [
     { path: "/pending-requests", icon: <ShieldCheck className="h-4 w-4" />, label: "Approvals" },
     { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
+    { path: "/users", icon: <ShieldCheck className="h-4 w-4" />, label: "User Management" },
     { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Settings" },
   ]
   

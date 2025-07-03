@@ -45,7 +45,8 @@ export function useDailyOvertimeRecords({
             created_by_name,
             submitted_at,
             employees!overtime_requests_employee_id_fkey(
-              company_id
+              company_id,
+              employee_id
             )
           `)
           .eq('employees.company_id', companyId);
@@ -85,7 +86,8 @@ export function useDailyOvertimeRecords({
           status: string;
           approver_name: string;
           created_by_name: string;
-          submitted_at: string | null; 
+          submitted_at: string | null;
+          employee_display_id?: string; // Human-readable employee ID from employees table
         }
 
         const dailyRecords: { [date: string]: DailyOvertimeRecordEntry[] } = {};
@@ -98,6 +100,13 @@ export function useDailyOvertimeRecords({
           
           const employeeName = record.employee_name || 'Unknown';
           
+          // Extract employee_id from the employees relation
+          let employeeDisplayId = 'Unknown';
+          if (record.employees && typeof record.employees === 'object' && record.employees !== null) {
+            const employeeData = record.employees as { employee_id?: string };
+            employeeDisplayId = employeeData.employee_id || 'Unknown';
+          }
+          
           dailyRecords[date].push({
             date: record.date,
             employee_id: record.employee_id,
@@ -107,7 +116,8 @@ export function useDailyOvertimeRecords({
             status: record.status || 'pending',
             approver_name: record.approver_name || '',
             created_by_name: record.created_by_name || '',
-            submitted_at: record.submitted_at || null
+            submitted_at: record.submitted_at || null,
+            employee_display_id: employeeDisplayId
           });
         });
         
@@ -243,6 +253,7 @@ export function useInfiniteEmployees({
       shift: string;
       residency: string;
       worker_type: string;
+      employee_id: string; // Include employee_id in type definition
     }>;
     totalCount: number;
     page: number;
@@ -325,7 +336,7 @@ export function useInfiniteEmployees({
             shift: emp_db.shift || '',
             residency: emp_db.residency || 'Resident',
             worker_type: emp_db.worker_type || 'Full-time',
-            employee_id: emp_db.employee_id // Add employee_id from database
+            employee_id: emp_db.employee_id || '' // Add employee_id from database, fallback to empty string
           };
         });
         

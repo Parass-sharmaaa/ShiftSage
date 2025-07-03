@@ -28,6 +28,7 @@ import DashboardReports from "./components/dashboard/sections/DashboardReports";
 
 // Auth components
 import Login from "./pages/auth/Login";
+
 // Register import removed as registration functionality is disabled
 import { AuthProvider } from "./contexts/auth"; 
 import { AuthGuard } from "./components/auth/AuthGuard";
@@ -73,6 +74,7 @@ function App() {
                   <Login />
                 </AuthGuard>
               } />
+
               {/* Register route removed as registration functionality is disabled */}
               
               {/* Protected routes - require authentication */}
@@ -124,7 +126,7 @@ function App() {
                   </AuthGuard>
                 } />
                 <Route path="users" element={
-                  <AuthGuard allowedRoles={['hr', 'super_admin']}>
+                  <AuthGuard allowedRoles={['super_admin']}>
                     <UserManagement />
                   </AuthGuard>
                 } />

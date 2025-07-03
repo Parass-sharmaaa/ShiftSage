@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, createContext, useContext, useCallback } from 'react';
-import { useAuth } from '@/contexts/auth/useAuth';
+import { useAuth } from '@/contexts/auth';
 import logger from '@/lib/logger';
 import { useInfiniteEmployees } from '@/hooks/useQueryHooks';
 import { User, UserRole } from '@/types';
@@ -29,16 +29,17 @@ interface EmployeesContextType {
 export const EmployeesContext = createContext<EmployeesContextType | undefined>(undefined);
 
 export function EmployeesProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user, isLoadingAuth: authLoading } = useAuth();
   const [pageSize] = useState(30); // Reduced page size for better initial load time
   const [sortField, setSortField] = useState<string>('name'); // Default sort field
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc'); // Default sort direction
   
-  const shouldFetch = !!user && ['plant_manager', 'hr', 'super_admin'].includes(user.role);
+  // Only fetch when auth is done loading AND user has appropriate role
+  const shouldFetch = !authLoading && !!user && ['plant_manager', 'hr', 'super_admin'].includes(user.role);
   
   const {
     data, 
-    isLoading, 
+    isLoading: employeesLoading, 
     error: queryError,
     refetch,
     fetchNextPage,
@@ -50,6 +51,9 @@ export function EmployeesProvider({ children }: { children: React.ReactNode }) {
     sortDirection, // Pass sort state
     enabled: shouldFetch,
   });
+  
+  // Combine auth loading and employees loading
+  const isLoading = authLoading || employeesLoading;
   
   // Memoize the employees array to prevent unnecessary re-renders
   const employees = useMemo(() => {
@@ -74,6 +78,7 @@ export function EmployeesProvider({ children }: { children: React.ReactNode }) {
             status: emp.status || 'Active',
             residency: emp.residency || 'Resident',
             workerType: emp.worker_type || 'Full-time',
+            employee_id: emp.employee_id, // Include employee_id from the database
           });
         }
       });

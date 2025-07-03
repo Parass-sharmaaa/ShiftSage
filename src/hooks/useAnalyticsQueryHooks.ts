@@ -3,7 +3,7 @@ import { useAuth } from '@/contexts/auth';
 import { useEmployees, useOvertimeRequests } from './useQueryHooks';
 import logger from '@/lib/logger';
 import { ShiftOvertimeTrend, ProductivityMetric } from '@/types';
-import { DepartmentDataMap, DepartmentComparisonResult, EmployeeAnalyticsDetail } from '@/types/analytics';
+import { DepartmentDataMap, DepartmentComparisonResult } from '@/types/analytics';
 
 /**
  * Hook to fetch analytics data using React Query

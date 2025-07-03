@@ -5,12 +5,12 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger 
+  DropdownMenuTrigger,
+  DropdownMenuSeparator 
 } from "@/components/ui/dropdown-menu";
 import { User } from "@/types";
 import { Badge, BadgeProps } from "@/components/ui/badge";
 import { Edit, MoreHorizontal, Clock, ToggleRight, User as UserIcon, ArrowUpDown } from "lucide-react";
-import { DepartmentSelector } from "@/components/user/table/DepartmentSelector";
 import { useEmployees } from "@/contexts/employees/EmployeesContext";
 import { FixedSizeList as List } from 'react-window';
 import InfiniteLoader from 'react-window-infinite-loader';
@@ -24,27 +24,16 @@ interface EmployeeTableProps {
   openChangeStatusDialog: (employee: User) => void;
 }
 
-// Define column widths as constants for consistency with more generous sizing
+// Define column widths as percentages to fill full width
 const COL_WIDTHS = {
-  name: 320,         // Significantly increased width for full names
-  department: 'flex-1',   // Let department grow
-  position: 'flex-1',     // Let position grow
-  status: 140,       // Increased width for status
-  actions: 80        // Slightly increased for actions
-};
-
-// Define total table width for better usage of space
-const TOTAL_WIDTH = '100%';  // Use full available width
-
-// Define flex properties for columns to ensure proper spacing
-const COL_FLEX = {
-  name: 'flex-none',         // Don't grow or shrink
-  middle: 'flex-1',          // Let middle columns grow to fill space
-  actions: 'flex-none ml-auto' // Don't grow or shrink, push to right
+  name: '35%', // Wider for name and ID
+  department: '20%',
+  position: '20%', 
+  status: '15%',
+  actions: '10%'
 };
 
 export const EmployeeTable = React.memo(function EmployeeTable({
-  handleDepartmentChange,
   viewEmployeeProfile,
   handleEditUser,
   viewOvertimeHistory,
@@ -58,7 +47,7 @@ export const EmployeeTable = React.memo(function EmployeeTable({
     hasNextPage,
     fetchNextPage
   } = useEmployees();
-  
+
   // Create a debounced version of fetchNextPage
   const debouncedFetchNextPage = useMemo(() => 
     debounce(() => {
@@ -88,162 +77,221 @@ export const EmployeeTable = React.memo(function EmployeeTable({
     setSort(field, newDirection);
   }, [contextSortField, contextSortDirection, setSort]);
 
-  // Standardize status badge styling to ensure consistency
-  const getStatusBadge = useCallback((status: string): BadgeProps['variant'] => {
+  // Enhanced status badge styling to match User Management
+  const getStatusBadge = useCallback((status: string): { variant: BadgeProps['variant']; className: string } => {
     switch (status?.toLowerCase()) {
       case "active":
-        return "default";  // Always use default style for active status
+        return { 
+          variant: "default", 
+          className: "bg-green-100 text-green-800 hover:bg-green-200 border-green-300" 
+        };
       case "on_leave":
-        return "outline";
+        return { 
+          variant: "outline", 
+          className: "bg-yellow-50 text-yellow-700 border-yellow-300" 
+        };
       case "terminated":
-        return "destructive";
+        return { 
+          variant: "destructive", 
+          className: "bg-red-100 text-red-800 hover:bg-red-200 border-red-300" 
+        };
       default:
-        return "secondary";
+        return { 
+          variant: "secondary", 
+          className: "bg-gray-100 text-gray-600" 
+        };
     }
   }, []);
+
+  // Enhanced avatar with better fallback
+  const getInitials = useCallback((name: string): string => {
+    if (!name) return '?';
+    const names = name.trim().split(' ');
+    if (names.length === 1) return names[0].charAt(0).toUpperCase();
+    return (names[0].charAt(0) + names[names.length - 1].charAt(0)).toUpperCase();
+  }, []);
   
-  // Row renderer for virtualized list
+  // Row renderer for virtualized list with enhanced styling
   const rowRenderer = useCallback(({ index, style }: { index: number; style: React.CSSProperties }) => {
     if (!isItemLoaded(index)) {
-      // Loading row placeholder
+      // Enhanced loading row placeholder
       return (
-        <div style={{ ...style, width: '100%' }} className="flex items-center justify-center py-4 border-b border-gray-200 bg-background">
-          <div className="animate-pulse flex space-x-4 w-full">
-            <div className="rounded-full bg-slate-200 dark:bg-slate-700 h-10 w-10"></div>
-            <div className="flex-1 space-y-2 py-1">
-              <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded"></div>
-              <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded w-3/4"></div>
+        <div style={{ ...style, width: '100%' }} className="flex items-center px-4 py-4 border-b border-border bg-background">
+          <div className="animate-pulse flex items-center space-x-4 w-full">
+            <div className="rounded-full bg-muted h-10 w-10 flex-shrink-0"></div>
+            <div className="flex-1 space-y-2">
+              <div className="h-3 bg-muted rounded w-3/4"></div>
+              <div className="h-3 bg-muted rounded w-1/2"></div>
             </div>
+            <div className="h-6 bg-muted rounded w-20"></div>
+            <div className="h-6 bg-muted rounded w-24"></div>
+            <div className="h-6 bg-muted rounded w-16"></div>
           </div>
         </div>
       );
     }
     
     const employee = employees[index];
-    // Ensure we have a safe department value (never null/undefined)
-    const safeDepartment = employee.department || "";
+    const safeDepartment = employee.department || "All Departments";
+    const statusConfig = getStatusBadge(employee.status);
     
     return (
-      <div style={{ ...style, width: '100%' }} className="border-b border-gray-200 hover:bg-muted/50 bg-background">
-        <div className="flex items-center h-full">
-          {/* Name Column - Left aligned */}
-          <div style={{ width: COL_WIDTHS.name, minWidth: COL_WIDTHS.name }} className={`pl-4 pr-2 flex items-center ${COL_FLEX.name}`}>
-            <Avatar className="h-8 w-8 mr-3 flex-shrink-0">
-              <AvatarFallback>
-                {employee.name && employee.name.length > 0 ? employee.name.charAt(0).toUpperCase() : '?'}
+      <div style={{ ...style, width: '100%' }} className="border-b border-border hover:bg-muted/50 bg-background transition-colors">
+        <div className="flex items-center h-full px-4 w-full">
+          {/* Name Column with Avatar - Enhanced styling */}
+          <div style={{ width: COL_WIDTHS.name }} className="pr-4 flex items-center flex-shrink-0">
+            <Avatar className="h-10 w-10 mr-3 flex-shrink-0 ring-2 ring-background border-2 border-border">
+              <AvatarFallback className="bg-gradient-to-br from-blue-100 to-blue-200 text-blue-700 font-semibold">
+                {getInitials(employee.name)}
               </AvatarFallback>
             </Avatar>
-            <span className="font-medium overflow-ellipsis overflow-hidden whitespace-nowrap" title={employee.name}>
-              {employee.name}
-            </span>
+            <div className="flex flex-col min-w-0">
+              <span className="font-semibold text-foreground truncate" title={employee.name}>
+                {employee.name}
+              </span>
+              <span className="text-sm text-muted-foreground truncate">
+                ID: {employee.employee_id || `EMP-${employee.id.slice(0, 8)}`}
+              </span>
+            </div>
           </div>
           
-          {/* Middle columns that can grow/shrink */}
-          <div className={`flex ${COL_FLEX.middle}`}>
-            {/* Department Column */}
-            <div className="px-2 flex-1">
-              <DepartmentSelector
-                department={safeDepartment}
-                onChange={(newDepartment) => {
-                  handleDepartmentChange(employee.id, newDepartment);
-                }}
-              />
+          {/* Department Column - Static badge like User Management */}
+          <div style={{ width: COL_WIDTHS.department }} className="px-2 flex-shrink-0">
+            <div className="text-center">
+              <Badge variant="outline" className="bg-gray-50 text-gray-600 border-gray-200 whitespace-normal">
+                {safeDepartment}
+              </Badge>
             </div>
-            
-            {/* Position Column */}
-            <div className="px-2 truncate flex-1">
-              {employee.position}
+          </div>
+          
+          {/* Position Column */}
+          <div style={{ width: COL_WIDTHS.position }} className="px-2 flex-shrink-0">
+            <div className="text-center font-medium text-sm">
+              {employee.position || '-'}
             </div>
-            
-            {/* Status Column */}
-            <div style={{ width: COL_WIDTHS.status, minWidth: COL_WIDTHS.status }} className="px-2">
+          </div>
+          
+          {/* Status Column - Enhanced badges */}
+          <div style={{ width: COL_WIDTHS.status }} className="px-2 flex-shrink-0">
+            <div className="text-center">
               <Badge 
-                variant={getStatusBadge(employee.status)}
-                className={`px-3 py-1 ${employee.status.toLowerCase() === 'active' ? 'bg-primary text-primary-foreground' : ''}`}
+                variant={statusConfig.variant}
+                className={`px-3 py-1.5 font-medium ${statusConfig.className}`}
               >
                 {employee.status}
               </Badge>
             </div>
           </div>
           
-          {/* Actions Column - Right aligned */}
-          <div style={{ width: COL_WIDTHS.actions, minWidth: COL_WIDTHS.actions }} className={`px-4 ${COL_FLEX.actions}`}>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="h-8 w-8 p-0">
-                  <span className="sr-only">Open menu</span>
-                  <MoreHorizontal className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => viewEmployeeProfile(employee)}>
-                  <UserIcon className="mr-2 h-4 w-4" />
-                  View Profile
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleEditUser(employee)}>
-                  <Edit className="mr-2 h-4 w-4" />
-                  Edit Employee
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => viewOvertimeHistory(employee)}>
-                  <Clock className="mr-2 h-4 w-4" />
-                  Overtime History
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => openChangeStatusDialog(employee)}>
-                  <ToggleRight className="mr-2 h-4 w-4" />
-                  Change Status
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+          {/* Actions Column - Enhanced dropdown */}
+          <div style={{ width: COL_WIDTHS.actions }} className="px-2 flex-shrink-0">
+            <div className="text-center">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button 
+                    variant="ghost" 
+                    className="h-9 w-9 p-0 hover:bg-muted/80 focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <span className="sr-only">Open menu for {employee.name}</span>
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem 
+                    onClick={() => viewEmployeeProfile(employee)}
+                    className="cursor-pointer hover:bg-muted/80"
+                  >
+                    <UserIcon className="mr-2 h-4 w-4 text-blue-600" />
+                    View Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    onClick={() => handleEditUser(employee)}
+                    className="cursor-pointer hover:bg-muted/80"
+                  >
+                    <Edit className="mr-2 h-4 w-4 text-green-600" />
+                    Edit Employee
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    onClick={() => viewOvertimeHistory(employee)}
+                    className="cursor-pointer hover:bg-muted/80"
+                  >
+                    <Clock className="mr-2 h-4 w-4 text-purple-600" />
+                    Overtime History
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem 
+                    onClick={() => openChangeStatusDialog(employee)}
+                    className="cursor-pointer hover:bg-muted/80"
+                  >
+                    <ToggleRight className="mr-2 h-4 w-4 text-orange-600" />
+                    Change Status
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
         </div>
       </div>
     );
-  }, [employees, handleDepartmentChange, isItemLoaded, openChangeStatusDialog, handleEditUser, viewEmployeeProfile, viewOvertimeHistory, getStatusBadge]);
-
+  }, []);
   return (
-    <div className="rounded-md border overflow-hidden w-full">
-      {/* Table Header - aligned with the same widths as virtualized rows */}
-      <div className="flex bg-muted/50 font-medium text-sm w-full">
+    <div className="w-full rounded-lg border bg-card shadow-sm">
+      {/* Enhanced Table Header */}
+      <div className="flex bg-muted/50 font-medium text-sm border-b w-full">
         <div 
           onClick={() => toggleSort('name')} 
-          style={{ width: COL_WIDTHS.name, minWidth: COL_WIDTHS.name }} 
-          className={`pl-4 pr-2 py-3 cursor-pointer flex items-center ${COL_FLEX.name}`}
+          style={{ width: COL_WIDTHS.name }} 
+          className="px-4 py-3 cursor-pointer text-center font-semibold text-sm hover:bg-muted/70 transition-colors flex-shrink-0"
         >
-          Name <ArrowUpDown className="ml-2 h-4 w-4 inline" />
-        </div>
-        
-        <div className={`flex ${COL_FLEX.middle}`}>
-          <div 
-            onClick={() => toggleSort('department')} 
-            className="px-2 py-3 cursor-pointer flex items-center flex-1"
-          >
-            Department <ArrowUpDown className="ml-2 h-4 w-4 inline" />
-          </div>
-          <div 
-            onClick={() => toggleSort('position')} 
-            className="px-2 py-3 cursor-pointer flex items-center flex-1"
-          >
-            Position <ArrowUpDown className="ml-2 h-4 w-4 inline" />
-          </div>
-          <div 
-            onClick={() => toggleSort('status')} 
-            style={{ width: COL_WIDTHS.status, minWidth: COL_WIDTHS.status }} 
-            className="px-2 py-3 cursor-pointer flex items-center"
-          >
-            Status <ArrowUpDown className="ml-2 h-4 w-4 inline" />
+          <div className="flex items-center justify-center gap-1">
+            <span className="font-semibold">Name</span>
+            <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
           </div>
         </div>
         
         <div 
-          style={{ width: COL_WIDTHS.actions, minWidth: COL_WIDTHS.actions }} 
-          className={`px-4 py-3 text-center ${COL_FLEX.actions}`}
+          onClick={() => toggleSort('department')} 
+          style={{ width: COL_WIDTHS.department }}
+          className="px-2 py-3 cursor-pointer text-center font-semibold text-sm hover:bg-muted/70 transition-colors flex-shrink-0"
         >
-          Actions
+          <div className="flex items-center justify-center gap-1">
+            <span className="font-semibold">Department</span>
+            <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
+          </div>
+        </div>
+        
+        <div 
+          onClick={() => toggleSort('position')} 
+          style={{ width: COL_WIDTHS.position }}
+          className="px-2 py-3 cursor-pointer text-center font-semibold text-sm hover:bg-muted/70 transition-colors flex-shrink-0"
+        >
+          <div className="flex items-center justify-center gap-1">
+            <span className="font-semibold">Position</span>
+            <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
+          </div>
+        </div>
+        
+        <div 
+          onClick={() => toggleSort('status')} 
+          style={{ width: COL_WIDTHS.status }}
+          className="px-2 py-3 cursor-pointer text-center font-semibold text-sm hover:bg-muted/70 transition-colors flex-shrink-0"
+        >
+          <div className="flex items-center justify-center gap-1">
+            <span className="font-semibold">Status</span>
+            <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
+          </div>
+        </div>
+        
+        <div 
+          style={{ width: COL_WIDTHS.actions }} 
+          className="py-3 text-center font-semibold text-sm flex items-center justify-center flex-shrink-0"
+        >
+          <span className="font-semibold">Actions</span>
         </div>
       </div>
 
-      {/* Virtualized List - with background color to avoid white screen during scrolling */}
-      <div className="h-[600px] w-full bg-background"> {/* Increased height for more content */}
+      {/* Virtualized List with enhanced styling */}
+      <div className="h-[600px] w-full bg-background">
         <InfiniteLoader
           isItemLoaded={isItemLoaded}
           itemCount={itemCount}
@@ -252,15 +300,15 @@ export const EmployeeTable = React.memo(function EmployeeTable({
         >
           {({ onItemsRendered, ref }) => (
             <List
-              className="scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100"
-              height={600} // Increased height to match container
-              width={TOTAL_WIDTH}
+              className="scrollbar-thin scrollbar-thumb-muted scrollbar-track-background"
+              height={600}
+              width="100%"
               itemCount={itemCount}
-              itemSize={56}
+              itemSize={64} // Increased from 56 for better spacing
               onItemsRendered={onItemsRendered}
               ref={ref}
-              style={{ backgroundColor: 'transparent' }}
-              overscanCount={10} // Increased to reduce blank areas during scroll
+              style={{ backgroundColor: 'transparent', width: '100%' }}
+              overscanCount={10}
             >
               {rowRenderer}
             </List>
