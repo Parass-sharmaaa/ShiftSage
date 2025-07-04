@@ -52,6 +52,9 @@ const Index = () => {
   // Add loading states for heavy computations
   const [isComputingData, setIsComputingData] = useState(false);
 
+  // timeoutRef is used to store the timer ID for deferred computation. This ensures that if handleFiltersChange is called rapidly, only the latest computation is scheduled and previous timers are cleared, preventing redundant executions and potential race conditions.
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   useEffect(() => {
     const loadStats = async () => {
       if (!user) return;
@@ -86,10 +89,20 @@ const Index = () => {
     startTransition(() => {
       setIsComputingData(true);
       // Use setTimeout to defer computation and allow UI to update
-      setTimeout(() => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      timeoutRef.current = setTimeout(() => {
         setIsComputingData(false);
+        timeoutRef.current = null;
       }, 10);
     });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
   }, []);
 
   // Optimized data filtering with early returns and reduced complexity

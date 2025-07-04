@@ -76,7 +76,7 @@ const AnalyticsTabs = ({
             )}
             whileHover={{ scale: isActive ? 1 : 1.05 }}
             whileTap={{ scale: 0.98 }}
-            transition={{ duration: 0.15, ease: "easeOut" }}
+            transition={{ duration: 0.15, ease: "easeOut", type: "tween" }}
             style={{ willChange: "transform" }}
           >
             {isActive && (

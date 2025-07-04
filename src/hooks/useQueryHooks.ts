@@ -165,7 +165,7 @@ export function useEmployees({
       residency: 'residency',
       worker_type: 'worker_type'
     };
-    return MAPPINGS[field] || 'first_name';
+    return MAPPINGS[field] || field;
   };
 
   return useQuery({
@@ -388,7 +388,7 @@ export function useInfiniteEmployees({
       residency: 'residency',
       worker_type: 'worker_type'
     };
-    return MAPPINGS[field] || 'first_name'; // Default to first_name if specific field not mapped
+    return MAPPINGS[field] || field;
   };
 
   return useInfiniteQuery<EmployeesPage, Error>({
@@ -530,7 +530,7 @@ export function useSearchableInfiniteEmployees({
       residency: 'residency',
       worker_type: 'worker_type'
     };
-    return MAPPINGS[field] || 'first_name'; // Default to first_name if specific field not mapped
+    return MAPPINGS[field] || field;
   };
 
   return useInfiniteQuery<EmployeesPage, Error>({

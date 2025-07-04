@@ -149,11 +149,9 @@ export function DataTable<T extends Record<string, unknown>>({
         filtered = data.filter(row => 
           searchableColumns.some(col => {
             const value = String(row[col.key] || '').toLowerCase();
-            // Match all terms (AND logic) with more precise matching
-            return queryTerms.every(term => {
-              // Use simple includes for more flexible search
-              return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(term);
-            });
+            // Normalize value to remove diacritics for accent-insensitive search
+            const normalizedValue = value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            return queryTerms.every(term => normalizedValue.includes(term));
           })
         );
       }
