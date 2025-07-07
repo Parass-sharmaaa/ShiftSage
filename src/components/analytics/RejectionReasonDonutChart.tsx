@@ -98,10 +98,10 @@ const RejectionReasonDonutChart = forwardRef<RejectionReasonDonutChartHandle, Re
 
   // Convert data for DonutChart component
   const donutChartData = useMemo<DonutChartData[]>(() => {
-    return rejectionData.map((item) => ({
+    return rejectionData.map((item, index) => ({
       name: item.name,
       value: item.value,
-      fill: `var(--color-${item.name})`
+      fill: `hsl(var(--chart-${(index % 20) + 1}))`
     }));
   }, [rejectionData]);
 

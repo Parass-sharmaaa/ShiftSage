@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, createContext, useContext, useCallback } from 'react';
-import { useAuth } from '@/contexts/auth/useAuth';
+import { useAuth } from '@/contexts/auth';
 import logger from '@/lib/logger';
-import { useInfiniteEmployees } from '@/hooks/useQueryHooks';
+import { useEmployees as useEmployeesQuery } from '@/hooks/useQueryHooks';
 import { User, UserRole } from '@/types';
 
 /* eslint-disable react-refresh/only-export-components */
@@ -17,9 +17,9 @@ interface EmployeesContextType {
   getEmployeeById: (id: string) => User | undefined;
   getEmployeesByDepartment: (department: string) => User[];
   totalCount: number;
-  fetchNextPage: () => void;
-  hasNextPage: boolean;
-  isFetchingNextPage: boolean;
+  currentPage: number;
+  totalPages: number;
+  setPage: (page: number) => void;
   // Add sort state and updater
   sortField: string;
   sortDirection: SortDirection;
@@ -29,60 +29,57 @@ interface EmployeesContextType {
 export const EmployeesContext = createContext<EmployeesContextType | undefined>(undefined);
 
 export function EmployeesProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
-  const [pageSize] = useState(30); // Reduced page size for better initial load time
+  const { user, isLoadingAuth: authLoading } = useAuth();
+  const [pageSize] = useState(10); // Standard page size for pagination
+  const [currentPage, setCurrentPage] = useState(0); // 0-based page indexing
   const [sortField, setSortField] = useState<string>('name'); // Default sort field
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc'); // Default sort direction
   
-  const shouldFetch = !!user && ['plant_manager', 'hr', 'super_admin'].includes(user.role);
+  // Only fetch when auth is done loading AND user has appropriate role
+  const shouldFetch = !authLoading && !!user && ['plant_manager', 'hr', 'super_admin'].includes(user.role);
+  
+  // Remove pagination for analytics/lookup use cases
+  const shouldFetchAll = true; // Always fetch all employees for analytics tables
   
   const {
     data, 
-    isLoading, 
+    isLoading: employeesLoading, 
     error: queryError,
-    refetch,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage
-  } = useInfiniteEmployees({
-    pageSize,
-    sortField, // Pass sort state
-    sortDirection, // Pass sort state
+    refetch
+  } = useEmployeesQuery({
+    page: shouldFetchAll ? 0 : currentPage,
+    pageSize: shouldFetchAll ? 10000 : pageSize, // Large page size to fetch all
+    sortField,
+    sortDirection,
     enabled: shouldFetch,
   });
   
+  // Combine auth loading and employees loading
+  const isLoading = authLoading || employeesLoading;
+  
   // Memoize the employees array to prevent unnecessary re-renders
   const employees = useMemo(() => {
-    if (!data?.pages) return [];
+    if (!data?.employees) return [];
     
-    // Create a Map to keep track of seen IDs to prevent duplicates
-    const uniqueEmployees = new Map<string, User>();
-    
-    // Process all pages and add unique employees
-    data.pages.forEach(page => {
-      page.employees.forEach(emp => {
-        if (!uniqueEmployees.has(emp.id)) {
-          uniqueEmployees.set(emp.id, {
-            id: emp.id,
-            email: emp.email || '',
-            role: emp.role as UserRole || 'employee',
-            name: emp.name || '',
-            department: typeof emp.department === 'string' ? emp.department : '',
-            position: emp.position || '',
-            companyId: emp.companyId || '',
-            shift: emp.shift || '',
-            status: emp.status || 'Active',
-            residency: emp.residency || 'Resident',
-            workerType: emp.worker_type || 'Full-time',
-          });
-        }
-      });
-    });
-    
-    return Array.from(uniqueEmployees.values());
+    // Process employees data directly
+    return data.employees.map(emp => ({
+      id: emp.id,
+      email: emp.email || '',
+      role: emp.role as UserRole || 'employee',
+      name: emp.name || '',
+      department: typeof emp.department === 'string' ? emp.department : '',
+      position: emp.position || '',
+      companyId: emp.companyId || '',
+      shift: emp.shift || '',
+      status: emp.status || 'Active',
+      residency: emp.residency || 'Resident',
+      workerType: emp.worker_type || 'Full-time',
+      employee_id: emp.employee_id, // Include employee_id from the database
+    }));
   }, [data]);
 
-  const totalCount = useMemo(() => data?.pages?.[0]?.totalCount || 0, [data]);
+  const totalCount = useMemo(() => data?.totalCount || 0, [data]);
+  const totalPages = useMemo(() => data?.totalPages || 0, [data]);
   const error = queryError ? (queryError as Error).message : null;
   
   useEffect(() => {
@@ -107,7 +104,12 @@ export function EmployeesProvider({ children }: { children: React.ReactNode }) {
   const setSort = useCallback((field: string, direction: SortDirection) => {
     setSortField(field);
     setSortDirection(direction);
-    // Data will refetch due to queryKey change in useInfiniteEmployees
+    setCurrentPage(0); // Reset to first page when sorting
+    // Data will refetch due to queryKey change in useEmployeesQuery
+  }, []);
+
+  const setPage = useCallback((page: number) => {
+    setCurrentPage(page);
   }, []);
 
   const contextValue = useMemo(() => ({
@@ -118,9 +120,9 @@ export function EmployeesProvider({ children }: { children: React.ReactNode }) {
     getEmployeeById,
     getEmployeesByDepartment,
     totalCount,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
+    currentPage,
+    totalPages,
+    setPage,
     sortField,
     sortDirection,
     setSort,
@@ -132,9 +134,9 @@ export function EmployeesProvider({ children }: { children: React.ReactNode }) {
     getEmployeeById,
     getEmployeesByDepartment,
     totalCount,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
+    currentPage,
+    totalPages,
+    setPage,
     sortField,
     sortDirection,
     setSort

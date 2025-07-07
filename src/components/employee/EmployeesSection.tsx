@@ -1,5 +1,4 @@
 import React, { useRef } from 'react';
-import { Card, CardContent } from "@/components/ui/card";
 import { EmployeesList } from "./sections/EmployeesList";
 import { EmployeeSectionHeader } from "./sections/EmployeeSectionHeader";
 import { useEmployees } from '@/contexts/employees/EmployeesContext';
@@ -51,25 +50,21 @@ export function EmployeesSection({
         addEmployee={addEmployee}
       />
 
-      <Card className="w-full">
-        <CardContent className="pt-6 p-4">
-          <EmployeesList
-            users={employees}
-            isLoading={isLoading}
-            canCreateUsers={canCreateUsers}
-            isNewUserDialogOpen={isNewUserDialogOpen}
-            setIsNewUserDialogOpen={setIsNewUserDialogOpen}
-            addEmployee={addEmployee}
-            onViewProfile={onViewProfile}
-            onEdit={onEdit}
-            onViewOvertimeHistory={onViewOvertimeHistory}
-            handleDepartmentChange={onChangeDepartmentProp}
-            onChangeStatus={onChangeStatus}
-            isFetchingNextPage={isFetchingNextPage}
-            hasNextPage={hasNextPage}
-          />
-        </CardContent>
-      </Card>
+      <EmployeesList
+        users={employees}
+        isLoading={isLoading}
+        canCreateUsers={canCreateUsers}
+        isNewUserDialogOpen={isNewUserDialogOpen}
+        setIsNewUserDialogOpen={setIsNewUserDialogOpen}
+        addEmployee={addEmployee}
+        onViewProfile={onViewProfile}
+        onEdit={onEdit}
+        onViewOvertimeHistory={onViewOvertimeHistory}
+        handleDepartmentChange={onChangeDepartmentProp}
+        onChangeStatus={onChangeStatus}
+        isFetchingNextPage={isFetchingNextPage}
+        hasNextPage={hasNextPage}
+      />
       
       {/* Hidden div for backward compatibility with any code that might be using it */}
       <div ref={dummyRef} style={{ display: 'none' }} />

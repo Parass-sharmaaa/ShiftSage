@@ -1,13 +1,23 @@
-import React, { useEffect, useState } from 'react';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend, TooltipProps } from 'recharts'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Download } from 'lucide-react'
-import { toast } from 'sonner'
-import { exportReportAsPDF } from '@/utils/reportUtils'
-import { supabase } from '@/integrations/supabase/client'
+import React from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Download } from 'lucide-react';
+import { toast } from 'sonner';
+import { exportReportAsPDF } from '@/utils/reportUtils';
+import { supabase } from '@/integrations/supabase/client';
 import { format as formatDate } from 'date-fns';
-import { ValueType, NameType } from 'recharts/types/component/DefaultTooltipContent'
+import { useQuery } from '@tanstack/react-query';
+import DonutChart from '@/components/ui/DonutChart';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 // Department colors
 const COLORS = [
@@ -29,139 +39,80 @@ interface DepartmentAllocationReportProps {
   department?: string;
 }
 
-const CustomTooltip = ({ active, payload }: TooltipProps<ValueType, NameType>) => {
-  if (active && payload && payload.length) {
-    const item = payload[0].payload as DepartmentData;
-    return (
-      <div className="bg-white p-4 border rounded-md shadow-md">
-        <p className="font-bold mb-2">{payload[0].name}</p>
-        <div className="flex items-center justify-between gap-4">
-          <span>Hours:</span>
-          <span className="font-medium">{payload[0].value}</span>
-        </div>
-        <div className="flex items-center justify-between gap-4">
-          <span>Percentage:</span>
-          <span className="font-medium">{item.percentage}%</span>
-        </div>
-        {item.avgPerEmployee !== null && (
-          <div className="flex items-center justify-between gap-4">
-            <span>Avg/Employee:</span>
-            <span className="font-medium">{item.avgPerEmployee}h</span>
-          </div>
-        )}
-      </div>
-    )
+const fetchDepartmentAllocationData = async (startDate?: Date, endDate?: Date, department?: string) => {
+  // First get all departments to ensure we have complete list
+  const { data: departments, error: deptError } = await supabase
+    .from('departments')
+    .select('name')
+    .eq('is_del', 'N')
+    .order('name')
+  if (deptError || !departments) throw new Error('Failed to fetch departments');
+
+  // Fetch all employees to calculate per-employee averages
+  const { data: employees, error: empError } = await supabase
+    .from('employees')
+    .select('department')
+    .not('department', 'is', null)
+  if (empError) throw new Error('Failed to fetch employee data');
+
+  // Count employees per department
+  const empCountMap: Record<string, number> = {}
+  employees?.forEach(emp => {
+    if (!emp.department) return
+    empCountMap[emp.department] = (empCountMap[emp.department] || 0) + 1
+  })
+
+  // Now fetch overtime requests
+  let query = supabase
+    .from('overtime_requests')
+    .select('department, hours')
+    .eq('status', 'approved') // Only show approved requests
+  if (department && department !== 'all') {
+    query = query.eq('department', department)
   }
-  return null
-}
+  if (startDate) {
+    query = query.gte('date', formatDate(startDate, 'yyyy-MM-dd'))
+  }
+  if (endDate) {
+    query = query.lte('date', formatDate(endDate, 'yyyy-MM-dd'))
+  }
+  const { data: overtimeRequests, error: overtimeError } = await query
+  if (overtimeError || !overtimeRequests) throw new Error('Failed to fetch overtime data');
+
+  // Aggregate hours by department
+  const deptHours: Record<string, number> = {}
+  overtimeRequests.forEach(req => {
+    if (!req.department) return
+    deptHours[req.department] = (deptHours[req.department] || 0) + Number(req.hours || 0)
+  })
+
+  // Calculate total hours for percentage calculation
+  const totalHours = Object.values(deptHours).reduce((sum, hours) => sum + hours, 0)
+
+  // Prepare data for chart
+  const chartData: DepartmentData[] = departments
+    .map(dept => {
+      const hours = deptHours[dept.name] || 0
+      const empCount = empCountMap[dept.name] || 0
+      return {
+        name: dept.name,
+        value: Number(hours.toFixed(1)),
+        percentage: totalHours ? Number(((hours / totalHours) * 100).toFixed(1)) : 0,
+        avgPerEmployee: empCount ? Number((hours / empCount).toFixed(1)) : null
+      }
+    })
+    .filter(d => d.value > 0) // Only show departments with overtime
+    .sort((a, b) => b.value - a.value) // Sort by hours in descending order
+
+  return chartData;
+};
 
 const DepartmentAllocationReport = ({ exportMode = false, startDate, endDate, department }: DepartmentAllocationReportProps) => {
-  const [data, setData] = useState<DepartmentData[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      // console.log('[DepartmentAllocationReport] useEffect - exportMode:', exportMode, 'startDate:', startDate, 'endDate:', endDate, 'department:', department);
-      try {
-        // First get all departments to ensure we have complete list
-        const { data: departments, error: deptError } = await supabase
-          .from('departments')
-          .select('name')
-          .eq('is_del', 'N')
-          .order('name')
-        
-        if (deptError || !departments) {
-          console.error('Error fetching departments:', deptError)
-          toast.error('Failed to fetch departments')
-          setData([])
-          setLoading(false)
-          return
-        }
-
-        // Fetch all employees to calculate per-employee averages
-        const { data: employees, error: empError } = await supabase
-          .from('employees')
-          .select('department')
-          .not('department', 'is', null)
-        
-        if (empError) {
-          console.error('Error fetching employees:', empError)
-          toast.error('Failed to fetch employee data')
-          setData([])
-          setLoading(false)
-          return
-        }
-
-        // Count employees per department
-        const empCountMap: Record<string, number> = {}
-        employees?.forEach(emp => {
-          if (!emp.department) return
-          empCountMap[emp.department] = (empCountMap[emp.department] || 0) + 1
-        })
-
-        // Now fetch overtime requests
-        let query = supabase
-          .from('overtime_requests')
-          .select('department, hours')
-          .eq('status', 'approved') // Only show approved requests
-
-        if (department && department !== 'all') {
-          query = query.eq('department', department)
-        }
-        if (startDate) {
-          query = query.gte('date', formatDate(startDate, 'yyyy-MM-dd'))
-        }
-        if (endDate) {
-          query = query.lte('date', formatDate(endDate, 'yyyy-MM-dd'))
-        }
-
-        const { data: overtimeRequests, error: overtimeError } = await query
-
-        if (overtimeError || !overtimeRequests) {
-          console.error('Error fetching overtime requests:', overtimeError)
-          toast.error('Failed to fetch overtime data')
-          setData([])
-          setLoading(false)
-          return
-        }
-
-        // Aggregate hours by department
-        const deptHours: Record<string, number> = {}
-        overtimeRequests.forEach(req => {
-          if (!req.department) return
-          deptHours[req.department] = (deptHours[req.department] || 0) + Number(req.hours || 0)
-        })
-
-        // Calculate total hours for percentage calculation
-        const totalHours = Object.values(deptHours).reduce((sum, hours) => sum + hours, 0)
-
-        // Prepare data for chart
-        const chartData: DepartmentData[] = departments
-          .map(dept => {
-            const hours = deptHours[dept.name] || 0
-            const empCount = empCountMap[dept.name] || 0
-            return {
-              name: dept.name,
-              value: Number(hours.toFixed(1)),
-              percentage: totalHours ? Number(((hours / totalHours) * 100).toFixed(1)) : 0,
-              avgPerEmployee: empCount ? Number((hours / empCount).toFixed(1)) : null
-            }
-          })
-          .filter(d => d.value > 0) // Only show departments with overtime
-          .sort((a, b) => b.value - a.value) // Sort by hours in descending order
-
-        setData(chartData)
-      } catch (error) {
-        console.error('Error in fetchData:', error)
-        toast.error('An error occurred while fetching data')
-        setData([])
-      } finally {
-        setLoading(false)
-      }
-    };
-    fetchData();
-  }, [startDate, endDate, department]);
+  const { data = [], isLoading, isError } = useQuery<DepartmentData[], Error>({
+    queryKey: ['department-allocation', startDate?.toISOString(), endDate?.toISOString(), department],
+    queryFn: () => fetchDepartmentAllocationData(startDate, endDate, department),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
 
   const handleUiExport = () => {
     exportReportAsPDF('department-allocation-report-view', 'Department Allocation Report');
@@ -169,7 +120,8 @@ const DepartmentAllocationReport = ({ exportMode = false, startDate, endDate, de
   };
 
   const reportInnerContent = () => {
-    if (loading) return <div className="p-8 text-center">Loading report content...</div>;
+    if (isLoading) return <div className="p-8 text-center">Loading report content...</div>;
+    if (isError) return <div className="p-8 text-center text-destructive">Failed to load report data.</div>;
     if (!data.length) return <div className="p-8 text-center text-muted-foreground">No overtime data available for the selected criteria.</div>;
 
     const totalOvertimeHours = data.reduce((sum, item) => sum + item.value, 0);
@@ -189,38 +141,61 @@ const DepartmentAllocationReport = ({ exportMode = false, startDate, endDate, de
         </div>
         <div className="grid md:grid-cols-2 gap-6 overflow-x-auto min-w-[900px]">
           <Card>
-            <CardHeader>
-              <CardTitle>Visual Distribution</CardTitle>
-              <CardDescription>Overtime hours by department</CardDescription>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-xl font-bold text-left">Visual Distribution</CardTitle>
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex items-center gap-2"
+                onClick={() => {
+                  // Export DonutChart data as CSV
+                  const header = ["Department", "Hours"];
+                  const csvRows = [header.join(",")];
+                  data.forEach((dept) => {
+                    csvRows.push([dept.name, dept.value.toFixed(1)].join(","));
+                  });
+                  const csvContent = csvRows.join("\r\n");
+                  const blob = new Blob([csvContent], { type: "text/csv" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "DepartmentOvertimeDistribution.csv";
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  URL.revokeObjectURL(url);
+                }}
+                disabled={isLoading || !data.length}
+              >
+                <Download className="h-4 w-4" />
+                Export CSV
+              </Button>
             </CardHeader>
             <CardContent>
               <div className="h-[300px]">
-                <ResponsiveContainer width="100%" height={300}>
-                  <PieChart>
-                    <Pie
-                      data={data}
-                      cx="50%"
-                      cy="50%"
-                      labelLine={false}
-                      outerRadius={100}
-                      fill="#8884d8"
-                      dataKey="value"
-                    >
-                      {data.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip content={<CustomTooltip />} />
-                    <Legend />
-                  </PieChart>
-                </ResponsiveContainer>
+                <DonutChart
+                  data={data.map((dept, index) => ({
+                    name: dept.name,
+                    value: dept.value,
+                    fill: COLORS[index % COLORS.length],
+                  }))}
+                  chartConfig={Object.fromEntries(data.map((dept, index) => [
+                    dept.name,
+                    { label: dept.name, color: COLORS[index % COLORS.length] }
+                  ]))}
+                  isLoading={isLoading}
+                  showLegend={true}
+                  showCenterLabel={true}
+                  centerLabelValue={data.reduce((sum, d) => sum + d.value, 0).toFixed(1)}
+                  centerLabelSubtext="Total"
+                  height={300}
+                />
               </div>
             </CardContent>
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>Department Breakdown</CardTitle>
-              <CardDescription>Detailed overtime allocation</CardDescription>
+              <CardTitle className="text-xl font-bold text-left">Department Breakdown</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
@@ -259,54 +234,43 @@ const DepartmentAllocationReport = ({ exportMode = false, startDate, endDate, de
         </div>
         <Card>
           <CardHeader>
-            <CardTitle>Detailed Breakdown Table</CardTitle>
-            <CardDescription>All department overtime figures</CardDescription>
+            <CardTitle className="text-xl font-bold text-left">Detailed Breakdown Table</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="overflow-x-auto">
-              <style>
-                {`
-                  .no-break-inside {
-                    page-break-inside: avoid !important;
-                    break-inside: avoid-page !important;
-                  }
-                `}
-              </style>
-              <table className="w-full border-collapse text-sm">
-                <thead>
-                  <tr className="bg-muted">
-                    <th className="border p-2 text-left font-semibold">Department</th>
-                    <th className="border p-2 text-left font-semibold">Hours</th>
-                    <th className="border p-2 text-left font-semibold">Percentage</th>
-                    <th className="border p-2 text-left font-semibold">Avg. Per Employee</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.map((dept, index) => (
-                    <tr key={index} className="hover:bg-muted/50 no-break-inside">
-                      <td className="border p-2">
-                        <div className="flex items-center gap-2">
-                          <div 
-                            className="w-3 h-3 rounded-sm" 
-                            style={{ backgroundColor: COLORS[index % COLORS.length] }}
-                          />
-                          {dept.name}
-                        </div>
-                      </td>
-                      <td className="border p-2">{dept.value.toFixed(1)}h</td>
-                      <td className="border p-2">{dept.percentage.toFixed(1)}%</td>
-                      <td className="border p-2">{dept.avgPerEmployee !== null ? `${dept.avgPerEmployee.toFixed(1)}h` : 'N/A'}</td>
-                    </tr>
-                  ))}
-                  <tr className="font-bold bg-muted/80 no-break-inside">
-                    <td className="border p-2">Total</td>
-                    <td className="border p-2">{totalOvertimeHours.toFixed(1)}h</td>
-                    <td className="border p-2">{data.length > 0 ? '100.0%' : '0.0%'}</td>
-                    <td className="border p-2">-</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            <Table>
+              <TableCaption>Department overtime breakdown.</TableCaption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Department</TableHead>
+                  <TableHead>Hours</TableHead>
+                  <TableHead>Percentage</TableHead>
+                  <TableHead>Avg. Per Employee</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.map((dept, index) => (
+                  <TableRow key={index}>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
+                        {dept.name}
+                      </div>
+                    </TableCell>
+                    <TableCell>{dept.value.toFixed(1)}h</TableCell>
+                    <TableCell>{dept.percentage.toFixed(1)}%</TableCell>
+                    <TableCell>{dept.avgPerEmployee !== null ? `${dept.avgPerEmployee.toFixed(1)}h` : 'N/A'}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+              <TableFooter>
+                <TableRow>
+                  <TableCell className="font-bold">Total</TableCell>
+                  <TableCell className="font-bold">{totalOvertimeHours.toFixed(1)}h</TableCell>
+                  <TableCell className="font-bold">{data.length > 0 ? '100.0%' : '0.0%'}</TableCell>
+                  <TableCell className="font-bold">-</TableCell>
+                </TableRow>
+              </TableFooter>
+            </Table>
           </CardContent>
         </Card>
       </>
@@ -315,7 +279,7 @@ const DepartmentAllocationReport = ({ exportMode = false, startDate, endDate, de
 
   if (exportMode) {
     return (
-      <div id="department-allocation-report-gen" className="p-4 bg-white">
+      <div id="department-allocation-report-gen" className="space-y-6 p-4 bg-white">
         {reportInnerContent()}
       </div>
     );

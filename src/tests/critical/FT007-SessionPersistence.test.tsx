@@ -34,6 +34,11 @@ jest.mock('@/components/employee/EmployeeTable', () => ({
   EmployeeTable: () => React.createElement('div', { 'data-testid': 'employee-table' }, 'Employee Table'),
 }));
 
+jest.mock('@/components/user/UserTable', () => ({
+  __esModule: true,
+  UserTable: () => React.createElement('div', { 'data-testid': 'user-table' }, 'User Table'),
+}));
+
 // Mock Supabase auth - define first to avoid hoisting issues
 jest.mock('@/integrations/supabase/client', () => {
   const mockAuth = {

@@ -48,7 +48,7 @@ const DepartmentComparisonChart = forwardRef<DepartmentComparisonChartHandle, De
 
     // Return department totals sorted by hours (descending)
     return filteredData
-      .filter(dept => dept.hours > 0.1) // Include departments with minimal hours
+      .filter(dept => dept.hours > 0) // Only include departments with positive overtime hours
       .sort((a, b) => b.hours - a.hours)
       .map(dept => ({
         name: dept.department,
@@ -58,10 +58,10 @@ const DepartmentComparisonChart = forwardRef<DepartmentComparisonChartHandle, De
 
   // Convert data for DonutChart component
   const donutChartData = useMemo<DonutChartData[]>(() => {
-    return chartData.map((item) => ({
+    return chartData.map((item, index) => ({
       name: item.name,
       value: item.hours,
-      fill: `var(--color-${item.name})`
+      fill: `hsl(var(--chart-${(index % 20) + 1}))`
     }));
   }, [chartData]);
 

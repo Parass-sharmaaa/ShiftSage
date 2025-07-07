@@ -192,9 +192,9 @@ export const monitorMessageHandler = (handler: (event: MessageEvent) => void) =>
 export const getPerformanceStats = () => ({
   messageHandlerCount,
   timeoutHandlerCount,
-  memoryUsage: (performance as any).memory ? {
-    used: Math.round((performance as any).memory.usedJSHeapSize / 1024 / 1024),
-    total: Math.round((performance as any).memory.totalJSHeapSize / 1024 / 1024),
-    limit: Math.round((performance as any).memory.jsHeapSizeLimit / 1024 / 1024)
+  memoryUsage: (performance as unknown as { memory: { usedJSHeapSize: number; totalJSHeapSize: number; jsHeapSizeLimit: number } }).memory ? {
+    used: Math.round((performance as unknown as { memory: { usedJSHeapSize: number } }).memory.usedJSHeapSize / 1024 / 1024),
+    total: Math.round((performance as unknown as { memory: { totalJSHeapSize: number } }).memory.totalJSHeapSize / 1024 / 1024),
+    limit: Math.round((performance as unknown as { memory: { jsHeapSizeLimit: number } }).memory.jsHeapSizeLimit / 1024 / 1024)
   } : null
 });

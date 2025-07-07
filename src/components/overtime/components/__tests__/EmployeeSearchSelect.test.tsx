@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { EmployeeSearchSelect } from '../EmployeeSearchSelect';
 import { useSearchableInfiniteEmployees } from '@/hooks/useQueryHooks';
 import { User, UserRole } from '@/types';

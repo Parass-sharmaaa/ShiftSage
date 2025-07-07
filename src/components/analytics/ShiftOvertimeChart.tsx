@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import * as React from "react";
 import {
   Bar,
   BarChart,
@@ -6,7 +6,7 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
-  Cell
+  CartesianGrid
 } from "recharts"
 import { 
   Card, 
@@ -40,42 +40,12 @@ const GRADIENT_COLORS = [
   "#f97316", // orange-500
 ];
 
-interface CustomTooltipProps {
-  active?: boolean;
-  payload?: Array<{
-    value: number;
-    dataKey: string;
-    name: string;
-    color?: string;
-    payload: Record<string, number | string>;
-  }>;
-  label?: string;
-}
-
-const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="bg-card/95 p-3 rounded-lg shadow-lg border border-border/40 backdrop-blur-sm">
-        <p className="font-semibold text-card-foreground">{label}</p>
-        {payload.map((entry, index) => (
-          <p key={`item-${index}`} className="text-sm font-medium mt-1" style={{ color: entry.color }}>
-            {entry.name}: {entry.value} hours
-          </p>
-        ))}
-      </div>
-    );
-  }
-  return null;
-};
-
 const ShiftOvertimeChart = ({ 
   data, 
   isLoading = false,
   title = "Monthly Overtime",
   description = "Overtime hours by shift type"
 }: ShiftOvertimeChartProps) => {
-  const [hoveredBar, setHoveredBar] = useState<string | null>(null);
-  
   // Ensure data is formatted correctly
   const formattedData = React.useMemo(() => (
     Array.isArray(data) ? data.map(item => ({
@@ -191,73 +161,37 @@ const ShiftOvertimeChart = ({
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.5 }}
-              className="h-full"
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15, ease: "easeOut" }}
+              style={{ willChange: "opacity" }}
             >
-              <ResponsiveContainer width="100%" height={320}>
-                <BarChart
-                  data={shiftDistributionData}
-                  margin={{ top: 20, right: 30, left: 20, bottom: 20 }}
-                  barSize={40}
-                  barGap={8}
-                  onMouseMove={(state) => {
-                    if (state.isTooltipActive) {
-                      const activeItem = state.activePayload?.[0]?.payload;
-                      if (activeItem) {
-                        setHoveredBar(activeItem.shift);
-                      }
-                    } else {
-                      setHoveredBar(null);
-                    }
-                  }}
-                  onMouseLeave={() => setHoveredBar(null)}
-                >
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart data={shiftDistributionData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
                   <defs>
-                    {GRADIENT_COLORS.map((color, index) => (
-                      <linearGradient
-                        key={`gradient-${index}`}
-                        id={`barGradient${index}`}
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop offset="0%" stopColor={color} stopOpacity={0.9} />
-                        <stop offset="100%" stopColor={color} stopOpacity={0.7} />
-                      </linearGradient>
-                    ))}
+                    <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.7} />
+                      <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0.9} />
+                    </linearGradient>
                   </defs>
-                  <XAxis
-                    dataKey="shift"
-                    tickLine={false}
-                    axisLine={{ stroke: 'hsl(var(--muted-foreground)/40)' }}
-                    tick={{ fill: 'hsl(var(--foreground))', fontSize: 13 }}
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground))" opacity={0.3} />
+                  <XAxis 
+                    dataKey="shift" 
+                    stroke="hsl(var(--muted-foreground))"
+                    angle={-45}
+                    textAnchor="end"
+                    height={60}
+                    fontSize={12}
                   />
-                  <YAxis
-                    tickLine={false}
-                    axisLine={{ stroke: 'hsl(var(--muted-foreground)/40)' }}
-                    tickFormatter={(value) => `${value}h`}
-                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 13 }}
-                  />
+                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
                   <Tooltip 
-                    content={<CustomTooltip />}
-                    cursor={{ fill: 'hsl(var(--accent)/40)' }}
+                    contentStyle={{
+                      backgroundColor: 'hsl(var(--background))',
+                      border: '1px solid hsl(var(--border))',
+                      borderRadius: '6px'
+                    }}
+                    formatter={(value: number) => [`${value} hrs`, 'Overtime Hours']}
                   />
-                  <Bar
-                    dataKey="hours"
-                    name="Hours"
-                    radius={[5, 5, 0, 0]}
-                  >
-                    {shiftDistributionData.map((entry, index) => (
-                      <Cell
-                        key={`cell-${index}`}
-                        fill={`url(#barGradient${index % GRADIENT_COLORS.length})`}
-                        filter={hoveredBar === entry.shift ? "drop-shadow(0px 0px 6px rgba(66, 153, 225, 0.5))" : undefined}
-                        strokeWidth={hoveredBar === entry.shift ? 1 : 0}
-                        stroke="hsl(var(--primary))"
-                      />
-                    ))}
-                  </Bar>
+                  <Bar dataKey="hours" fill="url(#barGradient)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </motion.div>

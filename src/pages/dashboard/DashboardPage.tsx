@@ -118,8 +118,8 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+    <div className="flex flex-col h-full min-h-0">
+      <div className="flex-1 min-h-0 space-y-4 p-4 md:p-8 pt-6 pb-0">
         <DashboardHeader 
           user={user}
           error={error}

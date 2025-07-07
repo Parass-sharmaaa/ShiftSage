@@ -1,20 +1,29 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { useOvertime } from "@/contexts/overtime/useOvertime";
 import RequestTable from "@/components/dashboard/RequestTable";
-import { InfoIcon, RefreshCw } from "lucide-react";
+import { InfoIcon } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import logger from '@/lib/logger';
 import { toast } from "sonner";
 import { hasStatusOf } from "@/contexts/overtime/utils/filterUtils";
+import { useAllEmployees } from "@/hooks/useQueryHooks";
 
 const PendingRequests = () => {
   const { overtimeRequests, refreshRequests } = useOvertime();
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
-  const [isManualRefreshing, setIsManualRefreshing] = useState(false);
   
+  // Fetch all employees for mapping employee_id
+  const { data: employees = [] } = useAllEmployees({ enabled: true });
+  const employeeIdMap = useMemo(() => {
+    const map = new Map();
+    employees.forEach(emp => {
+      if (emp.id && emp.employee_id) map.set(emp.id, emp.employee_id);
+    });
+    return map;
+  }, [employees]);
+
   // Use a simple effect to load data once when the component mounts
   // or when the user changes
   useEffect(() => {
@@ -36,42 +45,38 @@ const PendingRequests = () => {
     loadData();
   }, [user, refreshRequests]);
 
-  
-  // Handle manual refresh with visual feedback
-  const handleManualRefresh = async () => {
-    if (isManualRefreshing) return; // Prevent multiple clicks
-    setIsManualRefreshing(true);
-    try {
-      logger.debug('Manually refreshing pending requests');
-      await refreshRequests();
-    } catch (error) {
-      logger.error('Error manually refreshing:', error);
-      toast.error('Failed to refresh. Please try again.');
-    } finally {
-      setIsManualRefreshing(false);
-    }
-  };
-  
-  const allRequests = overtimeRequests || [];
-  let filteredRequests: typeof allRequests = [];
+  const filteredRequests = useMemo(() => {
+    const allRequests = overtimeRequests || [];
+    let filtered = allRequests;
 
-  if (user?.role === 'plant_manager' || user?.role === 'hr') {
-    filteredRequests = allRequests.filter(req => 
-      req.created_by_role?.toLowerCase() === 'department_head' && 
-      hasStatusOf(req.status, ['pending']) &&
-      !req.vp_approval_required
-    );
-  } else if (user?.role === 'super_admin') {
-    filteredRequests = allRequests.filter(req => 
-      // 1. status - pending or pending_vp_approval AND role - plant_manager
-      (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
-       req.created_by_role?.toLowerCase() === 'plant_manager') ||
-      // 2. status - pending or pending_vp_approval AND role - department_head AND vp_approval_required = true
-      (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
-       req.created_by_role?.toLowerCase() === 'department_head' && 
-       req.vp_approval_required === true)
-    );
-  }
+    if (user?.role === 'plant_manager' || user?.role === 'hr') {
+      filtered = filtered.filter(req => 
+        req.created_by_role?.toLowerCase() === 'department_head' && 
+        hasStatusOf(req.status, ['pending']) &&
+        !req.vp_approval_required
+      );
+    } else if (user?.role === 'super_admin') {
+      filtered = filtered.filter(req => 
+        // 1. status - pending or pending_vp_approval AND role - plant_manager
+        (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
+         req.created_by_role?.toLowerCase() === 'plant_manager') ||
+        // 2. status - pending or pending_vp_approval AND role - department_head AND vp_approval_required = true
+        (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
+         req.created_by_role?.toLowerCase() === 'department_head' && 
+         req.vp_approval_required === true)
+      );
+    }
+
+    return filtered;
+  }, [overtimeRequests, user?.role]);
+
+  // Map employee_id from employees table to each request
+  const requestsWithDisplayId = useMemo(() => {
+    return filteredRequests.map(req => ({
+      ...req,
+      employee_display_id: employeeIdMap.get(req.employee_id) || 'Unknown'
+    }));
+  }, [filteredRequests, employeeIdMap]);
 
   return (
     <div className="space-y-6">
@@ -79,16 +84,6 @@ const PendingRequests = () => {
         <div>
           {/* Remove the <h1 className="text-2xl font-bold tracking-tight">Pending Approvals</h1> heading */}
         </div>
-        <Button
-          onClick={handleManualRefresh}
-          variant="outline"
-          size="sm"
-          className="flex items-center gap-2"
-          disabled={isLoading || isManualRefreshing}
-        >
-          <RefreshCw className={`h-4 w-4 ${isManualRefreshing ? 'animate-spin' : ''}`} />
-          {isManualRefreshing ? 'Refreshing...' : 'Refresh'}
-        </Button>
       </div>
       
       {(user?.role === 'plant_manager' || user?.role === 'hr') && (
@@ -107,10 +102,9 @@ const PendingRequests = () => {
       
       {(user?.role === 'plant_manager' || user?.role === 'hr' || user?.role === 'super_admin') ? (
         <RequestTable 
-          requests={filteredRequests} 
+          requests={requestsWithDisplayId} 
           showActions={true} 
-          isLoading={isLoading || isManualRefreshing}
-          onActionComplete={handleManualRefresh}
+          isLoading={isLoading}
         />
       ) : (
         <Alert variant="destructive" className="bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800">

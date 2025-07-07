@@ -53,7 +53,7 @@ const addToRemoveQueue = (toastId: string) => {
     if ('requestIdleCallback' in window) {
       timeoutManagerId = window.requestIdleCallback(processBatchedRemovals, { timeout: BATCH_TIMEOUT_CHECK_INTERVAL });
     } else {
-      timeoutManagerId = (window as any).setTimeout(processBatchedRemovals, BATCH_TIMEOUT_CHECK_INTERVAL);
+      timeoutManagerId = (window as Window & typeof globalThis).setTimeout(processBatchedRemovals, BATCH_TIMEOUT_CHECK_INTERVAL);
     }
   }
 }
@@ -84,7 +84,7 @@ const processBatchedRemovals = () => {
     if ('requestIdleCallback' in window) {
       timeoutManagerId = window.requestIdleCallback(processBatchedRemovals, { timeout: BATCH_TIMEOUT_CHECK_INTERVAL });
     } else {
-      timeoutManagerId = (window as any).setTimeout(processBatchedRemovals, BATCH_TIMEOUT_CHECK_INTERVAL);
+      timeoutManagerId = (window as Window & typeof globalThis).setTimeout(processBatchedRemovals, BATCH_TIMEOUT_CHECK_INTERVAL);
     }
   } else {
     timeoutManagerId = null;

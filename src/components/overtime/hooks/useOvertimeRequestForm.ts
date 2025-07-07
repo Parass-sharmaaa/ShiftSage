@@ -72,7 +72,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
         if (!error && data) {
           setOvertimeReasons(data);
         }
-      } catch (err) {
+      } catch {
         // Error handling silently fails here, could be improved
       }
     };
@@ -158,11 +158,11 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     return typeof selectedEmployee?.id === 'string' ? selectedEmployee.id : '';
   }, [selectedEmployee?.id]);
 
-  const getFormattedDate = useCallback((date: any) => {
+  const getFormattedDate = useCallback((date: unknown) => {
     return typeof date === 'string' ? date : '';
   }, []);
 
-  const getFormattedDateISO = useCallback((date: any) => {
+  const getFormattedDateISO = useCallback((date: unknown) => {
     // First, ensure we're working with a string
     if (typeof date !== 'string') {
       return new Date().toISOString().split('T')[0]; // Default to today if invalid

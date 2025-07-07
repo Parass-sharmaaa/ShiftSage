@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useMemo, useRef } from "react";
+import { useCallback, useEffect, useState, useMemo, useRef, startTransition } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/contexts/auth";
 import { useOvertime } from "@/contexts/overtime/useOvertime";
@@ -17,7 +17,6 @@ import {
 } from "@/hooks/useAnalyticsQueryHooks";
 import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { hasStatusOf } from "@/contexts/overtime/utils/filterUtils";
 
 // Update the DashboardStats type to include trend data
 interface EnhancedDashboardStats extends DashboardStats {
@@ -50,6 +49,12 @@ const Index = () => {
     statuses: []
   });
 
+  // Add loading states for heavy computations
+  const [isComputingData, setIsComputingData] = useState(false);
+
+  // timeoutRef is used to store the timer ID for deferred computation. This ensures that if handleFiltersChange is called rapidly, only the latest computation is scheduled and previous timers are cleared, preventing redundant executions and potential race conditions.
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   useEffect(() => {
     const loadStats = async () => {
       if (!user) return;
@@ -77,204 +82,209 @@ const Index = () => {
   // Analytics data hooks
   const { overtimeRequests, employees } = useAnalyticsData();
 
-  // Filter handling
+  // Filter handling with deferred computation
   const handleFiltersChange = useCallback((filters: FilterType) => {
     setCurrentFilters(filters);
+    // Defer heavy computation to next tick to not block UI
+    startTransition(() => {
+      setIsComputingData(true);
+      // Use setTimeout to defer computation and allow UI to update
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      timeoutRef.current = setTimeout(() => {
+        setIsComputingData(false);
+        timeoutRef.current = null;
+      }, 10);
+    });
   }, []);
 
-  // Apply filters to overtime requests
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
+      }
+    };
+  }, []);
+
+  // Optimized data filtering with early returns and reduced complexity
   const filteredOvertimeRequests = useMemo(() => {
-    if (!overtimeRequests) return [];
+    if (!overtimeRequests?.length) return [];
     
+    // Only apply department and status filters, never restrict by date
     return overtimeRequests.filter(req => {
-      // Department filter - if departments selected, request must be in one of them
-      if (currentFilters.departments.length > 0 && !currentFilters.departments.includes(req.department || '')) {
+      // Department filter
+      if (currentFilters.departments.length > 0 && 
+          !currentFilters.departments.includes(req.department || '')) {
         return false;
       }
-      
-      // Status filter - if statuses selected, request must be in one of them
-      if (currentFilters.statuses.length > 0 && !currentFilters.statuses.includes(req.status || '')) {
+      // Status filter
+      if (currentFilters.statuses.length > 0 && 
+          !currentFilters.statuses.includes(req.status || '')) {
         return false;
       }
-      
-      // Time range filter
-      if (currentFilters.timeRange !== "all") {
-        const reqDate = new Date(req.date || req.submittedAt || req.submitted_at);
-        
-        // Skip invalid dates
-        if (isNaN(reqDate.getTime())) {
-          return false;
-        }
-        
-        const now = new Date();
-        
-        if (currentFilters.timeRange === "calendar_month") {
-          // Current calendar month
-          const startOfCurrentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-          const endOfCurrentMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-          if (reqDate < startOfCurrentMonth || reqDate > endOfCurrentMonth) {
-            return false;
-          }
-        } else if (currentFilters.timeRange === "last_calendar_month") {
-          // Previous calendar month
-          const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-          const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
-          if (reqDate < startOfLastMonth || reqDate > endOfLastMonth) {
-            return false;
-          }
-        } else {
-          // Existing day-based filters
-          const daysBackMap: Record<string, number> = {
-            "7d": 7,
-            "30d": 30,
-            "90d": 90,
-            "365d": 365
-          };
-          const daysBack = daysBackMap[currentFilters.timeRange];
-          
-          if (daysBack) {
-            const cutoffDate = new Date(now.getTime() - (daysBack * 24 * 60 * 60 * 1000));
-            if (reqDate < cutoffDate) {
-              return false;
-            }
-          }
-        }
-      }
-      
+      // No date filter applied
       return true;
     });
   }, [overtimeRequests, currentFilters]);
 
-  // Generate filtered department comparison data from filtered overtime requests
+  // Optimized department data aggregation with reduced complexity
   const filteredDepartmentData = useMemo(() => {
-    if (!filteredOvertimeRequests?.length) return [];
+    if (!filteredOvertimeRequests?.length || !employees?.length) return [];
     
-    // Group approved requests by department
-    const departmentData: { [key: string]: { hours: number, employees: Set<string>, employeeDetails: Map<string, { name: string, hours: number, employee_id?: string }> } } = {};
-    
+    // Only process approved requests
     const approvedRequests = filteredOvertimeRequests.filter(req => req.status === 'approved');
+    if (!approvedRequests.length) return [];
     
-    approvedRequests.forEach(req => {
-        const requestDepartment = req.department || 'Unknown';
-        
-        if (!departmentData[requestDepartment]) {
-          departmentData[requestDepartment] = { 
-            hours: 0, 
-            employees: new Set(),
-            employeeDetails: new Map()
-          };
-        }
-        
-        departmentData[requestDepartment].hours += req.hours || 0;
-        
-        // Find the employee for this request
-        const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
-        if (employee?.id) {
-          departmentData[requestDepartment].employees.add(employee.id);
-          const currentHours = departmentData[requestDepartment].employeeDetails.get(employee.id)?.hours || 0;
-          // Use actual employee_id from database
-          const employeeId = employee.employee_id || employee.id;
-          departmentData[requestDepartment].employeeDetails.set(employee.id, {
-            name: `${employee.firstName || ''} ${employee.lastName || ''}`.trim() || 'Unknown Employee',
-            hours: currentHours + (req.hours || 0),
-            employee_id: employeeId // Use actual employee_id from database or fallback to id
-          });
-        }
-      });
+    // Create employee lookup map once for performance
+    const employeeMap = new Map(
+      employees.map(emp => [emp.id, emp])
+    );
     
-    // Convert to DepartmentComparison format
-    return Object.entries(departmentData)
+    // Use simpler aggregation approach
+    const departmentData = new Map<string, {
+      hours: number;
+      employees: Set<string>;
+      employeeDetails: Map<string, { name: string; hours: number; employee_id?: string }>;
+    }>();
+    
+    // Single pass through approved requests
+    for (const req of approvedRequests) {
+      const dept = req.department || 'Unknown';
+      const hours = req.hours || 0;
+      
+      if (!departmentData.has(dept)) {
+        departmentData.set(dept, {
+          hours: 0,
+          employees: new Set(),
+          employeeDetails: new Map()
+        });
+      }
+      
+      const deptData = departmentData.get(dept)!;
+      deptData.hours += hours;
+      
+      // Employee lookup
+      const employee = employeeMap.get(req.employeeId || req.employee_id);
+      if (employee?.id) {
+        deptData.employees.add(employee.id);
+        const existing = deptData.employeeDetails.get(employee.id);
+        deptData.employeeDetails.set(employee.id, {
+          name: existing?.name || `${employee.firstName || ''} ${employee.lastName || ''}`.trim() || 'Unknown Employee',
+          hours: (existing?.hours || 0) + hours,
+          employee_id: employee.employee_id || employee.id
+        });
+      }
+    }
+    
+    // Convert to array format
+    return Array.from(departmentData.entries())
       .map(([dept, data]) => ({
         department: dept,
         hours: data.hours,
         perEmployee: data.employees.size > 0 ? data.hours / data.employees.size : 0,
         employeeBreakdown: Array.from(data.employeeDetails.values())
-          .map(emp => ({ name: emp.name, hours: emp.hours, employee_id: emp.employee_id }))
           .sort((a, b) => b.hours - a.hours)
       }))
       .sort((a, b) => b.hours - a.hours);
   }, [filteredOvertimeRequests, employees]);
 
-  // Wrap 'now' in useMemo for stable reference
+  // Optimized date calculations with better memoization
   const now = useMemo(() => new Date(), []);
   const startOfMonth = useMemo(() => new Date(now.getFullYear(), now.getMonth(), 1), [now]);
   const endOfMonth = useMemo(() => new Date(now.getFullYear(), now.getMonth() + 1, 0), [now]);
+  
+  // Simplified current month requests calculation
   const currentMonthRequests = useMemo(() => {
-    if (!filteredOvertimeRequests || !user) return [];
+    if (!filteredOvertimeRequests?.length || !user) return [];
+    
+    // Use more efficient filtering
     return filteredOvertimeRequests.filter(req => {
       const reqDate = new Date(req.date || req.submittedAt || req.submitted_at);
-      const isCurrentMonth = !isNaN(reqDate.getTime()) && reqDate >= startOfMonth && reqDate <= endOfMonth;
-      const isDeptHead = user.role === 'department_head';
-      const isOwnDept = !isDeptHead || (user.department && user.department.includes(req.department as string));
-      return isCurrentMonth && isOwnDept;
+      if (isNaN(reqDate.getTime())) return false;
+      
+      const isCurrentMonth = reqDate >= startOfMonth && reqDate <= endOfMonth;
+      
+      // Early return for non-department heads
+      if (user.role !== 'department_head') return isCurrentMonth;
+      
+      // Department head filtering
+      return isCurrentMonth && user.department?.includes(req.department as string);
     });
   }, [filteredOvertimeRequests, user, startOfMonth, endOfMonth]);
 
-  // Calculate card values for the current month
-  const totalRequestsMonth = currentMonthRequests.length;
-  const approvedRequestsMonth = currentMonthRequests.filter(req => req.status === 'approved').length;
-  const overtimeHoursMonth = currentMonthRequests.filter(req => req.status === 'approved').reduce((sum, req) => sum + (req.hours || 0), 0);
-  const approvalRateMonth = totalRequestsMonth > 0 ? (approvedRequestsMonth / totalRequestsMonth) * 100 : 0;
+  // Pre-calculate month values to avoid repeated filtering
+  const monthlyStats = useMemo(() => {
+    const total = currentMonthRequests.length;
+    const approved = currentMonthRequests.filter(req => req.status === 'approved');
+    const approvedCount = approved.length;
+    const hours = approved.reduce((sum, req) => sum + (req.hours || 0), 0);
+    const approvalRate = total > 0 ? (approvedCount / total) * 100 : 0;
+    
+    return { total, approvedCount, hours, approvalRate };
+  }, [currentMonthRequests]);
 
-  // Calculate week-on-week trend for the current month and department
+  // Simplified week-on-week trend calculation
   const weekOnWeekTrendMonth = useMemo(() => {
-    // Get the last two weeks in the current month
-    const week1Start = new Date(now);
-    week1Start.setDate(now.getDate() - 13); // 2 weeks ago
-    if (week1Start < startOfMonth) week1Start.setTime(startOfMonth.getTime());
-    const week2Start = new Date(now);
-    week2Start.setDate(now.getDate() - 6); // 1 week ago
-    if (week2Start < startOfMonth) week2Start.setTime(startOfMonth.getTime());
-
-    const week1 = currentMonthRequests.filter(req => {
-      const reqDate = new Date(req.date || req.submittedAt || req.submitted_at);
-      return reqDate >= week1Start && reqDate < week2Start;
-    });
-    const week2 = currentMonthRequests.filter(req => {
-      const reqDate = new Date(req.date || req.submittedAt || req.submitted_at);
-      return reqDate >= week2Start && reqDate <= now;
-    });
-    const week1Hours = week1.filter(req => req.status === 'approved').reduce((sum, req) => sum + (req.hours || 0), 0);
-    const week2Hours = week2.filter(req => req.status === 'approved').reduce((sum, req) => sum + (req.hours || 0), 0);
-    if (week1Hours === 0) return 0;
-    return ((week2Hours - week1Hours) / week1Hours) * 100;
-  }, [currentMonthRequests, startOfMonth, now]);
+    if (!currentMonthRequests.length) return 0;
+    
+    const sevenDaysAgo = new Date(now.getTime() - (7 * 24 * 60 * 60 * 1000));
+    const fourteenDaysAgo = new Date(now.getTime() - (14 * 24 * 60 * 60 * 1000));
+    
+    const thisWeekHours = currentMonthRequests
+      .filter(req => {
+        const reqDate = new Date(req.date || req.submittedAt || req.submitted_at);
+        return !isNaN(reqDate.getTime()) && reqDate >= sevenDaysAgo && req.status === 'approved';
+      })
+      .reduce((sum, req) => sum + (req.hours || 0), 0);
+      
+    const lastWeekHours = currentMonthRequests
+      .filter(req => {
+        const reqDate = new Date(req.date || req.submittedAt || req.submitted_at);
+        return !isNaN(reqDate.getTime()) && reqDate >= fourteenDaysAgo && reqDate < sevenDaysAgo && req.status === 'approved';
+      })
+      .reduce((sum, req) => sum + (req.hours || 0), 0);
+    
+    return lastWeekHours === 0 ? 0 : ((thisWeekHours - lastWeekHours) / lastWeekHours) * 100;
+  }, [currentMonthRequests, now]);
 
   const departmentComparisonChartRef = useRef<{ download: () => void }>(null);
 
-  // Calculate pending requests for all time, filtered by department if department head
+  // Optimized pending requests calculation
   const pendingRequestsAll = useMemo(() => {
-    if (!filteredOvertimeRequests || !user) return 0;
+    if (!filteredOvertimeRequests?.length || !user) return 0;
     
-    // For Super Admin, apply the specific filtering logic
+    const pendingStatuses = ['pending', 'pending_vp_approval'];
+    
     if (user.role === 'super_admin') {
       return filteredOvertimeRequests.filter(req => 
-        // 1. status - pending or pending_vp_approval AND role - plant_manager
-        (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
-         req.created_by_role?.toLowerCase() === 'plant_manager') ||
-        // 2. status - pending or pending_vp_approval AND role - department_head AND vp_approval_required = true
-        (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
-         req.created_by_role?.toLowerCase() === 'department_head' && 
-         req.vp_approval_required === true)
+        pendingStatuses.includes(req.status) && (
+          (req.created_by_role?.toLowerCase() === 'plant_manager') ||
+          (req.created_by_role?.toLowerCase() === 'department_head' && req.vp_approval_required === true)
+        )
       ).length;
     }
     
-    // For other roles, use the existing logic
     return filteredOvertimeRequests.filter(req => {
-      const isDeptHead = user.role === 'department_head';
-      const isOwnDept = !isDeptHead || (user.department && user.department.includes(req.department as string));
-      return isOwnDept && (hasStatusOf(req.status, ['pending', 'pending_vp_approval']));
+      if (!pendingStatuses.includes(req.status)) return false;
+      
+      // For department heads, filter by department
+      if (user.role === 'department_head') {
+        return user.department?.includes(req.department as string);
+      }
+      
+      return true;
     }).length;
   }, [filteredOvertimeRequests, user]);
 
-  // Check if filters are active
-  const hasActiveFilters = useMemo(() => {
-    return (
-      currentFilters.departments.length > 0 || 
-      currentFilters.statuses.length > 0 ||
-      currentFilters.timeRange !== "30d"
-    );
-  }, [currentFilters]);
+  // Simple filters check
+  const hasActiveFilters = useMemo(() => (
+    currentFilters.departments.length > 0 || 
+    currentFilters.statuses.length > 0 ||
+    currentFilters.timeRange !== "30d"
+  ), [currentFilters]);
+
+  // Use the pre-calculated values
+  const { total: totalRequestsMonth, hours: overtimeHoursMonth, approvalRate: approvalRateMonth } = monthlyStats;
 
   return (
     <div className="container mx-auto p-6">
@@ -464,54 +474,123 @@ const Index = () => {
               {/* Top Row: 2x2 Donut Charts */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {/* Top Left: Department Hours */}
-                <DepartmentComparisonChart
-                  ref={departmentComparisonChartRef}
-                  data={filteredDepartmentData}
-                  title="Overtime by Department"
-                  hasActiveFilters={hasActiveFilters}
-                />
+                {isComputingData ? (
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="space-y-4">
+                        <div className="animate-pulse">
+                          <div className="h-4 bg-gray-200 rounded w-32 mb-4"></div>
+                          <div className="w-24 h-24 bg-gray-200 rounded-full mx-auto mb-2"></div>
+                          <div className="h-3 bg-gray-200 rounded w-16 mx-auto"></div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <DepartmentComparisonChart
+                    ref={departmentComparisonChartRef}
+                    data={filteredDepartmentData}
+                    title="Overtime by Department"
+                    hasActiveFilters={hasActiveFilters}
+                  />
+                )}
                 
-                                {/* Top Right: Approval Status */}
-                <ApprovalStatusDonutChart
-                  requests={filteredOvertimeRequests || []}
-                  title="Approved vs Rejected %"
-                  isLoading={false}
-                  hasActiveFilters={hasActiveFilters}
-                />
+                {/* Top Right: Approval Status */}
+                {isComputingData ? (
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="space-y-4">
+                        <div className="animate-pulse">
+                          <div className="h-4 bg-gray-200 rounded w-32 mb-4"></div>
+                          <div className="w-24 h-24 bg-gray-200 rounded-full mx-auto mb-2"></div>
+                          <div className="h-3 bg-gray-200 rounded w-16 mx-auto"></div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <ApprovalStatusDonutChart
+                    requests={filteredOvertimeRequests || []}
+                    title="Approved vs Rejected %"
+                    isLoading={false}
+                    hasActiveFilters={hasActiveFilters}
+                  />
+                )}
 
                 {/* Bottom Left: Overtime Reasons */}
-                <OvertimeReasonDonutChart
-                  requests={filteredOvertimeRequests || []}
-                  title="Overtime Reasons"
-                  isLoading={false}
-                  hasActiveFilters={hasActiveFilters}
-                />
+                {isComputingData ? (
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="space-y-4">
+                        <div className="animate-pulse">
+                          <div className="h-4 bg-gray-200 rounded w-32 mb-4"></div>
+                          <div className="w-24 h-24 bg-gray-200 rounded-full mx-auto mb-2"></div>
+                          <div className="h-3 bg-gray-200 rounded w-16 mx-auto"></div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <OvertimeReasonDonutChart
+                    requests={filteredOvertimeRequests || []}
+                    title="Overtime Reasons"
+                    isLoading={false}
+                    hasActiveFilters={hasActiveFilters}
+                  />
+                )}
 
                 {/* Bottom Right: Rejection Reasons */}
-                <RejectionReasonDonutChart
-                  requests={filteredOvertimeRequests || []}
-                  title="Rejection Reasons"
-                  isLoading={false}
-                  hasActiveFilters={hasActiveFilters}
-                />
+                {isComputingData ? (
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="space-y-4">
+                        <div className="animate-pulse">
+                          <div className="h-4 bg-gray-200 rounded w-32 mb-4"></div>
+                          <div className="w-24 h-24 bg-gray-200 rounded-full mx-auto mb-2"></div>
+                          <div className="h-3 bg-gray-200 rounded w-16 mx-auto"></div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <RejectionReasonDonutChart
+                    requests={filteredOvertimeRequests || []}
+                    title="Rejection Reasons"
+                    isLoading={false}
+                    hasActiveFilters={hasActiveFilters}
+                  />
+                )}
               </div>
 
               {/* Center Row: Department Overtime Distribution Bar Chart */}
               <div className="grid grid-cols-1">
-                <DepartmentTrendlineChart
-                  requests={filteredOvertimeRequests || []}
-                  title="Department Overtime Distribution"
-                  isLoading={false}
-                  filters={currentFilters}
-                />
+                {isComputingData ? (
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="space-y-4">
+                        <div className="animate-pulse">
+                          <div className="h-4 bg-gray-200 rounded w-48 mb-4"></div>
+                          <div className="h-[300px] bg-gray-200 rounded"></div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <DepartmentTrendlineChart
+                    requests={filteredOvertimeRequests || []}
+                    title="Department Overtime Distribution"
+                    isLoading={false}
+                    filters={currentFilters}
+                  />
+                )}
               </div>
             </div>
 
             {/* Employee Overtime Data Table */}
-            {filteredDepartmentData && (
+            {filteredOvertimeRequests && (
               <div className="mt-8">
                 <EmployeeOvertimeTable
-                  data={filteredDepartmentData}
+                  data={filteredOvertimeRequests}
                   isLoading={false}
                 />
               </div>

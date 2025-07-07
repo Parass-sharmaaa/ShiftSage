@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UserRole } from "@/types";
 import { toast } from "@/components/ui/use-toast";
-import { toast as sonnerToast } from "sonner";
 import { EmployeeSearchSelect } from "./components/EmployeeSearchSelect";
 import { JustificationInput } from "./form/JustificationInput";
 import { ConfirmationDialog } from "./components/ConfirmationDialog";
@@ -214,10 +213,10 @@ export const NewOvertimeRequestModal: React.FC<NewOvertimeRequestModalProps> = (
           
                 try {
                   await handleSubmit(undefined, { skipBreakTimeCheck: true });
-                } catch (err: any) {
+                } catch (err: unknown) {
             toast({
               variant: "destructive",
-              description: err?.message || 'Failed to submit request'
+              description: err instanceof Error ? err.message : 'Failed to submit request'
             });
                 } finally {
                   setSubmitting(false);

@@ -60,11 +60,19 @@ const ApprovalStatusDonutChart = forwardRef<ApprovalStatusDonutChartHandle, Appr
 
   // Convert data for DonutChart component
   const donutChartData = useMemo<DonutChartData[]>(() => {
-    return statusData.map((item) => ({
-      name: item.name,
-      value: item.value,
-      fill: `var(--color-${item.name})`
-    }));
+    return statusData.map((item) => {
+      const colorMap = {
+        'Approved': 'hsl(var(--chart-2))', // Green
+        'Rejected': 'hsl(var(--chart-1))', // Red
+        'Pending': 'hsl(var(--chart-3))'   // Orange
+      };
+      
+      return {
+        name: item.name,
+        value: item.value,
+        fill: colorMap[item.name as keyof typeof colorMap] || 'hsl(var(--chart-4))'
+      };
+    });
   }, [statusData]);
 
   // Create chart config for DonutChart

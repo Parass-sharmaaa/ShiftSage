@@ -150,9 +150,9 @@ const MonthlyOvertimeBarChart = forwardRef<MonthlyOvertimeBarChartHandle, Monthl
         total += hours;
         
         // Track reason counts
-        const reason = ('justification_text' in request && request.justification_text) || 
+        const reason = String(('justification_text' in request && request.justification_text) || 
                        request.justification || 
-                       'Unspecified';
+                       'Unspecified');
         reasonCounts[reason] = (reasonCounts[reason] || 0) + 1;
       }
     });
@@ -232,8 +232,9 @@ const MonthlyOvertimeBarChart = forwardRef<MonthlyOvertimeBarChartHandle, Monthl
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.5 }}
+      transition={{ duration: 0.15, ease: "easeOut" }}
       className="h-full"
+      style={{ willChange: "opacity" }}
     >
       {hasDataHours ? (
         <ResponsiveContainer width="100%" height={320}>
@@ -313,8 +314,9 @@ const MonthlyOvertimeBarChart = forwardRef<MonthlyOvertimeBarChartHandle, Monthl
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.5 }}
+      transition={{ duration: 0.15, ease: "easeOut" }}
       className="h-full"
+      style={{ willChange: "opacity" }}
     >
       {hasDataReason ? (
         <ResponsiveContainer width="100%" height={320}>

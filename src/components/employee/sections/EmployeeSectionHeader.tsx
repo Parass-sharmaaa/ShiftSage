@@ -19,15 +19,17 @@ export function EmployeeSectionHeader({
   addEmployee
 }: EmployeeSectionHeaderProps) {
   return (
-    <div className="flex items-center justify-center w-full my-0">
+    <div className="flex items-center justify-between mb-6">
+      
+      {/* Action Button */}
       {showAddButton && canCreateUsers && (
-        <>
+        <div className="flex items-center gap-2">
           <Button
             onClick={() => setIsNewUserDialogOpen(true)}
-            className="bg-primary text-primary-foreground rounded-full px-6 py-2 font-semibold shadow-md hover:bg-primary/90 flex items-center gap-2"
-            size="lg"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-lg shadow-sm transition-colors duration-200 flex items-center gap-2"
+            size="sm"
           >
-            <Plus className="h-5 w-5 mr-2" />
+            <Plus className="h-4 w-4" />
             New Employee
           </Button>
           <AddEmployeeDialog
@@ -35,7 +37,7 @@ export function EmployeeSectionHeader({
             onOpenChange={setIsNewUserDialogOpen}
             onAddEmployee={addEmployee}
           />
-        </>
+        </div>
       )}
     </div>
   );
