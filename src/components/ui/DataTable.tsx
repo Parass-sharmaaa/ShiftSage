@@ -149,11 +149,9 @@ export function DataTable<T extends Record<string, unknown>>({
         filtered = data.filter(row => 
           searchableColumns.some(col => {
             const value = String(row[col.key] || '').toLowerCase();
-            // Match all terms (AND logic) with more precise matching
-            return queryTerms.every(term => {
-              // Use simple includes for more flexible search
-              return value.includes(term);
-            });
+            // Normalize value to remove diacritics for accent-insensitive search
+            const normalizedValue = value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            return queryTerms.every(term => normalizedValue.includes(term));
           })
         );
       }
@@ -421,53 +419,53 @@ export function DataTable<T extends Record<string, unknown>>({
             {/* Pagination */}
             {showPagination && totalPages > 1 && (
               <div className="flex items-center justify-between px-6 py-4 border-t">
-                <div className="text-sm text-muted-foreground">
+                <div className="text-sm text-muted-foreground whitespace-nowrap text-left">
                   Showing {startIndex + 1} to {Math.min(endIndex, filteredAndSortedData.length)} of {filteredAndSortedData.length} entries
                   {searchQuery && ` (filtered from ${data.length} total)`}
                 </div>
-                <Pagination>
-                  <PaginationContent>
-                    <PaginationItem>
-                      <PaginationPrevious 
-                        onClick={() => handlePageChange(currentPage - 1)}
-                        className={cn(
-                          "cursor-pointer",
-                          currentPage === 1 && "pointer-events-none opacity-50"
-                        )}
-                      />
-                    </PaginationItem>
-                    
-                    {/* Page numbers */}
-                    {pageNumbers.map((page, index, array) => {
-                      // Add ellipsis if there's a gap
-                      const showEllipsis = index > 0 && page > array[index - 1] + 1
-                      return (
-                        <PaginationItem key={page}>
-                          {showEllipsis && (
-                            <span className="px-3 py-2 text-muted-foreground">...</span>
+                <div className="ml-auto">
+                  <Pagination>
+                    <PaginationContent>
+                      <PaginationItem>
+                        <PaginationPrevious 
+                          onClick={() => handlePageChange(currentPage - 1)}
+                          className={cn(
+                            "cursor-pointer",
+                            currentPage === 1 && "pointer-events-none opacity-50"
                           )}
-                          <PaginationLink
-                            onClick={() => handlePageChange(page)}
-                            isActive={currentPage === page}
-                            className="cursor-pointer"
-                          >
-                            {page}
-                          </PaginationLink>
-                        </PaginationItem>
-                      )
-                    })}
-                    
-                    <PaginationItem>
-                      <PaginationNext 
-                        onClick={() => handlePageChange(currentPage + 1)}
-                        className={cn(
-                          "cursor-pointer",
-                          currentPage === totalPages && "pointer-events-none opacity-50"
-                        )}
-                      />
-                    </PaginationItem>
-                  </PaginationContent>
-                </Pagination>
+                        />
+                      </PaginationItem>
+                      {/* Page numbers */}
+                      {pageNumbers.map((page, index, array) => {
+                        // Add ellipsis if there's a gap
+                        const showEllipsis = index > 0 && page > array[index - 1] + 1
+                        return (
+                          <PaginationItem key={page}>
+                            {showEllipsis && (
+                              <span className="px-3 py-2 text-muted-foreground">...</span>
+                            )}
+                            <PaginationLink
+                              onClick={() => handlePageChange(page)}
+                              isActive={currentPage === page}
+                              className="cursor-pointer"
+                            >
+                              {page}
+                            </PaginationLink>
+                          </PaginationItem>
+                        )
+                      })}
+                      <PaginationItem>
+                        <PaginationNext 
+                          onClick={() => handlePageChange(currentPage + 1)}
+                          className={cn(
+                            "cursor-pointer",
+                            currentPage === totalPages && "pointer-events-none opacity-50"
+                          )}
+                        />
+                      </PaginationItem>
+                    </PaginationContent>
+                  </Pagination>
+                </div>
               </div>
             )}
           </>

@@ -412,6 +412,7 @@ const Audit = () => {
         <DataTable
           data={dayWiseData}
           columns={columns}
+          title="System Audit"
           isLoading={isLoading}
           config={{
             searchPlaceholder: "Search by employee, department, or creator...",

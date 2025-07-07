@@ -142,14 +142,34 @@ export function useEmployees({
   page = 0,
   pageSize = 10,
   enabled = true,
+  sortField = 'name',
+  sortDirection = 'asc',
 }: {
   department?: string | string[];
   page?: number;
   pageSize?: number;
   enabled?: boolean;
+  sortField?: string;
+  sortDirection?: 'asc' | 'desc';
 }) {
+  const mapSortFieldToDb = (field: string): string => {
+    const MAPPINGS: { [key: string]: string } = {
+      firstName: 'first_name',
+      lastName: 'last_name',
+      email: 'email',
+      role: 'role',
+      department: 'department',
+      position: 'position',
+      status: 'status',
+      shift: 'shift',
+      residency: 'residency',
+      worker_type: 'worker_type'
+    };
+    return MAPPINGS[field] || field;
+  };
+
   return useQuery({
-    queryKey: ['employees', department, page, pageSize],
+    queryKey: ['employees', department, page, pageSize, sortField, sortDirection],
     queryFn: async () => {
       logger.info(`[useEmployees] Fetching employees with department=${JSON.stringify(department)}, page=${page}, pageSize=${pageSize}`);
       
@@ -157,6 +177,16 @@ export function useEmployees({
         let query = supabase
           .from('employees')
           .select('*', { count: 'exact' });
+
+        // Apply server-side sorting
+        if (sortField === 'name') {
+          query = query
+            .order('first_name', { ascending: sortDirection === 'asc' })
+            .order('last_name', { ascending: sortDirection === 'asc' });
+        } else {
+          const dbSortField = mapSortFieldToDb(sortField);
+          query = query.order(dbSortField, { ascending: sortDirection === 'asc' });
+        }
         
         // Apply department filter if provided
         if (department) {
@@ -211,6 +241,89 @@ export function useEmployees({
       }
     },
     enabled,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false,
+  });
+}
+
+/**
+ * Hook for fetching ALL employees from the database at once
+ * Used for client-side pagination with DataTable component (similar to Audit page)
+ */
+export function useAllEmployees({
+  department,
+  enabled = true,
+}: {
+  department?: string | string[];
+  enabled?: boolean;
+}) {
+  const { user } = useAuth();
+  const companyId = user?.companyId;
+
+  return useQuery({
+    queryKey: ['all_employees', companyId, department],
+    queryFn: async () => {
+      logger.info(`[useAllEmployees] Fetching all employees for company ${companyId} with department=${JSON.stringify(department)}`);
+      
+      if (!companyId) {
+        throw new Error('Company ID is required');
+      }
+      
+      try {
+        let query = supabase
+          .from('employees')
+          .select('*')
+          .eq('company_id', companyId);
+        
+        // Apply department filter if provided
+        if (department) {
+          if (Array.isArray(department)) {
+            if (department.length > 0) {
+              query = query.in('department', department);
+            }
+          } else {
+            query = query.eq('department', department);
+          }
+        }
+        
+        // Order by name for consistent display
+        query = query
+          .order('first_name', { ascending: true })
+          .order('last_name', { ascending: true });
+        
+        const { data, error } = await query;
+        
+        if (error) {
+          throw new Error(`Failed to fetch employees: ${error.message}`);
+        }
+        
+        // Transform the data to match the User type
+        const employees = data.map(emp => ({
+          id: emp.id,
+          email: emp.email || '',
+          role: emp.role || 'employee',
+          firstName: emp.first_name || '',
+          lastName: emp.last_name || '',
+          name: `${emp.first_name || ''} ${emp.last_name || ''}`.trim(),
+          department: emp.department || '',
+          position: emp.position || '',
+          companyId: emp.company_id,
+          status: emp.status || 'Active',
+          shift: emp.shift || '',
+          residency: emp.residency || 'Resident',
+          worker_type: emp.worker_type || 'Full-time',
+          employee_id: emp.employee_id || ''
+        }));
+        
+        logger.info(`[useAllEmployees] Loaded ${employees.length} employees for company ${companyId}`);
+        
+        return employees;
+      } catch (error) {
+        logger.error('[useAllEmployees] Error:', error);
+        throw error;
+      }
+    },
+    enabled: enabled && !!companyId,
     staleTime: 5 * 60 * 1000, // 5 minutes
     refetchOnWindowFocus: false,
   });
@@ -275,7 +388,7 @@ export function useInfiniteEmployees({
       residency: 'residency',
       worker_type: 'worker_type'
     };
-    return MAPPINGS[field] || 'first_name'; // Default to first_name if specific field not mapped
+    return MAPPINGS[field] || field;
   };
 
   return useInfiniteQuery<EmployeesPage, Error>({
@@ -417,7 +530,7 @@ export function useSearchableInfiniteEmployees({
       residency: 'residency',
       worker_type: 'worker_type'
     };
-    return MAPPINGS[field] || 'first_name'; // Default to first_name if specific field not mapped
+    return MAPPINGS[field] || field;
   };
 
   return useInfiniteQuery<EmployeesPage, Error>({

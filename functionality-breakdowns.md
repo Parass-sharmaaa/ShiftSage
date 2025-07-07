@@ -1,9 +1,5 @@
 # Functionality Implementation Breakdowns
 
-## In Progress
-- **Plant Manager Overtime Request Bug**: Fix dropdown and approval flow for Plant Manager role. (IN PROGRESS)
-- **Overtime Breach Notification Config**: Email alerts for overtime >104 hours. Backend/frontend pending. (IN PROGRESS)
-
 ## Completed Features (last 2 weeks)
 - Dropdown stability & performance fix (2025-07-01)
 - Responsive Audit Table (2025-06-24)
@@ -15,6 +11,25 @@
 - Overtime break deduction logic
 - Dashboard visual redesign
 - Interactive chart components
+- Pending Requests Employee ID Mapping: Pending Requests page now displays the correct employee_id from the employees table for each request, by mapping employee_id for only those employees present in the pending requests. (2025-07-03)
+
+---
+
+### Freeze Sidebar (Remove Collapse/Close Feature)
+- **Status**: In Progress
+- **Description**: The sidebar should always remain visible and fixed. All logic and UI for closing, collapsing, or toggling the sidebar must be removed or disabled, both on desktop and mobile. No user should be able to hide or collapse the sidebar.
+- **Core Components**: src/components/layout/Sidebar.tsx, src/contexts/SidebarContext.tsx, src/components/ui/sidebar.tsx
+- **Key Features/Issues**:
+  - Remove all close/collapse/toggle buttons and handlers
+  - Ensure sidebar is always expanded and visible
+  - Remove or refactor context/state related to sidebar collapse
+  - Test on both desktop and mobile views
+- **Progress**:
+  - [x] Remove collapse/toggle UI from Sidebar.tsx
+  - [x] Remove collapse/toggle logic from SidebarContext.tsx
+  - [x] Remove collapse/toggle logic from ui/sidebar.tsx
+  - [ ] Test sidebar is always visible on all devices
+  - [ ] Update test cases and documentation
 
 ## Format for New Entries
 ### [Functionality Name]
