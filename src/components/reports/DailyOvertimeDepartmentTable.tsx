@@ -72,6 +72,7 @@ const DailyOvertimeDepartmentTable: React.FC<DailyOvertimeDepartmentTableProps> 
 }) => {
   // Filter only approved requests in date range
   const filteredRequests = useMemo(() => {
+    if (!overtimeRequests || !Array.isArray(overtimeRequests)) return [];
     return overtimeRequests.filter((req) => {
       if (req.status !== "approved") return false;
       const reqDate = req.date ? new Date(req.date) : undefined;
