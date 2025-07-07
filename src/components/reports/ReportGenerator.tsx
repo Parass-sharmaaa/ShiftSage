@@ -14,6 +14,7 @@ import DepartmentAllocationReport from './DepartmentAllocationReport';
 import { useAuth } from "@/contexts/auth";
 import { supabase } from "@/integrations/supabase/client"
 import * as XLSX from 'xlsx';
+import { useOvertime } from '@/contexts/overtime/useOvertime';
 
 interface ReportType {
   id: string
@@ -32,11 +33,17 @@ const reportTypes: ReportType[] = [
   { id: "department-allocation", label: "Department Allocation", icon: <PieChart className="h-4 w-4 mr-2" /> },
 ]
 
-const ReportGenerator = () => {
+interface ReportGeneratorProps {
+  startDate: Date | undefined;
+  setStartDate: (date: Date | undefined) => void;
+  endDate: Date | undefined;
+  setEndDate: (date: Date | undefined) => void;
+}
+
+const ReportGenerator = ({ startDate, setStartDate, endDate, setEndDate }: ReportGeneratorProps) => {
   // We're using useAuth() to ensure the component has access to auth context
   useAuth()
-  const [startDate, setStartDate] = useState<Date | undefined>(new Date())
-  const [endDate, setEndDate] = useState<Date | undefined>(new Date())
+  const { overtimeRequests, loading } = useOvertime();
   const [department, setDepartment] = useState("all")
   const [reportFormat, setReportFormat] = useState("pdf")
   const [selectedReports, setSelectedReports] = useState<string[]>(["daily-overtime", "department-allocation"])
@@ -100,13 +107,24 @@ const ReportGenerator = () => {
             elementId = 'daily-overtime-report-gen';
             fileName = 'Daily Overtime Summary';
             root.render(
-              <DailyOvertimeReport exportMode startDate={startDate} endDate={endDate} department={department} />
+              <DailyOvertimeReport
+                exportMode
+                startDate={startDate}
+                endDate={endDate}
+                overtimeRequests={overtimeRequests}
+                loading={loading}
+              />
             );
           } else if (reportId === 'department-allocation') {
             elementId = 'department-allocation-report-gen';
             fileName = 'Department Allocation Report';
             root.render(
-              <DepartmentAllocationReport exportMode startDate={startDate} endDate={endDate} department={department} />
+              <DepartmentAllocationReport
+                exportMode
+                startDate={startDate}
+                endDate={endDate}
+                // TODO: Pass correct data if needed
+              />
             );
           } else {
             console.warn('Unknown reportId for export:', reportId);
@@ -120,8 +138,11 @@ const ReportGenerator = () => {
 
           let currentTimeoutDuration = 3500; // Default timeout
           if (reportId === 'department-allocation') {
-            // console.log('[ReportGenerator] Using extended timeout (6000ms) for Department Allocation report.');
-            currentTimeoutDuration = 6000; 
+            // Use extended timeout for Department Allocation report (heavier UI)
+            currentTimeoutDuration = 7000;
+          } else if (reportId === 'daily-overtime') {
+            // Use slightly longer timeout for Daily Overtime report
+            currentTimeoutDuration = 5000;
           } 
           // else {
           //   console.log(`[ReportGenerator] Using default timeout (${currentTimeoutDuration}ms) for ${reportId} report.`);

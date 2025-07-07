@@ -101,6 +101,7 @@ const Index = () => {
     return () => {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
       }
     };
   }, []);
@@ -109,62 +110,19 @@ const Index = () => {
   const filteredOvertimeRequests = useMemo(() => {
     if (!overtimeRequests?.length) return [];
     
-    // Early return for simple cases
-    if (currentFilters.departments.length === 0 && 
-        currentFilters.statuses.length === 0 && 
-        currentFilters.timeRange === "30d") {
-      // Apply default 30-day filter only
-      const thirtyDaysAgo = new Date();
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-      
-      return overtimeRequests.filter(req => {
-        const reqDate = new Date(req.date || req.submittedAt || req.submitted_at);
-        return !isNaN(reqDate.getTime()) && reqDate >= thirtyDaysAgo;
-      });
-    }
-
-    // For complex filters, use more efficient approach
-    const now = new Date();
-    let cutoffDate: Date | null = null;
-    
-    // Pre-calculate date cutoff once
-    if (currentFilters.timeRange !== "all") {
-      if (currentFilters.timeRange === "calendar_month") {
-        cutoffDate = new Date(now.getFullYear(), now.getMonth(), 1);
-      } else if (currentFilters.timeRange === "last_calendar_month") {
-        cutoffDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      } else {
-        const daysBackMap: Record<string, number> = {
-          "7d": 7, "30d": 30, "90d": 90, "365d": 365
-        };
-        const daysBack = daysBackMap[currentFilters.timeRange];
-        if (daysBack) {
-          cutoffDate = new Date(now.getTime() - (daysBack * 24 * 60 * 60 * 1000));
-        }
-      }
-    }
-    
+    // Only apply department and status filters, never restrict by date
     return overtimeRequests.filter(req => {
       // Department filter
       if (currentFilters.departments.length > 0 && 
           !currentFilters.departments.includes(req.department || '')) {
         return false;
       }
-      
       // Status filter
       if (currentFilters.statuses.length > 0 && 
           !currentFilters.statuses.includes(req.status || '')) {
         return false;
       }
-      
-      // Time range filter
-      if (cutoffDate) {
-        const reqDate = new Date(req.date || req.submittedAt || req.submitted_at);
-        if (isNaN(reqDate.getTime()) || reqDate < cutoffDate) {
-          return false;
-        }
-      }
-      
+      // No date filter applied
       return true;
     });
   }, [overtimeRequests, currentFilters]);
@@ -629,10 +587,10 @@ const Index = () => {
             </div>
 
             {/* Employee Overtime Data Table */}
-            {filteredDepartmentData && (
+            {filteredOvertimeRequests && (
               <div className="mt-8">
                 <EmployeeOvertimeTable
-                  data={filteredDepartmentData}
+                  data={filteredOvertimeRequests}
                   isLoading={false}
                 />
               </div>

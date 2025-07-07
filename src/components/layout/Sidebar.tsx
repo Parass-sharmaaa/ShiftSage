@@ -8,15 +8,13 @@ import {
   PieChartIcon, 
   UsersIcon, 
   SettingsIcon,
-  PanelLeftIcon,
   FileTextIcon,
   ShieldCheck,
   Crown,
   Building,
   ChevronRight
 } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import ShiftSageLogo from "@/images/Shift-Sage.png"
+import ShiftSageLogo from '@/images/Shift-Sage.png'
 
 // Memoized sidebar link component for better performance
 const SidebarLink = memo(({ 
@@ -193,7 +191,7 @@ export function Sidebar({ className }: React.HTMLAttributes<HTMLDivElement>) {
           </NavLink>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1">
         <div className="space-y-6">
           <SidebarSection
             title="Main Menu"

@@ -16,5 +16,6 @@
     "ui": "@/components/ui",
     "lib": "@/lib",
     "hooks": "@/hooks"
-  }
+  },
+  "DailyOvertimeDepartmentTable": "src/components/reports/DailyOvertimeDepartmentTable.tsx"
 }
