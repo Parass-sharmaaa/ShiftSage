@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { useOvertime } from "@/contexts/overtime/useOvertime";
 import RequestTable from "@/components/dashboard/RequestTable";
-import { InfoIcon, RefreshCw } from "lucide-react";
+import { InfoIcon } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import logger from '@/lib/logger';
 import { toast } from "sonner";
 import { hasStatusOf } from "@/contexts/overtime/utils/filterUtils";
@@ -46,26 +45,30 @@ const PendingRequests = () => {
     loadData();
   }, [user, refreshRequests]);
 
-  const allRequests = overtimeRequests || [];
-  let filteredRequests: typeof allRequests = [];
+  const filteredRequests = useMemo(() => {
+    const allRequests = overtimeRequests || [];
+    let filtered = allRequests;
 
-  if (user?.role === 'plant_manager' || user?.role === 'hr') {
-    filteredRequests = allRequests.filter(req => 
-      req.created_by_role?.toLowerCase() === 'department_head' && 
-      hasStatusOf(req.status, ['pending']) &&
-      !req.vp_approval_required
-    );
-  } else if (user?.role === 'super_admin') {
-    filteredRequests = allRequests.filter(req => 
-      // 1. status - pending or pending_vp_approval AND role - plant_manager
-      (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
-       req.created_by_role?.toLowerCase() === 'plant_manager') ||
-      // 2. status - pending or pending_vp_approval AND role - department_head AND vp_approval_required = true
-      (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
-       req.created_by_role?.toLowerCase() === 'department_head' && 
-       req.vp_approval_required === true)
-    );
-  }
+    if (user?.role === 'plant_manager' || user?.role === 'hr') {
+      filtered = filtered.filter(req => 
+        req.created_by_role?.toLowerCase() === 'department_head' && 
+        hasStatusOf(req.status, ['pending']) &&
+        !req.vp_approval_required
+      );
+    } else if (user?.role === 'super_admin') {
+      filtered = filtered.filter(req => 
+        // 1. status - pending or pending_vp_approval AND role - plant_manager
+        (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
+         req.created_by_role?.toLowerCase() === 'plant_manager') ||
+        // 2. status - pending or pending_vp_approval AND role - department_head AND vp_approval_required = true
+        (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
+         req.created_by_role?.toLowerCase() === 'department_head' && 
+         req.vp_approval_required === true)
+      );
+    }
+
+    return filtered;
+  }, [overtimeRequests, user?.role]);
 
   // Map employee_id from employees table to each request
   const requestsWithDisplayId = useMemo(() => {

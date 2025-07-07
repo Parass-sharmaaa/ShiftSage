@@ -297,7 +297,7 @@ export function useAllEmployees({
           throw new Error(`Failed to fetch employees: ${error.message}`);
         }
         
-        // Transform the data to match the User type
+        // Transform the data to match the User type (moved inside queryFn for efficiency)
         const employees = data.map(emp => ({
           id: emp.id,
           email: emp.email || '',
@@ -314,9 +314,7 @@ export function useAllEmployees({
           worker_type: emp.worker_type || 'Full-time',
           employee_id: emp.employee_id || ''
         }));
-        
         logger.info(`[useAllEmployees] Loaded ${employees.length} employees for company ${companyId}`);
-        
         return employees;
       } catch (error) {
         logger.error('[useAllEmployees] Error:', error);

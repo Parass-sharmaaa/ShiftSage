@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import logger from '@/lib/logger';
 import { cn } from "@/lib/utils";
 import ExportButton from "@/components/ui/ExportButton";
-import InteractiveBarChart, { TimeRangeOption } from "@/components/ui/InteractiveBarChart";
+import InteractiveBarChart from "@/components/ui/InteractiveBarChart";
+import { TimeRangeOption } from "@/lib/chartTheme";
 import { ChartConfig } from "@/components/ui/chart";
 import {
   Select,
@@ -51,7 +52,7 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
     },
     ref
   ) {
-  const [timeRange, setTimeRange] = useState("90d");
+  const [timeRange, setTimeRange] = useState("30d");
   
   // Use filters.timeRange when available (dashboard mode), otherwise use internal state (standalone mode)
   const effectiveTimeRange = filters?.timeRange || timeRange;

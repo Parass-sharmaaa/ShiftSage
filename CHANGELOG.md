@@ -1,5 +1,9 @@
 # ShiftSage Changelog
 
+## 2025-07-07
+- Updated report export to match latest UI and format. Increased PDF export timeout for reliability.
+- Replaced Daily Overview graph in Reports page Daily Overtime tab with Department Overtime Distribution graph from home page. Reused existing component for consistency and maintainability. (See src/components/dashboard/sections/DashboardReports.tsx)
+
 ## 2025-07-04
 - Removed all sidebar collapse/close/toggle features. Sidebar is now always visible and cannot be closed or collapsed. Affected files: src/components/layout/Sidebar.tsx, src/contexts/SidebarContext.tsx, src/components/ui/sidebar.tsx.
 

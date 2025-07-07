@@ -38,14 +38,17 @@ export function EmployeesProvider({ children }: { children: React.ReactNode }) {
   // Only fetch when auth is done loading AND user has appropriate role
   const shouldFetch = !authLoading && !!user && ['plant_manager', 'hr', 'super_admin'].includes(user.role);
   
+  // Remove pagination for analytics/lookup use cases
+  const shouldFetchAll = true; // Always fetch all employees for analytics tables
+  
   const {
     data, 
     isLoading: employeesLoading, 
     error: queryError,
     refetch
   } = useEmployeesQuery({
-    page: currentPage,
-    pageSize,
+    page: shouldFetchAll ? 0 : currentPage,
+    pageSize: shouldFetchAll ? 10000 : pageSize, // Large page size to fetch all
     sortField,
     sortDirection,
     enabled: shouldFetch,

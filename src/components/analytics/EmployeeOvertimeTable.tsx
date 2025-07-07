@@ -1,10 +1,11 @@
 import React, { useMemo } from "react"
 import { DataTable, DataTableColumn } from "@/components/ui/DataTable"
-import { DepartmentComparison } from "@/types"
+import { DepartmentComparison, OvertimeRequest } from "@/types"
 import { useAuth } from "@/contexts/auth"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Calendar, Clock, Building2 } from "lucide-react"
+import { useEmployees } from '@/contexts/employees/EmployeesContext'
 
 export interface EmployeeOvertimeRow extends Record<string, unknown> {
   employeeName: string
@@ -12,10 +13,11 @@ export interface EmployeeOvertimeRow extends Record<string, unknown> {
   month: string
   hoursWorked: number
   department: string
+  residency: string
 }
 
 interface EmployeeOvertimeTableProps {
-  data: DepartmentComparison[]
+  data: OvertimeRequest[]
   isLoading?: boolean
   className?: string
 }
@@ -26,66 +28,87 @@ export function EmployeeOvertimeTable({
   className 
 }: EmployeeOvertimeTableProps) {
   const { user } = useAuth()
+  const { employees } = useEmployees()
 
-  // Helper function to generate employee ID if not available from database
+  // Helper function to generate fallback employee ID if not available
   const generateEmployeeId = (employeeName: string): string => {
     const nameParts = employeeName.split(/\s+/);
     const firstInitial = nameParts[0]?.charAt(0) || '';
     const lastPart = nameParts[nameParts.length - 1] || '';
     const randomDigits = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
-    
     return (firstInitial + lastPart.slice(0, 3)).toUpperCase().padEnd(4, '0') + randomDigits;
   };
 
-  // Transform data for the Employee Overtime Data Table
+  // Group by employee and month
   const employeeTableData = useMemo<EmployeeOvertimeRow[]>(() => {
-    if (!data?.length) return []
-
-    const tableRows: EmployeeOvertimeRow[] = []
-    const currentMonth = new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
-
-    if (user?.role === "department_head" && user.department && Array.isArray(user.department)) {
-      // Collect employeeBreakdown from all departments the user manages
-      user.department.forEach(userDeptName => {
-        const deptSpecificData = data.find(d => d.department === userDeptName)
-        if (deptSpecificData && deptSpecificData.employeeBreakdown) {
-          deptSpecificData.employeeBreakdown.forEach(emp => {
-            // Use actual employee_id from database or fallback to generated ID if not available
-            const employeeId = emp.employee_id || generateEmployeeId(emp.name);
-            
-            tableRows.push({
-              employeeName: emp.name,
-              employeeId: employeeId,
-              month: currentMonth,
-              hoursWorked: emp.hours,
-              department: deptSpecificData.department
-            })
-          })
+    if (!data?.length) return [];
+    // Helper to get all unique months present in the data
+    const getAllMonths = () => {
+      const months = new Set<string>();
+      data.forEach(req => {
+        const dateObj = new Date(req.date);
+        const month = dateObj.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        months.add(month);
+      });
+      return Array.from(months);
+    };
+    const allMonths = getAllMonths();
+    // Map: {employeeId}-{month} => { employeeName, employeeId, month, hoursWorked, department, residency }
+    const groupMap = new Map<string, EmployeeOvertimeRow>();
+    data.forEach(req => {
+      if (req.status !== 'approved') return; // Only approved requests
+      const employee = employees.find(e => e.id === req.employee_id);
+      const businessEmployeeId = employee?.employee_id || generateEmployeeId(req.employee_name || req.employeeName || 'Unknown');
+      const employeeName = employee?.name || req.employee_name || req.employeeName || 'Unknown';
+      const department = req.department || employee?.department || 'Unknown';
+      const residency = employee?.residency || 'Unknown';
+      const reqDate = new Date(req.date);
+      // For each month, check if this request falls in the correct period for this employee
+      allMonths.forEach(monthStr => {
+        // Parse month and year
+        const [monthName, yearStr] = monthStr.split(' ');
+        const year = parseInt(yearStr, 10);
+        const monthIdx = new Date(`${monthName} 1, ${year}`).getMonth();
+        let periodStart, periodEnd;
+        if (residency === 'Residence') {
+          // 25th of previous month to 24th of current month
+          periodStart = new Date(year, monthIdx - 1, 25); // previous month, 25th
+          periodEnd = new Date(year, monthIdx, 24, 23, 59, 59, 999); // current month, 24th end of day
+        } else {
+          // Non-Residence: 1st to end of month
+          periodStart = new Date(year, monthIdx, 1);
+          periodEnd = new Date(year, monthIdx + 1, 0, 23, 59, 59, 999); // last day of month
         }
-      })
-    } else {
-      // For other roles or if user.department is not an array (e.g. single admin view)
-      // Flatten all employeeBreakdowns from the input data
-      data.forEach(deptData => {
-        if (deptData.employeeBreakdown) {
-          deptData.employeeBreakdown.forEach(emp => {
-            // Use actual employee_id from database or fallback to generated ID if not available
-            const employeeId = emp.employee_id || generateEmployeeId(emp.name);
-            
-            tableRows.push({
-              employeeName: emp.name,
-              employeeId: employeeId,
-              month: currentMonth,
-              hoursWorked: emp.hours,
-              department: deptData.department
-            })
-          })
+        if (reqDate >= periodStart && reqDate <= periodEnd) {
+          const key = `${businessEmployeeId}-${monthStr}`;
+          if (!groupMap.has(key)) {
+            groupMap.set(key, {
+              employeeName,
+              employeeId: businessEmployeeId,
+              month: monthStr,
+              hoursWorked: 0,
+              department,
+              residency
+            });
+          }
+          groupMap.get(key)!.hoursWorked += req.hours || 0;
         }
-      })
-    }
-
-    return tableRows
-  }, [data, user])
+      });
+    });
+    // Return as array, sorted by month desc then hours desc
+    return Array.from(groupMap.values()).sort((a, b) => {
+      // Sort by month (desc), then by hours worked (desc)
+      const [aYear, aMonth] = a.month.split(' ');
+      const [bYear, bMonth] = b.month.split(' ');
+      if (a.month !== b.month) {
+        // Sort by year then month
+        const dateA = new Date(a.month + ' 1');
+        const dateB = new Date(b.month + ' 1');
+        return dateB.getTime() - dateA.getTime();
+      }
+      return b.hoursWorked - a.hoursWorked;
+    });
+  }, [data, employees]);
 
   // Define columns for the data table
   const columns: DataTableColumn<EmployeeOvertimeRow>[] = [
@@ -173,6 +196,20 @@ export function EmployeeOvertimeTable({
         <div className="text-center">
           <Badge variant="outline" className="bg-gray-50 text-gray-600 border-gray-200 whitespace-normal">
             <Building2 className="h-3 w-3 mr-1" />
+            {String(value)}
+          </Badge>
+        </div>
+      ),
+      exportRender: (value) => String(value)
+    },
+    {
+      key: 'residency',
+      header: 'Residency',
+      sortable: true,
+      searchable: true,
+      render: (value) => (
+        <div className="text-center">
+          <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 whitespace-normal">
             {String(value)}
           </Badge>
         </div>
