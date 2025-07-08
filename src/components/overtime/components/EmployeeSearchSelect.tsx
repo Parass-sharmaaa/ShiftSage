@@ -20,16 +20,16 @@ interface EmployeeSearchSelectProps {
 const EmployeeListItem = memo(({ 
   emp, 
   isLast, 
-  lastEmployeeRef, 
-  formatEmployeeId 
+  formatEmployeeId,
+  lastItemRef // <-- add this prop for direct ref assignment
 }: { 
   emp: User; 
   isLast: boolean; 
-  lastEmployeeRef: (node: HTMLDivElement | null) => void;
   formatEmployeeId: (emp: User) => string;
+  lastItemRef?: (node: HTMLDivElement | null) => void;
 }) => {
   return (
-    <div key={emp.id} ref={isLast ? lastEmployeeRef : null}>
+    <div key={emp.id} ref={isLast ? lastItemRef : undefined}>
       <SelectItem value={emp.id} className="px-3 py-3 pl-10">
         <div className="flex items-center gap-2 w-full">
           <span className="font-mono text-xs text-muted-foreground bg-muted px-2 py-1 rounded min-w-[60px] text-left">{formatEmployeeId(emp)}</span>
@@ -138,41 +138,32 @@ export function EmployeeSearchSelect({
     handleRefetchEmployees();
   }, [sanitizedSearch, debouncedSearch, handleRefetchEmployees]);
 
-  // Observer for intersection with last employee item
+  // Ref for the last employee item
+  const lastItemRef = useRef<HTMLDivElement | null>(null);
   const observer = useRef<IntersectionObserver | null>(null);
-  
-  // Create observer once and reuse it
+
+  // Always attach observer to the latest last item
   useEffect(() => {
-    if (!observer.current) {
-      observer.current = new IntersectionObserver(entries => {
-        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
-          fetchNextPage();
-        }
-      }, {
-        rootMargin: '10px', // Trigger slightly before element is visible
-        threshold: 0.1 // Only need small portion visible
-      });
+    if (observer.current) observer.current.disconnect();
+    observer.current = new window.IntersectionObserver(entries => {
+      if (
+        entries[0].isIntersecting &&
+        hasNextPage &&
+        !isFetchingNextPage
+      ) {
+        fetchNextPage();
+      }
+    }, {
+      rootMargin: '10px',
+      threshold: 0.1
+    });
+    if (lastItemRef.current) {
+      observer.current.observe(lastItemRef.current);
     }
-    
     return () => {
-      if (observer.current) {
-        observer.current.disconnect();
-        observer.current = null;
-      }
+      if (observer.current) observer.current.disconnect();
     };
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
-  
-  const lastEmployeeRef = useCallback((node: HTMLDivElement | null) => {
-    if (isFetchingNextPage) return;
-    
-    // Disconnect previous observations and observe new node
-    if (observer.current) {
-      observer.current.disconnect();
-      if (node) {
-        observer.current.observe(node);
-      }
-    }
-  }, [isFetchingNextPage]);
+  }, [filteredEmployees, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   return (
     <div>
@@ -225,22 +216,22 @@ export function EmployeeSearchSelect({
             </div>
           ) : (
             <div className="max-h-[250px] overflow-y-auto">
-              {Object.entries(groupedEmployees).map(([department, empList]) => (
+              {Object.entries(groupedEmployees).map(([department, empList], groupIdx, groupArr) => (
                 <SelectGroup key={department}>
                   <SelectLabel className="text-xs font-semibold text-muted-foreground px-3 py-2 bg-muted/50">
                     {department} ({empList.length})
                   </SelectLabel>
                   {empList.map((emp, index) => {
-                    const isLast = index === empList.length - 1 && 
-                                   department === Object.keys(groupedEmployees)[Object.keys(groupedEmployees).length - 1];
-                    
+                    // Attach ref to the very last item in the last group
+                    const isLastGroup = groupIdx === groupArr.length - 1;
+                    const isLast = index === empList.length - 1 && isLastGroup;
                     return (
                       <EmployeeListItem
                         key={emp.id}
                         emp={emp}
                         isLast={isLast}
-                        lastEmployeeRef={lastEmployeeRef}
                         formatEmployeeId={formatEmployeeId}
+                        lastItemRef={isLast ? (node) => { lastItemRef.current = node; } : undefined}
                       />
                     );
                   })}
