@@ -44,7 +44,6 @@ const fetchDepartmentAllocationData = async (startDate?: Date, endDate?: Date, d
   const { data: departments, error: deptError } = await supabase
     .from('departments')
     .select('name')
-    .eq('is_del', 'N')
     .order('name')
   if (deptError || !departments) throw new Error('Failed to fetch departments');
 

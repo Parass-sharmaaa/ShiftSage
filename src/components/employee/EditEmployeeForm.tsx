@@ -107,7 +107,6 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
         const { data, error } = await supabase
           .from('departments')
           .select('id, name')
-          .eq('is_del', 'N')
           .order('name');
           
         if (error) throw error;
@@ -142,7 +141,7 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
         const { data, error } = await supabase
           .from('shifts')
           .select('id, name')
-          .eq('is_del', 'N')
+          .eq('is_del', false) // Only fetch non-deleted shifts
           .order('name');
         
         if (error) throw error;

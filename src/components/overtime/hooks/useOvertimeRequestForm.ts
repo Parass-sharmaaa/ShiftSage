@@ -1,11 +1,12 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
-import { User } from "@/types";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { getCompanyOvertimeThreshold, calculateShiftBasedOvertimeHours } from "@/utils/overtimeUtils";
+import { User } from "@/types";
+import { toast as sonnerToast } from "sonner";
+import { isPublicHoliday, isEffectivePublicHoliday } from "@/utils/dateTimeHelpers";
 import { useAuth } from "@/contexts/auth/useAuth";
-import { calculateOvertimeHours, getCompanyOvertimeThreshold } from "@/utils/overtimeUtils";
 import { useQuery } from "@tanstack/react-query";
 import { useDailyOvertimeRecords } from "@/hooks/useQueryHooks";
-import { toast as sonnerToast } from "sonner";
 
 interface OvertimeReason {
   id: string;
@@ -120,14 +121,14 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     return stats;
   }, [overtimeRecordsResponse]);
 
-  // Calculate total hours for this request
+  // Calculate total hours for this request with shift-based logic
   const totalHours = useMemo(() => {
-    if (!startTime || !endTime) return 0;
+    if (!startTime || !endTime || !selectedEmployee || !fromDate) return 0;
     
-    const { hours, error } = calculateOvertimeHours(startTime, endTime);
-    if (error) return 0;
-    return hours;
-  }, [startTime, endTime]);
+    // For now, return 0 and handle async calculation in the real-time validation
+    // The actual calculation will be done in the useEffect below
+    return 0;
+  }, [startTime, endTime, selectedEmployee, fromDate]);
 
   // Check if selected employee is over max hours
   const overMax = selectedEmployee && overtimeStats[selectedEmployee.id] + totalHours > (companyThreshold || 104);
@@ -199,7 +200,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     return yesterday.toISOString().split('T')[0]; // Default to yesterday as minimum
   }, []);
 
-  // Real-time daily overtime validation
+  // Real-time daily overtime validation with working hours and shift-based logic
   useEffect(() => {
     if (!selectedEmployee || !fromDate || !startTime || !endTime) {
       setDailyOvertimeError(null);
@@ -211,8 +212,26 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     let cancelled = false;
     
     (async () => {
-      const { hours: inputHours, error: calcError } = calculateOvertimeHours(startTime, endTime);
-      if (calcError || !inputHours) {
+      // Use working hours validation with company ID
+      const shiftValidation = await calculateShiftBasedOvertimeHours(
+        startTime, 
+        endTime, 
+        selectedEmployee, 
+        fromDate,
+        companyId || undefined
+      );
+      
+      if (cancelled) return;
+      
+      if (!shiftValidation.isAllowed) {
+        setDailyOvertimeError(shiftValidation.reason || 'Overtime not allowed for this shift and time');
+        setShowRealtimeBreakTimeModal(false);
+        setRealtimeBreakTimeMsg(null);
+        return;
+      }
+      
+      const inputHours = shiftValidation.hours;
+      if (!inputHours) {
         setDailyOvertimeError(null);
         setShowRealtimeBreakTimeModal(false);
         setRealtimeBreakTimeMsg(null);
@@ -244,26 +263,44 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
         
       const sum = totalDayHours + inputHours;
       
-      if (sum < 8) {
+      // Global override: Effective public holidays - no break deduction
+      const isEffectiveHoliday = await isEffectivePublicHoliday(fromDate, selectedEmployee.shift, companyId || undefined);
+      if (isEffectiveHoliday) {
         setDailyOvertimeError(null);
         setShowRealtimeBreakTimeModal(false);
         setRealtimeBreakTimeMsg(null);
         setAdjustedBreakTimeHours(null);
-      } else if (sum > 8) {
-        setDailyOvertimeError(`This employee already has ${totalDayHours} approved or pending hours of overtime on ${fromDate}. The maximum allowed per day is 8 hours.`);
+        return;
+      }
+      
+      // Legacy override: Public holidays (for backward compatibility)
+      const isHoliday = await isPublicHoliday(fromDate, companyId || undefined);
+      if (isHoliday) {
+        setDailyOvertimeError(null);
         setShowRealtimeBreakTimeModal(false);
         setRealtimeBreakTimeMsg(null);
         setAdjustedBreakTimeHours(null);
-      } else if (sum === 8) {
+        return;
+      }
+      
+      // Break deduction logic - now based on flexible shift configuration
+      if (sum >= 8) {
+        const breakDeduction = selectedEmployee.shift === 'day' ? 1.0 : 0.75;
+        const breakTimeText = selectedEmployee.shift === 'day' ? '1 hour' : '45 mins';
         setDailyOvertimeError(null);
         setShowRealtimeBreakTimeModal(true);
-        setRealtimeBreakTimeMsg(`Total overtime for ${selectedEmployee ? `${selectedEmployee.firstName || ''} ${selectedEmployee.lastName || ''}`.trim() : 'the employee'} on ${fromDate || 'the selected date'} will be exactly 8 hours, so break time of 45 mins will be deducted.`);
-        setAdjustedBreakTimeHours(Math.max(Number((inputHours - 0.75).toFixed(2)), 0));
+        setRealtimeBreakTimeMsg(`Total overtime for ${selectedEmployee ? `${selectedEmployee.firstName || ''} ${selectedEmployee.lastName || ''}`.trim() : 'the employee'} on ${fromDate || 'the selected date'} will be ${sum} hours, so break time of ${breakTimeText} will be deducted.`);
+        setAdjustedBreakTimeHours(Math.max(Number((inputHours - breakDeduction).toFixed(2)), 0));
+      } else {
+        setDailyOvertimeError(null);
+        setShowRealtimeBreakTimeModal(false);
+        setRealtimeBreakTimeMsg(null);
+        setAdjustedBreakTimeHours(null);
       }
     })();
     
     return () => { cancelled = true; };
-  }, [selectedEmployee, fromDate, startTime, endTime]);
+  }, [selectedEmployee, fromDate, startTime, endTime, companyId]);
 
   // Submit handler
   const handleSubmit = useCallback(async (
@@ -311,13 +348,21 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
         .filter((req: { status: string }) => req.status === 'approved' || req.status === 'pending')
         .reduce((sum: number, req: { hours: number }) => sum + Number(req.hours), 0);
         
-      if (totalDayHours + adjustedHours > 8) {
-        setError(`This employee already has ${totalDayHours} approved or pending hours of overtime on ${fromDate}. The maximum allowed per day is 8 hours.`);
-        return;
-      }
-      
-      if (totalDayHours + adjustedHours === 8 && adjustedBreakTimeHours !== null) {
-        adjustedHours = adjustedBreakTimeHours;
+      // Global override: Effective public holidays - no break deduction
+      const isEffectiveHoliday = await isEffectivePublicHoliday(fromDate, selectedEmployee.shift, companyId || undefined);
+      if (isEffectiveHoliday) {
+        // No break deduction for effective public holidays
+      } else {
+        // Legacy override: Public holidays (for backward compatibility)
+        const isHoliday = await isPublicHoliday(fromDate, companyId || undefined);
+        if (isHoliday) {
+          // No break deduction for public holidays
+        } else {
+          // Break deduction logic - now based on flexible shift configuration
+          if (totalDayHours + adjustedHours >= 8 && adjustedBreakTimeHours !== null) {
+            adjustedHours = adjustedBreakTimeHours;
+          }
+        }
       }
 
       // Time validation
@@ -487,6 +532,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     }
   }, [
     adjustedBreakTimeHours, 
+    companyId,
     companyThreshold, 
     customReasonData, 
     dailyOvertimeError, 

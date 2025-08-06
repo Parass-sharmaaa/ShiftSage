@@ -105,17 +105,26 @@ export interface OvertimeReason {
 
 export type OvertimeStatus = "pending" | "approved" | "rejected" | "pending_vp_approval";
 
-// Update Shift interface to include company_id
+// Update Shift interface to include new fields
 export interface Shift {
   id: string;
   name: string;
-  start_time: string;
-  startTime: string; // Alias for consistency
-  end_time: string;
-  endTime: string;  // Alias for consistency
-  created_at?: string;
-  updated_at?: string;
-  company_id?: string;
+  code?: string | null;
+  valid_from?: string | null;
+  valid_to?: string | null;
+  start_time: string | null;
+  startTime: string | null; // Alias for consistency
+  end_time: string | null;
+  endTime: string | null;  // Alias for consistency
+  break_hrs?: number | null;
+  applicable_days?: number[] | null;
+  is_active?: boolean | null;
+  is_del?: boolean | null;
+  created_by?: string | null;
+  created_at?: string | null;
+  updated_by?: string | null;
+  updated_at?: string | null;
+  company_id?: string | null;
 }
 
 export interface Department {

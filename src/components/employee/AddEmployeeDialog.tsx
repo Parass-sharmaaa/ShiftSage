@@ -237,7 +237,6 @@ export const AddEmployeeDialog = ({
           .from('departments')
           .select('id, name, company_id')
           .eq('company_id', companyId)
-          .eq('is_del', 'N')
           .order('name'); // Add ordering for consistent results
           
         if (error) {
@@ -282,7 +281,7 @@ export const AddEmployeeDialog = ({
         const { data, error } = await supabase
           .from('shifts')
           .select('id, name')
-          .eq('is_del', 'N')
+          .eq('is_del', false) // Only fetch non-deleted shifts
           .order('name');
           
         if (error) {
