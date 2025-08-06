@@ -22,6 +22,10 @@ export function isAfter1PM(time: string): boolean {
   return hours >= 13; // 13 = 1 PM
 }
 
+// Simple cache for public holiday checks with expiration
+const holidayCache = new Map<string, { result: boolean; timestamp: number }>();
+const CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
+
 /**
  * Check if a date is a public holiday
  * @param date - Date string in YYYY-MM-DD format
@@ -29,10 +33,32 @@ export function isAfter1PM(time: string): boolean {
  * @returns Promise<boolean>
  */
 export async function isPublicHoliday(date: string, companyId: string): Promise<boolean> {
+  const cacheKey = `${date}-${companyId}`;
+  const now = Date.now();
+  
+  // Check cache first
+  const cached = holidayCache.get(cacheKey);
+  if (cached && (now - cached.timestamp) < CACHE_DURATION) {
+    return cached.result;
+  }
+  
   try {
     // This would typically check against a holidays table
     // For now, return false as a placeholder
-    return false;
+    const result = false;
+    
+    // Cache the result with timestamp
+    holidayCache.set(cacheKey, { result, timestamp: now });
+    
+    // Clean up expired entries (keep cache size manageable)
+    if (holidayCache.size > 100) {
+      const expiredKeys = Array.from(holidayCache.entries())
+        .filter(([_, data]) => (now - data.timestamp) >= CACHE_DURATION)
+        .map(([key, _]) => key);
+      expiredKeys.forEach(key => holidayCache.delete(key));
+    }
+    
+    return result;
   } catch (error) {
     console.error('Error checking public holiday:', error);
     return false;

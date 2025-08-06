@@ -38,6 +38,7 @@ const ToggleDays: React.FC<Props> = ({ value, onChange }) => {
             }
           `}
           title={fullLabel}
+          aria-label={`${fullLabel} ${value.includes(dayValue) ? 'selected' : 'unselected'}`}
         >
           {label}
         </button>

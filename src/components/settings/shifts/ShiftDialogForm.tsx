@@ -3,11 +3,12 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { DialogFooter } from "@/components/ui/dialog"
-import { Loader2, Clock, Calendar, Users } from "lucide-react"
+import { Loader2, Clock, Calendar, Users, Info } from "lucide-react"
 import { Shift } from "@/types"
 import { useShiftValidation } from "./useShiftValidation"
 import { useShiftForm } from "./useShiftForm"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import ToggleDays from "@/components/ToggleDays"
 
 interface ShiftDialogFormProps {
@@ -229,7 +230,19 @@ export function ShiftDialogForm({
             </div>
             
             <div className="col-span-2 space-y-2">
-              <Label htmlFor="break-hrs" className="text-sm font-medium">Break Time</Label>
+              <div className="flex items-center gap-2">
+                <Label htmlFor="break-hrs" className="text-sm font-medium">Break Time</Label>
+                <TooltipProvider delayDuration={25}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-xs text-xs whitespace-normal px-4 py-2">
+                      Break time applies only if total OT hours ≥ 8
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
               <div className="flex gap-1">
                 <div className="flex-1">
                   <Select 
@@ -273,12 +286,21 @@ export function ShiftDialogForm({
                   </Select>
                 </div>
               </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {(() => {
+                  const hours = Math.floor(breakHrs)
+                  const minutes = Math.round((breakHrs % 1) * 60)
+                  if (hours === 0) {
+                    return `Total break: ${minutes} minute${minutes !== 1 ? 's' : ''}`
+                  } else if (minutes === 0) {
+                    return `Total break: ${hours} hour${hours !== 1 ? 's' : ''}`
+                  } else {
+                    return `Total break: ${hours} hour${hours !== 1 ? 's' : ''} ${minutes} minute${minutes !== 1 ? 's' : ''}`
+                  }
+                })()}
+              </p>
             </div>
           </div>
-          
-          <p className="text-xs text-muted-foreground">
-            Break time applies only if total OT hours ≥ 8
-          </p>
         </div>
 
         {/* Row 3: Valid From and Schedule */}

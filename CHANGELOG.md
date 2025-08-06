@@ -1,6 +1,12 @@
 # ShiftSage Changelog
 
 ## 2025-08-06
+- **UX IMPROVEMENT**: Added total break time display helper text in shift dialog form to provide immediate feedback about combined hours and minutes selection
+- **UX IMPROVEMENT**: Moved break time condition text to eye icon tooltip next to break hours heading for cleaner UI
+- **PERFORMANCE IMPROVEMENT**: Added caching mechanism to isPublicHoliday function to reduce redundant database queries when multiple overtime requests are processed for the same date
+- **ACCESSIBILITY IMPROVEMENT**: Added aria-label attributes to ToggleDays component buttons to improve screen reader support
+
+## 2025-08-06
 - **BUILD FIXES**: Recreated missing ToggleDays component and dateTimeHelpers utility to resolve build failures
 - **TEST FIXES**: Fixed ToggleDays component test failures by updating bg-background to bg-white for unselected days
 - **LINT CLEANUP**: Fixed React Hook dependency warning in useOvertimeRequestForm by adding companyId to dependency array
