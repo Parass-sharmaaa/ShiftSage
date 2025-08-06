@@ -1,6 +1,7 @@
 # ShiftSage Changelog
 
 ## 2025-08-06
+- **BUILD FIXES**: Recreated missing ToggleDays component and dateTimeHelpers utility to resolve build failures
 - **TEST FIXES**: Fixed ToggleDays component test failures by updating bg-background to bg-white for unselected days
 - **LINT CLEANUP**: Fixed React Hook dependency warning in useOvertimeRequestForm by adding companyId to dependency array
 - **CODE CLEANUP**: Removed unused imports and variables across multiple files
