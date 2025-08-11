@@ -9,6 +9,7 @@ import AppLayout from "./components/layouts/AppLayout";
 // Page components
 import Dashboard from "./pages/Dashboard";
 import EmployeeManagement from "./pages/EmployeeManagement";
+import UpdateShiftsPage from "./pages/UpdateShiftsPage";
 import OvertimeRequests from "./pages/OvertimeRequests";
 import MyRequests from "./pages/MyRequests"; 
 import Audit from "./pages/Audit";
@@ -20,7 +21,7 @@ import Overtime from "./pages/Overtime";
 import PendingRequests from "./pages/PendingRequests"; 
 import ApproveRequest from "./pages/ApproveRequest";
 import RejectRequest from "./pages/RejectRequest";
-import MySchedule from "./pages/MySchedule";
+
 import Index from "./pages/Index";
 // Department import removed
 import UserManagement from "./pages/UserManagement";
@@ -102,12 +103,17 @@ function App() {
                   </AuthGuard>
                 } />
                 <Route path="pending-requests" element={<PendingRequests />} />
-                <Route path="schedule" element={<MySchedule />} />
+
                 
                 {/* Routes requiring specific roles */}
                 <Route path="employees" element={
                   <AuthGuard allowedRoles={['hr', 'super_admin', 'app_owner']}>
                     <EmployeeManagement />
+                  </AuthGuard>
+                } />
+                <Route path="update-shifts" element={
+                  <AuthGuard allowedRoles={['hr', 'super_admin']}>
+                    <UpdateShiftsPage />
                   </AuthGuard>
                 } />
                 <Route path="overtime-requests" element={<OvertimeRequests />} />

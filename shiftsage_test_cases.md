@@ -85,3 +85,107 @@ The system now uses a flexible shift configuration where:
 - **Working hours are retrieved from database shift configuration**
 - **Applicable days determine when shifts are active**
 - **No break deduction on public holidays**
+
+## Update Shift Assignment Feature Test Cases
+
+### UT001 - Update Shift Assignment Page Access
+- **Test ID**: UT001
+- **Feature**: Update Shift Assignment
+- **Test Type**: Access Control
+- **Priority**: High
+- **Description**: Verify that only HR and Plant Manager roles can access the Update Shift Assignment page
+- **Preconditions**: User is logged in with different roles (HR, Plant Manager, Employee, Department Head, Super Admin)
+- **Test Steps**: [x] Navigate to Update Shift Assignment page [x] Verify access based on role
+- **Expected Results**: Only HR and Plant Manager can access, others get access denied
+
+### UT002 - Employee List Loading and Grouping
+- **Test ID**: UT002
+- **Feature**: Employee List Display
+- **Test Type**: Functional
+- **Priority**: High
+- **Description**: Verify that employees are loaded and grouped by department correctly
+- **Preconditions**: User has access to Update Shift Assignment page
+- **Test Steps**: [x] Load page [x] Verify employee list displays [x] Verify department grouping
+- **Expected Results**: Employees grouped by department with expand/collapse functionality
+
+### UT003 - Employee Selection and Bulk Operations
+- **Test ID**: UT003
+- **Feature**: Employee Selection
+- **Test Type**: Functional
+- **Priority**: High
+- **Description**: Verify employee selection and bulk operations work correctly
+- **Preconditions**: Employee list is loaded
+- **Test Steps**: [x] Select individual employees [x] Select entire departments [x] Verify selection state
+- **Expected Results**: Individual and bulk selection works, selection state maintained
+
+### UT004 - Shift Assignment Modal
+- **Test ID**: UT004
+- **Feature**: Shift Assignment Modal
+- **Test Type**: Functional
+- **Priority**: High
+- **Description**: Verify shift assignment modal opens and displays correctly
+- **Preconditions**: Employees are selected
+- **Test Steps**: [x] Click Update Shift button [x] Verify modal opens [x] Verify shift options display
+- **Expected Results**: Modal opens with shift category and shift name options
+
+### UT005 - Shift Assignment Process
+- **Test ID**: UT005
+- **Feature**: Shift Assignment
+- **Test Type**: Functional
+- **Priority**: High
+- **Description**: Verify shift assignment process completes successfully
+- **Preconditions**: Shift assignment modal is open
+- **Test Steps**: [x] Select shift category and name [x] Confirm assignment [x] Verify success message
+- **Expected Results**: Shift assignment successful, success message displayed
+
+### UT006 - Error Handling
+- **Test ID**: UT006
+- **Feature**: Error Handling
+- **Test Type**: Non-functional
+- **Priority**: Medium
+- **Description**: Verify error handling for failed shift assignments
+- **Preconditions**: Shift assignment process initiated
+- **Test Steps**: [x] Simulate network error [x] Verify error message [x] Verify user can retry
+- **Expected Results**: Clear error message displayed, user can retry operation
+
+### UT007 - Performance and Responsiveness
+- **Test ID**: UT007
+- **Feature**: Performance
+- **Test Type**: Non-functional
+- **Priority**: Medium
+- **Description**: Verify page performance with large employee lists
+- **Preconditions**: Large number of employees in system
+- **Test Steps**: [x] Load page with 100+ employees [x] Verify loading time [x] Verify responsiveness
+- **Expected Results**: Page loads within acceptable time, remains responsive during operations
+
+## Break Deduction and Overtime Cap Test Cases
+
+### FT100 - Overtime Break Deduction and Cap
+- **Test ID**: FT100
+- **Feature**: Break Deduction
+- **Test Type**: Functional
+- **Priority**: Critical
+- **Description**: Verify break deduction logic works correctly for overtime requests
+- **Preconditions**: Employee has active shift with break hours configured
+- **Test Steps**: [x] Submit overtime request [x] Verify break deduction applied [x] Verify final hours calculation
+- **Expected Results**: Break deduction applied correctly, final hours calculated accurately
+
+## Test Execution Instructions
+
+### Running Tests
+```bash
+npm test                    # Run all tests
+npm test -- --watch        # Run tests in watch mode
+npm test -- --coverage     # Run tests with coverage report
+```
+
+### Test Categories
+- **Unit Tests**: Individual component and function testing
+- **Integration Tests**: Component interaction testing
+- **Critical Tests**: Essential functionality testing
+- **Performance Tests**: Load and responsiveness testing
+
+### Test Data
+- Mock data available in `src/test/testHelpers.ts`
+- Test database configurations in test environment
+- Sample shift and employee data for testing scenarios

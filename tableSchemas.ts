@@ -94,6 +94,7 @@ export const TableSchemas = {
     created_by_name: "text",
     created_by_role: "text",
     created_by_id: "uuid (FOREIGN KEY, FK → profiles.id)",
+    shift_assignment_id: "uuid (FOREIGN KEY, FK → employee_shifts.id, ON DELETE SET NULL, NULL)",
   },
   profiles: {
     id: "uuid (FOREIGN KEY, NOT NULL, FK → users.id)",
@@ -119,14 +120,15 @@ export const TableSchemas = {
     code: "text",
     valid_from: "date",
     valid_to: "date",
-    start_time: "time without time zone",
-    end_time: "time without time zone",
-    break_hrs: "numeric(4, 2)",
     is_active: "boolean (DEFAULT true)",
-    is_del: "boolean (DEFAULT false)",
     created_by: "uuid (FOREIGN KEY, FK → profiles.id)",
     created_at: "timestamp with time zone (DEFAULT now())",
     updated_by: "uuid (FOREIGN KEY, FK → profiles.id)",
     updated_at: "timestamp with time zone (DEFAULT now())",
+    is_del: "boolean (DEFAULT false)",
+    day_time_deduction: "jsonb (NOT NULL, DEFAULT '[]'::jsonb, CONSTRAINT: must be array type)",
+    // Indexes: idx_shifts_day_time_deduction_gin (GIN), idx_shifts_code (btree), idx_shifts_valid (btree), 
+    // idx_shifts_company (btree), idx_shifts_active (btree), idx_shifts_name (btree)
+    // Triggers: trg_shifts_audit, trg_update_shifts_updated_at, trg_validate_day_time_deduction
   },
 };

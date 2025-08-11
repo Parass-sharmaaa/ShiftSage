@@ -1,22 +1,29 @@
 import { useState } from "react"
 import { toast } from "sonner"
-import { Shift } from "@/types"
+import { Shift, DayGroup, UpsertShiftInput } from "@/types"
 import { supabase } from "@/integrations/supabase/client"
 import { useAuth } from "@/contexts/auth"
 import logger from '@/lib/logger';
+import { 
+  getDefaultDayGroup, 
+  dayTimeDeductionToDayGroups, 
+  buildDayTimeDeduction,
+  validateDayGroups
+} from '@/utils/shiftFormUtils';
 
 export function useShiftForm(
   shift: Shift | null,
-  validateShift: (category: string, shiftName: string, startTime: string, endTime: string, breakHrs: number, applicableDays: number[]) => boolean,
   onSave: (shift: Shift, isNew: boolean) => void
 ) {
   const [category, setCategory] = useState(shift?.name || "")
   const [shiftName, setShiftName] = useState(shift?.code || "")
-  const [startTime, setStartTime] = useState(shift?.start_time || "")
-  const [endTime, setEndTime] = useState(shift?.end_time || "")
   const [validFrom, setValidFrom] = useState(shift?.valid_from || "")
-  const [breakHrs, setBreakHrs] = useState(shift?.break_hrs || 0)
-  const [applicableDays, setApplicableDays] = useState<number[]>(shift?.applicable_days || [0, 1, 2, 3, 4, 5, 6])
+  const [dayGroups, setDayGroups] = useState<DayGroup[]>(() => {
+    if (shift?.day_time_deduction && shift.day_time_deduction.length > 0) {
+      return dayTimeDeductionToDayGroups(shift.day_time_deduction);
+    }
+    return [getDefaultDayGroup()];
+  })
   const [isSaving, setIsSaving] = useState(false)
   const { user } = useAuth()
   
@@ -28,16 +35,28 @@ export function useShiftForm(
         return
       }
 
-      logger.debug("Validating shift data")
-      // Check for validation errors
-      const isValid = validateShift(category, shiftName, startTime, endTime, breakHrs, applicableDays)
-      if (!isValid) return
+      // Validate form data
+      if (!category.trim()) {
+        toast.error("Category is required")
+        return
+      }
+      
+      if (!shiftName.trim()) {
+        toast.error("Shift name is required")
+        return
+      }
+
+      // Validate day groups
+      const validation = validateDayGroups(dayGroups)
+      if (!validation.isValid) {
+        toast.error(validation.errors[0])
+        return
+      }
       
       logger.debug("Saving shift using immutable versioning", { 
         category, 
         shiftName, 
-        startTime, 
-        endTime, 
+        dayGroups: dayGroups.length,
         companyId: user.companyId,
         isEdit: !!shift 
       })
@@ -64,16 +83,22 @@ export function useShiftForm(
         return
       }
       
+      // Build day_time_deduction array from day groups
+      let day_time_deduction;
+      try {
+        day_time_deduction = buildDayTimeDeduction(dayGroups);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Invalid day configuration");
+        return;
+      }
+      
       // Prepare the parameters for upsert_shift RPC
       const params = {
         p_company_id: user!.companyId,
         p_name: category, // Category maps to name
         p_code: shiftName, // Shift Name maps to code
-        p_start_time: startTime || null,
-        p_end_time: endTime || null,
-        p_break_hrs: breakHrs || 0,
         p_valid_from: validFrom || today, // Default to today if not provided
-        p_applicable_days: applicableDays.length > 0 ? applicableDays : [0, 1, 2, 3, 4, 5, 6], // Default to all days if none selected
+        p_day_time_deduction: day_time_deduction,
         p_replaces_id: shift?.id || null // Only for edit mode
       }
 
@@ -83,7 +108,18 @@ export function useShiftForm(
       
       if (error) {
         logger.error("upsert_shift RPC error:", { message: error.message, code: error.code })
-        toast.error("Failed to save shift")
+        
+        // Map database trigger errors to user-friendly messages
+        let errorMessage = "Failed to save shift";
+        if (error.message?.includes('day_time_deduction')) {
+          errorMessage = "Invalid day/time configuration. Please check your schedule.";
+        } else if (error.message?.includes('duplicate')) {
+          errorMessage = "A day cannot be repeated across time blocks.";
+        } else if (error.message?.includes('time format')) {
+          errorMessage = "Invalid time format. Please use HH:MM format.";
+        }
+        
+        toast.error(errorMessage)
         return
       }
       
@@ -95,12 +131,7 @@ export function useShiftForm(
           code: data.code,
           valid_from: data.valid_from,
           valid_to: data.valid_to,
-          start_time: data.start_time,
-          end_time: data.end_time,
-          startTime: data.start_time, // Add camelCase aliases
-          endTime: data.end_time,
-          break_hrs: data.break_hrs,
-          applicable_days: data.applicable_days,
+          day_time_deduction: data.day_time_deduction || [],
           is_active: data.is_active,
           is_del: data.is_del || false,
           created_by: data.created_by,
@@ -133,16 +164,10 @@ export function useShiftForm(
     setCategory,
     shiftName,
     setShiftName,
-    startTime,
-    setStartTime,
-    endTime,
-    setEndTime,
     validFrom,
     setValidFrom,
-    breakHrs,
-    setBreakHrs,
-    applicableDays,
-    setApplicableDays,
+    dayGroups,
+    setDayGroups,
     isSaving,
     saveShift
   }

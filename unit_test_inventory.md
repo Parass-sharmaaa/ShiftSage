@@ -4,7 +4,6 @@
 Comprehensive unit test inventory for ShiftSage Overtime Management System components.
 
 ## Test Utilities
-
 - `src/test/test-utils.tsx` - Custom render function with necessary providers
 - `src/test/setup.ts` - Test setup with jest-dom matchers and common mocks
 
@@ -47,20 +46,17 @@ Comprehensive unit test inventory for ShiftSage Overtime Management System compo
 - `calls onCancel when cancel button is clicked` - Tests cancel button calls provided handler
 
 ## Test Coverage Goals
-
 - **Branches**: 70%
 - **Functions**: 70%
 - **Lines**: 70%
 - **Statements**: 70%
 
 ## Test Commands
-
 - Run all tests: `npm test`
 - Run tests with coverage: `npm test -- --coverage`
 - Run tests in watch mode: `npm test -- --watch`
 
 ## Best Practices Enforced
-
 1. **Isolated Testing** - Each test focuses on one specific behavior
 2. **Mocking Dependencies** - External dependencies properly mocked
 3. **Testing User Interactions** - User events like clicks and selections tested

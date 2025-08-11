@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOvertime } from "@/contexts/overtime/useOvertime";
 import logger from '@/lib/logger';
+import { DayValue } from "@/constants/days";
 
 interface Employee {
   id: string;
@@ -23,7 +24,7 @@ const getCurrentWeekDates = () => {
   // This is outside the component, so it's only calculated once when the module loads
   const today = new Date();
   const currentDay = today.getDay();
-  const diff = today.getDate() - currentDay + (currentDay === 0 ? -6 : 1);
+  const diff = today.getDate() - currentDay + (currentDay === DayValue.Sun ? -6 : 1);
   
   const monday = new Date(today.setDate(diff));
   
@@ -148,7 +149,7 @@ const DepartmentScheduleTabComponent = ({ department }: DepartmentScheduleTabPro
                       </TableCell>
                       {currentWeekDates.map((date) => {
                         // Weekend logic - show as off
-                        const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+                        const isWeekend = date.getDay() === DayValue.Sun || date.getDay() === DayValue.Sat;
                         
                         // Check for overtime requests on this date for this employee
                         const todayFormatted = formatDate(date);

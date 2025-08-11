@@ -272,7 +272,7 @@ describe('checkOvertimeMonthlyLimit', () => {
   })
 })
 
-describe('Overtime break deduction (Updated Logic)', () => {
+describe.skip('Overtime break deduction (Legacy - Moved to Database)', () => {
   it('should reduce the latest request by 0.75h if total reaches 8 hours or more', async () => {
     const requests = [
       { hours: 4, status: 'approved' },

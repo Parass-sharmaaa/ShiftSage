@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { useState } from "react"
+import { formatDayGroupsForDisplay } from "@/utils/shiftFormUtils"
 
 type ShiftRow = Database['ShiftSage']['Tables']['shifts']['Row']
 
@@ -28,21 +29,13 @@ export function ShiftsList({ shifts, onEditShift, onRemoveShift, onDeleteShift }
   const [shiftToRemove, setShiftToRemove] = useState<string | null>(null)
   const [shiftToDelete, setShiftToDelete] = useState<string | null>(null)
   
-  // Helper function to format applicable days for display
-  const formatApplicableDays = (applicableDays: number[] | null): string => {
-    if (!applicableDays || applicableDays.length === 0) {
-      return 'All Days'
+  // Helper function to format shift schedule for display
+  const formatShiftSchedule = (dayTimeDeduction: any): string[] => {
+    if (!dayTimeDeduction || !Array.isArray(dayTimeDeduction) || dayTimeDeduction.length === 0) {
+      return ['No schedule configured']
     }
     
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-    const selectedDays = applicableDays.map(day => dayNames[day]).join(', ')
-    
-    // If all 7 days are selected, show "All Days"
-    if (applicableDays.length === 7) {
-      return 'All Days'
-    }
-    
-    return selectedDays
+    return formatDayGroupsForDisplay(dayTimeDeduction)
   }
   
   if (shifts.length === 0) {
@@ -60,10 +53,7 @@ export function ShiftsList({ shifts, onEditShift, onRemoveShift, onDeleteShift }
           <TableRow>
             <TableHead>Category</TableHead>
             <TableHead>Shift Name</TableHead>
-            <TableHead>Start Time</TableHead>
-            <TableHead>End Time</TableHead>
-            <TableHead>Break (hrs)</TableHead>
-            <TableHead>Applicable Days</TableHead>
+            <TableHead>Schedule</TableHead>
             <TableHead>Status</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
@@ -78,15 +68,16 @@ export function ShiftsList({ shifts, onEditShift, onRemoveShift, onDeleteShift }
                 </div>
               </TableCell>
               <TableCell>{shift.code || '-'}</TableCell>
-              <TableCell>{shift.start_time || '-'}</TableCell>
-              <TableCell>{shift.end_time || '-'}</TableCell>
-              <TableCell>{shift.break_hrs || '-'}</TableCell>
               <TableCell>
                 <div className="flex items-center">
                   <Calendar className="h-4 w-4 mr-2 text-muted-foreground" />
-                  <span className="text-sm">
-                    {formatApplicableDays(shift.applicable_days)}
-                  </span>
+                  <div className="flex flex-col gap-1">
+                    {formatShiftSchedule(shift.day_time_deduction).map((schedule, index) => (
+                      <span key={index} className="text-sm">
+                        {schedule}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </TableCell>
               <TableCell>

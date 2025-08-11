@@ -1,14 +1,5 @@
 import React from "react"
-
-const DAYS = [
-  { label: "S", fullLabel: "Sun", value: 0 },
-  { label: "M", fullLabel: "Mon", value: 1 },
-  { label: "T", fullLabel: "Tue", value: 2 },
-  { label: "W", fullLabel: "Wed", value: 3 },
-  { label: "T", fullLabel: "Thu", value: 4 },
-  { label: "F", fullLabel: "Fri", value: 5 },
-  { label: "S", fullLabel: "Sat", value: 6 },
-]
+import { DAYS, DayValue } from "@/constants/days"
 
 type Props = {
   value: number[]
@@ -16,7 +7,7 @@ type Props = {
 }
 
 const ToggleDays: React.FC<Props> = ({ value, onChange }) => {
-  const toggle = (day: number) => {
+  const toggle = (day: DayValue) => {
     const updated = value.includes(day)
       ? value.filter(d => d !== day)
       : [...value, day].sort()
@@ -25,7 +16,7 @@ const ToggleDays: React.FC<Props> = ({ value, onChange }) => {
 
   return (
     <div className="flex items-center gap-1">
-      {DAYS.map(({ label, fullLabel, value: dayValue }) => (
+      {DAYS.map(({ shortLabel, fullLabel, value: dayValue }) => (
         <button
           key={dayValue}
           type="button"
@@ -33,14 +24,14 @@ const ToggleDays: React.FC<Props> = ({ value, onChange }) => {
           className={`
             w-8 h-8 rounded-md text-xs font-medium transition-colors
             ${value.includes(dayValue)
-              ? "bg-primary text-primary-foreground hover:bg-primary/90"
-              : "bg-white text-muted-foreground hover:bg-gray-100 border border-gray-200"
+              ? "bg-gray-400 text-gray-900 hover:bg-gray-500"
+              : "bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-300"
             }
           `}
           title={fullLabel}
           aria-label={`${fullLabel} ${value.includes(dayValue) ? 'selected' : 'unselected'}`}
         >
-          {label}
+          {shortLabel}
         </button>
       ))}
     </div>

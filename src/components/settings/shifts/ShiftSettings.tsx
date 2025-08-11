@@ -40,12 +40,8 @@ export function ShiftSettings() {
       
       if (error) throw error
       
-      // Convert to ShiftRow type and add camelCase aliases
-      const shiftsData: ShiftRow[] = (data || []).map(shift => ({
-        ...shift,
-        startTime: shift.start_time,
-        endTime: shift.end_time
-      }))
+      // Convert to ShiftRow type
+      const shiftsData: ShiftRow[] = (data || [])
       
       setShifts(shiftsData)
     } catch (error) {
@@ -70,10 +66,7 @@ export function ShiftSettings() {
       code: shift.code,
       valid_from: shift.valid_from,
       valid_to: shift.valid_to,
-      start_time: shift.start_time,
-      end_time: shift.end_time,
-      break_hrs: shift.break_hrs,
-      applicable_days: shift.applicable_days,
+      day_time_deduction: shift.day_time_deduction,
       is_active: shift.is_active,
       is_del: shift.is_del || false,
       created_by: shift.created_by,

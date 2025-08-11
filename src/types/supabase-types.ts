@@ -68,10 +68,7 @@ export type Database = {
           code: string | null;
           valid_from: string | null;
           valid_to: string | null;
-          start_time: string | null;
-          end_time: string | null;
-          break_hrs: number | null;
-          applicable_days: number[] | null;
+          day_time_deduction: import('@/types').DayTimeDeduction[];
           is_active: boolean | null;
           is_del: boolean | null;
           created_by: string | null;
@@ -86,10 +83,7 @@ export type Database = {
           code?: string | null;
           valid_from?: string | null;
           valid_to?: string | null;
-          start_time?: string | null;
-          end_time?: string | null;
-          break_hrs?: number | null;
-          applicable_days?: number[] | null;
+          day_time_deduction: import('@/types').DayTimeDeduction[];
           is_active?: boolean | null;
           is_del?: boolean | null;
           created_by?: string | null;
@@ -104,10 +98,7 @@ export type Database = {
           code?: string | null;
           valid_from?: string | null;
           valid_to?: string | null;
-          start_time?: string | null;
-          end_time?: string | null;
-          break_hrs?: number | null;
-          applicable_days?: number[] | null;
+          day_time_deduction?: import('@/types').DayTimeDeduction[];
           is_active?: boolean | null;
           is_del?: boolean | null;
           created_by?: string | null;

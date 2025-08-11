@@ -14,6 +14,20 @@ type EmployeeShift = {
   updated_at?: string | null;
 };
 
+export type EmployeeShiftWithShift = {
+  id?: string;
+  employee_id: string;
+  shift_id: string | null;
+  assigned_from: string;
+  assigned_to?: string | null;
+  is_active: boolean | null;
+  shifts?: {
+    id: string;
+    name: string;
+    day_time_deduction: import('@/types').DayTimeDeduction[];
+  } | null;
+};
+
 interface EmployeeShiftRecord {
   id?: string;
   employee_id: string;
@@ -38,9 +52,7 @@ export async function fetchEmployeeShifts(employeeId: string) {
         shifts (
           id, 
           name,
-          start_time,
-          end_time,
-          break_hrs
+          day_time_deduction
         )
       `)
       .eq('employee_id', employeeId)
@@ -56,7 +68,14 @@ export async function fetchEmployeeShifts(employeeId: string) {
 }
 
 export async function fetchActiveEmployeeShift(employeeId: string) {
+  const startTime = performance.now();
+  
   try {
+    logger.debug('[fetchActiveEmployeeShift] Starting database query', { 
+      employeeId,
+      timestamp: new Date().toISOString()
+    });
+
     const { data, error } = await supabase
       .from('employee_shifts')
       .select(`
@@ -64,23 +83,50 @@ export async function fetchActiveEmployeeShift(employeeId: string) {
         assigned_from,
         assigned_to,
         shift_id,
-        shifts (
+        shifts!inner (
           id,
           name,
-          start_time,
-          end_time,
-          break_hrs
+          day_time_deduction
         )
       `)
       .eq('employee_id', employeeId)
       .eq('is_active', true)
-      .maybeSingle() as { data: EmployeeShift | null, error: unknown };
+      .limit(1)
+      .maybeSingle() as { data: EmployeeShiftWithShift | null, error: unknown };
       
-    if (error) throw error;
+    const endTime = performance.now();
+    const queryTimeMs = Math.round(endTime - startTime);
+    
+    if (error) {
+      logger.error('[fetchActiveEmployeeShift] Database query failed', {
+        employeeId,
+        error: (error as any).message || error,
+        queryTimeMs,
+        timestamp: new Date().toISOString()
+      });
+      throw error;
+    }
+    
+    logger.info('[fetchActiveEmployeeShift] Database query successful', {
+      employeeId,
+      hasShiftData: !!data?.shifts,
+      shiftName: data?.shifts?.name || 'Unknown',
+      queryTimeMs,
+      timestamp: new Date().toISOString()
+    });
     
     return data;
   } catch (error) {
-    logger.error('Error fetching active employee shift:', error);
+    const endTime = performance.now();
+    const queryTimeMs = Math.round(endTime - startTime);
+    
+    logger.error('[fetchActiveEmployeeShift] Unexpected error in query execution', {
+      employeeId,
+      error: error instanceof Error ? error.message : 'Unknown error',
+      queryTimeMs,
+      timestamp: new Date().toISOString()
+    });
+    
     return null;
   }
 }

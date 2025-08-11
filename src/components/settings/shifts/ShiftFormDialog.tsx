@@ -31,7 +31,7 @@ export function ShiftFormDialog({
           <DialogTitle>{shift ? "Edit Shift" : "Add New Shift"}</DialogTitle>
           <DialogDescription>
             {shift 
-              ? "Update the details for this shift." 
+              ? "Edit shift details. This will create a new version that replaces the current shift." 
               : "Configure a new shift for your organization."}
           </DialogDescription>
         </DialogHeader>

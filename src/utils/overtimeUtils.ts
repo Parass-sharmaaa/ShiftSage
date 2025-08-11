@@ -1,13 +1,11 @@
-import { DashboardStats, OvertimeRequest, User } from "@/types"
-import { supabase } from '@/integrations/supabase/client';
+import { DashboardStats, OvertimeRequest, User } from "@/types";
+import { supabase } from "@/integrations/supabase/client";
 import { 
-  isSaturday, 
-  isAfter1PM, 
   isPublicHoliday, 
   isEffectivePublicHoliday,
   getWorkingHoursForShift,
   isOutsideWorkingHours
-} from './dateTimeHelpers';
+} from "@/utils/dateTimeHelpers";
 
 export function getMockDashboardStats(): DashboardStats {
   // Mock data for dashboard statistics
@@ -202,7 +200,7 @@ export async function calculateShiftBasedOvertimeHours(
     }
 
     // Get working hours for the employee's shift
-    const workingHours = getWorkingHoursForShift(employee.shift, date);
+    const workingHours = getWorkingHoursForShift();
     
     // Check if overtime request is outside working hours
     const isRequestOutsideWorkingHours = isOutsideWorkingHours(startTime, endTime, workingHours);
@@ -220,20 +218,6 @@ export async function calculateShiftBasedOvertimeHours(
     if (employee.shift === 'normal') {
       // Keep existing behavior (no changes)
       return { hours, isAllowed: true };
-    } else if (employee.shift === 'day') {
-      // Day shift logic (legacy - now replaced by working hours validation)
-      if (isSaturday(date)) {
-        // Only allow overtime on Saturdays if start time is after 1 PM
-        if (!isAfter1PM(startTime)) {
-          return { 
-            hours: 0, 
-            isAllowed: false, 
-            reason: 'Day shift employees can only work overtime on Saturdays after 1 PM' 
-          };
-        }
-      }
-      // Allow overtime for day shift on other days
-      return { hours, isAllowed: true };
     }
 
     // Default case: allow overtime
@@ -247,7 +231,7 @@ export async function calculateShiftBasedOvertimeHours(
 
 /**
  * Calculate overtime hours between two times
- * If the total overtime for a day (all requests) reaches 8 hours or more, the latest request is reduced by 0.75 hours (break deduction).
+ * Calculate shift-based overtime hours validation for time period.
  * @param startTime - Start time in 24-hour format (HH:mm)
  * @param endTime - End time in 24-hour format (HH:mm)
  * @returns Object containing calculated hours and any validation errors
@@ -366,72 +350,4 @@ export async function checkAndUpdateVpApprovalStatus(
   }
 }
 
-/**
- * Constants for overtime calculations
- * BREAK_DEDUCTION - Standard break time (45 minutes) converted to decimal hours
- * FLOAT_COMPARISON_EPSILON - Small value used for floating point equality comparisons
- * to avoid precision errors when comparing values like 8.0 and 8.000001
- */
-const BREAK_DEDUCTION = 0.75; // 45 minutes break deduction in decimal hours
-const FLOAT_COMPARISON_EPSILON = 0.001; // Small value for floating point comparisons
 
-/**
- * Helper function to compare floating point numbers with epsilon
- */
-const isFloatEqual = (a: number, b: number): boolean => {
-  return Math.abs(a - b) < FLOAT_COMPARISON_EPSILON;
-};
-
-/**
- * Calculate the correct stored value for a new overtime request, applying break deduction if total reaches 8 hours or more.
- * @param dailyRequests - Array of existing requests for the day (approved + pending)
- * @param newRequestHours - Hours in the new request
- * @param employee - Employee data including shift information
- * @param date - Date of the overtime request in YYYY-MM-DD format
- * @param companyId - Company ID for holiday checking
- * @returns Promise<{ storedHours: number, totalForDay: number }>
- */
-export async function calculateBreakDeductedOvertime(
-  dailyRequests: { hours: number; status: string }[],
-  newRequestHours: number,
-  employee?: User | null,
-  date?: string,
-  companyId?: string
-): Promise<{ storedHours: number; totalForDay: number }> {
-  // Use precise calculation with fixed decimal places
-  const totalExisting = Math.round(dailyRequests.reduce((sum, req) => {
-    return sum + (Number(req.hours) || 0);
-  }, 0) * 100) / 100;
-  
-  const newHours = Math.round(Number(newRequestHours) * 100) / 100;
-  const sum = Math.round((totalExisting + newHours) * 100) / 100;
-  
-  // Global override: Effective public holidays - no break deduction
-  if (date && companyId && employee) {
-    const isEffectiveHoliday = await isEffectivePublicHoliday(date, employee.shift, companyId);
-    if (isEffectiveHoliday) {
-      return { storedHours: newHours, totalForDay: sum };
-    }
-  }
-  
-  // Legacy override: Public holidays (for backward compatibility)
-  if (date && companyId) {
-    const isHoliday = await isPublicHoliday(date, companyId);
-    if (isHoliday) {
-      return { storedHours: newHours, totalForDay: sum };
-    }
-  }
-  
-  // Break deduction logic - now based on flexible shift configuration
-  // This should be updated to use the shift's break_hrs from the database
-  if (sum >= 8) {
-    const breakDeduction = employee?.shift === 'day' ? 1.0 : BREAK_DEDUCTION;
-    const storedHours = Math.max(Math.round((newHours - breakDeduction) * 100) / 100, 0);
-    return { 
-      storedHours, 
-      totalForDay: Math.round((sum - (newHours - storedHours)) * 100) / 100
-    };
-  }
-  
-  return { storedHours: newHours, totalForDay: sum };
-}
