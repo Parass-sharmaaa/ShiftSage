@@ -17,6 +17,7 @@ export const useShifts = (defaultShifts: Shift[] = []) => {
       const { data, error } = await supabase
         .from('shifts')
         .select('*')
+        .eq('is_del', false) // Only fetch non-deleted shifts
         .order('name')
         
       if (error) {
@@ -31,6 +32,7 @@ export const useShifts = (defaultShifts: Shift[] = []) => {
           end_time: shift.end_time,
           startTime: shift.start_time, // Add the camelCase aliases
           endTime: shift.end_time,     // Add the camelCase aliases
+          applicable_days: shift.applicable_days,
           company_id: shift.company_id
         }))
         setDbShifts(formattedShifts)

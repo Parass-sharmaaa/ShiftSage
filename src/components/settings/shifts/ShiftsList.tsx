@@ -1,8 +1,8 @@
 
-import { Shift } from "@/types"
+import type { Database } from "@/types/supabase-types"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Clock, Edit, Trash2 } from "lucide-react"
+import { Clock, Edit, Trash2, X, Calendar } from "lucide-react"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,15 +14,29 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { useState } from "react"
+import { formatDayGroupsForDisplay } from "@/utils/shiftFormUtils"
+
+type ShiftRow = Database['ShiftSage']['Tables']['shifts']['Row']
 
 interface ShiftsListProps {
-  shifts: Shift[]
-  onEditShift: (shift: Shift) => void
+  shifts: ShiftRow[]
+  onEditShift: (shift: ShiftRow) => void
+  onRemoveShift: (shiftId: string) => void
   onDeleteShift: (shiftId: string) => void
 }
 
-export function ShiftsList({ shifts, onEditShift, onDeleteShift }: ShiftsListProps) {
+export function ShiftsList({ shifts, onEditShift, onRemoveShift, onDeleteShift }: ShiftsListProps) {
+  const [shiftToRemove, setShiftToRemove] = useState<string | null>(null)
   const [shiftToDelete, setShiftToDelete] = useState<string | null>(null)
+  
+  // Helper function to format shift schedule for display
+  const formatShiftSchedule = (dayTimeDeduction: any): string[] => {
+    if (!dayTimeDeduction || !Array.isArray(dayTimeDeduction) || dayTimeDeduction.length === 0) {
+      return ['No schedule configured']
+    }
+    
+    return formatDayGroupsForDisplay(dayTimeDeduction)
+  }
   
   if (shifts.length === 0) {
     return (
@@ -37,9 +51,10 @@ export function ShiftsList({ shifts, onEditShift, onDeleteShift }: ShiftsListPro
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead>Category</TableHead>
             <TableHead>Shift Name</TableHead>
-            <TableHead>Start Time</TableHead>
-            <TableHead>End Time</TableHead>
+            <TableHead>Schedule</TableHead>
+            <TableHead>Status</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
@@ -52,23 +67,56 @@ export function ShiftsList({ shifts, onEditShift, onDeleteShift }: ShiftsListPro
                   {shift.name}
                 </div>
               </TableCell>
-              <TableCell>{shift.start_time}</TableCell>
-              <TableCell>{shift.end_time}</TableCell>
+              <TableCell>{shift.code || '-'}</TableCell>
+              <TableCell>
+                <div className="flex items-center">
+                  <Calendar className="h-4 w-4 mr-2 text-muted-foreground" />
+                  <div className="flex flex-col gap-1">
+                    {formatShiftSchedule(shift.day_time_deduction).map((schedule, index) => (
+                      <span key={index} className="text-sm">
+                        {schedule}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </TableCell>
+              <TableCell>
+                <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                  shift.is_active 
+                    ? 'bg-green-100 text-green-800' 
+                    : 'bg-red-100 text-red-800'
+                }`}>
+                  {shift.is_active ? 'Active' : 'Inactive'}
+                </span>
+              </TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end space-x-2">
                   <Button variant="outline" size="sm" onClick={() => onEditShift(shift)}>
                     <Edit className="h-4 w-4" />
                     <span className="sr-only">Edit</span>
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShiftToDelete(shift.id)}
-                    className="text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    <span className="sr-only">Delete</span>
-                  </Button>
+                  {shift.is_active && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShiftToRemove(shift.id)}
+                      className="text-orange-600 hover:text-orange-700"
+                    >
+                      <X className="h-4 w-4" />
+                      <span className="sr-only">Remove</span>
+                    </Button>
+                  )}
+                  {!shift.is_active && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShiftToDelete(shift.id)}
+                      className="text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      <span className="sr-only">Delete</span>
+                    </Button>
+                  )}
                 </div>
               </TableCell>
             </TableRow>
@@ -76,13 +124,39 @@ export function ShiftsList({ shifts, onEditShift, onDeleteShift }: ShiftsListPro
         </TableBody>
       </Table>
       
+      {/* Remove Shift Dialog */}
+      <AlertDialog open={!!shiftToRemove} onOpenChange={() => setShiftToRemove(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove Shift</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will mark the shift as inactive. The shift will no longer be available for new assignments, but existing assignments will remain unchanged.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (shiftToRemove) {
+                  onRemoveShift(shiftToRemove);
+                  setShiftToRemove(null);
+                }
+              }}
+              className="bg-orange-600 hover:bg-orange-700"
+            >
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      
+      {/* Delete Shift Dialog */}
       <AlertDialog open={!!shiftToDelete} onOpenChange={() => setShiftToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle>Delete Shift</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the shift
-              and may affect employee schedules and assignments.
+              This will permanently remove the shift. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

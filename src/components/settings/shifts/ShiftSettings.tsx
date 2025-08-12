@@ -1,21 +1,24 @@
 import { useState, useEffect, useCallback } from "react"
-import { Dialog, DialogContent, DialogTitle, DialogHeader, DialogDescription } from "@/components/ui/dialog"
-import { ShiftDialogForm } from "./ShiftDialogForm"
 import { ShiftsList } from "./ShiftsList"
 import { supabase } from "@/integrations/supabase/client"
+import type { Database } from "@/types/supabase-types"
 import { Shift } from "@/types"
 import { toast } from "sonner"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Loader2, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/contexts/auth"
+import { ShiftDialogForm } from "./ShiftDialogForm"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import logger from '@/lib/logger';
 
+type ShiftRow = Database['ShiftSage']['Tables']['shifts']['Row']
+
 export function ShiftSettings() {
-  const [shifts, setShifts] = useState<Shift[]>([])
+  const [shifts, setShifts] = useState<ShiftRow[]>([])
   const [isLoading, setIsLoading] = useState(true)
-  const [selectedShift, setSelectedShift] = useState<Shift | null>(null)
-  const [isShiftDialogOpen, setIsShiftDialogOpen] = useState(false)
+  const [selectedShift, setSelectedShift] = useState<ShiftRow | null>(null)
+  const [isShiftModalOpen, setIsShiftModalOpen] = useState(false)
   const { user } = useAuth()
 
   // Load shifts on mount
@@ -32,22 +35,15 @@ export function ShiftSettings() {
         .from('shifts')
         .select('*')
         .eq('company_id', user.companyId)
-        .eq('is_del', 'N')
-        .order('name', { ascending: true })
+        .eq('is_del', false) // Only fetch non-deleted shifts
+        .order('name')
+      
       if (error) throw error
-      // Map to our type format
-      const mappedShifts: Shift[] = (data || []).map(shift => ({
-        id: shift.id,
-        name: shift.name,
-        start_time: shift.start_time,
-        end_time: shift.end_time,
-        startTime: shift.start_time, // Add camelCase aliases
-        endTime: shift.end_time,
-        created_at: shift.created_at,
-        updated_at: shift.updated_at,
-        company_id: shift.company_id
-      }))
-      setShifts(mappedShifts)
+      
+      // Convert to ShiftRow type
+      const shiftsData: ShiftRow[] = (data || [])
+      
+      setShifts(shiftsData)
     } catch (error) {
       logger.error("Error fetching shifts:", error)
       toast.error("Failed to load shifts")
@@ -62,29 +58,66 @@ export function ShiftSettings() {
 
   // Event handler for saving a shift (new or existing)
   const handleSaveShift = (shift: Shift, isNew: boolean) => {
-    if (isNew) {
-      // Add new shift to local state
-      setShifts([...shifts, shift])
-    } else {
-      // Update existing shift in local state
-      setShifts(shifts.map(s => s.id === shift.id ? shift : s))
+    // Convert Shift to ShiftRow
+    const shiftRow: ShiftRow = {
+      id: shift.id,
+      company_id: shift.company_id || user?.companyId || '',
+      name: shift.name,
+      code: shift.code,
+      valid_from: shift.valid_from,
+      valid_to: shift.valid_to,
+      day_time_deduction: shift.day_time_deduction,
+      is_active: shift.is_active,
+      is_del: shift.is_del || false,
+      created_by: shift.created_by,
+      created_at: shift.created_at,
+      updated_by: shift.updated_by,
+      updated_at: shift.updated_at
     }
     
-    setIsShiftDialogOpen(false)
+    if (!isNew) {
+      // Update existing shift in local state
+      setShifts(shifts.map(s => s.id === shiftRow.id ? shiftRow : s))
+    } else {
+      // Add new shift to local state
+      setShifts([...shifts, shiftRow])
+    }
+    
+    setIsShiftModalOpen(false)
   }
   
-  // Event handler for deleting a shift
-  const handleDeleteShift = async (shiftId: string) => {
+  // Event handler for removing a shift (mark as inactive)
+  const handleRemoveShift = async (shiftId: string) => {
     try {
-      // Soft delete shift in Supabase
+      // Mark as inactive by setting is_active to false
       const { error } = await supabase
         .from('shifts')
-        .update({ is_del: 'Y' })
+        .update({ is_active: false })
         .eq('id', shiftId)
       
       if (error) throw error
       
-      // Remove shift from local state
+      // Update shift in local state
+      setShifts(shifts.map(s => s.id === shiftId ? { ...s, is_active: false } : s))
+      toast.success("Shift removed successfully")
+    } catch (error) {
+      logger.error("Error removing shift:", error)
+      toast.error("Failed to remove shift")
+    }
+  }
+  
+  // Event handler for deleting a shift (mark as deleted)
+  const handleDeleteShift = async (shiftId: string) => {
+    try {
+      // Mark as deleted by setting is_del to true
+      const { error } = await supabase
+        .from('shifts')
+        .update({ is_del: true })
+        .eq('id', shiftId)
+      
+      if (error) throw error
+      
+      // Remove shift from local state (since we filter by is_del = false)
       setShifts(shifts.filter(s => s.id !== shiftId))
       toast.success("Shift deleted successfully")
     } catch (error) {
@@ -105,7 +138,7 @@ export function ShiftSettings() {
         <Button 
           onClick={() => {
             setSelectedShift(null)
-            setIsShiftDialogOpen(true)
+            setIsShiftModalOpen(true)
           }}
         >
           <Plus className="mr-2 h-4 w-4" />
@@ -118,33 +151,33 @@ export function ShiftSettings() {
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
         ) : (
-          <ShiftsList 
-            shifts={shifts} 
+          <ShiftsList
+            shifts={shifts}
             onEditShift={(shift) => {
               setSelectedShift(shift)
-              setIsShiftDialogOpen(true)
+              setIsShiftModalOpen(true)
             }}
+            onRemoveShift={handleRemoveShift}
             onDeleteShift={handleDeleteShift}
           />
         )}
       </CardContent>
       
-      <Dialog open={isShiftDialogOpen} onOpenChange={setIsShiftDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
+      <Dialog open={isShiftModalOpen} onOpenChange={setIsShiftModalOpen}>
+        <DialogContent className="sm:max-w-[600px] lg:max-w-[700px] max-h-[85vh] my-8">
+          <DialogHeader className="pb-4">
             <DialogTitle>
-              {selectedShift ? 'Edit Shift' : 'Add New Shift'}
+              {selectedShift ? "Edit Shift" : "Add New Shift"}
             </DialogTitle>
-            <DialogDescription>
-              {selectedShift ? 'Update the shift details below.' : 'Configure the work shift hours and details.'}
-            </DialogDescription>
           </DialogHeader>
-          <ShiftDialogForm 
-            shift={selectedShift}
-            onSave={handleSaveShift}
-            onCancel={() => setIsShiftDialogOpen(false)}
-            existingShifts={shifts}
-          />
+          <div className="max-h-[70vh] overflow-y-auto">
+            <ShiftDialogForm
+              shift={selectedShift as Shift}
+              onSave={handleSaveShift}
+              onCancel={() => setIsShiftModalOpen(false)}
+              existingShifts={shifts as Shift[]}
+            />
+          </div>
         </DialogContent>
       </Dialog>
     </Card>

@@ -128,7 +128,7 @@ export async function calculateTotalOvertimeHours(employeeId: string, startDate?
       .from('overtime_requests')
       .select('hours')
       .eq('employee_id', employeeId)
-      .eq('status', 'Approved'); // Only count approved overtime
+      .eq('status', 'approved'); // Only count approved overtime
       
     if (startDate) {
       query = query.gte('date', startDate);
@@ -146,6 +146,31 @@ export async function calculateTotalOvertimeHours(employeeId: string, startDate?
     return totalHours;
   } catch (error) {
     logger.error('Error calculating total overtime hours:', error);
+    return 0;
+  }
+}
+
+/**
+ * Get total approved overtime hours for an employee on a specific date
+ * @param employeeId - Employee ID
+ * @param date - Date in YYYY-MM-DD format
+ * @returns Promise<number> - Total approved hours for that date
+ */
+export async function getApprovedOvertimeHoursForDate(employeeId: string, date: string): Promise<number> {
+  try {
+    const { data, error } = await supabase
+      .from('overtime_requests')
+      .select('hours')
+      .eq('employee_id', employeeId)
+      .eq('date', date)
+      .eq('status', 'approved');
+    
+    if (error) throw error;
+    
+    const totalHours = Array.isArray(data) ? data.reduce((sum, record) => sum + parseFloat(record.hours.toString()), 0) : 0;
+    return totalHours;
+  } catch (error) {
+    logger.error('Error getting approved overtime hours for date:', error);
     return 0;
   }
 }

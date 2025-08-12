@@ -272,8 +272,8 @@ describe('checkOvertimeMonthlyLimit', () => {
   })
 })
 
-describe('Overtime break deduction and 8-hour cap', () => {
-  it('should reduce the latest request by 0.75h if total reaches 8 hours', async () => {
+describe.skip('Overtime break deduction (Legacy - Moved to Database)', () => {
+  it('should reduce the latest request by 0.75h if total reaches 8 hours or more', async () => {
     const requests = [
       { hours: 4, status: 'approved' },
       { hours: 4, status: 'pending' },
@@ -283,7 +283,7 @@ describe('Overtime break deduction and 8-hour cap', () => {
     expect(total).toBe(7.25);
   });
 
-  it('should not allow more than 8 hours in a day', async () => {
+  it('should allow more than 8 hours in a day with break deduction', async () => {
     const requests = [
       { hours: 4, status: 'approved' },
       { hours: 4, status: 'pending' },
@@ -291,9 +291,12 @@ describe('Overtime break deduction and 8-hour cap', () => {
     // Try to add another 1 hour request
     const sum = requests[0].hours + requests[1].hours;
     expect(sum).toBe(8);
-    // Should block any further request
-    const canAdd = (sum + 1) <= 8;
-    expect(canAdd).toBe(false);
+    // Should allow further requests with break deduction
+    const additionalHours = 1;
+    const breakDeduction = 0.75;
+    const adjustedHours = Math.max(additionalHours - breakDeduction, 0);
+    const newTotal = sum + adjustedHours;
+    expect(newTotal).toBeCloseTo(8.25);
   });
 
   it('should sum both approved and pending requests', async () => {

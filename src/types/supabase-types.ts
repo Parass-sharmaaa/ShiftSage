@@ -63,27 +63,48 @@ export type Database = {
       shifts: {
         Row: {
           id: string;
+          company_id: string | null;
           name: string;
-          start_time: string;
-          end_time: string;
-          created_at: string;
-          updated_at: string;
+          code: string | null;
+          valid_from: string | null;
+          valid_to: string | null;
+          day_time_deduction: import('@/types').DayTimeDeduction[];
+          is_active: boolean | null;
+          is_del: boolean | null;
+          created_by: string | null;
+          created_at: string | null;
+          updated_by: string | null;
+          updated_at: string | null;
         };
         Insert: {
           id?: string;
+          company_id?: string | null;
           name: string;
-          start_time: string;
-          end_time: string;
-          created_at?: string;
-          updated_at?: string;
+          code?: string | null;
+          valid_from?: string | null;
+          valid_to?: string | null;
+          day_time_deduction: import('@/types').DayTimeDeduction[];
+          is_active?: boolean | null;
+          is_del?: boolean | null;
+          created_by?: string | null;
+          created_at?: string | null;
+          updated_by?: string | null;
+          updated_at?: string | null;
         };
         Update: {
           id?: string;
+          company_id?: string | null;
           name?: string;
-          start_time?: string;
-          end_time?: string;
-          created_at?: string;
-          updated_at?: string;
+          code?: string | null;
+          valid_from?: string | null;
+          valid_to?: string | null;
+          day_time_deduction?: import('@/types').DayTimeDeduction[];
+          is_active?: boolean | null;
+          is_del?: boolean | null;
+          created_by?: string | null;
+          created_at?: string | null;
+          updated_by?: string | null;
+          updated_at?: string | null;
         };
       };
       employees: {
@@ -137,32 +158,38 @@ export type Database = {
         Row: {
           id: string;
           employee_id: string;
-          shift_id: string;
-          start_date: string;
-          end_date: string | null;
-          is_active: boolean;
-          created_at: string;
-          updated_at: string;
+          shift_id: string | null;
+          assigned_from: string;
+          assigned_to: string | null;
+          is_active: boolean | null;
+          created_by: string | null;
+          created_at: string | null;
+          updated_by: string | null;
+          updated_at: string | null;
         };
         Insert: {
           id?: string;
           employee_id: string;
-          shift_id: string;
-          start_date: string;
-          end_date?: string | null;
-          is_active?: boolean;
-          created_at?: string;
-          updated_at?: string;
+          shift_id?: string | null;
+          assigned_from: string;
+          assigned_to?: string | null;
+          is_active?: boolean | null;
+          created_by?: string | null;
+          created_at?: string | null;
+          updated_by?: string | null;
+          updated_at?: string | null;
         };
         Update: {
           id?: string;
           employee_id?: string;
-          shift_id?: string;
-          start_date?: string;
-          end_date?: string | null;
-          is_active?: boolean;
-          created_at?: string;
-          updated_at?: string;
+          shift_id?: string | null;
+          assigned_from?: string;
+          assigned_to?: string | null;
+          is_active?: boolean | null;
+          created_by?: string | null;
+          created_at?: string | null;
+          updated_by?: string | null;
+          updated_at?: string | null;
         };
       };
       overtime_requests: {

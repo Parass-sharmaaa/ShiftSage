@@ -88,34 +88,40 @@ export type Database = {
       }
       employee_shifts: {
         Row: {
-          created_at: string
-          employee_id: string
-          end_date: string | null
           id: string
+          employee_id: string
+          shift_id: string | null
+          assigned_from: string
+          assigned_to: string | null
           is_active: boolean | null
-          shift_id: string
-          start_date: string
-          updated_at: string
+          created_by: string | null
+          created_at: string | null
+          updated_by: string | null
+          updated_at: string | null
         }
         Insert: {
-          created_at?: string
-          employee_id: string
-          end_date?: string | null
           id?: string
+          employee_id: string
+          shift_id?: string | null
+          assigned_from: string
+          assigned_to?: string | null
           is_active?: boolean | null
-          shift_id: string
-          start_date: string
-          updated_at?: string
+          created_by?: string | null
+          created_at?: string | null
+          updated_by?: string | null
+          updated_at?: string | null
         }
         Update: {
-          created_at?: string
-          employee_id?: string
-          end_date?: string | null
           id?: string
+          employee_id?: string
+          shift_id?: string | null
+          assigned_from?: string
+          assigned_to?: string | null
           is_active?: boolean | null
-          shift_id?: string
-          start_date?: string
-          updated_at?: string
+          created_by?: string | null
+          created_at?: string | null
+          updated_by?: string | null
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -476,31 +482,55 @@ export type Database = {
       }
       shifts: {
         Row: {
-          company_id: string | null
-          created_at: string
-          end_time: string
           id: string
+          company_id: string | null
           name: string
-          start_time: string
-          updated_at: string
+          code: string | null
+          valid_from: string | null
+          valid_to: string | null
+          start_time: string | null
+          end_time: string | null
+          break_hrs: number | null
+          applicable_days: number[] | null
+          is_active: boolean | null
+          created_by: string | null
+          created_at: string | null
+          updated_by: string | null
+          updated_at: string | null
         }
         Insert: {
-          company_id?: string | null
-          created_at?: string
-          end_time: string
           id?: string
+          company_id?: string | null
           name: string
-          start_time: string
-          updated_at?: string
+          code?: string | null
+          valid_from?: string | null
+          valid_to?: string | null
+          start_time?: string | null
+          end_time?: string | null
+          break_hrs?: number | null
+          applicable_days?: number[] | null
+          is_active?: boolean | null
+          created_by?: string | null
+          created_at?: string | null
+          updated_by?: string | null
+          updated_at?: string | null
         }
         Update: {
-          company_id?: string | null
-          created_at?: string
-          end_time?: string
           id?: string
+          company_id?: string | null
           name?: string
-          start_time?: string
-          updated_at?: string
+          code?: string | null
+          valid_from?: string | null
+          valid_to?: string | null
+          start_time?: string | null
+          end_time?: string | null
+          break_hrs?: number | null
+          applicable_days?: number[] | null
+          is_active?: boolean | null
+          created_by?: string | null
+          created_at?: string | null
+          updated_by?: string | null
+          updated_at?: string | null
         }
         Relationships: [
           {

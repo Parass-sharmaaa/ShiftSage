@@ -3,7 +3,7 @@ import { UserProfile } from "@/types";
 import { toast } from "sonner";
 
 import logger from '@/lib/logger';
-import { throttledSupabaseRequest } from "@/utils/supabase-helpers";
+import { throttledSupabaseRequest } from "@/utils/supabaseHelpers";
 
 export const useAuthBasicActions = (
   setUser: React.Dispatch<React.SetStateAction<unknown>>,

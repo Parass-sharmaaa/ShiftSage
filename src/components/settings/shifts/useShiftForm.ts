@@ -1,22 +1,33 @@
 import { useState } from "react"
 import { toast } from "sonner"
-import { Shift } from "@/types"
+import { Shift, DayGroup } from "@/types"
 import { supabase } from "@/integrations/supabase/client"
 import { useAuth } from "@/contexts/auth"
 import logger from '@/lib/logger';
+import { 
+  getDefaultDayGroup, 
+  dayTimeDeductionToDayGroups, 
+  buildDayTimeDeduction,
+  validateDayGroups
+} from '@/utils/shiftFormUtils';
 
 export function useShiftForm(
   shift: Shift | null,
-  validateShift: (name: string, startTime: string, endTime: string, shiftId?: string) => boolean,
   onSave: (shift: Shift, isNew: boolean) => void
 ) {
-  const [shiftName, setShiftName] = useState(shift?.name || "")
-  const [startTime, setStartTime] = useState(shift?.start_time || "")
-  const [endTime, setEndTime] = useState(shift?.end_time || "")
+  const [category, setCategory] = useState(shift?.name || "")
+  const [shiftName, setShiftName] = useState(shift?.code || "")
+  const [validFrom, setValidFrom] = useState(shift?.valid_from || "")
+  const [dayGroups, setDayGroups] = useState<DayGroup[]>(() => {
+    if (shift?.day_time_deduction && shift.day_time_deduction.length > 0) {
+      return dayTimeDeductionToDayGroups(shift.day_time_deduction);
+    }
+    return [getDefaultDayGroup()];
+  })
   const [isSaving, setIsSaving] = useState(false)
   const { user } = useAuth()
   
-  // Save the current shift (add or update)
+  // Save the current shift using immutable versioning
   const saveShift = async () => {
     try {
       if (!user?.companyId) {
@@ -24,19 +35,35 @@ export function useShiftForm(
         return
       }
 
-      logger.debug("Validating shift data")
-      // Check for validation errors
-      const isValid = validateShift(shiftName, startTime, endTime, shift?.id)
-      if (!isValid) return
+      // Validate form data
+      if (!category.trim()) {
+        toast.error("Category is required")
+        return
+      }
       
-      logger.debug("Saving shift", { shiftName, startTime, endTime, companyId: user.companyId })
+      if (!shiftName.trim()) {
+        toast.error("Shift name is required")
+        return
+      }
+
+      // Validate day groups
+      const validation = validateDayGroups(dayGroups)
+      if (!validation.isValid) {
+        toast.error(validation.errors[0])
+        return
+      }
+      
+      logger.debug("Saving shift using immutable versioning", { 
+        category, 
+        shiftName, 
+        dayGroups: dayGroups.length,
+        companyId: user.companyId,
+        isEdit: !!shift 
+      })
       setIsSaving(true)
       
-      if (shift) {
-        await updateExistingShift()
-      } else {
-        await createNewShift()
-      }
+      // Use upsert_shift RPC for immutable versioning
+      await upsertShift()
     } catch (error) {
       logger.error("Error in saveShift:", error)
       toast.error("An error occurred while saving the shift")
@@ -45,92 +72,102 @@ export function useShiftForm(
     }
   }
 
-  const updateExistingShift = async () => {
+  const upsertShift = async () => {
     try {
-      logger.debug("Updating existing shift")
-      // Update existing shift in Supabase
-      const { error, data } = await supabase
-        .from('shifts')
-        .update({
-          name: shiftName,
-          start_time: startTime,
-          end_time: endTime
-        })
-        .eq('id', shift!.id)
-        .select()
+      // Get today's date in YYYY-MM-DD format
+      const today = new Date().toISOString().split('T')[0]
       
-      if (error) {
-        toast.error("Failed to update shift")
+      // Validate that valid_from is not before today
+      if (validFrom && validFrom < today) {
+        toast.error("Valid From date cannot be before today")
         return
       }
       
-      if (data && data[0]) {
-        const updatedShift: Shift = {
-          id: data[0].id,
-          name: data[0].name,
-          start_time: data[0].start_time,
-          end_time: data[0].end_time,
-          startTime: data[0].start_time, // Add camelCase aliases
-          endTime: data[0].end_time,
-          company_id: data[0].company_id
-        }
-        
-        onSave(updatedShift, false)
-        toast.success("Shift updated successfully")
+      // Build day_time_deduction array from day groups
+      let day_time_deduction;
+      try {
+        day_time_deduction = buildDayTimeDeduction(dayGroups);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Invalid day configuration");
+        return;
       }
-    } catch (error) {
-      logger.error("Error in updateExistingShift:", error)
-      toast.error("Failed to update shift")
-    }
-  }
-  
-  const createNewShift = async () => {
-    try {
-      logger.debug("Creating new shift")
-      // Add new shift to Supabase
-      const { data, error } = await supabase
-        .from('shifts')
-        .insert({
-          name: shiftName,
-          start_time: startTime,
-          end_time: endTime,
-          company_id: user!.companyId
-        })
-        .select()
+      
+      // Prepare the parameters for upsert_shift RPC
+      const params = {
+        p_company_id: user!.companyId,
+        p_name: category, // Category maps to name
+        p_code: shiftName, // Shift Name maps to code
+        p_valid_from: validFrom || today, // Default to today if not provided
+        p_day_time_deduction: day_time_deduction,
+        p_replaces_id: shift?.id || null // Only for edit mode
+      }
+
+      logger.debug("Calling upsert_shift RPC", params)
+
+      const { data, error } = await supabase.rpc('upsert_shift', params)
       
       if (error) {
-        toast.error("Failed to add shift")
+        logger.error("upsert_shift RPC error:", { message: error.message, code: error.code })
+        
+        // Map database trigger errors to user-friendly messages
+        let errorMessage = "Failed to save shift";
+        if (error.message?.includes('day_time_deduction')) {
+          errorMessage = "Invalid day/time configuration. Please check your schedule.";
+        } else if (error.message?.includes('duplicate')) {
+          errorMessage = "A day cannot be repeated across time blocks.";
+        } else if (error.message?.includes('time format')) {
+          errorMessage = "Invalid time format. Please use HH:MM format.";
+        }
+        
+        toast.error(errorMessage)
         return
       }
       
-      // Add the new shift to local state
-      if (data && data[0]) {
-        const newShift: Shift = {
-          id: data[0].id,
-          name: data[0].name,
-          start_time: data[0].start_time,
-          end_time: data[0].end_time,
-          startTime: data[0].start_time, // Add camelCase aliases
-          endTime: data[0].end_time,
-          company_id: data[0].company_id
+      if (data) {
+        // Convert the returned shift data to our Shift interface
+        const savedShift: Shift = {
+          id: data.id,
+          name: data.name,
+          code: data.code,
+          valid_from: data.valid_from,
+          valid_to: data.valid_to,
+          day_time_deduction: data.day_time_deduction || [],
+          is_active: data.is_active,
+          is_del: data.is_del || false,
+          created_by: data.created_by,
+          created_at: data.created_at,
+          updated_by: data.updated_by,
+          updated_at: data.updated_at,
+          company_id: data.company_id
         }
         
-        onSave(newShift, true)
-        toast.success("New shift added successfully")
+        const isNew = !shift // If no shift was provided, it's a new shift
+        onSave(savedShift, isNew)
+        
+        const message = isNew ? "New shift added successfully" : "Shift updated successfully"
+        toast.success(message)
+        
+        logger.debug("Shift saved successfully", { 
+          shiftId: data.id, 
+          isNew, 
+          replacesId: shift?.id 
+        })
       }
     } catch (error) {
-      logger.error("Error in createNewShift:", error)
-      toast.error("Failed to create new shift")
+      logger.error("Error in upsertShift:", error)
+      toast.error("Failed to save shift")
     }
   }
   
   return {
+    category,
+    setCategory,
     shiftName,
     setShiftName,
-    startTime,
-    setStartTime,
-    endTime,
-    setEndTime,
+    validFrom,
+    setValidFrom,
+    dayGroups,
+    setDayGroups,
     isSaving,
     saveShift
   }

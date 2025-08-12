@@ -1,18 +1,15 @@
-# Overtime Approval Tool
+# ShiftSage - Overtime Management System
 
-A modern, mobile-first web application for managing and approving employee overtime requests. Built with React, TypeScript, Shadcn UI, Tailwind CSS, and Supabase for authentication and backend.
+Modern, mobile-first web app for managing employee overtime requests. Built with React + TypeScript + Shadcn UI + Tailwind CSS + Supabase.
 
 ## Key Features
-
-- **Email Authentication**: Secure login with Supabase email authentication.
-- **Employee Overtime Requests**: Employees can submit overtime requests specifying date, shift, hours, and justification.
-- **Manager & Super Admin Review**: Requests are routed to managers and super admins for approval based on configurable rules.
-- **Dynamic Shift Selection**: Employees can select from available shifts; shift times are auto-filled.
-- **Real-time Overtime Analytics**: View overtime usage and trends by employee, department, and company-wide.
-- **Role-based Access**: Different dashboards and permissions for employees, managers, and admins.
-- **Responsive Design**: Fully mobile-friendly, with dialogs and bottom sheets for small screens.
-- **Notifications**: Toasts and alerts provide feedback for actions and approvals.
-- **Audit Trail**: All requests and approvals are timestamped and tracked.
+- **Email Authentication**: Secure Supabase email auth
+- **Overtime Management**: Submit requests with date, shift, hours, justification
+- **Role-based Workflows**: Manager & super admin approval with configurable thresholds
+- **Dynamic Shifts**: Auto-filled shift times from employee assignments
+- **Real-time Analytics**: Usage trends by employee, department, company-wide
+- **Responsive Design**: Mobile-friendly with dialogs and bottom sheets
+- **Audit Trail**: Timestamped tracking of all requests and approvals
 
 ## Tech Stack
 - **Frontend**: React + TypeScript, Shadcn UI, Tailwind CSS
@@ -23,3 +20,9 @@ A modern, mobile-first web application for managing and approving employee overt
 ## Quick Start
 1. `npm install`
 2. `npm run dev`
+
+## Documentation
+- [Critical Test Cases](Critical%20Testcases.md) - Essential test scenarios
+- [Functionality Breakdowns](functionality-breakdowns.md) - Feature implementation status
+- [Test Cases](shiftsage_test_cases.md) - Comprehensive test documentation
+- [Changelog](CHANGELOG.md) - Recent updates and fixes

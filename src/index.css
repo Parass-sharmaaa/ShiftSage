@@ -198,3 +198,25 @@ html, body, #root {
   height: 100%;
   overflow: hidden;
 }
+
+/* Fix calendar icon visibility in dark mode for all date inputs */
+.date-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 1;
+}
+
+/* Dark mode support using CSS media queries */
+@media (prefers-color-scheme: dark) {
+  .date-input::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+    cursor: pointer;
+    opacity: 1;
+  }
+}
+
+/* Dark mode support using Tailwind's dark: class selector */
+.dark .date-input::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  cursor: pointer;
+  opacity: 1;
+}

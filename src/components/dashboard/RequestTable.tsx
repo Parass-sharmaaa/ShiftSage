@@ -3,15 +3,23 @@ import { OvertimeRequest } from "@/types"
 import { formatDate, formatHours } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Badge, BadgeProps } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useAuth } from "@/contexts/auth"
 import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { toast } from "sonner"
 import { RequestDetailsModal } from "./RequestDetailsModal"
 import { DataTable, DataTableColumn } from "@/components/ui/DataTable"
-import { CheckIcon, XIcon, ShieldAlert, EyeIcon, User as UserIcon, Calendar, Clock, Building2 } from "lucide-react"
+import { CheckIcon, XIcon, ShieldAlert, EyeIcon, User as UserIcon, Calendar, Clock, Building2, Search, RefreshCw, Download, ChevronDown } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
+import { 
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+  DropdownMenuCheckboxItem
+} from "@/components/ui/dropdown-menu"
 
 function StatusBadge({ status }: { status: OvertimeRequest['status'] }) {
   const getStatusConfig = (status: string): { variant: BadgeProps['variant']; className: string; icon?: React.ReactNode } => {
@@ -75,6 +83,13 @@ interface RequestTableProps {
   hideTitle?: boolean
   hideSubmittedByColumn?: boolean
   onActionComplete?: () => void
+  config?: {
+    showRefresh?: boolean
+    showSearch?: boolean
+    showExport?: boolean
+    showColumnVisibility?: boolean
+  }
+  onRefresh?: () => void | Promise<void>
 }
 
 export function RequestTable({ 
@@ -84,7 +99,9 @@ export function RequestTable({
   isLoading = false,
   hideTitle = false,
   hideSubmittedByColumn,
-  onActionComplete
+  onActionComplete,
+  config,
+  onRefresh
 }: RequestTableProps) {
   const { user } = useAuth();
   const { approveOvertimeRequest, rejectOvertimeRequest, refreshRequests } = useOvertime();
@@ -370,9 +387,103 @@ export function RequestTable({
   if (!requests || requests.length === 0) {
     return (
       <Card className="w-full">
+        <CardHeader className="pb-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <CardTitle className="text-lg font-semibold">{title}</CardTitle>
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto items-center">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search by employee, department, or status..."
+                  disabled
+                  className="pl-10 w-full sm:w-80"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                {config?.showRefresh && onRefresh && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={onRefresh}
+                    className="whitespace-nowrap"
+                  >
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Refresh
+                  </Button>
+                )}
+                {config?.showExport && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled
+                    className="whitespace-nowrap"
+                  >
+                    <Download className="h-4 w-4 mr-2" />
+                    Export CSV
+                  </Button>
+                )}
+                {config?.showColumnVisibility && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm">
+                        Columns <ChevronDown className="ml-2 h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {columns.filter(column => !column.hideFromDropdown).map((column) => (
+                        <DropdownMenuCheckboxItem
+                          key={String(column.key)}
+                          className="capitalize"
+                          checked={true}
+                          disabled
+                        >
+                          {typeof column.header === 'string' ? column.header : String(column.key)}
+                        </DropdownMenuCheckboxItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </div>
+            </div>
+          </div>
+        </CardHeader>
         <CardContent>
-          <div className="py-10 flex flex-col items-center justify-center">
-            <span className="text-lg font-medium text-muted-foreground">No Pending Requests</span>
+          {/* Empty State Message - Prominent at top */}
+          <div className="py-12 text-center text-muted-foreground border-b border-gray-200 dark:border-gray-700 mb-6">
+            <span className="text-2xl font-semibold block mb-3">No Pending Requests</span>
+            <p className="text-base text-muted-foreground">When there are requests to approve, they will appear here</p>
+          </div>
+          
+          <div className="space-y-3">
+            {/* Table Header Skeleton */}
+            <div className="flex items-center space-x-4 p-4 border-b">
+              {columns.slice(0, 6).map((_, index) => (
+                <div key={index} className="flex-1">
+                  <Skeleton className="h-4 w-20" />
+                </div>
+              ))}
+            </div>
+            
+            {/* Table Rows Skeleton - Reduced to 3 rows for better visibility */}
+            {Array.from({ length: 3 }).map((_, rowIndex) => (
+              <div key={rowIndex} className="flex items-center space-x-4 p-4 border-b">
+                {/* Employee Column */}
+                <div className="flex items-center space-x-3 flex-1">
+                  <Skeleton className="h-10 w-10 rounded-full" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-3 w-20" />
+                  </div>
+                </div>
+                
+                {/* Other Columns */}
+                {columns.slice(1, 6).map((_, colIndex) => (
+                  <div key={colIndex} className="flex-1">
+                    <Skeleton className="h-4 w-16" />
+                  </div>
+                ))}
+              </div>
+            ))}
           </div>
         </CardContent>
       </Card>
@@ -392,15 +503,15 @@ export function RequestTable({
             defaultSortField: 'date',
             defaultSortDirection: 'desc',
             rowsPerPage: 10,
-            showSearch: true,
-            showColumnVisibility: true,
-            showExport: true,
-            showRefresh: true,
+            showSearch: config?.showSearch ?? true,
+            showColumnVisibility: config?.showColumnVisibility ?? true,
+            showExport: config?.showExport ?? true,
+            showRefresh: config?.showRefresh ?? true,
             emptyStateMessage: "No overtime requests found",
             noSearchResultsMessage: "No requests match your search criteria",
             exportFilename: 'overtime_requests'
           }}
-          onRefresh={async () => { await refreshRequests(); }}
+          onRefresh={onRefresh || (async () => { await refreshRequests(); })}
         />
       </div>
 

@@ -91,9 +91,12 @@ const invalidateCache = () => {
   }
 }
 
-// Function to fetch active shift times for an employee
-export const fetchEmployeeActiveShiftTimes = async (employeeId: string): Promise<{ start_time: string | null, end_time: string | null }> => {
+// Function to fetch active shift times for an employee on a specific date
+export const fetchEmployeeActiveShiftTimes = async (employeeId: string, date?: Date): Promise<{ start_time: string | null, end_time: string | null }> => {
   try {
+    const { getShiftDetailsForDay } = await import('@/utils/shiftFormUtils');
+    const targetDate = date || new Date();
+    
     // First check if the employee has an active shift assignment
     const { data: employeeShift, error: shiftError } = await supabase
       .from('employee_shifts')
@@ -101,8 +104,7 @@ export const fetchEmployeeActiveShiftTimes = async (employeeId: string): Promise
         shift_id,
         shifts (
           id,
-          start_time,
-          end_time
+          day_time_deduction
         )
       `)
       .eq('employee_id', employeeId)
@@ -116,15 +118,19 @@ export const fetchEmployeeActiveShiftTimes = async (employeeId: string): Promise
     
     if (employeeShift && employeeShift.shifts) {
       // Properly access the shift data from the nested object
-      // The shifts property is likely an array or a nested object
       const shiftData = Array.isArray(employeeShift.shifts) 
         ? employeeShift.shifts[0] 
         : employeeShift.shifts;
         
-      return {
-        start_time: shiftData?.start_time || null,
-        end_time: shiftData?.end_time || null
-      };
+      if (shiftData?.day_time_deduction) {
+        const dayShift = getShiftDetailsForDay(shiftData.day_time_deduction, targetDate);
+        if (dayShift) {
+          return {
+            start_time: dayShift.start_time,
+            end_time: dayShift.end_time
+          };
+        }
+      }
     }
     
     return { start_time: null, end_time: null };
@@ -156,7 +162,8 @@ export const submitOvertimeRequest = async (
     
     // If no times provided, try to fetch from employee's active shift
     if (!start_time || !end_time) {
-      const shiftTimes = await fetchEmployeeActiveShiftTimes(userId);
+      const requestDate = new Date(request.date);
+      const shiftTimes = await fetchEmployeeActiveShiftTimes(userId, requestDate);
       start_time = start_time || shiftTimes.start_time || null;
       end_time = end_time || shiftTimes.end_time || null;
     }

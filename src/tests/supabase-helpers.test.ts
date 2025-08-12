@@ -16,7 +16,7 @@ jest.mock('@/integrations/supabase/client', () => ({
   }
 }));
 
-import { throttledSupabaseRequest, safeAuthRequest } from '../utils/supabase-helpers';
+import { throttledSupabaseRequest, safeAuthRequest } from '../utils/supabaseHelpers';
 import logger from '@/lib/logger';
 
 jest.setTimeout(10000);
