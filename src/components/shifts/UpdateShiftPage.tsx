@@ -400,7 +400,7 @@ export const UpdateShiftPage = React.memo(() => {
                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                        </Button>
                      </PopoverTrigger>
-                     <PopoverContent className="w-64 p-0">
+                     <PopoverContent className="w-80 p-0">
                        <Command>
                          <CommandInput placeholder="Search shifts..." />
                          <CommandList>
@@ -424,21 +424,25 @@ export const UpdateShiftPage = React.memo(() => {
                                          }
                                        });
                                      }}
-                                     className="ml-4 flex items-center justify-between"
+                                     className="ml-4 flex items-start justify-between py-3"
                                    >
-                                     <div className="flex items-center">
+                                     <div className="flex items-center min-w-0 flex-1">
                                        <Check
                                          className={cn(
-                                           "mr-2 h-4 w-4",
+                                           "mr-2 h-4 w-4 mt-0.5 flex-shrink-0",
                                            shiftFilter.includes(shift.id) ? "opacity-100" : "opacity-0"
                                          )}
                                        />
-                                       <span className="font-medium">{shift.code || 'No Code'}</span>
+                                       <span className="font-medium text-sm">{shift.code || 'No Code'}</span>
                                      </div>
                                      {shift.day_time_deduction && shift.day_time_deduction.length > 0 && (
-                                       <span className="text-xs text-muted-foreground">
-                                         {formatDayGroupsForDisplay(shift.day_time_deduction).join(', ')}
-                                       </span>
+                                       <div className="text-xs text-muted-foreground ml-2 text-right min-w-0 flex-shrink-0 max-w-[200px] leading-relaxed space-y-1">
+                                         {formatDayGroupsForDisplay(shift.day_time_deduction).map((schedule, index) => (
+                                           <div key={index} className="text-right">
+                                             {schedule}
+                                           </div>
+                                         ))}
+                                       </div>
                                      )}
                                    </CommandItem>
                                  ))}

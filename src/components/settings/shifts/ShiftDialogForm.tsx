@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { DialogFooter } from "@/components/ui/dialog"
-import { Loader2, Clock, Calendar, Users, Info, Plus, Trash2 } from "lucide-react"
+import { Loader2, Clock, Users, Info, Plus, Trash2 } from "lucide-react"
 import { Shift, DayGroup, DayNumber } from "@/types"
 import { useShiftForm } from "./useShiftForm"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -40,18 +40,9 @@ export function ShiftDialogForm({
   
   const [customCategory, setCustomCategory] = useState("")
   const [showCustomCategory, setShowCustomCategory] = useState(false)
-  const [showCustomShiftName, setShowCustomShiftName] = useState(false)
-  const [customShiftName, setCustomShiftName] = useState("")
   
   // Get unique categories from existing shifts
   const existingCategories = Array.from(new Set(existingShifts.map(s => s.name).filter(Boolean)))
-  
-  // Get unique shift names for the selected category
-  const existingShiftNames = Array.from(new Set(existingShifts
-    .filter(s => s.name === category)
-    .map(s => s.code)
-    .filter(Boolean)
-  ))
   
   // State for validation errors
   const [validationErrors, setValidationErrors] = useState<string[]>([])
@@ -64,16 +55,12 @@ export function ShiftDialogForm({
       setValidFrom(shift.valid_from || "")
       setShowCustomCategory(false)
       setCustomCategory("")
-      setShowCustomShiftName(false)
-      setCustomShiftName("")
     } else {
       setCategory("")
       setShiftName("")
       setValidFrom("")
       setShowCustomCategory(false)
       setCustomCategory("")
-      setShowCustomShiftName(false)
-      setCustomShiftName("")
     }
   }, [shift, setCategory, setShiftName, setValidFrom])
 
@@ -97,22 +84,6 @@ export function ShiftDialogForm({
   const handleCustomCategoryChange = (value: string) => {
     setCustomCategory(value)
     setCategory(value)
-  }
-
-  const handleShiftNameChange = (value: string) => {
-    if (value === "custom") {
-      setShowCustomShiftName(true)
-      setShiftName("")
-    } else {
-      setShowCustomShiftName(false)
-      setShiftName(value)
-      setCustomShiftName("")
-    }
-  }
-
-  const handleCustomShiftNameChange = (value: string) => {
-    setCustomShiftName(value)
-    setShiftName(value)
   }
 
   // Day group management functions
@@ -188,31 +159,13 @@ export function ShiftDialogForm({
                   Select category first
                 </div>
               ) : (
-                <div className="flex gap-2">
-                  {showCustomShiftName ? (
-                    <Input 
-                      id="custom-shift-name" 
-                      value={customShiftName} 
-                      onChange={(e) => handleCustomShiftNameChange(e.target.value)}
-                      placeholder="Enter shift name"
-                      className="h-9"
-                    />
-                  ) : (
-                    <Select value={shiftName} onValueChange={handleShiftNameChange}>
-                      <SelectTrigger className="h-9">
-                        <SelectValue placeholder="Select shift name" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {existingShiftNames.map((name) => (
-                          <SelectItem key={name} value={name}>
-                            {name}
-                          </SelectItem>
-                        ))}
-                        <SelectItem value="custom">+ Add Custom Name</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                </div>
+                <Input 
+                  id="shift-name" 
+                  value={shiftName} 
+                  onChange={(e) => setShiftName(e.target.value)}
+                  placeholder="Enter shift name (e.g., N1, ES, MS)"
+                  className="h-9"
+                />
               )}
             </div>
 

@@ -43,9 +43,13 @@ export const ShiftSelection = memo(function ShiftSelection({
                 <Clock className="h-4 w-4 text-muted-foreground" />
                 <span>
                   {shift.name} 
-                  {shift.day_time_deduction && shift.day_time_deduction.length > 0 && 
-                    ` (${formatDayGroupsForDisplay(shift.day_time_deduction).join(', ')})`
-                  }
+                  {shift.day_time_deduction && shift.day_time_deduction.length > 0 && (
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      {formatDayGroupsForDisplay(shift.day_time_deduction).map((schedule, index) => (
+                        <div key={index}>{schedule}</div>
+                      ))}
+                    </div>
+                  )}
                 </span>
               </div>
             </SelectItem>

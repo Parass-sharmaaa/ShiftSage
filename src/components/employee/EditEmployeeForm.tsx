@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import logger from '@/lib/logger';
+import { useAuth } from "@/contexts/auth";
 
 const statuses = [
   'Active',
@@ -71,6 +72,7 @@ interface EditEmployeeFormProps {
 }
 
 export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFormProps) {
+  const { user } = useAuth();
   const [formData, setFormData] = useState({
     name: employee.name,
     email: employee.email,
@@ -102,11 +104,17 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
 
   useEffect(() => {
     const fetchDepartments = async () => {
+      if (!user?.companyId) {
+        logger.info('No company ID available, skipping department fetch');
+        return;
+      }
+      
       setIsLoadingDepartments(true);
       try {
         const { data, error } = await supabase
           .from('departments')
           .select('id, name')
+          .eq('company_id', user?.companyId) // Filter by company_id
           .order('name');
           
         if (error) throw error;
@@ -132,16 +140,22 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
       }
     };
     fetchDepartments();
-  }, [employee.department]); // Rerun if employee.department (the ID/initial name) changes
+  }, [employee.department, user?.companyId]); // Rerun if employee.department (the ID/initial name) changes or company_id changes
 
   useEffect(() => {
     const fetchShifts = async () => {
+      if (!user?.companyId) {
+        logger.info('No company ID available, skipping shifts fetch');
+        return;
+      }
+      
       setIsLoadingShifts(true);
       try {
         const { data, error } = await supabase
           .from('shifts')
           .select('id, name')
           .eq('is_del', false) // Only fetch non-deleted shifts
+          .eq('company_id', user?.companyId) // Filter by company_id
           .order('name');
         
         if (error) throw error;
@@ -165,7 +179,7 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
       }
     };
     fetchShifts();
-  }, [employee.shift]); // Rerun if employee.shift (the ID/initial name) changes
+  }, [employee.shift, user?.companyId]); // Rerun if employee.shift (the ID/initial name) changes or company_id changes
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target

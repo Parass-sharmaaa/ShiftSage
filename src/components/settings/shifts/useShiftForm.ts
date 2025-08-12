@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { toast } from "sonner"
-import { Shift, DayGroup, UpsertShiftInput } from "@/types"
+import { Shift, DayGroup } from "@/types"
 import { supabase } from "@/integrations/supabase/client"
 import { useAuth } from "@/contexts/auth"
 import logger from '@/lib/logger';
