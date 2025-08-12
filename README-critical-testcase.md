@@ -22,31 +22,24 @@ All critical tests are now passing ✅
 ## Common Test Issues & Solutions
 
 ### 1. Import.meta.env Errors
-
-These errors occur because Jest doesn't support import.meta.env directly. 
-
-**Solution:** Create isTestEnvironment() function and use it in components that access import.meta.env.
+**Issue**: Jest doesn't support import.meta.env directly.
+**Solution**: Create isTestEnvironment() function and use it in components that access import.meta.env.
 
 ```typescript
-// In the component that uses import.meta.env
 const isTestEnvironment = () => {
   return typeof process !== 'undefined' && process.env.NODE_ENV === 'test';
 };
 
-// Then use it like:
 if (!isTestEnvironment()) {
   // Access import.meta.env here
 }
 ```
 
 ### 2. Component Mocking
-
-When components use React.memo or have complex dependencies, they need proper mocking.
-
-**Solution:** Create explicit mocks for components:
+**Issue**: Components using React.memo or complex dependencies need proper mocking.
+**Solution**: Create explicit mocks for components:
 
 ```typescript
-// At the top of your test file
 jest.mock('@/components/path/Component', () => {
   return {
     __esModule: true,
@@ -56,40 +49,27 @@ jest.mock('@/components/path/Component', () => {
 ```
 
 ### 3. Form Validation Testing
-
-**Solution:** Create a configurable mock component that can display different validation states:
+**Solution**: Create a configurable mock component that can display different validation states:
 
 ```typescript
-// Create an interface for the configuration
 interface MockFormConfig {
   showErrorX?: boolean;
   fieldValue?: string;
-  // other config options
 }
 
-// Create a function to generate the mock form with validation states
 const createMockFormWithValidation = (config: MockFormConfig = {}) => {
   return (
     <form>
-      {/* Form fields with conditional error messages */}
       {config.showErrorX && (
         <div className="error-message">Error message for X</div>
       )}
     </form>
   );
 };
-
-// Use it in tests
-OvertimeForm.mockImplementation(() => 
-  createMockFormWithValidation({
-    showErrorX: true
-  })
-);
 ```
 
 ### 4. React Query Provider
-
-**Solution:** Always wrap components that use React Query hooks with QueryClientProvider:
+**Solution**: Always wrap components that use React Query hooks with QueryClientProvider:
 
 ```typescript
 const queryClient = new QueryClient({
@@ -97,33 +77,19 @@ const queryClient = new QueryClient({
     queries: { retry: false }
   }
 });
-
-render(
-  <QueryClientProvider client={queryClient}>
-    <Component />
-  </QueryClientProvider>
-);
 ```
 
-### 5. Toast Notifications
-
-**Solution:** Mock the toast library to verify toast calls:
-
-```typescript
-jest.mock('sonner', () => ({
-  toast: {
-    success: jest.fn(),
-    error: jest.fn(),
-  }
-}));
-
-// In your test:
-expect(require('sonner').toast.success).toHaveBeenCalledWith('Success message');
+## Test Execution
+```bash
+npm test                    # Run all tests
+npm test -- --watch        # Run tests in watch mode
+npm test -- --coverage     # Run tests with coverage report
+npm test -- --testNamePattern="FT001"  # Run specific test
 ```
 
-# Overtime Break Deduction and 8-Hour Cap – Summary
-
-- If the sum of all overtime requests for a day (approved + pending) reaches exactly 8 hours, the latest request is reduced by 0.75 hours (break deduction).
-- No more than 8 hours can be requested in a day.
-- Both pending and approved requests are counted toward the daily cap and deduction logic.
-- Confirmation modal and database must reflect the deduction. 
+## Test Categories
+- **FT001-FT007**: Authentication and Session Management
+- **FT019-FT021**: Overtime Request Management
+- **FT029-FT030**: Approval Workflow
+- **FT056**: System Configuration
+- **FT076**: Security Testing 

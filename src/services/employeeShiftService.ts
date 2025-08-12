@@ -4,19 +4,39 @@ import logger from '@/lib/logger';
 type EmployeeShift = {
   id?: string;
   employee_id: string;
-  shift_id: string;
-  start_date: string;
-  end_date?: string;
-  is_active: boolean;
+  shift_id: string | null;
+  assigned_from: string;
+  assigned_to?: string | null;
+  is_active: boolean | null;
+  created_by?: string | null;
+  created_at?: string | null;
+  updated_by?: string | null;
+  updated_at?: string | null;
+};
+
+export type EmployeeShiftWithShift = {
+  id?: string;
+  employee_id: string;
+  shift_id: string | null;
+  assigned_from: string;
+  assigned_to?: string | null;
+  is_active: boolean | null;
+  shifts?: {
+    id: string;
+    name: string;
+    day_time_deduction: import('@/types').DayTimeDeduction[];
+  } | null;
 };
 
 interface EmployeeShiftRecord {
   id?: string;
   employee_id: string;
-  shift_id: string;
-  start_date: string;
-  end_date?: string;
-  is_active: boolean;
+  shift_id: string | null;
+  assigned_from: string;
+  assigned_to?: string | null;
+  is_active: boolean | null;
+  created_by?: string | null;
+  updated_by?: string | null;
 }
 
 export async function fetchEmployeeShifts(employeeId: string) {
@@ -25,19 +45,18 @@ export async function fetchEmployeeShifts(employeeId: string) {
       .from('employee_shifts')
       .select(`
         id,
-        start_date,
-        end_date,
+        assigned_from,
+        assigned_to,
         is_active,
         shift_id,
         shifts (
           id, 
           name,
-          start_time,
-          end_time
+          day_time_deduction
         )
       `)
       .eq('employee_id', employeeId)
-      .order('start_date', { ascending: false }) as { data: EmployeeShift[] | null, error: unknown };
+      .order('assigned_from', { ascending: false }) as { data: EmployeeShift[] | null, error: unknown };
       
     if (error) throw error;
     
@@ -49,30 +68,65 @@ export async function fetchEmployeeShifts(employeeId: string) {
 }
 
 export async function fetchActiveEmployeeShift(employeeId: string) {
+  const startTime = performance.now();
+  
   try {
+    logger.debug('[fetchActiveEmployeeShift] Starting database query', { 
+      employeeId,
+      timestamp: new Date().toISOString()
+    });
+
     const { data, error } = await supabase
       .from('employee_shifts')
       .select(`
         id,
-        start_date,
-        end_date,
+        assigned_from,
+        assigned_to,
         shift_id,
-        shifts (
+        shifts!inner (
           id,
           name,
-          start_time,
-          end_time
+          day_time_deduction
         )
       `)
       .eq('employee_id', employeeId)
       .eq('is_active', true)
-      .maybeSingle() as { data: EmployeeShift | null, error: unknown };
+      .limit(1)
+      .maybeSingle() as { data: EmployeeShiftWithShift | null, error: unknown };
       
-    if (error) throw error;
+    const endTime = performance.now();
+    const queryTimeMs = Math.round(endTime - startTime);
+    
+    if (error) {
+      logger.error('[fetchActiveEmployeeShift] Database query failed', {
+        employeeId,
+        error: (error as any).message || error,
+        queryTimeMs,
+        timestamp: new Date().toISOString()
+      });
+      throw error;
+    }
+    
+    logger.info('[fetchActiveEmployeeShift] Database query successful', {
+      employeeId,
+      hasShiftData: !!data?.shifts,
+      shiftName: data?.shifts?.name || 'Unknown',
+      queryTimeMs,
+      timestamp: new Date().toISOString()
+    });
     
     return data;
   } catch (error) {
-    logger.error('Error fetching active employee shift:', error);
+    const endTime = performance.now();
+    const queryTimeMs = Math.round(endTime - startTime);
+    
+    logger.error('[fetchActiveEmployeeShift] Unexpected error in query execution', {
+      employeeId,
+      error: error instanceof Error ? error.message : 'Unknown error',
+      queryTimeMs,
+      timestamp: new Date().toISOString()
+    });
+    
     return null;
   }
 }
@@ -144,7 +198,7 @@ export async function endEmployeeShift(id: string, endDate: string) {
     const { data, error } = await supabase
       .from('employee_shifts')
       .update({ 
-        end_date: endDate,
+        assigned_to: endDate,
         is_active: false 
       } as unknown)
       .eq('id', id)

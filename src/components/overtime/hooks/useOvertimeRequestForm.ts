@@ -1,11 +1,18 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
-import { User } from "@/types";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { getCompanyOvertimeThreshold, calculateShiftBasedOvertimeHours } from "@/utils/overtimeUtils";
+import { validateTimeDuration, validateOvertimeShiftOverlap } from "@/utils/dateTimeHelpers";
+import { useEmployeeShiftData } from "@/hooks/useEmployeeShiftData";
+import { getShiftDetailsForDay } from "@/utils/shiftFormUtils";
+import { User } from "@/types";
+import { toast as sonnerToast } from "sonner";
+import { getApprovedOvertimeHoursForDate } from "@/services/employeeOvertimeService";
+
 import { useAuth } from "@/contexts/auth/useAuth";
-import { calculateOvertimeHours, getCompanyOvertimeThreshold } from "@/utils/overtimeUtils";
 import { useQuery } from "@tanstack/react-query";
 import { useDailyOvertimeRecords } from "@/hooks/useQueryHooks";
-import { toast as sonnerToast } from "sonner";
+import { fetchActiveEmployeeShift, type EmployeeShiftWithShift } from "@/services/employeeShiftService";
+import { getCurrentShiftDetails } from "@/utils/shiftFormUtils";
 
 interface OvertimeReason {
   id: string;
@@ -38,14 +45,18 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
   const [submitting, setSubmitting] = useState(false);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [pendingSubmitEvent, setPendingSubmitEvent] = useState<React.FormEvent | null>(null);
-  const [showBreakTimeConfirm, setShowBreakTimeConfirm] = useState(false);
-  const [breakTimeConfirmMsg, setBreakTimeConfirmMsg] = useState<string | null>(null);
-  const [autoConfirmAfterBreak, setAutoConfirmAfterBreak] = useState(false);
   const [dailyOvertimeError, setDailyOvertimeError] = useState<string | null>(null);
-  const [showRealtimeBreakTimeModal, setShowRealtimeBreakTimeModal] = useState(false);
-  const [realtimeBreakTimeMsg, setRealtimeBreakTimeMsg] = useState<string | null>(null);
-  const [adjustedBreakTimeHours, setAdjustedBreakTimeHours] = useState<number | null>(null);
   const [overtimeReasons, setOvertimeReasons] = useState<OvertimeReason[]>([]);
+  const [employeeBreakHours, setEmployeeBreakHours] = useState<number | null>(null);
+  
+  // Break deduction confirmation modal state
+  const [showBreakDeductionModal, setShowBreakDeductionModal] = useState(false);
+  const [breakDeductionData, setBreakDeductionData] = useState<{
+    originalHours: number;
+    breakHours: number;
+    finalHours: number;
+    approvedHours: number;
+  } | null>(null);
   
   // Get current user from auth context
   const { user } = useAuth();
@@ -78,6 +89,37 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     };
     fetchReasons();
   }, []);
+
+  // Fetch employee's shift break hours when employee and date are selected
+  useEffect(() => {
+    const fetchEmployeeBreakHours = async () => {
+      if (!selectedEmployee?.id || !fromDate) {
+        setEmployeeBreakHours(null);
+        return;
+      }
+      
+      try {
+        const shiftData: EmployeeShiftWithShift | null = await fetchActiveEmployeeShift(selectedEmployee.id);
+        if (shiftData?.shifts?.day_time_deduction) {
+          // Get shift details for the OT date specifically
+          const otDateObj = new Date(fromDate);
+          const shiftForDate = getShiftDetailsForDay(shiftData.shifts.day_time_deduction, otDateObj);
+          if (shiftForDate?.break_hrs !== undefined && shiftForDate?.break_hrs !== null) {
+            setEmployeeBreakHours(Number(shiftForDate.break_hrs));
+          } else {
+            setEmployeeBreakHours(null);
+          }
+        } else {
+          setEmployeeBreakHours(null);
+        }
+      } catch (error) {
+        console.error('Error fetching employee break hours:', error);
+        setEmployeeBreakHours(null);
+      }
+    };
+    
+    fetchEmployeeBreakHours();
+  }, [selectedEmployee?.id, fromDate]);
 
   // Fetch daily overtime records directly
   const { data: overtimeRecordsResponse } = useDailyOvertimeRecords({
@@ -120,17 +162,91 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     return stats;
   }, [overtimeRecordsResponse]);
 
-  // Calculate total hours for this request
-  const totalHours = useMemo(() => {
-    if (!startTime || !endTime) return 0;
-    
-    const { hours, error } = calculateOvertimeHours(startTime, endTime);
-    if (error) return 0;
-    return hours;
+  // Real-time total hours calculation with validation
+  const totalHoursData = useMemo(() => {
+    if (!startTime || !endTime) {
+      return { hours: null, error: null, isValid: false };
+    }
+
+    try {
+      const validation = validateTimeDuration(startTime, endTime);
+      
+      if (!validation.isValid) {
+        return { 
+          hours: null, 
+          error: validation.error || 'Invalid time range', 
+          isValid: false 
+        };
+      }
+
+      return { 
+        hours: validation.hours || 0, 
+        error: null, 
+        isValid: true 
+      };
+    } catch (error) {
+      return { 
+        hours: null, 
+        error: 'Error calculating hours', 
+        isValid: false 
+      };
+    }
   }, [startTime, endTime]);
 
+  // Extract values for easy access
+  const totalHours = totalHoursData.hours;
+  const totalHoursError = totalHoursData.error;
+  const totalHoursIsValid = totalHoursData.isValid;
+
+  // Fetch employee shift data for overlap validation
+  const { data: employeeShiftData } = useEmployeeShiftData(selectedEmployee?.id || null);
+
+  // Real-time shift overlap validation
+  const shiftOverlapData = useMemo(() => {
+    if (!selectedEmployee || !fromDate || !startTime || !endTime || !employeeShiftData?.shifts?.day_time_deduction) {
+      return { hasOverlap: false, error: null };
+    }
+
+    try {
+      // Get shift details for the OT date
+      const otDateObj = new Date(fromDate);
+      const shiftDetailsForDay = getShiftDetailsForDay(employeeShiftData.shifts.day_time_deduction, otDateObj);
+      
+      if (!shiftDetailsForDay) {
+        // No shift schedule for this day, no overlap possible
+        return { hasOverlap: false, error: null };
+      }
+
+      // Check for overlap using our utility function
+      const overlapValidation = validateOvertimeShiftOverlap(
+        startTime,
+        endTime,
+        shiftDetailsForDay.start_time,
+        shiftDetailsForDay.end_time
+      );
+
+      return {
+        hasOverlap: overlapValidation.hasOverlap,
+        error: overlapValidation.error || null,
+        shiftTimes: {
+          start: shiftDetailsForDay.start_time,
+          end: shiftDetailsForDay.end_time
+        }
+      };
+    } catch (error) {
+      console.warn('Error checking shift overlap:', error);
+      return { hasOverlap: false, error: null };
+    }
+  }, [selectedEmployee, fromDate, startTime, endTime, employeeShiftData?.shifts?.day_time_deduction]);
+
+  // Extract overlap validation values for easy access
+  const shiftOverlapError = shiftOverlapData.error;
+  const hasShiftOverlap = shiftOverlapData.hasOverlap;
+
   // Check if selected employee is over max hours
-  const overMax = selectedEmployee && overtimeStats[selectedEmployee.id] + totalHours > (companyThreshold || 104);
+  const overMax = selectedEmployee && totalHours && overtimeStats 
+    ? (overtimeStats[selectedEmployee.id] || 0) + totalHours > (companyThreshold || 104)
+    : false;
 
   // Helper to get justification label
   const justificationLabel = useMemo(() => {
@@ -151,6 +267,14 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     setJustification('');
     setError(null);
     setCustomReasonData({ main_title: "", reason_text: "" });
+    setShowBreakDeductionModal(false);
+    setBreakDeductionData(null);
+  }, []);
+
+  // Handle break deduction cancellation
+  const handleBreakDeductionCancel = useCallback(() => {
+    setShowBreakDeductionModal(false);
+    setBreakDeductionData(null);
   }, []);
 
   // Helper functions
@@ -199,71 +323,58 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     return yesterday.toISOString().split('T')[0]; // Default to yesterday as minimum
   }, []);
 
-  // Real-time daily overtime validation
+  // Real-time daily overtime validation (simplified - remove conflicting shift validation)
   useEffect(() => {
     if (!selectedEmployee || !fromDate || !startTime || !endTime) {
       setDailyOvertimeError(null);
-      setShowRealtimeBreakTimeModal(false);
-      setRealtimeBreakTimeMsg(null);
       return;
     }
     
     let cancelled = false;
     
     (async () => {
-      const { hours: inputHours, error: calcError } = calculateOvertimeHours(startTime, endTime);
-      if (calcError || !inputHours) {
-        setDailyOvertimeError(null);
-        setShowRealtimeBreakTimeModal(false);
-        setRealtimeBreakTimeMsg(null);
+      // Just do basic time validation without shift overlap (we handle that separately now)
+      const [startHour, startMin] = startTime.split(':').map(Number);
+      const [endHour, endMin] = endTime.split(':').map(Number);
+
+      // Validate time format
+      if (
+        isNaN(startHour) || isNaN(startMin) || isNaN(endHour) || isNaN(endMin) ||
+        startHour < 0 || startHour > 23 || endHour < 0 || endHour > 23 ||
+        startMin < 0 || startMin > 59 || endMin < 0 || endMin > 59
+      ) {
+        setDailyOvertimeError('Invalid time format');
         return;
       }
       
-      const employeeId = typeof selectedEmployee?.id === 'string' ? selectedEmployee.id : '';
-      const formattedDateForQuery = typeof fromDate === 'string' ? fromDate : '';
+      const startMinutes = startHour * 60 + startMin;
+      const endMinutes = endHour * 60 + endMin;
+
+      // Calculate total minutes accounting for overnight shifts
+      const totalMinutes = endMinutes >= startMinutes
+        ? endMinutes - startMinutes  // Same day
+        : (24 * 60 - startMinutes) + endMinutes;  // Overnight shift
+
+      // Validate minimum duration (30 minutes)
+      if (totalMinutes < 30) {
+        setDailyOvertimeError('Minimum overtime duration is 30 minutes');
+        return;
+      }
       
-      const { data: dailyRequests, error: dailyError } = await supabase
-        .from('overtime_requests')
-        .select('hours, status')
-        .eq('employee_id', employeeId)
-        .eq('date', formattedDateForQuery);
-        
+      // Validate maximum duration (24 hours)
+      if (totalMinutes > 24 * 60) {
+        setDailyOvertimeError('Maximum overtime duration is 24 hours');
+        return;
+      }
+      
       if (cancelled) return;
       
-      if (dailyError) {
-        setDailyOvertimeError('Could not check daily overtime hours.');
-        setShowRealtimeBreakTimeModal(false);
-        setRealtimeBreakTimeMsg(null);
-        return;
-      }
-      
-      // Count both approved and pending requests
-      const totalDayHours = (dailyRequests || [])
-        .filter((req: { status: string }) => req.status === 'approved' || req.status === 'pending')
-        .reduce((sum: number, req: { hours: number }) => sum + Number(req.hours), 0);
-        
-      const sum = totalDayHours + inputHours;
-      
-      if (sum < 8) {
+      // Clear any previous errors since basic validation passed
         setDailyOvertimeError(null);
-        setShowRealtimeBreakTimeModal(false);
-        setRealtimeBreakTimeMsg(null);
-        setAdjustedBreakTimeHours(null);
-      } else if (sum > 8) {
-        setDailyOvertimeError(`This employee already has ${totalDayHours} approved or pending hours of overtime on ${fromDate}. The maximum allowed per day is 8 hours.`);
-        setShowRealtimeBreakTimeModal(false);
-        setRealtimeBreakTimeMsg(null);
-        setAdjustedBreakTimeHours(null);
-      } else if (sum === 8) {
-        setDailyOvertimeError(null);
-        setShowRealtimeBreakTimeModal(true);
-        setRealtimeBreakTimeMsg(`Total overtime for ${selectedEmployee ? `${selectedEmployee.firstName || ''} ${selectedEmployee.lastName || ''}`.trim() : 'the employee'} on ${fromDate || 'the selected date'} will be exactly 8 hours, so break time of 45 mins will be deducted.`);
-        setAdjustedBreakTimeHours(Math.max(Number((inputHours - 0.75).toFixed(2)), 0));
-      }
     })();
     
     return () => { cancelled = true; };
-  }, [selectedEmployee, fromDate, startTime, endTime]);
+  }, [selectedEmployee, fromDate, startTime, endTime, companyId]);
 
   // Submit handler
   const handleSubmit = useCallback(async (
@@ -287,37 +398,40 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
         return;
       }
       
-      // Use adjusted hours if provided
-      let adjustedHours = (options?.skipBreakTimeCheck && adjustedBreakTimeHours !== null)
-        ? adjustedBreakTimeHours
-        : (options?.adjustedHours ?? totalHours);
+      // Use the calculated hours directly from our new implementation
+      const adjustedHours = options?.adjustedHours ?? totalHours ?? 0;
         
-      // Check daily overtime limit
-      const employeeId = getEmployeeId();
-      const formattedDateForQuery = getFormattedDate(fromDate);
-      
-      const { data: dailyRequests, error: dailyError } = await supabase
-        .from('overtime_requests')
-        .select('hours, status')
-        .eq('employee_id', employeeId)
-        .eq('date', formattedDateForQuery);
-        
-      if (dailyError) {
-        setError("Could not check daily overtime hours. Please try again.");
+      // Check if we need to trigger break deduction confirmation
+      if (!options?.skipBreakTimeCheck) {
+        try {
+          // Get approved overtime hours for this date
+          const approvedHours = await getApprovedOvertimeHoursForDate(selectedEmployee.id, fromDate);
+          const totalDayHours = approvedHours + adjustedHours;
+          
+          // Check if break deduction applies (total >= 8 hours) and we have break hours
+          if (totalDayHours >= 8 && employeeBreakHours && employeeBreakHours > 0) {
+            const finalHours = adjustedHours - employeeBreakHours;
+            
+            // Prevent submission if final hours would be <= 0
+            if (finalHours <= 0) {
+              setError(`Cannot submit overtime request. After break deduction of ${employeeBreakHours}h, payable hours would be ${finalHours}h or less.`);
         return;
       }
       
-      const totalDayHours = (dailyRequests || [])
-        .filter((req: { status: string }) => req.status === 'approved' || req.status === 'pending')
-        .reduce((sum: number, req: { hours: number }) => sum + Number(req.hours), 0);
-        
-      if (totalDayHours + adjustedHours > 8) {
-        setError(`This employee already has ${totalDayHours} approved or pending hours of overtime on ${fromDate}. The maximum allowed per day is 8 hours.`);
-        return;
-      }
-      
-      if (totalDayHours + adjustedHours === 8 && adjustedBreakTimeHours !== null) {
-        adjustedHours = adjustedBreakTimeHours;
+            // Show break deduction confirmation modal
+            setBreakDeductionData({
+              originalHours: adjustedHours,
+              breakHours: employeeBreakHours,
+              finalHours: finalHours,
+              approvedHours: approvedHours
+            });
+            setShowBreakDeductionModal(true);
+            return; // Wait for modal confirmation
+          }
+        } catch (error) {
+          console.error('Error checking break deduction requirements:', error);
+          // Continue with submission if check fails
+        }
       }
 
       // Time validation
@@ -367,6 +481,9 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
       const formattedDateISO = getFormattedDateISO(fromDate);
       const employeeName = `${selectedEmployee.firstName || ''} ${selectedEmployee.lastName || ''}`.trim();
       
+      // Get shift assignment ID from employee shift data
+      const shiftAssignmentId = employeeShiftData?.id || null;
+      
       // Prepare RPC parameters
       const rpcParams = {
         employee_id_param: selectedEmployee.id,
@@ -382,6 +499,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
         created_by_name_param: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
         created_by_role_param: user?.role || null,
         status_param: user?.role === 'super_admin' ? 'approved' : 'pending',
+        shift_assignment_id_param: shiftAssignmentId,
         // Add approver details when super_admin auto-approves
         approver_id_param: user?.role === 'super_admin' ? user?.id : null,
         approver_name_param: user?.role === 'super_admin' ? (user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim()) : null,
@@ -406,7 +524,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
       }
       
       // Submit via RPC
-      const { error: rpcError } = await supabase.rpc('add_employee_overtime', rpcParams);
+      const { data: rpcData, error: rpcError } = await supabase.rpc('add_employee_overtime', rpcParams);
       
       // Fallback to direct insertion if needed
       if (rpcError) {
@@ -448,6 +566,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
           created_by_id: user?.id || null,
           created_by_name: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
           created_by_role: user?.role || null,
+          shift_assignment_id: shiftAssignmentId,
           // Add approver details when super_admin auto-approves
           approver_id: user?.role === 'super_admin' ? user?.id : null,
           approver_name: user?.role === 'super_admin' ? (user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim()) : null,
@@ -466,7 +585,13 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
       
       // Success handling
       resetForm();
+      
+      // Show success message with break deduction details if applicable
+      if (rpcData && rpcData.break_deducted) {
+        sonnerToast(`Overtime request submitted successfully! Break time of ${rpcData.break_hours_applied}h was deducted. Final hours: ${rpcData.hours_final}h`);
+      } else {
       sonnerToast("Overtime request submitted successfully");
+      }
 
       // Warning for threshold exceeded
       if (overMax) {
@@ -486,7 +611,8 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
       setSubmitting(false);
     }
   }, [
-    adjustedBreakTimeHours, 
+    totalHours,
+    companyId,
     companyThreshold, 
     customReasonData, 
     dailyOvertimeError, 
@@ -501,9 +627,21 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     selectedEmployee, 
     startTime, 
     endTime, 
-    totalHours, 
+    // totalHours, // Removed obsolete totalHours
     user
   ]);
+
+  // Now define the break deduction confirmation handler with proper handleSubmit reference
+  const handleBreakDeductionConfirmFinal = useCallback(() => {
+    if (breakDeductionData) {
+      setShowBreakDeductionModal(false);
+      // Re-submit with the adjusted hours and skip break check
+      handleSubmit(undefined, { 
+        skipBreakTimeCheck: true, 
+        adjustedHours: breakDeductionData.finalHours 
+      });
+    }
+  }, [breakDeductionData, handleSubmit]);
 
   return {
     // Form state
@@ -529,24 +667,24 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     setConfirmationOpen,
     pendingSubmitEvent,
     setPendingSubmitEvent,
-    showBreakTimeConfirm,
-    setShowBreakTimeConfirm,
-    breakTimeConfirmMsg,
-    setBreakTimeConfirmMsg,
-    autoConfirmAfterBreak,
-    setAutoConfirmAfterBreak,
     dailyOvertimeError,
-    showRealtimeBreakTimeModal,
-    setShowRealtimeBreakTimeModal,
-    realtimeBreakTimeMsg,
-    adjustedBreakTimeHours,
-    totalHours,
     overMax,
+    totalHours,
+    totalHoursError,
+    totalHoursIsValid,
+    shiftOverlapError,
+    hasShiftOverlap,
     justificationLabel,
     overtimeReasons,
     overtimeStats,
+    employeeBreakHours,
+    // Break deduction modal state
+    showBreakDeductionModal,
+    breakDeductionData,
     // Functions
     resetForm,
-    handleSubmit
+    handleSubmit,
+    handleBreakDeductionConfirm: handleBreakDeductionConfirmFinal,
+    handleBreakDeductionCancel
   };
 } 

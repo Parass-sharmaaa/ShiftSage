@@ -56,7 +56,6 @@ const ReportGenerator = ({ startDate, setStartDate, endDate, setEndDate }: Repor
         .from('departments')
         // Select both id and name
         .select('id, name')
-        .eq('is_del', 'N')
         .order('name')
       if (!error && data) {
         // Set the state with the array of Department objects
@@ -187,7 +186,6 @@ const ReportGenerator = ({ startDate, setStartDate, endDate, setEndDate }: Repor
           const { data: depts } = await supabase
             .from('departments')
             .select('name')
-            .eq('is_del', 'N')
             .order('name');
           const departmentList = Array.from(new Set((depts || []).map(d => d.name))).sort();
           let query = supabase
@@ -237,7 +235,6 @@ const ReportGenerator = ({ startDate, setStartDate, endDate, setEndDate }: Repor
           const { data: departments } = await supabase
             .from('departments')
             .select('name')
-            .eq('is_del', 'N')
             .order('name');
           const { data: employees } = await supabase
             .from('employees')

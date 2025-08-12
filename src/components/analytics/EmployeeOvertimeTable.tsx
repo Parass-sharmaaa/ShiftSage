@@ -1,7 +1,6 @@
 import React, { useMemo } from "react"
 import { DataTable, DataTableColumn } from "@/components/ui/DataTable"
-import { DepartmentComparison, OvertimeRequest } from "@/types"
-import { useAuth } from "@/contexts/auth"
+import { OvertimeRequest } from "@/types"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Calendar, Clock, Building2 } from "lucide-react"
@@ -27,7 +26,6 @@ export function EmployeeOvertimeTable({
   isLoading = false, 
   className 
 }: EmployeeOvertimeTableProps) {
-  const { user } = useAuth()
   const { employees } = useEmployees()
 
   // Helper function to generate fallback employee ID if not available
@@ -98,8 +96,6 @@ export function EmployeeOvertimeTable({
     // Return as array, sorted by month desc then hours desc
     return Array.from(groupMap.values()).sort((a, b) => {
       // Sort by month (desc), then by hours worked (desc)
-      const [aYear, aMonth] = a.month.split(' ');
-      const [bYear, bMonth] = b.month.split(' ');
       if (a.month !== b.month) {
         // Sort by year then month
         const dateA = new Date(a.month + ' 1');

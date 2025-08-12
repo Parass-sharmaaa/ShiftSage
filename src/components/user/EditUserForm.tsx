@@ -71,7 +71,6 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
         const { data, error } = await supabase
           .from('departments')
           .select('id, name')
-          .eq('is_del', 'N')
           .order('name');
           
         if (error) throw error;

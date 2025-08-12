@@ -17,13 +17,14 @@ import { exportSecureCSV, type CsvExportConfig } from "@/utils/csvSecurity"
 
 export interface DataTableColumn<T> {
   key: keyof T
-  header: string
+  header: React.ReactNode
   sortable?: boolean
   searchable?: boolean
   className?: string
   render?: (value: unknown, row: T) => React.ReactNode
   exportRender?: (value: unknown, row: T) => string | number
   hidden?: boolean // For column visibility
+  hideFromDropdown?: boolean // Hide from column visibility dropdown
 }
 
 export interface DataTableConfig {
@@ -49,6 +50,7 @@ interface DataTableProps<T> {
   className?: string
   config?: DataTableConfig
   onRefresh?: () => void | Promise<void>
+  toolbarChildren?: React.ReactNode
 }
 
 type SortDirection = 'asc' | 'desc'
@@ -60,7 +62,8 @@ export function DataTable<T extends Record<string, unknown>>({
   isLoading = false,
   className,
   config = {},
-  onRefresh
+  onRefresh,
+  toolbarChildren
 }: DataTableProps<T>) {
   const {
     searchPlaceholder = "Search...",
@@ -232,7 +235,8 @@ export function DataTable<T extends Record<string, unknown>>({
     }
 
     try {
-      const headers = visibleColumns.map(col => col.header)
+      const headers = visibleColumns
+        .map(col => (typeof col.header === 'string' ? col.header : String(col.key)))
       const csvData = filteredAndSortedData.map(row => 
         visibleColumns.map(col => {
           const value = row[col.key]
@@ -271,12 +275,12 @@ export function DataTable<T extends Record<string, unknown>>({
 
   return (
     <Card className={cn("w-full", className)}>
-      {(title || showSearch || showExport || showColumnVisibility || showRefresh) && (
+      {(title || showSearch || showExport || showColumnVisibility || showRefresh || toolbarChildren) && (
         <CardHeader className="pb-4">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             {title && <CardTitle className="text-lg font-semibold">{title}</CardTitle>}
-            {(showSearch || showExport || showColumnVisibility || showRefresh) && (
-              <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+            {(showSearch || showExport || showColumnVisibility || showRefresh || toolbarChildren) && (
+              <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto items-center">
                 {showSearch && (
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -291,6 +295,7 @@ export function DataTable<T extends Record<string, unknown>>({
                     />
                   </div>
                 )}
+                {toolbarChildren}
                 <div className="flex items-center gap-2">
                   {showRefresh && onRefresh && (
                     <Button
@@ -323,7 +328,7 @@ export function DataTable<T extends Record<string, unknown>>({
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        {columns.map((column) => {
+                         {columns.filter(column => !column.hideFromDropdown).map((column) => {
                           return (
                             <DropdownMenuCheckboxItem
                               key={String(column.key)}
@@ -336,7 +341,7 @@ export function DataTable<T extends Record<string, unknown>>({
                                 }))
                               }
                             >
-                              {column.header}
+                               {typeof column.header === 'string' ? column.header : String(column.key)}
                             </DropdownMenuCheckboxItem>
                           )
                         })}

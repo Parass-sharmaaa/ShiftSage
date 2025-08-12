@@ -1,5 +1,11 @@
-import { DashboardStats, OvertimeRequest } from "@/types"
-import { supabase } from '@/integrations/supabase/client';
+import { DashboardStats, OvertimeRequest, User } from "@/types";
+import { supabase } from "@/integrations/supabase/client";
+import { 
+  isPublicHoliday, 
+  isEffectivePublicHoliday,
+  getWorkingHoursForShift,
+  isOutsideWorkingHours
+} from "@/utils/dateTimeHelpers";
 
 export function getMockDashboardStats(): DashboardStats {
   // Mock data for dashboard statistics
@@ -122,8 +128,110 @@ export function isVpApprovalRequired(totalHours: number, threshold: number): boo
 }
 
 /**
+ * Calculate overtime hours with shift-based logic and working hours validation
+ * @param startTime - Start time in HH:MM format
+ * @param endTime - End time in HH:MM format
+ * @param employee - Employee data including shift information
+ * @param date - Date of the overtime request in YYYY-MM-DD format
+ * @param companyId - Company ID for holiday checking
+ * @returns Promise<Object> containing calculated hours and any validation errors
+ */
+export async function calculateShiftBasedOvertimeHours(
+  startTime: string, 
+  endTime: string, 
+  employee: User | null, 
+  date: string,
+  companyId?: string
+): Promise<{
+  hours: number;
+  error?: string;
+  isAllowed: boolean;
+  reason?: string;
+}> {
+  try {
+    // Basic time validation first
+    if (!startTime || !endTime) {
+      return { hours: 0, error: 'Start and end times are required', isAllowed: false };
+    }
+
+    // Parse times into minutes since midnight
+    const [startHour, startMin] = startTime.split(':').map(Number);
+    const [endHour, endMin] = endTime.split(':').map(Number);
+
+    // Validate time format
+    if (
+      isNaN(startHour) || isNaN(startMin) || isNaN(endHour) || isNaN(endMin) ||
+      startHour < 0 || startHour > 23 || endHour < 0 || endHour > 23 ||
+      startMin < 0 || startMin > 59 || endMin < 0 || endMin > 59
+    ) {
+      return { hours: 0, error: 'Invalid time format', isAllowed: false };
+    }
+
+    const startMinutes = startHour * 60 + startMin;
+    const endMinutes = endHour * 60 + endMin;
+
+    // Calculate total minutes accounting for overnight shifts
+    const totalMinutes = endMinutes >= startMinutes
+      ? endMinutes - startMinutes  // Same day
+      : (24 * 60 - startMinutes) + endMinutes;  // Overnight shift
+
+    // Validate minimum duration (30 minutes)
+    if (totalMinutes < 30) {
+      return { hours: 0, error: 'Minimum overtime duration is 30 minutes', isAllowed: false };
+    }
+
+    // Validate maximum duration (24 hours)
+    if (totalMinutes > 24 * 60) {
+      return { hours: 0, error: 'Maximum overtime duration is 24 hours', isAllowed: false };
+    }
+
+    // Convert to hours with 1 decimal place precision
+    const hours = Math.round((totalMinutes / 60) * 10) / 10;
+
+    // Check if employee data is available
+    if (!employee) {
+      return { hours, isAllowed: true }; // Default to allowed if no employee data
+    }
+
+    // Check for effective public holiday (real holiday or weekend based on shift)
+    const isEffectiveHoliday = await isEffectivePublicHoliday(date, employee.shift, companyId);
+    if (isEffectiveHoliday) {
+      return { hours, isAllowed: true };
+    }
+
+    // Get working hours for the employee's shift
+    const workingHours = getWorkingHoursForShift();
+    
+    // Check if overtime request is outside working hours
+    const isRequestOutsideWorkingHours = isOutsideWorkingHours(startTime, endTime, workingHours);
+    
+    if (!isRequestOutsideWorkingHours) {
+      const shiftName = employee.shift === 'normal' ? 'normal' : `day${employee.shift.slice(-1)}`;
+      return { 
+        hours: 0, 
+        isAllowed: false, 
+        reason: `Overtime request overlaps with ${shiftName} shift working hours. Please schedule overtime outside your regular working hours.` 
+      };
+    }
+
+    // Legacy shift-based logic (for backward compatibility)
+    if (employee.shift === 'normal') {
+      // Keep existing behavior (no changes)
+      return { hours, isAllowed: true };
+    }
+
+    // Default case: allow overtime
+    return { hours, isAllowed: true };
+
+  } catch (error) {
+    console.error('Error calculating shift-based overtime hours:', error);
+    return { hours: 0, error: 'Failed to calculate hours', isAllowed: false };
+  }
+}
+
+/**
  * Calculate overtime hours between two times
- * If the total overtime for a day (all requests) reaches exactly 8 hours, the latest request is reduced by 0.75 hours (break deduction).
+ * Calculate shift-based overtime hours validation for time period.
  * @param startTime - Start time in 24-hour format (HH:mm)
  * @param endTime - End time in 24-hour format (HH:mm)
  * @returns Object containing calculated hours and any validation errors
@@ -242,49 +350,4 @@ export async function checkAndUpdateVpApprovalStatus(
   }
 }
 
-/**
- * Constants for overtime calculations
- * BREAK_DEDUCTION - Standard break time (45 minutes) converted to decimal hours
- * FLOAT_COMPARISON_EPSILON - Small value used for floating point equality comparisons
- * to avoid precision errors when comparing values like 8.0 and 8.000001
- */
-const BREAK_DEDUCTION = 0.75; // 45 minutes break deduction in decimal hours
-const FLOAT_COMPARISON_EPSILON = 0.001; // Small value for floating point comparisons
 
-/**
- * Helper function to compare floating point numbers with epsilon
- */
-const isFloatEqual = (a: number, b: number): boolean => {
-  return Math.abs(a - b) < FLOAT_COMPARISON_EPSILON;
-};
-
-/**
- * Calculate the correct stored value for a new overtime request, applying break deduction if total reaches 8 hours.
- * @param dailyRequests - Array of existing requests for the day (approved + pending)
- * @param newRequestHours - Hours in the new request
- * @returns { storedHours: number, totalForDay: number }
- */
-export function calculateBreakDeductedOvertime(
-  dailyRequests: { hours: number; status: string }[],
-  newRequestHours: number
-): { storedHours: number; totalForDay: number } {
-  // Use precise calculation with fixed decimal places
-  const totalExisting = Math.round(dailyRequests.reduce((sum, req) => {
-    return sum + (Number(req.hours) || 0);
-  }, 0) * 100) / 100;
-  
-  const newHours = Math.round(Number(newRequestHours) * 100) / 100;
-  const sum = Math.round((totalExisting + newHours) * 100) / 100;
-  
-  if (sum < 8) {
-    return { storedHours: newHours, totalForDay: sum };
-  } else if (isFloatEqual(sum, 8)) { // Use helper function for floating point comparison
-    const storedHours = Math.max(Math.round((newHours - BREAK_DEDUCTION) * 100) / 100, 0);
-    return { 
-      storedHours, 
-      totalForDay: Math.round((sum - (newHours - storedHours)) * 100) / 100
-    };
-  } else {
-    throw new Error('The maximum allowed per day is 8 hours.');
-  }
-}

@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/select"
 import { Shift } from "@/types"
 import { Clock } from "lucide-react"
+import { formatDayGroupsForDisplay } from "@/utils/shiftFormUtils"
 
 interface ShiftSelectionProps {
   shifts: Shift[]
@@ -40,7 +41,16 @@ export const ShiftSelection = memo(function ShiftSelection({
             <SelectItem key={shift.id} value={shift.id}>
               <div className="flex items-center gap-2">
                 <Clock className="h-4 w-4 text-muted-foreground" />
-                <span>{shift.name} ({shift.start_time} - {shift.end_time})</span>
+                <span>
+                  {shift.name} 
+                  {shift.day_time_deduction && shift.day_time_deduction.length > 0 && (
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      {formatDayGroupsForDisplay(shift.day_time_deduction).map((schedule, index) => (
+                        <div key={index}>{schedule}</div>
+                      ))}
+                    </div>
+                  )}
+                </span>
               </div>
             </SelectItem>
           ))}

@@ -1,4 +1,4 @@
-import { mapDbRequestToOvertimeRequest, mapDbShiftToShift } from './mappingUtils';
+import { mapDbRequestToOvertimeRequest, mapDbShiftToShift } from '../../utils/mappingUtils';
 
 // Jest provides describe, it, and expect as globals
 
@@ -67,4 +67,4 @@ describe('mappingUtils', () => {
       expect(result.endTime).toBe('16:00');
     });
   });
-});
+}); 

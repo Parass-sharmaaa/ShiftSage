@@ -1,37 +1,26 @@
-# ShiftSage Changelog
+# CHANGELOG
 
-## 2025-07-07
-- Updated report export to match latest UI and format. Increased PDF export timeout for reliability.
-- Replaced Daily Overview graph in Reports page Daily Overtime tab with Department Overtime Distribution graph from home page. Reused existing component for consistency and maintainability. (See src/components/dashboard/sections/DashboardReports.tsx)
+## [2025-08-12] - CRITICAL: RPC Response Handling & Break Deduction
+- **BREAK_DEDUCTION**: Enhanced RPC response processing for break deduction
+- **SHIFT_ASSIGNMENT**: Fixed PGRST202 error, restored shift_assignment_id_param
+- **SHIFTS_REMOVAL**: Removed shifts section from Add Employee modal
+- **UI_OPTIMIZATION**: Consolidated overtime creation modal into single card with visual dividers
 
-## 2025-07-04
-- Removed all sidebar collapse/close/toggle features. Sidebar is now always visible and cannot be closed or collapsed. Affected files: src/components/layout/Sidebar.tsx, src/contexts/SidebarContext.tsx, src/components/ui/sidebar.tsx.
+## [2025-08-11] - CRITICAL: Shift Overlap Validation Fix
+- **OVERLAP_BUG**: Fixed false positive shift overlap detection
+- **UX_IMPROVEMENT**: Separated shift overlap error from Total Hours display
 
-## July 3, 2025
-- Fixed: Pending Requests page now displays the correct employee_id from the employees table for each request, by mapping employee_id for only those employees present in the pending requests. Updated RequestTable to use this mapped value for display. (QA: See test cases for employee ID display in approval flows.)
-- **MAJOR CHANGE**: Employee Management table now uses server-side pagination instead of virtual scrolling for consistency with other tables
-- **CRITICAL PERFORMANCE FIX**: Optimized heavy data computations on home page that were blocking sidebar animation
-- Fixed test failures in FT007-SessionPersistence by adding UserTable mock and correcting prop usage.
-- Removed all self-service password reset functionality; only admin reset remains.
-- Removed all add user functionality from User Management.
+## [2025-08-10] - CRITICAL: Database Schema & Break Deduction
+- **SCHEMA_UPDATE**: Added shift_assignment_id to overtime_requests table
+- **BREAK_LOGIC**: Implemented frontend break deduction logic with confirmation modal
+- **RPC_ENHANCEMENT**: Enhanced add_employee_overtime backend function
 
-## July 2, 2025
-- Fixed donut chart color mismatches and improved analytics chart consistency.
-- Major UI/UX standardization for all tables; improved Employee Management UI.
-- Fixed password reset edge function bugs and improved security.
+## [2025-08-09] - CRITICAL: Total Hours & Shift Overlap
+- **TOTAL_HOURS**: Implemented bulletproof real-time total hours calculation
+- **SHIFT_OVERLAP**: Added shift overlap validation for overtime requests
+- **BREAK_DEDUCTION**: Removed client-side break deduction logic
 
-## July 1, 2025
-- Standardized all table components and rebuilt User Management system.
-- Fixed critical bugs in user management and password reset flows.
-
-## June 30, 2025
-- Implemented admin password reset system (User Management only).
-- Completed secure password recovery flow (now removed).
-
-## June 27, 2025
-- Synced database schema and fixed migration issues.
-- Improved performance and fixed console violations.
-
-## June 26, 2025
-- Improved accessibility and dialog structure.
-- Refactored code for safety and maintainability.
+## [2025-08-08] - CRITICAL: Shift Management Updates
+- **SHIFT_DETAILS**: Updated ShiftAssignModal to use day_time_deduction structure
+- **EMPLOYEE_SHIFT**: Updated EmployeeShiftInfo to show OT date-based shift details
+- **SEARCH_FIX**: Fixed SearchEmployeeInput dropdown visibility issues

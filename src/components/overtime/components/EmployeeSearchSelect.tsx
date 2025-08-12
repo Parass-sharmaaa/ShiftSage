@@ -4,6 +4,7 @@ import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue, SelectGr
 import { Loader2 } from "lucide-react";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useSearchableInfiniteEmployees } from "@/hooks/useQueryHooks";
+import { usePrefetchEmployeeShifts } from "@/hooks/useEmployeeShiftData";
 import { User, UserRole } from "@/types";
 
 interface EmployeeSearchSelectProps {
@@ -127,6 +128,13 @@ export function EmployeeSearchSelect({
     }, {} as Record<string, User[]>);
   }, [filteredEmployees]);
 
+  // Simple prefetching for first 5 visible employees
+  const visibleEmployeeIds = useMemo(() => 
+    filteredEmployees.slice(0, 5).map(emp => emp.id), 
+    [filteredEmployees]
+  );
+  usePrefetchEmployeeShifts(visibleEmployeeIds, open);
+
   // Stable refetch callback
   const handleRefetchEmployees = useCallback(() => {
     refetchEmployees();
@@ -179,16 +187,9 @@ export function EmployeeSearchSelect({
         <SelectTrigger className="w-full h-11">
           <SelectValue placeholder="Select employee...">
             {selectedEmployee && (
-              <div className="flex items-center justify-between w-full">
-                <span className="flex items-center gap-2">
-                  <span className="font-mono text-xs text-muted-foreground bg-muted px-2 py-1 rounded min-w-[60px] text-left">{formatEmployeeId(selectedEmployee)}</span>
-                  <span className="truncate">{selectedEmployee.firstName || ''} {selectedEmployee.lastName || ''}</span>
-                </span>
-                {overtimeStats && (
-                  <span className="ml-2 text-xs text-muted-foreground bg-muted px-2 py-1 rounded">
-                    {(overtimeStats[selectedEmployee.id] || 0).toFixed(1)}h this month
-                  </span>
-                )}
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs text-muted-foreground bg-muted px-2 py-1 rounded min-w-[60px] text-left">{formatEmployeeId(selectedEmployee)}</span>
+                <span className="truncate font-medium">{selectedEmployee.firstName || ''} {selectedEmployee.lastName || ''}</span>
               </div>
             )}
           </SelectValue>

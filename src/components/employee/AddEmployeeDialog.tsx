@@ -91,7 +91,6 @@ interface DialogEmployeeState {
   email: string;
   department: string;
   position: string;
-  shift: string;
   status: string;
   residency: string;
   worker_type: string;
@@ -121,7 +120,6 @@ export const AddEmployeeDialog = ({
     name: '',
     email: '',
     department: '',
-    shift: 'Morning',
     position: '',
     status: 'Active',
     residency: 'Resident',
@@ -133,7 +131,6 @@ export const AddEmployeeDialog = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [companyId, setCompanyId] = useState<string | null>(null);
-  const [shifts, setShifts] = useState<string[]>(['Morning', 'Evening', 'Night']);
   const [hasInitialized, setHasInitialized] = useState(false);
   
   // Use custom hooks for loading states
@@ -141,12 +138,6 @@ export const AddEmployeeDialog = ({
     isLoading: isLoadingDepartments, 
     startLoading: startLoadingDepartments, 
     stopLoading: stopLoadingDepartments 
-  } = useLoadingTimeout();
-  
-  const { 
-    isLoading: isLoadingShifts, 
-    startLoading: startLoadingShifts, 
-    stopLoading: stopLoadingShifts 
   } = useLoadingTimeout();
   
   // Reset form when dialog opens
@@ -159,7 +150,6 @@ export const AddEmployeeDialog = ({
         name: '',
         email: '',
         department: '',
-        shift: 'Morning',
         position: '',
         status: 'Active',
         residency: 'Resident',
@@ -178,12 +168,11 @@ export const AddEmployeeDialog = ({
       setHasInitialized(false);
       // Clear loading states to prevent unnecessary timeout notifications
       stopLoadingDepartments();
-      stopLoadingShifts();
       // Reset form data
       setEmailError(null);
       setIsSubmitting(false);
     }
-  }, [open, stopLoadingDepartments, stopLoadingShifts]);
+  }, [open, stopLoadingDepartments]);
   
   // Fetch company ID for the current user
   useEffect(() => {
@@ -237,7 +226,6 @@ export const AddEmployeeDialog = ({
           .from('departments')
           .select('id, name, company_id')
           .eq('company_id', companyId)
-          .eq('is_del', 'N')
           .order('name'); // Add ordering for consistent results
           
         if (error) {
@@ -271,43 +259,12 @@ export const AddEmployeeDialog = ({
     fetchDepartments();
   }, [companyId, open, startLoadingDepartments, stopLoadingDepartments, departments.length, newEmployee.department]);
   
-  // Fetch shifts
-  useEffect(() => {
-    if (!open || shifts.length > 0) return;
+
+
     
-    const fetchShifts = async () => {
-      startLoadingShifts('Shifts loading timed out. Please try again.');
-      
-      try {
-        const { data, error } = await supabase
-          .from('shifts')
-          .select('id, name')
-          .eq('is_del', 'N')
-          .order('name');
-          
-        if (error) {
-          throw error;
-        }
-        
-        if (data && data.length > 0) {
-          const shiftNames = data.map(shift => shift.name);
-          setShifts(shiftNames);
-          // Set default shift if available
-          setNewEmployee(prev => ({
-            ...prev,
-            shift: shiftNames[0]
-          }));
-        }
-      } catch (error) {
-        logger.error('Error fetching shifts:', error);
-        toast.error('Failed to load shifts');
-      } finally {
-        stopLoadingShifts();
-      }
-    };
+
     
-    fetchShifts();
-  }, [open, startLoadingShifts, stopLoadingShifts, shifts.length]);
+
   
   // Fetch company domains (separate effect to avoid dependencies on other async operations)
   useEffect(() => {
@@ -378,7 +335,6 @@ export const AddEmployeeDialog = ({
         role: 'employee',
         department: newEmployee.department,
         position: newEmployee.position,
-        shift: newEmployee.shift,
         status: newEmployee.status,
         residency: newEmployee.residency,
         worker_type: newEmployee.worker_type,
@@ -417,9 +373,7 @@ export const AddEmployeeDialog = ({
     setNewEmployee(prev => ({ ...prev, department: value }));
   };
   
-  const handleShiftChange = (value: string) => {
-    setNewEmployee(prev => ({ ...prev, shift: value }));
-  };
+
   
   const handleResidencyChange = (value: string) => {
     setNewEmployee(prev => ({ ...prev, residency: value }));
@@ -538,23 +492,7 @@ export const AddEmployeeDialog = ({
             />
           </div>
           
-          <div className="grid gap-2">
-            <Label htmlFor="shift">Shift</Label>
-            <Select 
-              value={newEmployee.shift}
-              onValueChange={handleShiftChange}
-              disabled={isLoadingShifts}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={isLoadingShifts ? "Loading shifts..." : "Select shift"} />
-              </SelectTrigger>
-              <SelectContent>
-                {shifts.map(shift => (
-                  <SelectItem key={shift} value={shift}>{shift}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+
           
           <div className="grid gap-2">
             <Label htmlFor="residency">Residency</Label>
@@ -593,7 +531,7 @@ export const AddEmployeeDialog = ({
             </Button>
             <Button 
               type="submit"
-              disabled={isSubmitting || isLoadingDepartments || isLoadingShifts}
+              disabled={isSubmitting || isLoadingDepartments}
             >
               {isSubmitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Creating...</> : "Create Employee"}
             </Button>

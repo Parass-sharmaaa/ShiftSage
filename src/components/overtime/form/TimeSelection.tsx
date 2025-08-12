@@ -49,6 +49,7 @@ export function TimeSelection({
           type="date"
           value={date}
           onChange={(e) => onDateChange(e.target.value)}
+          className="date-input"
           min={(() => {
             const today = new Date();
             const yesterday = new Date(today);

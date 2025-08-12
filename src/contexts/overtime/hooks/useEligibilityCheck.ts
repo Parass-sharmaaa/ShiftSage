@@ -1,13 +1,37 @@
-import { OvertimeRequest } from '@/types'
+import { OvertimeRequest, User } from '@/types'
 import { supabase } from '@/integrations/supabase/client'
 import { toast } from 'sonner'
+import { calculateShiftBasedOvertimeHours } from '@/utils/overtimeUtils'
+
 
 /**
- * Hook for checking employee overtime eligibility
+ * Hook for checking employee overtime eligibility with shift-based logic
  */
 export const useEligibilityCheck = (overtimeRequests: OvertimeRequest[]) => {
-  const checkEmployeeOvertimeEligibility = async (employeeId: string, hours: number) => {
+  const checkEmployeeOvertimeEligibility = async (
+    employeeId: string, 
+    hours: number, 
+    employee?: User | null,
+    date?: string,
+    startTime?: string,
+    endTime?: string,
+    companyId?: string
+  ) => {
     try {
+      // Working hours validation
+      if (employee && date && startTime && endTime) {
+        const shiftValidation = await calculateShiftBasedOvertimeHours(startTime, endTime, employee, date, companyId);
+        
+        if (!shiftValidation.isAllowed) {
+          return { 
+            requiresVPApproval: false, 
+            maxAllowedHours: 0,
+            isAllowed: false,
+            reason: shiftValidation.reason || 'Overtime not allowed for this shift and time'
+          };
+        }
+      }
+
       // Default max overtime hours if we can't query the database
       let maxOvertime = 104;
       
@@ -49,12 +73,13 @@ export const useEligibilityCheck = (overtimeRequests: OvertimeRequest[]) => {
       return { 
         requiresVPApproval: (monthlyHours + hours) > maxOvertime,
         currentMonthlyHours: monthlyHours,
-        maxAllowedHours: maxOvertime
+        maxAllowedHours: maxOvertime,
+        isAllowed: true
       };
     } catch {
       toast.error("Error checking overtime eligibility");
       // Return default values conforming to the expected type
-      return { requiresVPApproval: false, maxAllowedHours: 0 };
+      return { requiresVPApproval: false, maxAllowedHours: 0, isAllowed: true };
     }
   };
   

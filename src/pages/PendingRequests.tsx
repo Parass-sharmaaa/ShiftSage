@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { useOvertime } from "@/contexts/overtime/useOvertime";
 import RequestTable from "@/components/dashboard/RequestTable";
 import { InfoIcon } from "lucide-react";
@@ -15,7 +15,30 @@ const PendingRequests = () => {
   const [isLoading, setIsLoading] = useState(false);
   
   // Fetch all employees for mapping employee_id
-  const { data: employees = [] } = useAllEmployees({ enabled: true });
+  const { data: employees = [], refetch: refetchEmployees } = useAllEmployees({ enabled: true });
+  
+  // Create a comprehensive refresh function that reloads all data
+  const refreshAllData = useCallback(async () => {
+    if (!user) return;
+    
+    setIsLoading(true);
+    try {
+      logger.debug('Refreshing all pending request data');
+      
+      // Refresh overtime requests
+      await refreshRequests();
+      
+      // Refresh employee data
+      await refetchEmployees();
+      
+      logger.debug('All data refreshed successfully');
+    } catch (error) {
+      logger.error('Error refreshing data:', error);
+      toast.error('Failed to refresh data');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user, refreshRequests, refetchEmployees]);
   const employeeIdMap = useMemo(() => {
     const map = new Map();
     employees.forEach(emp => {
@@ -105,6 +128,13 @@ const PendingRequests = () => {
           requests={requestsWithDisplayId} 
           showActions={true} 
           isLoading={isLoading}
+          config={{
+            showRefresh: true,
+            showSearch: true,
+            showExport: true,
+            showColumnVisibility: true
+          }}
+          onRefresh={refreshAllData}
         />
       ) : (
         <Alert variant="destructive" className="bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800">

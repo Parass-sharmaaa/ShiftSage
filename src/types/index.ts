@@ -105,17 +105,59 @@ export interface OvertimeReason {
 
 export type OvertimeStatus = "pending" | "approved" | "rejected" | "pending_vp_approval";
 
-// Update Shift interface to include company_id
+// Day types for new shift structure  
+export type DayNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7; // 1=Sun, 2=Mon, ..., 7=Sat
+export type DayField = DayNumber | DayNumber[]; // NEW: number or array
+
+// Day time deduction structure aligned with database schema
+export interface DayTimeDeduction {
+  day: DayField;               // 1-7 or [1-7] (1=Sun … 7=Sat)
+  start_time: string;          // "HH:MM" or "HH:MM:SS"
+  end_time: string;            // "HH:MM" or "HH:MM:SS"
+  break_hrs: number;           // 0.25, 0.5, 1, etc.
+}
+
+// Input structure for upsert_shift RPC
+export interface UpsertShiftInput {
+  company_id: string;
+  name: string;
+  code: string;
+  valid_from: string;          // YYYY-MM-DD
+  day_time_deduction: DayTimeDeduction[];
+  replaces_id?: string | null;
+}
+
+// Form model for day group UI
+export interface DayGroup {
+  days: DayNumber[];           // unique within group; groups must not overlap
+  start: string;               // "HH:MM"
+  end: string;                 // "HH:MM"
+  breakHours: { hours: number; minutes: number };
+}
+
+// Shift form state
+export interface ShiftFormState {
+  category: string;
+  shiftName: string;
+  validFrom: string;
+  dayGroups: DayGroup[];
+}
+
+// Updated Shift interface to use new day_time_deduction model
 export interface Shift {
   id: string;
   name: string;
-  start_time: string;
-  startTime: string; // Alias for consistency
-  end_time: string;
-  endTime: string;  // Alias for consistency
-  created_at?: string;
-  updated_at?: string;
-  company_id?: string;
+  code?: string | null;
+  valid_from?: string | null;
+  valid_to?: string | null;
+  day_time_deduction: DayTimeDeduction[];  // NEW: JSON array of day/time blocks
+  is_active?: boolean | null;
+  is_del?: boolean | null;
+  created_by?: string | null;
+  created_at?: string | null;
+  updated_by?: string | null;
+  updated_at?: string | null;
+  company_id?: string | null;
 }
 
 export interface Department {

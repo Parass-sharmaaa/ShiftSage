@@ -25,6 +25,8 @@ export function AppLayout() {
     "/impersonate": "Impersonate Users",
     "/reports": "Reports",
     "/pending-requests": "Pending Approvals",
+    "/update-shifts": "Shift Management",
+    "/overtime-requests": "Overtime Requests",
     // Add more as needed
   };
   const pageTitle = routeTitleMap[location.pathname] || "ShiftSage";

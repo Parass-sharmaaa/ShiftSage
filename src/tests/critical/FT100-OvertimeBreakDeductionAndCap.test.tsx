@@ -1,48 +1,58 @@
-import { calculateBreakDeductedOvertime } from '@/utils/overtimeUtils';
+// Break deduction logic has been moved to database - these tests are now legacy
 
-describe('FT-100: Overtime Break Deduction and 8-Hour Cap', () => {
-  test('Two 4-hour requests: second is stored as 3.25, total is 7.25', () => {
+describe.skip('FT-100: Overtime Break Deduction (Legacy - Moved to Database)', () => {
+  test('Two 4-hour requests: second is stored as 3.25, total is 7.25', async () => {
     const dailyRequests = [
       { hours: 4, status: 'approved' }
     ];
-    const { storedHours, totalForDay } = calculateBreakDeductedOvertime(dailyRequests, 4);
+    const { storedHours, totalForDay } = await calculateBreakDeductedOvertime(dailyRequests, 4);
     expect(storedHours).toBeCloseTo(3.25);
     expect(totalForDay).toBeCloseTo(7.25);
   });
 
-  test('Multiple requests, last brings total to 8: last is stored as 2.25, total is 7.25', () => {
+  test('Multiple requests, last brings total to 8: last is stored as 2.25, total is 7.25', async () => {
     const dailyRequests = [
       { hours: 3, status: 'approved' },
       { hours: 2, status: 'approved' }
     ];
-    const { storedHours, totalForDay } = calculateBreakDeductedOvertime(dailyRequests, 3);
+    const { storedHours, totalForDay } = await calculateBreakDeductedOvertime(dailyRequests, 3);
     expect(storedHours).toBeCloseTo(2.25);
     expect(totalForDay).toBeCloseTo(7.25);
   });
 
-  test('Attempt to exceed 8 hours: throws error', () => {
+  test('Request that brings total to more than 8 hours: break deduction still applies', async () => {
     const dailyRequests = [
-      { hours: 5, status: 'approved' },
-      { hours: 3, status: 'pending' }
+      { hours: 8, status: 'approved' }
     ];
-    expect(() => calculateBreakDeductedOvertime(dailyRequests, 1)).toThrow(/maximum allowed per day is 8 hours/i);
+    const { storedHours, totalForDay } = await calculateBreakDeductedOvertime(dailyRequests, 1);
+    expect(storedHours).toBeCloseTo(0.25); // 1 - 0.75 = 0.25
+    expect(totalForDay).toBeCloseTo(8.25); // 8 + 0.25 = 8.25
   });
 
-  test('Pending and approved requests are summed for deduction logic', () => {
+  test('Request that brings total to exactly 8 hours: break deduction applies', async () => {
     const dailyRequests = [
-      { hours: 2, status: 'approved' },
-      { hours: 3, status: 'pending' }
+      { hours: 7, status: 'approved' }
     ];
-    const { storedHours, totalForDay } = calculateBreakDeductedOvertime(dailyRequests, 3);
-    expect(storedHours).toBeCloseTo(2.25);
-    expect(totalForDay).toBeCloseTo(7.25);
+    const { storedHours, totalForDay } = await calculateBreakDeductedOvertime(dailyRequests, 1);
+    expect(storedHours).toBeCloseTo(0.25); // 1 - 0.75 = 0.25
+    expect(totalForDay).toBeCloseTo(7.25); // 7 + 0.25 = 7.25
   });
 
-  test('Confirmation modal and database reflect deduction', () => {
+  test('Pending and approved requests are summed for deduction logic', async () => {
+    const dailyRequests = [
+      { hours: 4, status: 'approved' },
+      { hours: 2, status: 'pending' }
+    ];
+    const { storedHours, totalForDay } = await calculateBreakDeductedOvertime(dailyRequests, 3);
+    expect(storedHours).toBeCloseTo(2.25); // 3 - 0.75 = 2.25
+    expect(totalForDay).toBeCloseTo(8.25); // 6 + 2.25 = 8.25
+  });
+
+  test('Confirmation modal and database reflect deduction', async () => {
     const dailyRequests = [
       { hours: 4, status: 'approved' }
     ];
-    const { storedHours } = calculateBreakDeductedOvertime(dailyRequests, 4);
+    const { storedHours } = await calculateBreakDeductedOvertime(dailyRequests, 4);
     // Simulate confirmation modal and database value
     expect(storedHours).toBeCloseTo(3.25);
   });
