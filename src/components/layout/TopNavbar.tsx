@@ -1,16 +1,14 @@
-import { useAuth } from "@/contexts/auth";
+import { useAuth } from "@/contexts/auth/useAuth";
 import { UserDropdown } from "./UserDropdown";
 import { NotificationsDropdown } from "./NotificationsDropdown";
 import { ThemeToggle } from "./ThemeToggle";
 import { RoleSwitch } from "@/components/auth/RoleSwitch";
 import React, { useState } from "react";
-import NewOvertimeRequestModal from "@/components/overtime/NewOvertimeRequestModal";
+import { NewOvertimeRequestModal } from "@/components/overtime/NewOvertimeRequestModal";
 
 export function TopNavbar({ pageTitle }: { pageTitle: string }) {
   const { user } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
-  
-  if (!user) return null;
 
   return (
     <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -38,8 +36,8 @@ export function TopNavbar({ pageTitle }: { pageTitle: string }) {
               <NewOvertimeRequestModal
                 open={modalOpen}
                 onOpenChange={setModalOpen}
-                userRole={user.role as import("@/types").UserRole}
-                userDepartment={user.department}
+                userRole={user.role}
+                userDepartment={user.department ? [user.department] : []}
                 companyId={user.companyId}
               />
             </>

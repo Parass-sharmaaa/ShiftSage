@@ -100,7 +100,7 @@ export async function fetchActiveEmployeeShift(employeeId: string) {
     if (error) {
       logger.error('[fetchActiveEmployeeShift] Database query failed', {
         employeeId,
-        error: (error as any).message || error,
+        error: (error instanceof Error ? error.message : String(error)),
         queryTimeMs,
         timestamp: new Date().toISOString()
       });

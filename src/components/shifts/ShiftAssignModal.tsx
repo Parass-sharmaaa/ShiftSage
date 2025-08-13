@@ -3,11 +3,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Loader2, Users, Clock, Calendar, Coffee } from 'lucide-react';
+import { Loader2, Users, Clock, Calendar } from 'lucide-react';
 import { useAuth } from '@/contexts/auth';
 import { ShiftService } from '@/services/shiftService';
 import { ShiftAssignModalProps, Shift, ShiftCategory } from '@/types/shifts';
-import { groupShiftsByCategory, formatTime, formatDate, formatBreakHours } from '@/utils/shiftUtils';
+import { groupShiftsByCategory, formatDate } from '@/utils/shiftUtils';
 import { formatDayGroupsForDisplay } from '@/utils/shiftFormUtils';
 import { SHIFT_LABELS } from '@/constants/ui';
 import logger from '@/lib/logger';

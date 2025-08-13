@@ -50,10 +50,10 @@ export const TableSchemas = {
     employee_id: "text",
   },
   holidays: {
-    id: "uuid (PRIMARY KEY, NOT NULL, DEFAULT gen_random_uuid(), FK → holidays.id)",
-    date: "date (UNIQUE, NOT NULL, FK → holidays.company_id)",
+    id: "uuid (PRIMARY KEY, NOT NULL, DEFAULT gen_random_uuid())",
+    date: "date (NOT NULL)",
     name: "text (NOT NULL)",
-    company_id: "uuid (UNIQUE, NOT NULL, FK → holidays.company_id)",
+    company_id: "uuid (FOREIGN KEY, NOT NULL, FK → companies.id)",
     created_by: "uuid (FOREIGN KEY, FK → profiles.id)",
     is_public: "boolean (DEFAULT true)",
     created_at: "timestamp with time zone (DEFAULT now())",

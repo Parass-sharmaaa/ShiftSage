@@ -11,6 +11,7 @@ import {
 import { supabase } from "@/integrations/supabase/client"
 import { toast } from "sonner"
 import logger from "@/lib/logger"
+import { useQuery } from "@tanstack/react-query"
 
 interface OvertimeReason {
   id: string
@@ -40,41 +41,36 @@ export function JustificationInput({
   const [selectedReasonId, setSelectedReasonId] = useState<string>("")
   const [isCustomMode, setIsCustomMode] = useState(false)
   const [customReasonText, setCustomReasonText] = useState("")
-  const [loading, setLoading] = useState(true)
-
-  // Fetch overtime reasons from database
-  useEffect(() => {
-    const fetchOvertimeReasons = async () => {
-      try {
-        setLoading(true)
-        const { data, error } = await supabase
-          .from('overtime_reasons')
-          .select('*')
-          .order('main_title', { ascending: true })
-          .order('reason', { ascending: true })
-
-        if (error) {
-          logger.error('Error fetching overtime reasons:', { error: error.message })
-          toast.error('Failed to load overtime reasons')
-          return
-        }
-
-        setOvertimeReasons(data || [])
-        
-        // Extract unique main titles
-        const uniqueMainTitles = [...new Set(data?.map(reason => reason.main_title) || [])]
-        setMainTitles(uniqueMainTitles)
-        
-      } catch (error) {
-        logger.error('Error in fetchOvertimeReasons:', error)
+  
+  // Use React Query: this will hit cache instantly if prefetched on login
+  const { data: prefetchedReasons = [], isLoading: reasonsLoading } = useQuery({
+    queryKey: ['overtime_reasons'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('overtime_reasons')
+        .select('*')
+        .order('main_title', { ascending: true })
+        .order('reason', { ascending: true })
+      if (error) {
+        logger.error('Error fetching overtime reasons:', { error: error.message })
         toast.error('Failed to load overtime reasons')
-      } finally {
-        setLoading(false)
+        return [] as OvertimeReason[]
       }
-    }
+      return data || []
+    },
+    staleTime: 10 * 60 * 1000,
+  })
 
-    fetchOvertimeReasons()
-  }, [])
+  // Sync local state when prefetched reasons are available
+  useEffect(() => {
+    setOvertimeReasons(prefetchedReasons)
+  }, [prefetchedReasons])
+
+  // Derive unique main titles from reasons
+  useEffect(() => {
+    const uniqueMainTitles = [...new Set(overtimeReasons.map(reason => reason.main_title))]
+    setMainTitles(uniqueMainTitles)
+  }, [overtimeReasons])
 
   // Update available reasons when main title changes
   useEffect(() => {
@@ -138,10 +134,9 @@ export function JustificationInput({
     }
   }
 
-  if (loading) {
+  if (reasonsLoading) {
     return (
       <div className="space-y-2">
-        <Label>Justification</Label>
         <div className="h-10 w-full bg-muted animate-pulse rounded-md" />
       </div>
     )
@@ -149,49 +144,50 @@ export function JustificationInput({
 
   return (
     <div className="space-y-4">
-      <Label className="text-sm font-medium">Justification</Label>
-      
-      {/* Main Category Selection */}
-      <div className="space-y-2">
-        <Label className="text-xs text-muted-foreground">Category</Label>
-        <Select value={isCustomMode ? "other" : selectedMainTitle} onValueChange={handleMainTitleChange}>
-          <SelectTrigger className="h-11">
-            <SelectValue placeholder="Select reason category..." />
-          </SelectTrigger>
-          <SelectContent className="max-h-[250px] overflow-y-auto">
-            {mainTitles.map((title) => (
-              <SelectItem key={title} value={title} className="py-2.5">
-                {title}
-              </SelectItem>
-            ))}
-            <SelectItem value="other" className="py-2.5 font-medium">
-              Other (specify custom reason)
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Specific Reason Selection */}
-      {selectedMainTitle && !isCustomMode && (
-        <div className="space-y-2">
-          <Label className="text-xs text-muted-foreground">Specific Reason</Label>
-          <Select value={selectedReasonId} onValueChange={handleReasonChange}>
+      {/* Category + Specific Reason in one row */}
+      <div className="grid grid-cols-12 gap-4">
+        {/* Main Category Selection */}
+        <div className="col-span-12 sm:col-span-6 space-y-2">
+          <Label className="text-xs text-muted-foreground">Justification - Category</Label>
+          <Select value={isCustomMode ? "other" : selectedMainTitle} onValueChange={handleMainTitleChange}>
             <SelectTrigger className="h-11">
-              <SelectValue placeholder="Select specific reason..." />
+              <SelectValue placeholder="Select reason category..." />
             </SelectTrigger>
             <SelectContent className="max-h-[250px] overflow-y-auto">
-              {availableReasons.map((reason) => (
-                <SelectItem key={reason.id} value={reason.id} className="py-2.5">
-                  {reason.reason}
+              {mainTitles.map((title) => (
+                <SelectItem key={title} value={title} className="py-2.5">
+                  {title}
                 </SelectItem>
               ))}
-              <SelectItem value="specify_other" className="py-2.5 font-medium">
-                Specify other reason for this category
+              <SelectItem value="other" className="py-2.5 font-medium">
+                Other (specify custom reason)
               </SelectItem>
             </SelectContent>
           </Select>
         </div>
-      )}
+
+        {/* Specific Reason Selection */}
+        {selectedMainTitle && !isCustomMode && (
+          <div className="col-span-12 sm:col-span-6 space-y-2">
+            <Label className="text-xs text-muted-foreground">Justification - Specific reason</Label>
+            <Select value={selectedReasonId} onValueChange={handleReasonChange}>
+              <SelectTrigger className="h-11">
+                <SelectValue placeholder="Select specific reason..." />
+              </SelectTrigger>
+              <SelectContent className="max-h-[250px] overflow-y-auto">
+                {availableReasons.map((reason) => (
+                  <SelectItem key={reason.id} value={reason.id} className="py-2.5">
+                    {reason.reason}
+                  </SelectItem>
+                ))}
+                <SelectItem value="specify_other" className="py-2.5 font-medium">
+                  Specify other reason for this category
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+      </div>
 
       {/* Single Custom Reason Text Input */}
       {((selectedReasonId === "specify_other" && selectedMainTitle) || isCustomMode) && (

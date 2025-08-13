@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## [2025-08-12] - Holiday Overtime Feature & UI Improvements
+## [2025-08-13] - Overtime Modal Break Deduction Notice
+- UX: Added inline notice when daily overtime reaches 8h indicating break time will be deducted; submit remains enabled (unless overlap or invalid final hours)
+- Logic: Replaced hidden confirmation flow with non-blocking check; backend RPC continues to apply deduction
+- Files: `src/components/overtime/hooks/useOvertimeRequestForm.ts`, `src/components/overtime/NewOvertimeRequestModal.tsx`
+- **HOLIDAY_OVERTIME**: Implemented automatic holiday detection for overtime requests
+- **SHIFT_COLLISION_SKIP**: Skip shift overlap validation on public holidays
+- **HOLIDAY_UI**: Added holiday indicators and messages in overtime form
+- **HOLIDAY_UTILS**: Created utility functions for holiday checking and validation
+- **COMPANY_ISOLATION**: Holiday data is company-specific for security
+- **SHIFT_SETTINGS**: Removed existing shift names from add shift dialog for better UX
+- **SHIFT_FILTER_UI**: Fixed shift filter dropdown text wrapping and layout issues
+- **DROPDOWN_WIDTH**: Increased shift filter dropdown width from w-64 to w-80 for better readability
+- **TEXT_LAYOUT**: Improved text layout with proper spacing and prevented premature line breaks
+- **FORM_SIMPLIFICATION**: Simplified shift creation form by removing confusing existing name options
+
 ## [2025-08-12] - CRITICAL: RPC Response Handling & Break Deduction
 - **BREAK_DEDUCTION**: Enhanced RPC response processing for break deduction
 - **SHIFT_ASSIGNMENT**: Fixed PGRST202 error, restored shift_assignment_id_param

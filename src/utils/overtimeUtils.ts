@@ -1,7 +1,6 @@
 import { DashboardStats, OvertimeRequest, User } from "@/types";
 import { supabase } from "@/integrations/supabase/client";
 import { 
-  isPublicHoliday, 
   isEffectivePublicHoliday,
   getWorkingHoursForShift,
   isOutsideWorkingHours

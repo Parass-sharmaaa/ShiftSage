@@ -13,6 +13,7 @@ interface SearchEmployeeInputProps {
   userRole?: UserRole;
   userDepartment?: string[];
   disabled?: boolean;
+  hideLabel?: boolean;
 }
 
 export function SearchEmployeeInput({
@@ -20,10 +21,12 @@ export function SearchEmployeeInput({
   onChange,
   userRole,
   userDepartment,
-  disabled = false
+  disabled = false,
+  hideLabel = false
 }: SearchEmployeeInputProps) {
   const [search, setSearch] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<User | null>(null);
   const [justSelected, setJustSelected] = useState(false);
   const debouncedSearch = useDebounce(search, 300);
@@ -88,19 +91,24 @@ export function SearchEmployeeInput({
     staleTime: 5 * 60 * 1000
   });
 
-  // Show dropdown when we have search results or are loading, but not if an employee was just selected
+  // Show dropdown only when focused and we have a searchable query, and not immediately after a selection
   useEffect(() => {
+    if (!isFocused) {
+      setShowDropdown(false);
+      return;
+    }
+
     if (justSelected) {
       setShowDropdown(false);
       return;
     }
-    
+
     if (shouldSearch(debouncedSearch)) {
       setShowDropdown(true);
     } else {
       setShowDropdown(false);
     }
-  }, [debouncedSearch, justSelected]);
+  }, [debouncedSearch, justSelected, isFocused]);
 
   // Handle outside click
   useEffect(() => {
@@ -108,6 +116,7 @@ export function SearchEmployeeInput({
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setShowDropdown(false);
         setJustSelected(false);
+        setIsFocused(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -145,18 +154,11 @@ export function SearchEmployeeInput({
       setSelectedEmployee(null);
       onChange(null);
     }
-    
-    // Show dropdown if search criteria met
-    if (shouldSearch(newValue)) {
-      setShowDropdown(true);
-    } else {
-      setShowDropdown(false);
-    }
   };
 
   return (
-    <div className="space-y-2">
-      <label className="block text-sm font-medium">Employee</label>
+    <div className={hideLabel ? "" : "space-y-2"}>
+      {!hideLabel && <label className="block text-sm font-medium">Employee</label>}
       
       <div className="relative" ref={dropdownRef}>
         <Input
@@ -164,9 +166,19 @@ export function SearchEmployeeInput({
           value={search}
           onChange={handleInputChange}
           onFocus={() => {
+            setIsFocused(true);
             if (!justSelected && shouldSearch(search)) {
               setShowDropdown(true);
             }
+          }}
+          onBlur={() => {
+            // Defer to allow dropdown clicks (onMouseDown stops blur inside dropdown)
+            setTimeout(() => {
+              if (!dropdownRef.current?.contains(document.activeElement as Node)) {
+                setIsFocused(false);
+                setShowDropdown(false);
+              }
+            }, 0);
           }}
           placeholder="Type 3+ letters (name) or 2+ numbers (ID)..."
           disabled={disabled}
