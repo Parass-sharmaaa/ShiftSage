@@ -2,7 +2,7 @@ import React, { forwardRef, useImperativeHandle } from 'react';
 import { Line, LineChart, XAxis, YAxis, Legend } from "recharts";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import logger from '@/lib/logger';
+;
 import { exportSecureCSV, type CsvExportConfig } from '@/utils/csvSecurity';
 
 import {
@@ -80,14 +80,14 @@ const MultiLineChart = forwardRef<MultiLineChartHandle, MultiLineChartProps>(
           headers,
           preventInjection: true
         };
-        exportSecureCSV(csvData, config).then(() => {
-          toast.success('Data downloaded successfully');
-        }).catch(error => {
-          logger.error('Failed to download chart data:', error);
-          toast.error('Failed to download data');
-        });
-      } catch (error) {
-        logger.error('Failed to download chart data:', error);
+        exportSecureCSV(csvData, config)
+          .then(() => {
+            toast.success('Data downloaded successfully');
+          })
+          .catch(() => {
+            toast.error('Failed to download data');
+          });
+      } catch {
         toast.error('Failed to download data');
       }
     };

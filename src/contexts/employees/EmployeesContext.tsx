@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, createContext, useContext, useCallback } from 'react';
 import { useAuth } from '@/contexts/auth';
-import logger from '@/lib/logger';
+;
 import { useEmployees as useEmployeesQuery } from '@/hooks/useQueryHooks';
 import { User, UserRole } from '@/types';
 
@@ -84,7 +84,7 @@ export function EmployeesProvider({ children }: { children: React.ReactNode }) {
   
   useEffect(() => {
     if (employees.length > 0) {
-      logger.info(`[EmployeesContext] Using ${employees.length} employees from React Query, sorted by ${sortField} ${sortDirection}`);
+      // employees loaded
     }
   }, [employees.length, sortField, sortDirection]);
   

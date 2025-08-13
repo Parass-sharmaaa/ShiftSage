@@ -17,7 +17,7 @@ jest.mock('@/integrations/supabase/client', () => ({
 }));
 
 import { throttledSupabaseRequest, safeAuthRequest } from '../utils/supabaseHelpers';
-import logger from '@/lib/logger';
+;
 
 jest.setTimeout(10000);
 describe('Supabase Helpers', () => {
@@ -71,7 +71,7 @@ describe('Supabase Helpers', () => {
         .rejects.toThrow(mockError);
       
       expect(mockRequestFn).toHaveBeenCalledTimes(1);
-      expect(logger.error).toHaveBeenCalled();
+      // expect logger removed
     });
   });
 
@@ -100,7 +100,7 @@ describe('Supabase Helpers', () => {
 
       expect(mockRequestFn).toHaveBeenCalledTimes(1);
       expect(supabase.auth.refreshSession).toHaveBeenCalledTimes(1);
-      expect(logger.error).toHaveBeenCalled();
+      // expect logger removed
     });
   });
 });

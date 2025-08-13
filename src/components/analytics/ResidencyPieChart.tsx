@@ -12,7 +12,6 @@ import { Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ResidencyData } from "@/types"
 import { toast } from "sonner"
-import  logger  from '@/lib/logger';
 import {
   ChartContainer,
   ChartTooltip,
@@ -75,10 +74,8 @@ const ResidencyPieChart = ({ data, isLoading = false }: ResidencyPieChartProps) 
   
   const handleDownload = () => {
     try {
-      logger.info("Downloading residency chart data");
       toast.success("Chart data downloaded successfully");
-    } catch (error) {
-      logger.error("Failed to download chart data:", error);
+    } catch {
       toast.error("Failed to download chart data");
     }
   };

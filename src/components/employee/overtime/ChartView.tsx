@@ -5,7 +5,7 @@ import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, Legend } f
 import { format, parseISO } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OvertimeRequest } from "@/types/supabase-types"
-import logger from "@/lib/logger";
+
 
 // Define props for ChartView
 interface ChartViewProps {
@@ -111,9 +111,8 @@ export function ChartView({ employeeId, startDate, endDate, searchQuery }: Chart
           .sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime());
 
         setChartData(formattedData);
-      } catch (error) {
-        logger.error('Error fetching chart data:', error);
-        // Handle error state appropriately, maybe show an error message
+      } catch {
+        // Error handled silently
       } finally {
         setIsLoading(false);
       }

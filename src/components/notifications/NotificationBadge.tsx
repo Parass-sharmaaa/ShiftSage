@@ -3,7 +3,7 @@ import { NotificationService } from '@/services/notificationService'
 import { BellIcon } from '@heroicons/react/24/outline'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/auth'
-import logger from '@/lib/logger';
+;
 
 export function NotificationBadge() {
   const [unreadCount, setUnreadCount] = useState(0)
@@ -14,8 +14,8 @@ export function NotificationBadge() {
     try {
       const notifications = await NotificationService.getUnreadNotifications(user.id)
       setUnreadCount(notifications.length)
-    } catch (error) {
-      logger.error('Error loading unread count:', error)
+    } catch {
+      // Error handled silently
     }
   }, [user?.id])
 

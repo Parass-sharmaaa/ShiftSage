@@ -7,7 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { AlertCircle, RefreshCw } from "lucide-react"
 import EnhancedAnalyticsContainer from "@/components/analytics/EnhancedAnalyticsContainer"
 import { Button } from '@/components/ui/button';
-import logger from '@/lib/logger';
+;
 import { toast } from 'sonner';
 
 const AnalyticsComponent = () => {
@@ -25,14 +25,11 @@ const AnalyticsComponent = () => {
   
   const loadData = async () => {
     try {
-      setIsRefreshing(true);
-      logger.debug('Loading analytics data directly without throttling');
-      
+      setIsRefreshing(true);      
       await refreshRequests();
       
       toast.success('Analytics data refreshed');
-    } catch (err) {
-      logger.error("Error loading analytics data:", err);
+    } catch {
       toast.error("Failed to load analytics data");
     } finally {
       setIsLoading(false);

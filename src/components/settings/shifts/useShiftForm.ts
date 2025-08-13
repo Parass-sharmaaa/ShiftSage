@@ -3,7 +3,7 @@ import { toast } from "sonner"
 import { Shift, DayGroup } from "@/types"
 import { supabase } from "@/integrations/supabase/client"
 import { useAuth } from "@/contexts/auth"
-import logger from '@/lib/logger';
+;
 import { 
   getDefaultDayGroup, 
   dayTimeDeductionToDayGroups, 
@@ -53,19 +53,12 @@ export function useShiftForm(
         return
       }
       
-      logger.debug("Saving shift using immutable versioning", { 
-        category, 
-        shiftName, 
-        dayGroups: dayGroups.length,
-        companyId: user.companyId,
-        isEdit: !!shift 
-      })
+      
       setIsSaving(true)
       
       // Use upsert_shift RPC for immutable versioning
       await upsertShift()
-    } catch (error) {
-      logger.error("Error in saveShift:", error)
+    } catch {
       toast.error("An error occurred while saving the shift")
     } finally {
       setIsSaving(false)
@@ -102,12 +95,12 @@ export function useShiftForm(
         p_replaces_id: shift?.id || null // Only for edit mode
       }
 
-      logger.debug("Calling upsert_shift RPC", params)
+      
 
       const { data, error } = await supabase.rpc('upsert_shift', params)
       
       if (error) {
-        logger.error("upsert_shift RPC error:", { message: error.message, code: error.code })
+        
         
         // Map database trigger errors to user-friendly messages
         let errorMessage = "Failed to save shift";
@@ -147,14 +140,9 @@ export function useShiftForm(
         const message = isNew ? "New shift added successfully" : "Shift updated successfully"
         toast.success(message)
         
-        logger.debug("Shift saved successfully", { 
-          shiftId: data.id, 
-          isNew, 
-          replacesId: shift?.id 
-        })
+        
       }
-    } catch (error) {
-      logger.error("Error in upsertShift:", error)
+      } catch {
       toast.error("Failed to save shift")
     }
   }

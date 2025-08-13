@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import logger from '@/lib/logger';
+// logger removed
 
 type EmployeeShift = {
   id?: string;
@@ -61,8 +61,8 @@ export async function fetchEmployeeShifts(employeeId: string) {
     if (error) throw error;
     
     return data || [];
-  } catch (error) {
-    logger.error('Error fetching employee shifts:', error);
+  } catch {
+    // ignore detailed logging
     return [];
   }
 }
@@ -71,10 +71,7 @@ export async function fetchActiveEmployeeShift(employeeId: string) {
   const startTime = performance.now();
   
   try {
-    logger.debug('[fetchActiveEmployeeShift] Starting database query', { 
-      employeeId,
-      timestamp: new Date().toISOString()
-    });
+    // start timing
 
     const { data, error } = await supabase
       .from('employee_shifts')
@@ -95,37 +92,21 @@ export async function fetchActiveEmployeeShift(employeeId: string) {
       .maybeSingle() as { data: EmployeeShiftWithShift | null, error: unknown };
       
     const endTime = performance.now();
-    const queryTimeMs = Math.round(endTime - startTime);
+    void Math.round(endTime - startTime);
     
     if (error) {
-      logger.error('[fetchActiveEmployeeShift] Database query failed', {
-        employeeId,
-        error: (error instanceof Error ? error.message : String(error)),
-        queryTimeMs,
-        timestamp: new Date().toISOString()
-      });
+      // swallow detailed logs
       throw error;
     }
     
-    logger.info('[fetchActiveEmployeeShift] Database query successful', {
-      employeeId,
-      hasShiftData: !!data?.shifts,
-      shiftName: data?.shifts?.name || 'Unknown',
-      queryTimeMs,
-      timestamp: new Date().toISOString()
-    });
+    // successful
     
     return data;
-  } catch (error) {
+  } catch {
     const endTime = performance.now();
-    const queryTimeMs = Math.round(endTime - startTime);
+    void Math.round(endTime - startTime);
     
-    logger.error('[fetchActiveEmployeeShift] Unexpected error in query execution', {
-      employeeId,
-      error: error instanceof Error ? error.message : 'Unknown error',
-      queryTimeMs,
-      timestamp: new Date().toISOString()
-    });
+    // swallow detailed logs
     
     return null;
   }
@@ -151,8 +132,7 @@ export async function assignEmployeeToShift(shift: EmployeeShiftRecord) {
     if (error) throw error;
     
     return { success: true, data };
-  } catch (error) {
-    logger.error('Error assigning employee to shift:', error);
+  } catch {
     return { success: false, error };
   }
 }
@@ -187,8 +167,7 @@ export async function updateEmployeeShift(id: string, updates: Partial<EmployeeS
     if (error) throw error;
     
     return { success: true, data };
-  } catch (error) {
-    logger.error('Error updating employee shift:', error);
+  } catch {
     return { success: false, error };
   }
 }
@@ -207,8 +186,7 @@ export async function endEmployeeShift(id: string, endDate: string) {
     if (error) throw error;
     
     return { success: true, data };
-  } catch (error) {
-    logger.error('Error ending employee shift:', error);
+  } catch {
     return { success: false, error };
   }
 }

@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/select"
 import { supabase } from "@/integrations/supabase/client"
 import { toast } from "sonner"
-import logger from "@/lib/logger"
 import { useQuery } from "@tanstack/react-query"
 
 interface OvertimeReason {
@@ -52,7 +51,6 @@ export function JustificationInput({
         .order('main_title', { ascending: true })
         .order('reason', { ascending: true })
       if (error) {
-        logger.error('Error fetching overtime reasons:', { error: error.message })
         toast.error('Failed to load overtime reasons')
         return [] as OvertimeReason[]
       }

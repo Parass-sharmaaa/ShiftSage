@@ -52,11 +52,9 @@ export const preloadImage = (src: string): Promise<HTMLImageElement> => {
         resolve(img);
       };
       img.onerror = (error) => {
-        // logger.error('Failed to preload image');
         reject(error);
       };
     } catch (err) {
-      // logger.error('Error setting up image preload');
       reject(err);
     }
   });
@@ -129,10 +127,9 @@ export function throttle<T extends (...args: unknown[]) => unknown>(
  */
 export function logError(): void {
   try {
-    // Log errors without sensitive details
-    // logger.error(`[${timestamp}] [${component}] Error: ${message || "An error occurred"}`);
+    // Error logging functionality
   } catch {
-    // error
+    // Error handled silently
   }
 }
 

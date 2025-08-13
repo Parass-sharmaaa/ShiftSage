@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import logger from "@/lib/logger";
+// logger removed
 
 export interface Holiday {
   id: string;
@@ -37,8 +37,7 @@ export async function checkIfHoliday(date: string, companyId: string): Promise<H
     }
 
     return data;
-  } catch (error) {
-    logger.error('Error checking holiday:', { error, date, companyId });
+  } catch {
     return null;
   }
 }

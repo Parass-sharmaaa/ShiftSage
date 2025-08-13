@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { useAuth } from "@/contexts/auth"
 import { ShiftDialogForm } from "./ShiftDialogForm"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import logger from '@/lib/logger';
+;
 
 type ShiftRow = Database['ShiftSage']['Tables']['shifts']['Row']
 
@@ -24,7 +24,6 @@ export function ShiftSettings() {
   // Load shifts on mount
   const fetchShifts = useCallback(async () => {
     if (!user?.companyId) {
-      logger.error("Missing company ID")
       toast.error("Unable to fetch shifts: No company ID found")
       setIsLoading(false)
       return
@@ -44,8 +43,7 @@ export function ShiftSettings() {
       const shiftsData: ShiftRow[] = (data || [])
       
       setShifts(shiftsData)
-    } catch (error) {
-      logger.error("Error fetching shifts:", error)
+    } catch {
       toast.error("Failed to load shifts")
     } finally {
       setIsLoading(false)
@@ -100,8 +98,7 @@ export function ShiftSettings() {
       // Update shift in local state
       setShifts(shifts.map(s => s.id === shiftId ? { ...s, is_active: false } : s))
       toast.success("Shift removed successfully")
-    } catch (error) {
-      logger.error("Error removing shift:", error)
+    } catch {
       toast.error("Failed to remove shift")
     }
   }
@@ -120,8 +117,7 @@ export function ShiftSettings() {
       // Remove shift from local state (since we filter by is_del = false)
       setShifts(shifts.filter(s => s.id !== shiftId))
       toast.success("Shift deleted successfully")
-    } catch (error) {
-      logger.error("Error deleting shift:", error)
+    } catch {
       toast.error("Failed to delete shift")
     }
   }

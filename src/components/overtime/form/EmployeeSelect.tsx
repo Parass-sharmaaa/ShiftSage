@@ -5,7 +5,7 @@ import { User } from "@/types"
 import { User as UserIcon, Search, Building2, ChevronDown } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { EmployeeSkeletonList } from "@/components/ui/skeleton-list"
-import logger from '@/lib/logger'
+
 
 interface EmployeeSelectProps {
   employees: User[];
@@ -100,14 +100,7 @@ export const EmployeeSelect = memo(function EmployeeSelect({
     ? selectedEmployeeName
     : (selectedEmployee ? selectedEmployee.name || `${selectedEmployee.firstName || ''} ${selectedEmployee.lastName || ''}`.trim() : '');
 
-  // Debug information about employees - use logger instead of console.log to avoid excessive logging
-  useEffect(() => {
-    const departmentCount = Object.keys(groupedEmployees).length;
-    
-    logger.debug('[EmployeeSelect] Component mounted with employees', { count: employees.length });
-    logger.debug('[EmployeeSelect] Department groups', { count: departmentCount });
-    logger.debug('[EmployeeSelect] Selected employee ID', { selectedEmployeeId });
-  }, [employees.length, groupedEmployees, selectedEmployeeId]);
+  // Debug information removed
   
   return (
     <div className="space-y-2">

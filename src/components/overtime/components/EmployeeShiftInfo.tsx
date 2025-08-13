@@ -4,7 +4,7 @@ import { Clock, Coffee, AlertTriangle } from 'lucide-react';
 import { useEmployeeShiftData } from '@/hooks/useEmployeeShiftData';
 import { EmployeeShiftSkeleton } from '@/components/ui/SkeletonLoader';
 import { getShiftDetailsForDay } from '@/utils/shiftFormUtils';
-import logger from '@/lib/logger';
+// logger removed
 
 
 
@@ -62,8 +62,7 @@ export const EmployeeShiftInfo: React.FC<EmployeeShiftInfoProps> = ({
       const diffHours = diffMs / (1000 * 60 * 60);
       
       return `${diffHours.toFixed(1)} hours`;
-    } catch (error) {
-      logger.error('Error calculating shift duration:', error);
+    } catch {
       return '--';
     }
   };

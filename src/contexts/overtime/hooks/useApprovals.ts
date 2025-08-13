@@ -1,6 +1,6 @@
 import { OvertimeRequest } from "@/types"
 import { supabase } from "@/integrations/supabase/client"
-import logger from '@/lib/logger';
+;
 
 /**
  * Hook for overtime approval functionality
@@ -10,7 +10,7 @@ export const useApprovals = (
   setOvertimeRequests: React.Dispatch<React.SetStateAction<OvertimeRequest[]>>,
   setLoading: React.Dispatch<React.SetStateAction<boolean>>,
   setError: React.Dispatch<React.SetStateAction<string | null>>
-) => {
+  ) => {
   
   const approveOvertimeRequest = async (requestId: string, reason: string): Promise<boolean> => {
     setLoading(true)
@@ -47,8 +47,7 @@ export const useApprovals = (
       
       return true
       
-    } catch (err: unknown) {
-      logger.error("Error approving overtime request:", { error: err })
+    } catch {
       setError("Failed to approve overtime request")
       return false
     } finally {
@@ -95,8 +94,7 @@ export const useApprovals = (
       
       return true
       
-    } catch (err: unknown) {
-      logger.error("Error rejecting overtime request:", { error: err })
+    } catch {
       setError("Failed to reject overtime request")
       return false
     } finally {

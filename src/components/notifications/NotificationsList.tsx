@@ -3,7 +3,7 @@ import { useAuth } from '@/contexts/auth';
 import { NotificationService } from '@/services/notificationService';
 import { NotificationItem } from './NotificationItem';
 import type { Database } from '@/types/supabase-types'
-import logger from '@/lib/logger';
+;
 
 type Notification = Database['ShiftSage']['Tables']['notifications']['Row'];
 
@@ -26,8 +26,8 @@ export const NotificationsList: React.FC = () => {
         : await NotificationService.getAllNotifications(user.id);
       
       setNotifications(data);
-    } catch (error) {
-      logger.error('Error fetching notifications:', error);
+    } catch {
+      // Error handled silently
     } finally {
       setLoading(false);
     }

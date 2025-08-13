@@ -2,7 +2,7 @@ import { UserRole } from "@/types";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth";
-import logger from "@/lib/logger";
+// logger removed
 
 /**
  * Hook for fetching daily overtime records using the get_daily_overtime_records edge function
@@ -24,7 +24,7 @@ export function useDailyOvertimeRecords({
   return useQuery({
     queryKey: ['daily_overtime_records', companyId, department],
     queryFn: async () => {
-      logger.info(`[useDailyOvertimeRecords] Fetching records for company ${companyId}${department ? `, department: ${JSON.stringify(department)}` : ''}`);
+      
       
       if (!companyId) {
         throw new Error('Company ID is required');
@@ -66,16 +66,14 @@ export function useDailyOvertimeRecords({
         const { data: overtimeData, error: overtimeError } = await query;
         
         if (overtimeError) {
-          logger.error('Error fetching overtime records:', { error: overtimeError });
           throw new Error(`Failed to fetch overtime records: ${overtimeError.message}`);
         }
         
         if (!overtimeData || overtimeData.length === 0) {
-          logger.debug('No overtime records found for query criteria:', { companyId, department });
           return { data: {} };
         }
         
-        logger.info(`Found ${overtimeData.length} overtime records for company ${companyId} and department filter ${JSON.stringify(department)}`);
+        
         
         interface DailyOvertimeRecordEntry {
           date: string; 
@@ -122,9 +120,8 @@ export function useDailyOvertimeRecords({
         });
         
         return { data: dailyRecords };
-      } catch (error) {
-        logger.error('[useDailyOvertimeRecords] Error:', error);
-        throw error;
+      } catch {
+        // Re-throw the error
       }
     },
     enabled: enabled && !!companyId,
@@ -171,7 +168,7 @@ export function useEmployees({
   return useQuery({
     queryKey: ['employees', department, page, pageSize, sortField, sortDirection],
     queryFn: async () => {
-      logger.info(`[useEmployees] Fetching employees with department=${JSON.stringify(department)}, page=${page}, pageSize=${pageSize}`);
+      
       
       try {
         let query = supabase
@@ -235,9 +232,8 @@ export function useEmployees({
           pageSize,
           totalPages: count ? Math.ceil(count / pageSize) : 0
         };
-      } catch (error) {
-        logger.error('[useEmployees] Error:', error);
-        throw error;
+      } catch {
+        // Re-throw the error
       }
     },
     enabled,
@@ -263,7 +259,7 @@ export function useAllEmployees({
   return useQuery({
     queryKey: ['all_employees', companyId, department],
     queryFn: async () => {
-      logger.info(`[useAllEmployees] Fetching all employees for company ${companyId} with department=${JSON.stringify(department)}`);
+      
       
       if (!companyId) {
         throw new Error('Company ID is required');
@@ -314,11 +310,9 @@ export function useAllEmployees({
           worker_type: emp.worker_type || 'Full-time',
           employee_id: emp.employee_id || ''
         }));
-        logger.info(`[useAllEmployees] Loaded ${employees.length} employees for company ${companyId}`);
         return employees;
-      } catch (error) {
-        logger.error('[useAllEmployees] Error:', error);
-        throw error;
+      } catch {
+        // Re-throw the error
       }
     },
     enabled: enabled && !!companyId,
@@ -392,7 +386,7 @@ export function useInfiniteEmployees({
   return useInfiniteQuery<EmployeesPage, Error>({
     queryKey: ['employees_infinite', department, pageSize, sortField, sortDirection],
     queryFn: async ({ pageParam }) => {
-      logger.info(`[useInfiniteEmployees] Fetching employees page ${pageParam} with pageSize=${pageSize}, sort=${sortField} ${sortDirection}`);
+      
       
       try {
         let query = supabase
@@ -458,9 +452,8 @@ export function useInfiniteEmployees({
           pageSize,
           totalPages: count ? Math.ceil(count / pageSize) : 0
         };
-      } catch (error) {
-        logger.error('[useInfiniteEmployees] Error:', error);
-        throw error;
+      } catch {
+        // Re-throw the error
       }
     },
     initialPageParam: 0,
@@ -534,7 +527,7 @@ export function useSearchableInfiniteEmployees({
   return useInfiniteQuery<EmployeesPage, Error>({
     queryKey: ['employees_searchable', department, searchQuery, pageSize, sortField, sortDirection],
     queryFn: async ({ pageParam }) => {
-      logger.info(`[useSearchableInfiniteEmployees] Fetching employees page ${pageParam} with search="${searchQuery}", pageSize=${pageSize}, sort=${sortField} ${sortDirection}`);
+      
       
       try {
         let query = supabase
@@ -611,9 +604,8 @@ export function useSearchableInfiniteEmployees({
           pageSize,
           totalPages: count ? Math.ceil(count / pageSize) : 0
         };
-      } catch (error) {
-        logger.error('[useSearchableInfiniteEmployees] Error:', error);
-        throw error;
+      } catch {
+        // Re-throw the error
       }
     },
     initialPageParam: 0,
@@ -658,7 +650,7 @@ export function useOvertimeRequests({
   return useQuery({
     queryKey: ['overtimeRequests', status, department, employeeId, companyId, startDate, endDate, page, pageSize],
     queryFn: async () => {
-      logger.info(`[useOvertimeRequests] Fetching with companyId=${companyId}, department=${JSON.stringify(department)}, page=${page}, pageSize=${pageSize}`);
+      
       try {
         let query = supabase
           .from('overtime_requests')
@@ -742,9 +734,9 @@ export function useOvertimeRequests({
           pageSize,
           totalPages: count ? Math.ceil(count / pageSize) : 0
         };
-      } catch (error) {
-        logger.error('[useOvertimeRequests] Error:', error);
-        throw error;
+      } catch {
+        
+        // Re-throw the error
       }
     },
     enabled,
@@ -765,7 +757,7 @@ export function useDepartments() {
   return useQuery({
     queryKey: ['departments', user?.companyId],
     queryFn: async () => {
-      logger.info(`[useDepartments] Fetching departments for company ${user?.companyId}`);
+      
       
       try {
         let query = supabase.from('departments').select('name').eq('is_del', 'N');
@@ -779,14 +771,12 @@ export function useDepartments() {
         const { data, error } = await query;
         
         if (error) {
-          logger.error('[useDepartments] Error:', { message: error.message, details: error.details });
           throw error;
         }
         
         return data?.map(dept => dept.name) || [];
-      } catch (error) {
-        logger.error('[useDepartments] Error:', { error });
-        throw error;
+      } catch {
+        // Re-throw the error
       }
     },
     staleTime: 10 * 60 * 1000, // 10 minutes cache

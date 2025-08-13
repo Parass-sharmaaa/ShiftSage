@@ -15,7 +15,7 @@ import { userProfileToUser } from '@/utils/typeAdapters'
 import { toast } from 'sonner'
 import { NotificationService } from '@/services/notificationService'
 import { submitDepartmentOvertimeRequest } from './utils/requestHandlers'
-import logger from '@/lib/logger'
+
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -51,15 +51,13 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
   const refreshRequests = useCallback(async (): Promise<boolean> => {
     try {
       setLoading(true);
-      logger.error('Refreshing overtime requests');
       
       // Invalidate and immediately refetch
       await queryClient.invalidateQueries({ queryKey: ['overtime_requests'] });
       await queryClient.refetchQueries({ queryKey: ['overtime_requests'] });
       
       return true;
-    } catch (error) {
-      logger.error('Error refreshing overtime requests:', error);
+    } catch {
       toast.error('Failed to refresh overtime requests');
       return false;
     } finally {
@@ -72,7 +70,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
   
   // Prefetch data on login: justification reasons, company holidays, recent unique employees by OT
   useEffect(() => {
-    let cancelled = false;
+    // let cancelled = false;
     const prefetchOnLogin = async () => {
       try {
         if (!authUser?.companyId) return;
@@ -130,14 +128,12 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
           },
           staleTime: 30 * 60 * 1000,
         });
-      } catch (err) {
-        if (!cancelled) {
-          logger.error('[OvertimeProvider] Prefetch on login failed', err);
-        }
+      } catch {
+        // ignore prefetch errors
       }
     };
     prefetchOnLogin();
-    return () => { cancelled = true; };
+    return () => { /* cancelled = true; */ };
   }, [authUser?.companyId, queryClient]);
   
   // Prepare user for submission and approval handlers
@@ -177,8 +173,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
           await NotificationService.deleteNotification(id);
           toast.success('Notification deleted successfully');
           refreshRequests();
-        } catch (error) {
-          logger.error('Error deleting notification:', error);
+        } catch {
           toast.error('Failed to delete notification');
         }
       },
@@ -187,8 +182,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
           await NotificationService.markAsRead(id);
           toast.success('Notification marked as read');
           refreshRequests();
-        } catch (error) {
-          logger.error('Error marking notification as read:', error);
+        } catch {
           toast.error('Failed to mark notification as read');
         }
       },
@@ -200,8 +194,8 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
         requests: Array<Omit<OvertimeRequest, 'id' | 'status' | 'submittedAt' | 'submittedById' | 'submittedByName'>>
       ) => submitDepartmentOvertimeRequest(adaptedUser, employees, overtimeRequests, setOvertimeRequests, requests),
       // TODO: Replace any with correct types. If prepareOvertimeRequest and submitPendingRequest are available, wire them similarly:
-      prepareOvertimeRequest: async () => { logger.error('prepareOvertimeRequest not implemented'); return false; },
-      submitPendingRequest: async () => { logger.error('submitPendingRequest not implemented'); return false; },
+      prepareOvertimeRequest: async () => { return false; },
+      submitPendingRequest: async () => { return false; },
       approveOvertimeRequest: hookApproveOvertimeRequest,
       rejectOvertimeRequest: hookRejectOvertimeRequest,
       approveOvertimeRequestAsVP: hookApproveOvertimeRequestAsVP,

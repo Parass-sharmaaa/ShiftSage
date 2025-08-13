@@ -1,7 +1,7 @@
 // Auth hook implementation
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import logger from '@/lib/logger';
+;
 
 /**
  * Enhanced useAuth hook that uses real Supabase users
@@ -19,7 +19,6 @@ export function useAuth() {
         const { data: sessionData } = await supabase.auth.getSession();
         
         if (sessionData?.session?.user) {
-          logger.info('[useAuth] Found existing session');
           
           // Get the user profile data to include role and department
           const { data: profileData } = await supabase
@@ -38,14 +37,14 @@ export function useAuth() {
               companyId: profileData.company_id, // Add companyId for backwards compatibility
               name: profileData.name || `${profileData.first_name || ''} ${profileData.last_name || ''}`.trim()
             });
-            logger.info('[useAuth] Set user from session + profile');
+            
           } else {
             setUser(sessionData.session.user);
-            logger.info('[useAuth] Set user from session only (no profile found)');
+            
           }
         } else {
           // No session, use a real user from the database for development
-          logger.info('[useAuth] No session found, using real user from database');
+          
           
           // Get a real user from the profiles table (paras@metasage.ai)
           const { data: profileData } = await supabase
@@ -65,14 +64,12 @@ export function useAuth() {
               companyId: profileData.company_id, // Add companyId for backwards compatibility
               name: profileData.name || `${profileData.first_name || ''} ${profileData.last_name || ''}`.trim()
             });
-            logger.info('[useAuth] Set user from profile (paras@metasage.ai)');
+            
           } else {
-            logger.error('[useAuth] No user found in profiles table');
             setUser(null);
           }
         }
-      } catch (error) {
-        logger.error('[useAuth] Auth error:', { error });
+      } catch {
         setUser(null);
       } finally {
         setIsLoading(false);

@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Eye, EyeOff, Loader2, AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import logger from '@/lib/logger';
+;
 import ShiftSageLogo from '@/images/Shift-Sage.png';
 
 const Login = () => {
@@ -25,7 +25,6 @@ const Login = () => {
   useEffect(() => {
     // Only redirect when authentication is confirmed and not still loading
     if (!isLoadingAuth && isAuthenticated) {
-      logger.debug("User is authenticated, redirecting to:", { from });
       navigate(from, { replace: true });
     }
   }, [isAuthenticated, navigate, from, isLoadingAuth]);
@@ -36,19 +35,14 @@ const Login = () => {
     setLoginError(null);
     
     try {
-      logger.debug("Attempting login with:", { email });
       const success = await login(email, password);
       
       if (!success) {
         // Only show error here if login failed, successful login toast will be shown by auth state change
         setLoginError("Login failed. Please check your credentials or contact the app owner.");
       }
-    } catch (error) {
-      logger.error("Login failed:", { 
-        error: error instanceof Error ? error.message : String(error || "(no error details)"),
-        email,
-        timestamp: new Date().toISOString()
-      });
+    } catch {
+      
       setLoginError("Login failed. Please check your credentials.");
     } finally {
       setIsLoading(false);

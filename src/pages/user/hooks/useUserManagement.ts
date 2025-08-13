@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { toast } from "sonner";
 import { UserRole } from "@/types";
 import { supabase } from "@/integrations/supabase/client"
-import logger from '@/lib/logger';
+;
 import { useAuth } from "@/contexts/auth";
 import { adminPasswordResetService } from "@/services/adminPasswordResetService";
 
@@ -71,8 +71,7 @@ export function useUserManagement() {
       });
       
       setUsers(transformedUsers);
-    } catch (error) {
-      logger.error('Failed to fetch users', { error });
+    } catch {
       toast.error('Failed to fetch users');
     } finally {
       setIsLoading(false);
@@ -86,31 +85,26 @@ export function useUserManagement() {
 
   // User action handlers
   const viewUserProfile = useCallback((user: SystemUser) => {
-    logger.debug('Opening user profile dialog', { user });
     setSelectedUser(user);
     setIsProfileDialogOpen(true);
   }, []);
 
   const handleEditUser = useCallback((user: SystemUser) => {
-    logger.debug('Opening edit user dialog', { user });
     setSelectedUser(user);
     setIsEditDialogOpen(true);
   }, []);
 
   const openChangeDepartmentDialog = useCallback((user: SystemUser) => {
-    logger.debug('Opening change department dialog', { user });
     setSelectedUser(user);
     setIsChangeDeptDialogOpen(true);
   }, []);
 
   const openChangeStatusDialog = useCallback((user: SystemUser) => {
-    logger.debug('Opening change status dialog', { user });
     setSelectedUser(user);
     setIsChangeStatusDialogOpen(true);
   }, []);
 
   const handlePasswordReset = useCallback((user: SystemUser) => {
-    logger.debug('Opening password reset dialog', { user });
     setSelectedUser(user);
     setIsPasswordResetDialogOpen(true);
   }, []);
@@ -127,7 +121,6 @@ export function useUserManagement() {
   // Data update handlers
   const saveEditedUser = async (updatedUser: SystemUser) => {
     try {
-      logger.debug('Saving edited user', { updatedUser });
       
       // Only assign department if the user is a department head
       const isDepartmentHead = updatedUser.role === 'department_head';
@@ -152,15 +145,13 @@ export function useUserManagement() {
       await fetchUsers();
       setIsEditDialogOpen(false);
       toast.success("User information updated successfully");
-    } catch (error) {
-      logger.error('Failed to update user information', { error });
+    } catch {
       toast.error('Failed to update user information');
     }
   };
 
-  const saveDepartmentChange = async (userId: string, newDepartment: string, reason?: string) => {
+  const saveDepartmentChange = async (userId: string, newDepartment: string) => {
     try {
-      logger.debug('Saving department change', { userId, newDepartment, reason });
       
       // Check if the user is a department head
       const user = users.find(u => u.id === userId);
@@ -184,17 +175,15 @@ export function useUserManagement() {
       await fetchUsers();
       setIsChangeDeptDialogOpen(false);
       toast.success(`Department changed to ${displayDepartment} successfully`);
-    } catch (error) {
-      logger.error('Failed to change department', { error });
+    } catch {
       toast.error('Failed to change department');
     }
   };
 
-  const saveStatusChange = async (userId: string, newStatus: string, reason?: string) => {
+  const saveStatusChange = async (userId: string, newStatus: string) => {
     try {
-      logger.debug('Saving status change', { userId, newStatus, reason });
       
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('profiles')
         .update({ 
           status: newStatus,
@@ -204,17 +193,14 @@ export function useUserManagement() {
         .select('*');
         
       if (error) {
-        logger.error('Database error while changing status:', { error });
         throw error;
       }
       
-      logger.debug('Status change successful, affected rows:', { data });
       
       await fetchUsers();
       setIsChangeStatusDialogOpen(false);
       toast.success(`Status changed to ${newStatus} successfully`);
-    } catch (error) {
-      logger.error('Failed to change status', { error, userId, newStatus });
+    } catch {
       toast.error('Failed to change status');
     }
   };

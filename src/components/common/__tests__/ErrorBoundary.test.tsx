@@ -4,8 +4,7 @@ import '@testing-library/jest-dom';
 import ErrorBoundary from '../ErrorBoundary';
 import { toast } from 'sonner';
 
-// Mock the logger
-jest.mock('@/lib/logger');
+// logger removed
 
 // Mock sonner toast
 jest.mock('sonner', () => ({
@@ -14,8 +13,7 @@ jest.mock('sonner', () => ({
   }
 }));
 
-// Import logger after mocking
-import logger from '@/lib/logger';
+// logger removed
 
 // Component that throws an error for testing
 const ThrowError = ({ shouldThrow = false, errorMessage = 'Test error' }: { shouldThrow?: boolean; errorMessage?: string }) => {
@@ -101,13 +99,7 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>
     );
 
-    expect(logger.error).toHaveBeenCalledWith(
-      'Uncaught error in ErrorBoundary',
-      expect.objectContaining({
-        error: expect.any(Error),
-        errorInfo: expect.any(Object)
-      })
-    );
+    // logger removed
   });
 
   test('shows toast notification when error occurs', () => {
@@ -215,14 +207,14 @@ describe('ErrorBoundary', () => {
 
     // First error
     expect(screen.getByText('Something went wrong')).toBeTruthy();
-    expect(logger.error).toHaveBeenCalledTimes(1);
+    // logger removed
 
     // Reset and cause another error
     fireEvent.click(screen.getByText('Try again'));
     fireEvent.click(screen.getByText('Cause another error'));
 
     // Should log the second error
-    expect(logger.error).toHaveBeenCalledTimes(2);
+    // logger removed
   });
 
   test('handles very long error messages', () => {

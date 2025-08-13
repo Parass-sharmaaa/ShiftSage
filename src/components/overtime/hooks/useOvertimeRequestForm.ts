@@ -153,7 +153,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
         setIsHoliday(false);
         return;
       }
-    const match = (companyHolidays as Holiday[]).find(h => h.date === fromDate && (h as any).is_public !== false);
+    const match = (companyHolidays as Holiday[]).find(h => h.date === fromDate && (h as Partial<Holiday> & { is_public?: boolean }).is_public !== false);
     if (match) {
       setHolidayInfo(match);
         setIsHoliday(true);
@@ -226,7 +226,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
         error: null, 
         isValid: true 
       };
-    } catch (error) {
+    } catch {
       return { 
         hours: null, 
         error: 'Error calculating hours', 
@@ -357,14 +357,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     setBreakDeductionData(null);
   }, []);
 
-  // Helper functions
-  const getEmployeeId = useCallback(() => {
-    return typeof selectedEmployee?.id === 'string' ? selectedEmployee.id : '';
-  }, [selectedEmployee?.id]);
-
-  const getFormattedDate = useCallback((date: unknown) => {
-    return typeof date === 'string' ? date : '';
-  }, []);
+  // Helper functions (removed unused helpers)
 
   const getFormattedDateISO = useCallback((date: unknown) => {
     // First, ensure we're working with a string
@@ -676,13 +669,10 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     }
   }, [
     totalHours,
-    companyId,
     companyThreshold, 
     customReasonData, 
     dailyOvertimeError, 
     fromDate, 
-    getEmployeeId, 
-    getFormattedDate, 
     getFormattedDateISO, 
     justification, 
     onSuccess, 
@@ -691,8 +681,9 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     selectedEmployee, 
     startTime, 
     endTime, 
-    // totalHours, // Removed obsolete totalHours
-    user
+    user,
+    employeeBreakHours,
+    employeeShiftData?.id
   ]);
 
   // Now define the break deduction confirmation handler with proper handleSubmit reference

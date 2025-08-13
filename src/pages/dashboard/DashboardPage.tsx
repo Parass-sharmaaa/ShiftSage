@@ -5,7 +5,7 @@ import DashboardHeader from "@/components/dashboard/sections/DashboardHeader";
 import DashboardContent from "@/components/dashboard/sections/DashboardContent";
 
 import { OvertimeByDepartment, OvertimeTrend, OvertimeRequest, ProductivityMetric, DepartmentComparison, ShiftOvertimeTrend, ResidencyData } from "@/types"
-import logger from '@/lib/logger';
+;
 
 export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
@@ -51,9 +51,8 @@ export default function DashboardPage() {
     const loadDashboard = async () => {
       try {
         await refreshRequests();
-      } catch (err) {
+      } catch {
         setError("Failed to load dashboard data");
-        logger.error("Dashboard loading error:", err);
       }
     };
 

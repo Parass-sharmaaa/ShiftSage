@@ -18,7 +18,7 @@ import {
   validateShiftSelection
 } from '@/utils/shiftUtils';
 import { SHIFT_LABELS } from '@/constants/ui';
-import logger from '@/lib/logger';
+;
 
 /**
  * Comprehensive hook for shift management functionality
@@ -74,13 +74,10 @@ export function useShiftManagement() {
       
       const employeeData = await ShiftService.fetchEmployees(user.companyId);
       setEmployees(employeeData);
-      
-      logger.info('Employees loaded successfully', { count: employeeData.length });
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : SHIFT_LABELS.LOAD_EMPLOYEES_ERROR;
       setError(errorMessage);
       toast.error(errorMessage);
-      logger.error('Error loading employees:', err);
     } finally {
       setIsLoadingEmployees(false);
     }
@@ -95,13 +92,10 @@ export function useShiftManagement() {
       
       const shiftData = await ShiftService.fetchShifts(user.companyId);
       setShifts(shiftData);
-      
-      logger.info('Shifts loaded successfully', { count: shiftData.length });
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : SHIFT_LABELS.LOAD_SHIFTS_ERROR;
       setError(errorMessage);
       toast.error(errorMessage);
-      logger.error('Error loading shifts:', err);
     } finally {
       setIsLoadingShifts(false);
     }
@@ -113,9 +107,8 @@ export function useShiftManagement() {
       setIsLoadingAssignments(true);
       const map = await ShiftService.fetchCurrentAssignments(user.companyId);
       setCurrentAssignments(map);
-      logger.info('Current assignments loaded successfully', { count: map.size });
-    } catch (err) {
-      logger.error('Error loading current assignments:', err);
+    } catch {
+      // Error handled silently
     } finally {
       setIsLoadingAssignments(false);
     }
@@ -222,12 +215,7 @@ export function useShiftManagement() {
 
     setIsUpdating(true);
     
-    try {
-      logger.info('Starting shift update for employees', {
-        employee_count: selectedEmployeeIds.length,
-        shift_id: shiftId,
-        company_id: user.companyId
-      });
+      try {
 
       const response = await ShiftService.bulkAssignShifts(
         selectedEmployeeIds,
@@ -255,14 +243,9 @@ export function useShiftManagement() {
       setSelectedDepartments(new Set());
       closeModal();
 
-      logger.info('Shift update completed', {
-        total: response.totalCount,
-        successful: response.successCount,
-        failed: response.failureCount
-      });
+      
 
-    } catch (err) {
-      logger.error('Error updating shifts:', err);
+    } catch {
       toast.error(SHIFT_LABELS.SHIFT_UPDATE_GENERAL_ERROR);
     } finally {
       setIsUpdating(false);

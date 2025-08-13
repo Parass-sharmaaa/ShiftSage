@@ -1,6 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { OvertimeRequest, OvertimeRequestInsert, OvertimeRequestUpdate } from '@/types/supabase-types'
-import logger from '@/lib/logger';
+;
 
 // We don't need to extend OvertimeRequest since it already has all the fields we need
 type OvertimeHourRecord = OvertimeRequest;
@@ -71,8 +71,7 @@ export async function addOvertimeHours(record: OvertimeHourRecord) {
     if (error) throw error;
     
     return { success: true, data };
-  } catch (error) {
-    logger.error('Error adding overtime hours:', error);
+  } catch {
     return { success: false, error };
   }
 }
@@ -93,8 +92,7 @@ export async function approveOvertimeHours(id: string, approverId?: string, appr
     if (error) throw error;
     
     return { success: true, data };
-  } catch (error) {
-    logger.error('Error approving overtime hours:', error);
+  } catch {
     return { success: false, error };
   }
 }
@@ -117,7 +115,6 @@ export async function rejectOvertimeHours(id: string, approverId?: string, appro
     
     return { success: true, data };
   } catch (error) {
-    logger.error('Error rejecting overtime hours:', error);
     return { success: false, error };
   }
 }
@@ -144,8 +141,7 @@ export async function calculateTotalOvertimeHours(employeeId: string, startDate?
     
     const totalHours = Array.isArray(data) ? data.reduce((sum, record) => sum + parseFloat(record.hours.toString()), 0) : 0;
     return totalHours;
-  } catch (error) {
-    logger.error('Error calculating total overtime hours:', error);
+  } catch {
     return 0;
   }
 }
@@ -169,8 +165,7 @@ export async function getApprovedOvertimeHoursForDate(employeeId: string, date: 
     
     const totalHours = Array.isArray(data) ? data.reduce((sum, record) => sum + parseFloat(record.hours.toString()), 0) : 0;
     return totalHours;
-  } catch (error) {
-    logger.error('Error getting approved overtime hours for date:', error);
+  } catch {
     return 0;
   }
 }

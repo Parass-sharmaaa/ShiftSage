@@ -10,7 +10,7 @@ import { ShiftAssignModalProps, Shift, ShiftCategory } from '@/types/shifts';
 import { groupShiftsByCategory, formatDate } from '@/utils/shiftUtils';
 import { formatDayGroupsForDisplay } from '@/utils/shiftFormUtils';
 import { SHIFT_LABELS } from '@/constants/ui';
-import logger from '@/lib/logger';
+
 
 /**
  * Shift selection form with category and shift dropdowns
@@ -38,16 +38,9 @@ const ShiftSelectionForm = React.memo<{
         const shifts = await ShiftService.fetchShifts(user.companyId);
         const groupedShifts = groupShiftsByCategory(shifts);
         setCategories(groupedShifts);
-        
-        logger.info('Shifts loaded for selection form', { 
-          companyId: user.companyId,
-          categories: groupedShifts.length,
-          totalShifts: shifts.length
-        });
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : 'Failed to load shifts';
         setError(errorMessage);
-        logger.error('Error fetching shifts for selection form:', err);
       } finally {
         setIsLoading(false);
       }
