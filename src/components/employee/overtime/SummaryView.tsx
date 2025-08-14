@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OvertimeRequest } from "@/types/supabase-types"
-import logger from "@/lib/logger";
+
 
 // Define props for SummaryView
 interface SummaryViewProps {
@@ -65,8 +65,8 @@ export function SummaryView({ employeeId, startDate, endDate, searchQuery }: Sum
         if (error) throw error;
         
         setOvertimeHistory(data || []);
-      } catch (error) {
-        logger.error('Error fetching overtime data for summary:', error);
+      } catch {
+        // Error handled silently
       } finally {
         setIsLoading(false);
       }

@@ -1,7 +1,7 @@
 import React, { useMemo, forwardRef, useImperativeHandle } from 'react';
 import { OvertimeRequest } from "@/types";
 import { TrendingUp } from "lucide-react";
-import logger from '@/lib/logger';
+;
 import { cn } from "@/lib/utils";
 import MultiLineChart, { MultiLineChartHandle } from "@/components/ui/MultiLineChart";
 import { ChartConfig } from "@/components/ui/chart";
@@ -35,7 +35,6 @@ const ApprovalStatusBarChart = forwardRef<ApprovalStatusBarChartHandle, Approval
   const { chartData, hasData, approvalRate } = useMemo(() => {
     // Check if we have valid requests data
     if (!requests || requests.length === 0) {
-      logger.info('[ApprovalStatusBarChart] No data found');
       return { chartData: [], hasData: false, approvalRate: 0 };
     }
     
@@ -87,9 +86,8 @@ const ApprovalStatusBarChart = forwardRef<ApprovalStatusBarChartHandle, Approval
           dateMap[dateStr].rejected += 1;
           totalRejected += 1;
         }
-      } catch (error) {
+      } catch {
         // Skip invalid dates
-        logger.error('[ApprovalStatusBarChart] Invalid date:', { error, requestDate });
       }
     });
     
@@ -100,15 +98,7 @@ const ApprovalStatusBarChart = forwardRef<ApprovalStatusBarChartHandle, Approval
     // Debug logging for negative values before transformation
     // This can happen due to data inconsistencies or calculation errors in the source data
     // We handle this by converting negative values to zero to prevent rendering issues
-    const hasNegativeValuesBefore = sortedData.some(item => item.approved < 0 || item.rejected < 0);
-    if (hasNegativeValuesBefore) {
-      const negativeItems = sortedData.filter(item => item.approved < 0 || item.rejected < 0);
-      logger.error('[ApprovalStatusBarChart] Found negative values in source data:', {
-        negativeItems,
-        negativeApproved: negativeItems.map(i => i.approved).filter(v => v < 0),
-        negativeRejected: negativeItems.map(i => i.rejected).filter(v => v < 0)
-      });
-    }
+    // const hasNegativeValuesBefore = sortedData.some(item => item.approved < 0 || item.rejected < 0);
     
     const formattedData = sortedData.map(({ date, approved, rejected }) => ({
       date,

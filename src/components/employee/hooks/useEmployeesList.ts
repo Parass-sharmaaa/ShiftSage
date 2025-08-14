@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { UserRole } from "@/types";
 import { Employee } from "@/pages/employee/hooks/useEmployeeManagement";
 import { useAuth } from "@/contexts/auth"
-import logger from "@/lib/logger";
+
 import { useEmployees } from "@/hooks/useQueryHooks";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
@@ -65,7 +65,6 @@ export function useEmployeesList() {
 
   const handleDepartmentChange = useCallback(async (userId: string, newDepartment: string) => {
     try {
-      logger.debug("Handling department change", { userId, newDepartment });
       
       // Use direct Supabase call
       const { error } = await supabase
@@ -79,15 +78,13 @@ export function useEmployeesList() {
       await queryClient.invalidateQueries({ queryKey: ['employees_infinite'] });
       
       toast.success("User department updated successfully");
-    } catch (error) {
-      logger.error("Error changing department:", { error: String(error) });
+    } catch {
       toast.error("Failed to update department");
     }
   }, [queryClient]);
 
   const addEmployee = useCallback(async (employee: Omit<Employee, "id">) => {
     try {
-      logger.debug("Adding new employee", { employee });
       
       if (!canCreateEmployees) {
         toast.error("You don't have permission to create employees");
@@ -96,7 +93,6 @@ export function useEmployeesList() {
       
       if (!user?.companyId) {
         toast.error("Cannot add employee: Your user profile is missing a company association.");
-        logger.error("Error adding employee: Logged-in user does not have a companyId.");
         return;
       }
 
@@ -120,7 +116,7 @@ export function useEmployeesList() {
         updated_at: new Date().toISOString()
       };
       
-      logger.debug("Inserting employee data", { employeeData });
+      
       
       // Use direct Supabase call
       const { data, error } = await supabase
@@ -129,7 +125,6 @@ export function useEmployeesList() {
         .select();
       
       if (error) {
-        logger.error("Supabase error details:", { error: String(error) });
         throw error;
       }
       
@@ -139,11 +134,9 @@ export function useEmployeesList() {
         toast.success("Employee added successfully");
         setIsNewUserDialogOpen(false);
       }
-    } catch (error: unknown) {
-      // Properly type the error for the logger
-      logger.error("Error adding employee:", { error: String(error) });
-      if (typeof error === "object" && error !== null && "message" in error && typeof (error as { message?: string }).message === "string") {
-        const errMsg = (error as { message?: string }).message;
+    } catch (unknownError: unknown) {
+      if (typeof unknownError === "object" && unknownError !== null && "message" in unknownError && typeof (unknownError as { message?: string }).message === "string") {
+        const errMsg = (unknownError as { message?: string }).message;
         if (errMsg.includes("row-level security policy")) {
           toast.error("Security permissions error: Unable to add employee. Please contact your administrator.");
         } else {

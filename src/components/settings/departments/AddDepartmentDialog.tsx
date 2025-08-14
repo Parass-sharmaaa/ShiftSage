@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Department } from "@/types";
 import { Loader2 } from "lucide-react"
-import logger from '@/lib/logger';
+;
 
 export function AddDepartmentDialog({
   open,
@@ -62,7 +62,6 @@ export function AddDepartmentDialog({
         onOpenChange(false);
       }
     } catch (err: unknown) {
-      logger.error("Error adding department:", err);
       setError(typeof err === 'object' && err && 'message' in err ? (err as { message: string }).message : "Failed to add department");
     } finally {
       setIsSubmitting(false);

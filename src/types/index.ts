@@ -219,12 +219,6 @@ export interface ProductivityMetric {
   unitsProduced: number;
 }
 
-export interface CostAnalysisData {
-  month: string;
-  actualCost: number;
-  budget: number;
-}
-
 export interface AnalyticsSummary {
   totalHours: number;
   averageHours: number;

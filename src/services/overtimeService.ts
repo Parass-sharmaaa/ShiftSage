@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client"
 import { OvertimeRequest, OvertimeStatus } from "@/types"
 import { toast } from "sonner"
-import logger from '@/lib/logger';
+;
 
 // Cache for overtime requests
 let requestsCache: OvertimeRequest[] | null = null;
@@ -14,17 +14,14 @@ export const fetchOvertimeRequests = async () => {
     // Return cached data if available and not expired
     const now = Date.now();
     if (requestsCache && lastFetchTime && now - lastFetchTime < CACHE_EXPIRY_MS) {
-      logger.debug("Using cached overtime requests");
       return requestsCache;
     }
     
-    logger.debug("Fetching overtime requests...")
     const { data, error } = await supabase
       .from('overtime_requests')
       .select('*')
     
     if (error) {
-      logger.error('Error fetching overtime requests:', { error: error.message })
       toast.error('Failed to load overtime requests', {
         description: error.message || 'Please try again or contact support',
       })
@@ -32,7 +29,6 @@ export const fetchOvertimeRequests = async () => {
     }
     
     if (data) {
-      logger.debug("Successfully fetched overtime requests:", { count: data.length })
       
       // Transform and cache the data
       const transformedData = data.map(item => ({
@@ -71,8 +67,7 @@ export const fetchOvertimeRequests = async () => {
     }
     
     return []
-  } catch (error) {
-    logger.error('Unexpected error fetching overtime requests:', error)
+  } catch {
     toast.error('Failed to load overtime requests', {
       description: 'Please try again or contact support',
     })
@@ -83,11 +78,10 @@ export const fetchOvertimeRequests = async () => {
 // Function to invalidate cache
 const invalidateCache = () => {
   try {
-    logger.debug("Invalidating overtime requests cache")
     requestsCache = null;
     lastFetchTime = null;
-  } catch (error) {
-    logger.error("Error invalidating cache:", error)
+  } catch {
+    // Error handled silently
   }
 }
 
@@ -112,7 +106,6 @@ export const fetchEmployeeActiveShiftTimes = async (employeeId: string, date?: D
       .maybeSingle();
     
     if (shiftError) {
-      logger.error('Error fetching employee shift:', { error: shiftError.message });
       return { start_time: null, end_time: null };
     }
     
@@ -134,8 +127,7 @@ export const fetchEmployeeActiveShiftTimes = async (employeeId: string, date?: D
     }
     
     return { start_time: null, end_time: null };
-  } catch (error) {
-    logger.error('Unexpected error fetching employee shift times:', error);
+  } catch {
     return { start_time: null, end_time: null };
   }
 };
@@ -154,7 +146,7 @@ export const submitOvertimeRequest = async (
   }
 ) => {
   try {
-    logger.debug("Submitting overtime request:", { userId, userName, request });
+    
     
     // Get shift times if not provided or override with shift times if requested
     let start_time = request.startTime;
@@ -184,7 +176,6 @@ export const submitOvertimeRequest = async (
       .select();
     
     if (error) {
-      logger.error('Error submitting request:', { error: error.message });
       toast.error('Failed to submit request', {
         description: error.message || 'Please try again',
       });
@@ -193,11 +184,9 @@ export const submitOvertimeRequest = async (
     
     // Invalidate cache after successful submission
     invalidateCache();
-    logger.debug("Request submitted successfully:", { data });
     
     return data;
-  } catch (error) {
-    logger.error('Unexpected error submitting request:', error);
+  } catch {
     toast.error('Failed to submit request', {
       description: 'Please try again or contact support',
     });
@@ -214,7 +203,6 @@ export const updateRequestStatus = async (
   comment: string
 ) => {
   try {
-    logger.debug(`Updating request ${requestId} to status ${status}`)
     const { error } = await supabase
       .from('overtime_requests')
       .update({
@@ -227,7 +215,6 @@ export const updateRequestStatus = async (
       .eq('id', requestId)
     
     if (error) {
-      logger.error(`Error ${status} request:`, { error: error.message })
       toast.error(`Failed to ${status} request`, {
         description: error.message || 'Please try again',
       })
@@ -236,11 +223,9 @@ export const updateRequestStatus = async (
     
     // Invalidate cache after successful update
     invalidateCache();
-    logger.debug("Request updated successfully");
     
     return true
-  } catch (error) {
-    logger.error(`Unexpected error ${status} request:`, error)
+  } catch {
     toast.error(`Failed to ${status} request`, {
       description: 'Please try again or contact support',
     })

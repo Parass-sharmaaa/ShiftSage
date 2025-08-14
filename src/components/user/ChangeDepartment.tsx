@@ -4,7 +4,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner"
-import logger from '@/lib/logger';
+;
 import { SystemUser } from "@/pages/user/hooks/useUserManagement";
 
 interface Department {
@@ -35,8 +35,7 @@ export function ChangeDepartment({ user, onSave, onCancel }: ChangeDepartmentPro
           
         if (error) throw error;
         setDepartments(data || []);
-      } catch (error) {
-        logger.error('Error fetching departments:', error);
+      } catch {
         toast.error('Failed to load departments');
       } finally {
         setIsLoadingDepartments(false);

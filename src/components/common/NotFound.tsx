@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertTriangle, Home, ArrowLeft, RefreshCw } from 'lucide-react';
-import logger from '@/lib/logger';
+;
 
 const NotFound: React.FC = () => {
   const navigate = useNavigate();
@@ -14,17 +14,13 @@ const NotFound: React.FC = () => {
     // Log the 404 for monitoring
     try {
       // Sanitize data before logging
-      const sanitizedPath = location.pathname.replace(/[<>"']/g, '').replace(/&/g, '&amp;').substring(0, 100);
-      const sanitizedSearch = location.search.replace(/[<>"']/g, '').replace(/&/g, '&amp;').substring(0, 100);
-      const sanitizedReferrer = document.referrer.replace(/[<>"']/g, '').replace(/&/g, '&amp;').substring(0, 100);
+      // const sanitizedPath = location.pathname.replace(/[<>"']/g, '').replace(/&/g, '&amp;').substring(0, 100);
+      // const sanitizedSearch = location.search.replace(/[<>"']/g, '').replace(/&/g, '&amp;').substring(0, 100);
+      // const sanitizedReferrer = document.referrer.replace(/[<>"']/g, '').replace(/&/g, '&amp;').substring(0, 100);
       
-      logger.error('404 Page Not Found', { 
-        path: sanitizedPath, 
-        search: sanitizedSearch,
-        referrer: sanitizedReferrer 
-      });
-    } catch (error) {
-      console.error('Failed to log 404 error:', error);
+      // logging removed
+    } catch {
+      // Error handled silently
     }
   }, [location]);
 

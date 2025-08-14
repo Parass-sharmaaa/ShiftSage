@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/componen
 import { OvertimeRequest } from "@/types";
 import { BarChart3, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
-import logger from '@/lib/logger';
+;
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -93,7 +93,7 @@ const MonthlyOvertimeBarChart = forwardRef<MonthlyOvertimeBarChartHandle, Monthl
   const { chartDataHours, chartDataReason, hasDataHours, hasDataReason, totalHours } = useMemo(() => {
     // Check if we have valid requests data
     if (!requests || requests.length === 0) {
-      logger.info('[MonthlyOvertimeBarChart] No data found');
+      
       return {
         chartDataHours: [],
         chartDataReason: [],
@@ -213,8 +213,8 @@ const MonthlyOvertimeBarChart = forwardRef<MonthlyOvertimeBarChartHandle, Monthl
       }
       
       toast.success('Data downloaded successfully');
-    } catch (error) {
-      logger.error('Failed to download chart data:', error);
+    } catch {
+      
       toast.error('Failed to download data');
     }
   };

@@ -181,19 +181,7 @@ export const UpdateShiftPage = React.memo(() => {
       },
       exportRender: (value) => String(value)
     },
-    {
-      key: 'employee_id',
-      header: 'Employee ID',
-      sortable: true,
-      searchable: true,
-      hidden: true, // Hide this since it's shown in the employee name column
-      render: (value) => (
-        <div className="text-center text-muted-foreground font-mono text-sm font-medium">
-          {String(value)}
-        </div>
-      ),
-      exportRender: (value) => String(value)
-    },
+    // Removed Employee ID column (shown beneath name already)
     {
       key: 'department',
       header: 'Department',
@@ -267,7 +255,7 @@ export const UpdateShiftPage = React.memo(() => {
       exportRender: (value) => String(value)
     },
     {
-      key: 'id' as keyof Row,
+      key: 'actions' as unknown as keyof Row,
       header: 'Actions',
       sortable: false,
       searchable: false,

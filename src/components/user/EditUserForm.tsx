@@ -12,7 +12,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import logger from '@/lib/logger';
+;
 import { SystemUser } from "@/pages/user/hooks/useUserManagement";
 import { UserRole } from "@/types";
 
@@ -84,8 +84,7 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
         } else {
           setFormData(prev => ({ ...prev, department: user.department }));
         }
-      } catch (error) {
-        logger.error('Error fetching departments:', error);
+      } catch {
         toast.error('Failed to load departments');
       } finally {
         setIsLoadingDepartments(false);

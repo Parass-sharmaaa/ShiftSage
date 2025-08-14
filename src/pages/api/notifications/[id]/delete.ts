@@ -1,7 +1,7 @@
 // import { NextApiRequest, NextApiResponse } from 'next'
 import { NotificationService } from '@/services/notificationService'
 // import { getSession } from '@supabase/auth-helpers-nextjs'
-import logger from '@/lib/logger';
+;
 
 interface MinimalRequest {
   query: { id?: string };
@@ -38,8 +38,7 @@ export default async function handler(
         res.setHeader('Allow', ['DELETE'])
         return res.status(405).json({ error: `Method ${req.method} Not Allowed` })
     }
-  } catch (error) {
-    logger.error('Notification delete API error:', error)
+  } catch {
     return res.status(500).json({ error: 'Internal Server Error' })
   }
 } 

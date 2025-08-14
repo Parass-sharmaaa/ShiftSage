@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import logger from '@/lib/logger';
+;
 
 interface ThrottledFetchOptions {
   interval?: number; // Minimum time between fetches in ms (default: 5000ms)
@@ -22,7 +22,6 @@ export function useThrottledFetch<T>(
   const {
     interval = 5000,
     initialFetch = true,
-    key = 'default',
     enabled = true
   } = options;
 
@@ -44,14 +43,12 @@ export function useThrottledFetch<T>(
     
     // If a fetch is already in progress and this is a forced refresh,
     // wait for the current fetch to complete instead of skipping
-    if (fetchInProgress.current) {
+      if (fetchInProgress.current) {
       if (force) {
-        logger.debug(`[useThrottledFetch:${key}] Waiting for in-progress fetch to complete before forcing refresh`);
         // Wait a bit and then try again
         await new Promise(resolve => setTimeout(resolve, 100));
         return fetchData(force);
       } else {
-        logger.debug(`[useThrottledFetch:${key}] Fetch already in progress, using existing fetch`);
         return;
       }
     }
@@ -62,7 +59,6 @@ export function useThrottledFetch<T>(
     // If not enough time has passed and this isn't forced, delay instead of skipping
     if (!force && timeSinceLastFetch < interval) {
       const delayTime = interval - timeSinceLastFetch;
-      logger.debug(`[useThrottledFetch:${key}] Throttling fetch for ${delayTime}ms`);
 
       // Add a small delay to prevent overwhelming the API
       if (delayTime > 0) {
@@ -77,7 +73,7 @@ export function useThrottledFetch<T>(
         }
       }
 
-      logger.debug(`[useThrottledFetch:${key}] Starting fetch after ${timeSinceLastFetch}ms`);
+      
     }
 
     try {
@@ -99,7 +95,6 @@ export function useThrottledFetch<T>(
       
       return result;
     } catch (err) {
-      logger.error(`[useThrottledFetch:${key}] Error fetching data:`, err);
       
       // Only update state if component is still mounted
       if (isMounted.current) {
@@ -125,7 +120,7 @@ export function useThrottledFetch<T>(
         }
       }
     }
-  }, [fetchFn, interval, key, enabled]);
+  }, [fetchFn, interval, enabled]);
 
   // Manual refresh function that forces a fetch
   const refresh = useCallback(() => {

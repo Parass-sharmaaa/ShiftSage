@@ -218,8 +218,6 @@ describe('Analytics Component', () => {
     
     // In test environments, React might cause more renders than in production
     // We just want to make sure it's not in an infinite loop
-    const additionalCalls = useEffectSpy.mock.calls.length - callCount;
-    mockLogger.debug('Additional useEffect calls in test', { additionalCalls });
     // Skip this assertion as it's causing test flakiness with the new chart components
     // expect(additionalCalls).toBeLessThan(50);
     

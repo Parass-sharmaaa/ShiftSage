@@ -5,7 +5,6 @@ import { useNavigationHandlers } from "./overtime-handlers/useNavigationHandlers
 import { useOvertime } from "@/contexts/overtime/useOvertime";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom"
-import logger from "@/lib/logger";
 
 interface UseOvertimeFormHandlersProps {
   user: User | null;
@@ -142,9 +141,8 @@ export function useOvertimeFormHandlers({
           onRequestSubmitted(); // Call callback if provided (e.g., close dialog)
         }
       }
-    } catch (error) {
+    } catch {
       // Error is likely already handled/toasted in submitOvertimeRequest
-      logger.error("Error caught in handleSubmit:", error);
     } finally {
       setIsLoading(false);
     }

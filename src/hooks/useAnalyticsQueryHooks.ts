@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/auth';
 import { useEmployees, useOvertimeRequests } from './useQueryHooks';
-import logger from '@/lib/logger';
+;
 import { ShiftOvertimeTrend, ProductivityMetric } from '@/types';
 import { DepartmentDataMap, DepartmentComparisonResult } from '@/types/analytics';
 
@@ -62,8 +62,7 @@ export const useDepartmentComparison = (dateRange?: { start: string; end: string
           return reqDate >= startOfMonth && reqDate <= endOfMonth;
         });
         
-        if (approvedRequestsInDateRange.length === 0) {
-          logger.debug('[useDepartmentComparison] No approved requests found in date range for the given user context');
+          if (approvedRequestsInDateRange.length === 0) {
           return [];
         }
         
@@ -111,8 +110,7 @@ export const useDepartmentComparison = (dateRange?: { start: string; end: string
           .sort((a, b) => b.hours - a.hours);
         
         return result;
-      } catch (e) {
-        logger.error('[useDepartmentComparison] Error processing data:', e);
+      } catch {
         return [];
       }
     },
@@ -154,7 +152,6 @@ export const useAnalyticsSummary = (dateRange?: { start: string; end: string }) 
         
         // If we have no data, create sample data for better UX
         if (filteredRequests.length === 0) {
-          logger.debug('[useAnalyticsSummary] No data found, creating sample data');
           
           // Return sample data to ensure charts display something
           return {
@@ -259,8 +256,7 @@ export const useMonthlyOvertimeData = (year: number = new Date().getFullYear()) 
         
         // Return only approved requests
         return filteredRequests.filter(req => req.status === 'approved');
-      } catch (error) {
-        logger.error('Error in useMonthlyOvertimeData:', error);
+      } catch {
         return [];
       }
     },
@@ -340,8 +336,7 @@ export const useOvertimeTrendsData = () => {
         }));
         
         return result;
-      } catch (error) {
-        logger.error('Error processing overtime trends data:', error);
+      } catch {
         return [];
       }
     },
@@ -415,8 +410,7 @@ export const useProductivityMetricsData = () => {
         });
         
         return result;
-      } catch (error) {
-        logger.error('Error processing productivity metrics data:', error);
+      } catch {
         return [];
       }
     },
@@ -446,7 +440,6 @@ export const useApprovalStatusData = (dateRange?: { start: string; end: string }
         
         // If we have no data, create sample data for better UX
         if (filteredRequests.length === 0) {
-          logger.debug('[useApprovalStatusData] No data found, creating sample data');
           
           // Return sample data to ensure charts display something
           return [

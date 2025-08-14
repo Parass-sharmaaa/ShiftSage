@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { UserProfile, UserRole } from "@/types";
 import { toast } from "sonner"
-import logger from '@/lib/logger';
+;
 
 export const useRoleActions = (
   setUser: React.Dispatch<React.SetStateAction<UserProfile | null>>
@@ -16,7 +16,6 @@ export const useRoleActions = (
         
         toast.success(`Switched to ${role} role`);
       } catch {
-        logger.error('Error switching role');
         toast.error('Failed to switch role');
       }
     }
@@ -53,7 +52,6 @@ export const useRoleActions = (
           .single();
           
         if (error) {
-          logger.error('Error fetching user profile:', { error });
           toast.error('Failed to fetch user data');
           return;
         }
@@ -63,7 +61,7 @@ export const useRoleActions = (
           return;
         }
 
-        logger.info("Found user in profiles table:", profileData);
+        
         
         // Get the company data for the user to ensure analytics work properly
         let companyData = null;
@@ -75,7 +73,6 @@ export const useRoleActions = (
             .single();
             
           companyData = company;
-          logger.info("Retrieved company data for impersonated user:", companyData);
         }
           
         const userData = {
@@ -122,7 +119,6 @@ export const useRoleActions = (
         }
 
       } catch {
-        logger.error('Exception when impersonating user');
         toast.error('Failed to impersonate user');
       }
     } else {

@@ -4,20 +4,18 @@ import { Clock, Coffee, AlertTriangle } from 'lucide-react';
 import { useEmployeeShiftData } from '@/hooks/useEmployeeShiftData';
 import { EmployeeShiftSkeleton } from '@/components/ui/SkeletonLoader';
 import { getShiftDetailsForDay } from '@/utils/shiftFormUtils';
-import logger from '@/lib/logger';
+// logger removed
 
 
 
 interface EmployeeShiftInfoProps {
   employeeId: string | null;
-  employeeName: string;
   otDate?: string; // OT date in YYYY-MM-DD format
   className?: string;
 }
 
 export const EmployeeShiftInfo: React.FC<EmployeeShiftInfoProps> = ({
   employeeId,
-  employeeName,
   otDate,
   className = ''
 }) => {
@@ -64,42 +62,41 @@ export const EmployeeShiftInfo: React.FC<EmployeeShiftInfoProps> = ({
       const diffHours = diffMs / (1000 * 60 * 60);
       
       return `${diffHours.toFixed(1)} hours`;
-    } catch (error) {
-      logger.error('Error calculating shift duration:', error);
+    } catch {
       return '--';
     }
   };
 
   return (
-    <div className={`${className}`}>
+    <div className={`${className} w-full`}>
         {loading ? (
           <EmployeeShiftSkeleton />
         ) : displayError ? (
-          <div className="flex items-center gap-2 py-2">
+          <div className="flex items-center gap-2 py-1">
             <AlertTriangle className="h-4 w-4 text-amber-500 dark:text-amber-400" />
-            <span className="text-sm text-amber-600 dark:text-amber-400">{displayError}</span>
+            <span className="text-xs text-amber-600 dark:text-amber-400">{displayError}</span>
           </div>
         ) : shiftData?.shifts ? (
-          <div className="rounded-md border border-slate-200 dark:border-slate-600 overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-max">
+          <div className="w-full rounded-md border border-slate-200 dark:border-slate-600 overflow-hidden">
+            <div className="w-full">
+              <table className="w-full table-fixed text-xs whitespace-nowrap">
               <thead>
-                <tr className="bg-slate-100/60 dark:bg-slate-700/40 border-b border-slate-200 dark:border-slate-600">
-                  <th className="px-3 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-300">Shift Name</th>
-                  <th className="px-3 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-300">Shift Timing</th>
-                  <th className="px-3 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-300">Total Duration</th>
-                  <th className="px-3 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-300">Break Deduction</th>
+                <tr className="bg-slate-50 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-600">
+                  <th className="px-1.5 py-1 text-left text-[11px] font-medium text-slate-700 dark:text-slate-300">Shift</th>
+                  <th className="px-1.5 py-1 text-left text-[11px] font-medium text-slate-700 dark:text-slate-300">Timing</th>
+                  <th className="px-1.5 py-1 text-left text-[11px] font-medium text-slate-700 dark:text-slate-300">Duration</th>
+                  <th className="px-1.5 py-1 text-left text-[11px] font-medium text-slate-700 dark:text-slate-300">Break</th>
                 </tr>
               </thead>
               <tbody>
                 <tr className="bg-white dark:bg-slate-800/50">
-                  <td className="px-3 py-3">
-                    <Badge variant="secondary" className="px-2 py-1 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-600 text-xs">
+                  <td className="px-1.5 py-1.5">
+                    <Badge variant="secondary" className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-600 text-[11px]">
                       {shiftData.shifts.name}
                     </Badge>
                   </td>
-                  <td className="px-3 py-3">
-                    <div className="flex items-center gap-1 text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <td className="px-1.5 py-1.5">
+                    <div className="flex items-center gap-1 text-xs font-medium text-slate-800 dark:text-slate-200">
                       <Clock className="h-3 w-3 text-slate-600 dark:text-slate-400" />
                       <span>
                         {(() => {
@@ -108,17 +105,13 @@ export const EmployeeShiftInfo: React.FC<EmployeeShiftInfoProps> = ({
                           if (shiftForDate) {
                             return `${formatTime(shiftForDate.start_time)} - ${formatTime(shiftForDate.end_time)}`;
                           }
-                          if (otDate) {
-                            const dayName = new Date(otDate).toLocaleDateString('en-US', { weekday: 'long' });
-                            return `No schedule for ${dayName}`;
-                          }
-                          return 'No schedule for selected date';
+                          return 'No schedule';
                         })()}
                       </span>
                     </div>
                   </td>
-                  <td className="px-3 py-3">
-                    <span className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                  <td className="px-1.5 py-1.5">
+                    <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
                       {(() => {
                         const otDateObj = otDate ? new Date(otDate) : new Date();
                         const shiftForDate = getShiftDetailsForDay(shiftData.shifts.day_time_deduction, otDateObj);
@@ -129,10 +122,10 @@ export const EmployeeShiftInfo: React.FC<EmployeeShiftInfoProps> = ({
                       })()}
                     </span>
                   </td>
-                  <td className="px-3 py-3">
+                  <td className="px-1.5 py-1.5">
                     <div className="flex items-center gap-1">
                       <Coffee className="h-3 w-3 text-orange-600 dark:text-orange-400" />
-                      <span className="text-sm font-medium text-orange-700 dark:text-orange-400">
+                      <span className="text-xs font-medium text-orange-700 dark:text-orange-400">
                         {(() => {
                           const otDateObj = otDate ? new Date(otDate) : new Date();
                           const shiftForDate = getShiftDetailsForDay(shiftData.shifts.day_time_deduction, otDateObj);
@@ -150,9 +143,9 @@ export const EmployeeShiftInfo: React.FC<EmployeeShiftInfoProps> = ({
             </div>
           </div>
         ) : (
-          <div className="flex items-center gap-2 py-2">
+          <div className="flex items-center gap-2 py-1">
             <AlertTriangle className="h-4 w-4 text-amber-500 dark:text-amber-400" />
-            <span className="text-sm text-amber-600 dark:text-amber-400">No active shift assignment found for this employee</span>
+            <span className="text-xs text-amber-600 dark:text-amber-400">No active shift assignment found for this employee</span>
           </div>
         )}
     </div>

@@ -14,7 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Company } from "@/types";
 import { CompanyForm, CompanyFormData } from "./CompanyForm";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import logger from '@/lib/logger';
+;
 
 interface AddCompanyDialogProps {
   onCompanyAdded: (company: Company) => void;
@@ -63,7 +63,6 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
           });
           
           if (authError) {
-            logger.error('Error creating user:', { error: authError.message });
             
             if (authError.message === "Signups not allowed for this instance") {
               // Set flag to show a warning message
@@ -81,15 +80,11 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
             if (userId) {
               try {
                 // First check if profile already exists to prevent duplicates
-                const { data: existingProfile, error: checkError } = await supabase
+                const { data: existingProfile } = await supabase
                   .from('profiles')
                   .select('id')
                   .eq('id', userId)
                   .single();
-                
-                if (checkError && checkError.code !== 'PGRST116') { // PGRST116 means no rows found
-                  logger.error('Error checking existing profile:', { error: checkError.message });
-                }
                 
                 // Only create profile if it doesn't exist
                 if (!existingProfile) {
@@ -103,17 +98,15 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
                   });
                 
                   if (profileError) {
-                    logger.error('Error creating user profile:', { error: profileError.message });
                     toast.error('User created but profile setup failed. Contact support.');
                   }
                 }                
-              } catch (profileException) {
-                logger.error('Exception creating user profile:', { error: profileException.message });
+              } catch {
+                // Profile creation error handled silently
               }
             }
           }
-        } catch (authException) {
-          logger.error('Exception during user creation:', { error: authException.message });
+        } catch {
           toast.error('Failed to create user account');
           setIsSubmitting(false);
           return;
@@ -135,7 +128,6 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
         .select();
       
       if (error) {
-        logger.error('Error adding company:', { error: error.message });
         toast.error('Failed to add company');
         setIsSubmitting(false);
         return;
@@ -155,8 +147,7 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
         
         setIsOpen(false);
       }
-    } catch (error) {
-      logger.error('Exception when adding company:', { error: error.message });
+    } catch {
       toast.error('An error occurred while adding company');
     } finally {
       setIsSubmitting(false);
