@@ -1,5 +1,5 @@
 import { OvertimeRequest, AnalyticsSummary, User } from '@/types'
-import logger from '@/lib/logger';
+;
 
 /**
  * Hook to provide analytics functionality for the overtime context
@@ -122,8 +122,7 @@ export const useAnalytics = (overtimeRequests: OvertimeRequest[], user: User | n
         approvedRequestsThisMonth,
         employeesExceeding104Hours
       };
-    } catch (error) {
-      logger.error("Error calculating analytics summary:", error);
+    } catch {
       return {
         totalHours: 0,
         averageHours: 0,
@@ -166,8 +165,7 @@ export const useAnalytics = (overtimeRequests: OvertimeRequest[], user: User | n
         }
         return total;
       }, 0);
-    } catch (error) {
-      logger.error("Error calculating employee monthly overtime hours:", error);
+    } catch {
       return 0;
     }
   };
@@ -185,8 +183,7 @@ export const useAnalytics = (overtimeRequests: OvertimeRequest[], user: User | n
         { department: 'Maintenance', hours: 198.9, change: 1.5 },
         { department: 'Logistics', hours: 132.5, change: -0.8 }
       ];
-    } catch (error) {
-      logger.error('Error getting department comparison:', error);
+    } catch {
       return [];
     }
   };
@@ -203,8 +200,7 @@ export const useAnalytics = (overtimeRequests: OvertimeRequest[], user: User | n
         { month: 'Mar', morningShift: 35, afternoonShift: 65, nightShift: 70 },
         { month: 'Apr', morningShift: 55, afternoonShift: 50, nightShift: 85 }
       ];
-    } catch (error) {
-      logger.error('Error getting shift overtime trends:', error);
+    } catch {
       return [];
     }
   };
@@ -219,8 +215,7 @@ export const useAnalytics = (overtimeRequests: OvertimeRequest[], user: User | n
         { category: 'Local', value: 65, color: 'hsl(var(--chart-1))' },
         { category: 'Non-Local', value: 35, color: 'hsl(var(--chart-2))' }
       ];
-    } catch (error) {
-      logger.error('Error getting residency data:', error);
+    } catch {
       return [];
     }
   };

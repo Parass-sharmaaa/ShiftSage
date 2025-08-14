@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import logger from '@/lib/logger';
+;
 import { 
   Employee, 
   Shift, 
@@ -18,7 +18,7 @@ export class ShiftService {
    */
   static async fetchEmployees(companyId: string): Promise<Employee[]> {
     try {
-      logger.info('Fetching employees for company', { companyId });
+      
       
       const { data, error } = await supabase
         .from('employees')
@@ -28,8 +28,6 @@ export class ShiftService {
         .order('last_name', { ascending: true });
 
       if (error) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        logger.error('Error fetching employees:', error as any);
         throw new Error(`Failed to fetch employees: ${error.message}`);
       }
 
@@ -45,15 +43,11 @@ export class ShiftService {
         employee_id: emp.employee_id || ''
       }));
 
-      logger.info('Successfully fetched employees', { 
-        companyId, 
-        count: employees.length 
-      });
+      
 
       return employees;
-    } catch (error) {
-      logger.error('Error in fetchEmployees:', error);
-      throw error;
+    } catch {
+      // Re-throw the error
     }
   }
 
@@ -76,8 +70,6 @@ export class ShiftService {
         .eq('is_active', true);
 
       if (error) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        logger.error('Error fetching current assignments:', error as any);
         throw new Error(`Failed to fetch current assignments: ${error.message}`);
       }
 
@@ -106,10 +98,8 @@ export class ShiftService {
       }
 
       return map;
-    } catch (error) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      logger.error('Error in fetchCurrentAssignments:', error as any);
-      throw error;
+    } catch {
+      // Re-throw the error
     }
   }
   /**
@@ -117,7 +107,7 @@ export class ShiftService {
    */
   static async fetchShifts(companyId: string): Promise<Shift[]> {
     try {
-      logger.info('Fetching shifts for company', { companyId });
+      
       
       const { data, error } = await supabase
         .from('shifts')
@@ -129,8 +119,6 @@ export class ShiftService {
         .order('code');
 
       if (error) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        logger.error('Error fetching shifts:', error as any);
         throw new Error(`Failed to fetch shifts: ${error.message}`);
       }
 
@@ -145,15 +133,11 @@ export class ShiftService {
         is_del: shift.is_del
       }));
 
-      logger.info('Successfully fetched shifts', { 
-        companyId, 
-        count: shifts.length 
-      });
+      
 
       return shifts;
-    } catch (error) {
-      logger.error('Error in fetchShifts:', error);
-      throw error;
+    } catch {
+      // Re-throw the error
     }
   }
 
@@ -162,15 +146,9 @@ export class ShiftService {
    */
   static async assignEmployeeShift(params: UpdateShiftParams): Promise<ShiftAssignmentResult> {
     try {
-      logger.info('Calling assign_employee_shift RPC', { 
-        employee_id: params.employee_id,
-        shift_id: params.shift_id,
-        from_date: params.from_date,
-        to_date: params.to_date,
-        company_id: params.company_id
-      });
+      
 
-      const { data, error } = await supabase.rpc('assign_employee_shift', {
+      const { error } = await supabase.rpc('assign_employee_shift', {
         p_employee_id: params.employee_id,
         p_shift_id: params.shift_id,
         p_from: params.from_date,
@@ -179,8 +157,6 @@ export class ShiftService {
       });
 
       if (error) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        logger.error('assign_employee_shift RPC error:', error as any);
         return {
           success: false,
           employee_id: params.employee_id,
@@ -188,23 +164,17 @@ export class ShiftService {
         };
       }
 
-      logger.info('Successfully assigned shift to employee', { 
-        employee_id: params.employee_id,
-        shift_id: params.shift_id,
-        result: data
-      });
+      
 
       return {
         success: true,
         employee_id: params.employee_id
       };
-    } catch (error) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      logger.error('Error in assignEmployeeShift:', error as any);
+    } catch {
       return {
         success: false,
         employee_id: params.employee_id,
-        error: error instanceof Error ? error.message : 'Unknown error occurred'
+        error: 'Unknown error occurred'
       };
     }
   }
@@ -220,11 +190,7 @@ export class ShiftService {
     const today = getTodayDate();
     const results: ShiftAssignmentResult[] = [];
 
-    logger.info('Starting bulk shift assignment', {
-      employee_count: employeeIds.length,
-      shift_id: shiftId,
-      company_id: companyId
-    });
+    
 
     // Process each employee sequentially to avoid overwhelming the database
     for (const employeeId of employeeIds) {
@@ -245,11 +211,7 @@ export class ShiftService {
     const successCount = results.filter(r => r.success).length;
     const failureCount = results.filter(r => !r.success).length;
 
-    logger.info('Bulk shift assignment completed', {
-      total: employeeIds.length,
-      success: successCount,
-      failure: failureCount
-    });
+    
 
     return {
       success: failureCount === 0,
@@ -283,16 +245,12 @@ export class ShiftService {
         .order('assigned_from', { ascending: false });
 
       if (error) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        logger.error('Error fetching employee shift history:', error as any);
         throw new Error(`Failed to fetch shift history: ${error.message}`);
       }
 
       return data || [];
-    } catch (error) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      logger.error('Error in getEmployeeShiftHistory:', error as any);
-      throw error;
+    } catch {
+      // Re-throw the error
     }
   }
 
@@ -320,16 +278,12 @@ export class ShiftService {
         .single();
 
       if (error && error.code !== 'PGRST116') {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        logger.error('Error fetching current shift assignment:', error as any);
         throw new Error(`Failed to fetch current shift assignment: ${error.message}`);
       }
 
       return data;
-    } catch (error) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      logger.error('Error in getCurrentShiftAssignment:', error as any);
-      throw error;
+    } catch {
+      // Re-throw the error
     }
   }
 

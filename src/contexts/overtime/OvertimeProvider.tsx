@@ -1,4 +1,4 @@
-import React, { ReactNode, useMemo, useCallback, useState } from 'react'
+import React, { ReactNode, useMemo, useCallback, useState, useEffect } from 'react'
 import type { OvertimeRequest } from '@/types/supabase-types'
 import { OvertimeContext } from './OvertimeContext'
 import { useAuth } from '@/contexts/auth'
@@ -15,8 +15,9 @@ import { userProfileToUser } from '@/utils/typeAdapters'
 import { toast } from 'sonner'
 import { NotificationService } from '@/services/notificationService'
 import { submitDepartmentOvertimeRequest } from './utils/requestHandlers'
-import logger from '@/lib/logger'
+
 import { useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 
 export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Element {
   const [loading, setLoading] = useState(false);
@@ -50,15 +51,13 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
   const refreshRequests = useCallback(async (): Promise<boolean> => {
     try {
       setLoading(true);
-      logger.error('Refreshing overtime requests');
       
       // Invalidate and immediately refetch
       await queryClient.invalidateQueries({ queryKey: ['overtime_requests'] });
       await queryClient.refetchQueries({ queryKey: ['overtime_requests'] });
       
       return true;
-    } catch (error) {
-      logger.error('Error refreshing overtime requests:', error);
+    } catch {
       toast.error('Failed to refresh overtime requests');
       return false;
     } finally {
@@ -68,6 +67,74 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
   
   // Get the current authenticated user from the auth context
   const { user: authUser } = useAuth();
+  
+  // Prefetch data on login: justification reasons, company holidays, recent unique employees by OT
+  useEffect(() => {
+    // let cancelled = false;
+    const prefetchOnLogin = async () => {
+      try {
+        if (!authUser?.companyId) return;
+        const companyId = authUser.companyId;
+        
+        // Prefetch justification reasons
+        queryClient.prefetchQuery({
+          queryKey: ['overtime_reasons'],
+          queryFn: async () => {
+            const { data, error } = await supabase
+              .from('overtime_reasons')
+              .select('*')
+              .order('main_title', { ascending: true })
+              .order('reason', { ascending: true });
+            if (error) throw error;
+            return data || [];
+          },
+          staleTime: 10 * 60 * 1000,
+        });
+        
+        // Prefetch holidays for this company
+        queryClient.prefetchQuery({
+          queryKey: ['companyHolidays', companyId],
+          queryFn: async () => {
+            const { data, error } = await supabase
+              .from('holidays')
+              .select('*')
+              .eq('company_id', companyId)
+              .eq('is_public', true);
+            if (error) throw error;
+            return data || [];
+          },
+          staleTime: 60 * 60 * 1000,
+        });
+        
+        // Prefetch recent unique employees based on latest overtime requests
+        queryClient.prefetchQuery({
+          queryKey: ['recentOTEmployees', companyId],
+          queryFn: async () => {
+            const { data, error } = await supabase
+              .from('overtime_requests')
+              .select('employee_id, employee_name, submitted_at, employees!overtime_requests_employee_id_fkey(company_id)')
+              .eq('employees.company_id', companyId)
+              .order('submitted_at', { ascending: false })
+              .limit(100);
+            if (error) throw error;
+            const uniqueMap = new Map<string, { employee_id: string; employee_name: string | null }>();
+            (data || []).forEach((row: { employee_id?: string; employee_name?: string | null }) => {
+              const id = row.employee_id as string;
+              if (id && !uniqueMap.has(id)) {
+                uniqueMap.set(id, { employee_id: id, employee_name: row.employee_name || null });
+              }
+            });
+            return Array.from(uniqueMap.values());
+          },
+          staleTime: 30 * 60 * 1000,
+        });
+      } catch {
+        // ignore prefetch errors
+      }
+    };
+    prefetchOnLogin();
+    return () => { /* cancelled = true; */ };
+  }, [authUser?.companyId, queryClient]);
   
   // Prepare user for submission and approval handlers
   const adaptedUser = userProfileToUser(authUser)
@@ -106,8 +173,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
           await NotificationService.deleteNotification(id);
           toast.success('Notification deleted successfully');
           refreshRequests();
-        } catch (error) {
-          logger.error('Error deleting notification:', error);
+        } catch {
           toast.error('Failed to delete notification');
         }
       },
@@ -116,8 +182,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
           await NotificationService.markAsRead(id);
           toast.success('Notification marked as read');
           refreshRequests();
-        } catch (error) {
-          logger.error('Error marking notification as read:', error);
+        } catch {
           toast.error('Failed to mark notification as read');
         }
       },
@@ -129,8 +194,8 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
         requests: Array<Omit<OvertimeRequest, 'id' | 'status' | 'submittedAt' | 'submittedById' | 'submittedByName'>>
       ) => submitDepartmentOvertimeRequest(adaptedUser, employees, overtimeRequests, setOvertimeRequests, requests),
       // TODO: Replace any with correct types. If prepareOvertimeRequest and submitPendingRequest are available, wire them similarly:
-      prepareOvertimeRequest: async () => { logger.error('prepareOvertimeRequest not implemented'); return false; },
-      submitPendingRequest: async () => { logger.error('submitPendingRequest not implemented'); return false; },
+      prepareOvertimeRequest: async () => { return false; },
+      submitPendingRequest: async () => { return false; },
       approveOvertimeRequest: hookApproveOvertimeRequest,
       rejectOvertimeRequest: hookRejectOvertimeRequest,
       approveOvertimeRequestAsVP: hookApproveOvertimeRequestAsVP,

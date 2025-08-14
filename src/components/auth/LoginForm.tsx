@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Eye, EyeOff, Loader2 } from "lucide-react"
-import logger from "@/lib/logger"
+
 
 export function LoginForm() {
   const [email, setEmail] = useState("")
@@ -29,9 +29,7 @@ export function LoginForm() {
         // Toast is handled in auth state change
         navigate(from, { replace: true })
       }
-    } catch (error) {
-      logger.error('Login error:', error)
-    } finally {
+    } catch { /* Error handled silently */ } finally {
       setIsLoading(false)
     }
   }

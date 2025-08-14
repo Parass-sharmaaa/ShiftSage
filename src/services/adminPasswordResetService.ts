@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
+ 
 import { toast } from "sonner";
-import logger from '@/lib/logger';
+;
 
 export const adminPasswordResetService = {
   /**
@@ -10,11 +11,6 @@ export const adminPasswordResetService = {
    */
   resetUserPassword: async (userId: string, newPassword: string): Promise<void> => {
     try {
-      logger.info('Admin attempting to reset password for user:', { 
-        userId,
-        passwordLength: newPassword.length 
-      });
-      
       // Validate inputs before sending to Edge Function
       if (!userId || !newPassword) {
         throw new Error('Missing userId or newPassword');
@@ -32,21 +28,8 @@ export const adminPasswordResetService = {
         }
       });
       
-      logger.debug('Edge Function response:', { 
-        data, 
-        error,
-        hasData: !!data,
-        hasError: !!error 
-      });
-      
       if (error) {
-        logger.error('Admin password reset failed - Edge Function error:', { 
-          error: error.message,
-          context: error.context,
-          userId,
-          timestamp: new Date().toISOString(),
-          errorDetails: JSON.stringify(error, null, 2)
-        });
+        
         
         // Handle specific error cases with better user feedback
         if (error.message.includes('User not found') || error.message.includes('Target user not found')) {
@@ -63,10 +46,6 @@ export const adminPasswordResetService = {
           toast.error('Server configuration issue. Please contact support.');
         } else if (error.message.includes('Edge Function returned a non-2xx status code')) {
           // This is the main error we're trying to fix
-          logger.error('Edge Function non-2xx status - detailed error:', { 
-            error,
-            fullError: JSON.stringify(error, null, 2)
-          });
           toast.error(`Password reset failed: ${error.message}. Check console for details.`);
         } else {
           toast.error(`Failed to reset password: ${error.message}`);
@@ -75,36 +54,17 @@ export const adminPasswordResetService = {
       }
 
       if (data?.error) {
-        logger.error('Admin password reset failed - Data error:', { 
-          error: data.error,
-          data,
-          userId,
-          timestamp: new Date().toISOString()
-        });
         toast.error(`Failed to reset password: ${data.error}`);
         throw new Error(data.error);
       }
       
       if (data?.success) {
-        logger.info('Admin password reset successful:', { 
-          userId,
-          message: data.message 
-        });
         toast.success('Password has been reset successfully!');
       } else {
-        logger.info('Unexpected response format:', { data });
         toast.success('Password reset completed!');
       }
       
     } catch (error) {
-      logger.error('Admin password reset exception:', { 
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : 'No stack trace',
-        userId,
-        timestamp: new Date().toISOString(),
-        errorType: typeof error,
-        errorConstructor: error?.constructor?.name
-      });
       
       // Only show generic message if we haven't already shown a specific one
       const errorMessage = error instanceof Error ? error.message : String(error);

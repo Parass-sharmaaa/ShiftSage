@@ -12,7 +12,6 @@ interface EmployeeSearchSelectProps {
   onChange: (employee: User | null) => void;
   userRole?: UserRole;
   userDepartment?: string[];
-  overtimeStats?: Record<string, number>;
   disabled?: boolean;
   open?: boolean;
 }
@@ -48,7 +47,6 @@ export function EmployeeSearchSelect({
   onChange, 
   userRole,
   userDepartment,
-  overtimeStats = {},
   disabled = false,
   open = false
 }: EmployeeSearchSelectProps) {

@@ -1,5 +1,4 @@
 import { supabase } from "@/integrations/supabase/client"
-import logger from "@/lib/logger"
 
 export async function getCompanyMaxOvertimeHours(): Promise<number> {
   try {
@@ -11,8 +10,7 @@ export async function getCompanyMaxOvertimeHours(): Promise<number> {
     if (error) throw error;
     
     return settingsData && settingsData[0]?.max_overtime_hours || 104;
-  } catch (error) {
-    logger.error("Error fetching company settings:", error);
+  } catch {
     return 104; // Default fallback
   }
 }

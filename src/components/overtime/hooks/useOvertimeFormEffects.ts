@@ -3,7 +3,7 @@ import { User, Shift } from "@/types"
 import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { useEmployees } from "@/contexts/employees"
 import { toast } from "sonner"
-import logger from '@/lib/logger';
+;
 
 
 interface UseOvertimeFormEffectsProps {
@@ -64,10 +64,8 @@ export function useOvertimeFormEffects({
     
     const loadEmployeesAndShifts = async () => {
       try {
-        logger.info('[useOvertimeFormEffects] Loading employees and shifts from centralized context');
         
         if (!user) {
-          logger.error('[useOvertimeFormEffects] No user available, skipping employee fetch');
           return;
         }
         
@@ -79,32 +77,28 @@ export function useOvertimeFormEffects({
         
         if (user.role === 'department_head' && user.department && user.department.length > 0) {
           const primaryDepartment = user.department[0];
-          logger.info(`[useOvertimeFormEffects] Getting employees for department: ${primaryDepartment} (Primary for DH with ${user.department.length} depts)`);
           employeesToUse = getEmployeesByDepartment(primaryDepartment);
-          logger.info(`[useOvertimeFormEffects] Got ${employeesToUse.length} department employees from context for ${primaryDepartment}`);
+          
         } else if (['plant_manager', 'hr', 'super_admin'].includes(user.role)) {
-          logger.info('[useOvertimeFormEffects] Using all employees from context');
           employeesToUse = contextEmployees;
-          logger.info(`[useOvertimeFormEffects] Got ${employeesToUse.length} employees from context`);
+          
         } else {
-          logger.error(`[useOvertimeFormEffects] User role ${user.role} not handled for employee access`);
+          // no-op for other roles
         }
         
         if (mounted) {
           // Set employees from the centralized context
           deps.setEmployees(employeesToUse);
-          logger.info(`[useOvertimeFormEffects] Set ${employeesToUse.length} employees in form state`);
-          logger.debug('Employees for form:', { employees: employeesToUse });
           
+           
           // Fetch shifts
           const availableShifts = await deps.getShifts();
           deps.setShifts(availableShifts);
-          logger.info(`[useOvertimeFormEffects] Set ${availableShifts.length} shifts in state`);
+          
         }
-      } catch (err) {
+      } catch {
         if (mounted) {
           toast.error("Failed to load employee data. Please refresh the page.");
-          logger.error('[useOvertimeFormEffects] Error loading form data:', { error: err });
           // Reset the flag so we can try again
           dataLoadedRef.current = false;
         }
@@ -155,8 +149,7 @@ export function useOvertimeFormEffects({
       } else {
         setHours('0.0');
       }
-    } catch (error) {
-      logger.error('Error calculating hours:', { error });
+    } catch {
       toast.error("Failed to calculate hours");
       setHours('0.0');
     }
@@ -169,9 +162,8 @@ export function useOvertimeFormEffects({
       if (!selectedEmployeeId || !hours) return;
       const eligibilityCheck = await checkEmployeeOvertimeEligibility(selectedEmployeeId, parseFloat(hours || "0"));
       setRequiresSuperAdminApproval(!!eligibilityCheck.requiresVPApproval);
-    } catch (err) {
+    } catch {
       toast.error("Failed to verify overtime eligibility");
-      logger.error('[useOvertimeFormEffects] Error checking eligibility:', err);
     }
   }, [selectedEmployeeId, hours, checkEmployeeOvertimeEligibility, setRequiresSuperAdminApproval]);
 

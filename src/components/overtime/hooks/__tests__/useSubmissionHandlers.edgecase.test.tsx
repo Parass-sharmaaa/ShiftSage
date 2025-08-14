@@ -44,7 +44,7 @@ jest.mock('../overtime-handlers/useNavigationHandlers', () => ({
 }));
 
 // Import logger after mocking (commented out as not used in current tests)
-// import logger from '@/lib/logger';
+// ;
 
 describe('useSubmissionHandlers - Edge Cases', () => {
   const mockProps = {

@@ -5,7 +5,7 @@ import { OvertimeTrend } from "@/types"
 import { Skeleton } from "@/components/ui/skeleton"
 import { eachMonthOfInterval, startOfMonth, endOfMonth, addMonths, format } from "date-fns"
 import { toast } from "sonner"
-import logger from '@/lib/logger'
+
 
 interface OvertimeStatisticsProps {
   data: OvertimeTrend[]
@@ -30,7 +30,7 @@ const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>)
 };
 
 const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = false }: OvertimeStatisticsProps) {
-  logger.debug("OvertimeStatistics rendering with data", { data });
+  
 
   // Memoize the sorted data to prevent unnecessary re-calculations
   const chartData = useMemo(() => {
@@ -43,7 +43,7 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
         end: endOfMonth(now)
       })
       
-      logger.debug("Processing months", { months: months.map(m => format(m, "MMM")) });
+       
       
       // Create a map of month abbreviation to hours from the input data
       const monthHoursMap: Record<string, number> = {}
@@ -71,10 +71,9 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
               hours = d.value;
             }
             
-            if (monthStr && hours > 0) {
-              monthHoursMap[monthStr] = (monthHoursMap[monthStr] || 0) + hours;
-              logger.debug(`Added ${hours} hours for month ${monthStr}`);
-            }
+             if (monthStr && hours > 0) {
+               monthHoursMap[monthStr] = (monthHoursMap[monthStr] || 0) + hours;
+             }
           }
         });
       }
@@ -88,10 +87,9 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
         };
       });
       
-      logger.debug("Final chart data:", { formattedData });
+      
       return formattedData;
-    } catch (error) {
-      logger.error("Error generating chart data:", error)
+    } catch {
       toast.error("Failed to generate overtime statistics")
       return []
     }
@@ -99,7 +97,7 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
   
   // Check if we have any data with hours > 0
   const hasData = chartData.some(item => item.hours > 0);
-  logger.debug("Has data:", { hasData });
+  
   
   return (
     <Card>

@@ -70,3 +70,23 @@
   - **Break Hours Integration**: Shows break deduction time from shifts table for accurate overtime calculations
   - **Responsive Design**: Works seamlessly across different screen sizes
   - **Loading States**: Shows loading spinner while fetching shift data
+
+## Current Tasks
+
+### Holiday Overtime Feature Implementation (2025-01-27)
+- **Status**: Completed
+- **Description**: Implemented holiday detection and special overtime handling for public holidays
+- **Core Components**: 
+  - src/utils/holidayUtils.ts (new holiday utility functions)
+  - src/components/overtime/hooks/useOvertimeRequestForm.ts (holiday state and logic)
+  - src/components/overtime/NewOvertimeRequestModal.tsx (holiday UI display)
+  - tableSchemas.ts (updated with holidays table)
+- **Key Features**: 
+  - **Holiday Detection**: Automatically checks if selected OT date is a public holiday
+  - **Skip Shift Collision**: No shift overlap validation on holidays since all hours are overtime
+  - **Holiday Message**: Shows holiday name and "all hours are overtime" message
+  - **Visual Indicators**: Holiday badge in shift information section
+  - **Company-Specific**: Holidays are filtered by company_id for data isolation
+- **Progress**: [x] Create holiday utility functions [x] Add holiday state to overtime form hook [x] Integrate holiday check with date selection [x] Skip shift collision validation on holidays [x] Add holiday UI indicators and messages [x] Update table schemas [x] Test holiday functionality [x] Document changes in functionality-breakdowns.md
+
+### Fix Shift Settings - Remove Existing Shift Names from Add Shift Dialog (2025-01-27)

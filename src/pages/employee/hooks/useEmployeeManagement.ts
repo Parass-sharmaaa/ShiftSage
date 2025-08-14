@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo } from "react";
 import { toast } from "sonner";
 import { UserRole } from "@/types";
 import { supabase } from "@/integrations/supabase/client"
-import logger from '@/lib/logger';
+;
 import { useEmployees } from "@/hooks/useQueryHooks";
 import { adminPasswordResetService } from "@/services/adminPasswordResetService";
 
@@ -93,43 +93,36 @@ export function useEmployeeManagement() {
 
   // Employee action handlers
   const viewEmployeeProfile = useCallback((employee: Employee) => {
-    logger.debug('Opening employee profile dialog', { employee });
     setSelectedEmployee(employee);
     setIsProfileDialogOpen(true);
   }, []);
 
   const handleEditUser = useCallback((employee: Employee) => {
-    logger.debug('Opening edit employee dialog', { employee });
     setSelectedEmployee(employee);
     setIsEditDialogOpen(true);
   }, []);
 
   const viewOvertimeHistory = useCallback((employee: Employee) => {
-    logger.debug('Opening overtime history dialog', { employee });
     setSelectedEmployee(employee);
     setIsOvertimeDialogOpen(true);
   }, []);
 
   const openChangeDepartmentDialog = useCallback((employee: Employee) => {
-    logger.debug('Opening change department dialog', { employee });
     setSelectedEmployee(employee);
     setIsChangeDeptDialogOpen(true);
   }, []);
 
   const openChangeStatusDialog = useCallback((employee: Employee) => {
-    logger.debug('Opening change status dialog', { employee });
     setSelectedEmployee(employee);
     setIsChangeStatusDialogOpen(true);
   }, []);
 
   const openNewUserDialog = useCallback(() => {
-    logger.debug('Opening new user dialog');
     setSelectedEmployee(null);
     setIsNewUserDialogOpen(true);
   }, []);
 
   const handlePasswordReset = useCallback((employee: Employee) => {
-    logger.debug('Opening password reset dialog', { employee });
     setPasswordResetEmployee(employee);
     setIsPasswordResetDialogOpen(true);
   }, []);
@@ -141,7 +134,6 @@ export function useEmployeeManagement() {
   // Data update handlers
   const saveEditedUser = async (updatedEmployee: Employee) => {
     try {
-      logger.debug('Saving edited employee', { updatedEmployee });
       // Split the name into first and last name
       const nameParts = updatedEmployee.name.split(' ');
       const firstName = nameParts[0];
@@ -173,7 +165,6 @@ export function useEmployeeManagement() {
 
   const saveDepartmentChange = async (userId: string, newDepartment: string) => {
     try {
-      logger.debug('Saving department change', { userId, newDepartment });
       
       // Handle the display message appropriately based on department value
       const displayDepartment = newDepartment === "" ? "Unassigned" : newDepartment;
@@ -189,15 +180,13 @@ export function useEmployeeManagement() {
       await refetchEmployeeListFromQueryHook();
       setIsChangeDeptDialogOpen(false);
       toast.success(`Department changed to ${displayDepartment} successfully`);
-    } catch (error) {
-      logger.error('Failed to change department', { error });
+    } catch {
       toast.error('Failed to change department');
     }
   };
 
   const saveStatusChange = async (userId: string, newStatus: string) => {
     try {
-      logger.debug('Saving status change', { userId, newStatus });
       const { error } = await supabase
         .from('employees')
         .update({ status: newStatus })
@@ -215,7 +204,6 @@ export function useEmployeeManagement() {
   const deleteUser = async (userId: string) => {
     try {
       if (confirm("Are you sure you want to delete this employee?")) {
-        logger.debug('Deleting user', { userId });
         const { error } = await supabase
           .from('employees')
           .delete()
@@ -232,7 +220,6 @@ export function useEmployeeManagement() {
 
   // Dialog close handlers with consistent pattern
   const handleProfileDialogClose = (open: boolean) => {
-    logger.debug('Profile dialog state change', { open });
     if (!open) {
       setSelectedEmployee(null);
     }
@@ -240,7 +227,6 @@ export function useEmployeeManagement() {
   };
 
   const handleEditDialogClose = (open: boolean) => {
-    logger.debug('Edit dialog state change', { open });
     if (!open) {
       setSelectedEmployee(null);
     }
@@ -248,7 +234,6 @@ export function useEmployeeManagement() {
   };
 
   const handleOvertimeDialogClose = (open: boolean) => {
-    logger.debug('Overtime dialog state change', { open });
     if (!open) {
       setSelectedEmployee(null);
     }
@@ -256,7 +241,6 @@ export function useEmployeeManagement() {
   };
 
   const handleChangeDeptDialogClose = (open: boolean) => {
-    logger.debug('Change department dialog state change', { open });
     if (!open) {
       setSelectedEmployee(null);
     }
@@ -264,7 +248,6 @@ export function useEmployeeManagement() {
   };
 
   const handleChangeStatusDialogClose = (open: boolean) => {
-    logger.debug('Change status dialog state change', { open });
     if (!open) {
       setSelectedEmployee(null);
     }
@@ -272,13 +255,11 @@ export function useEmployeeManagement() {
   };
 
   const handleNewUserDialogClose = (open: boolean) => {
-    logger.debug('New User dialog state change', { open });
     // No selected employee to clear for new user dialog
     setIsNewUserDialogOpen(open);
   };
 
   const handlePasswordResetDialogClose = (open: boolean) => {
-    logger.debug('Password reset dialog state change', { open });
     if (!open) {
       setPasswordResetEmployee(null);
     }

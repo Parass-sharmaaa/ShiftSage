@@ -4,7 +4,7 @@ import TopNavbar from "../layout/TopNavbar";
 import Sidebar from "../layout/Sidebar";
 import { useAuth } from "@/contexts/auth";
 import { Loader2 } from "lucide-react"
-import logger from '@/lib/logger';
+;
 
 export function AppLayout() {
   const { isAuthenticated, user, isLoadingAuth } = useAuth();
@@ -32,14 +32,6 @@ export function AppLayout() {
   const pageTitle = routeTitleMap[location.pathname] || "ShiftSage";
 
   useEffect(() => {
-    // Log auth state for debugging
-    logger.error("AppLayout: Auth state:", { 
-      isAuthenticated, 
-      isLoadingAuth,
-      userRole: user?.role,
-      path: location.pathname
-    });
-    
     // Only redirect when we're sure auth is done loading and user is not authenticated
     if (!isLoadingAuth && !isAuthenticated) {
       navigate('/login', { state: { from: location } });

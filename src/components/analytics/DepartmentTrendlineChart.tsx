@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/componen
 import { OvertimeRequest } from "@/types";
 import { TrendingUp } from "lucide-react";
 import { toast } from "sonner";
-import logger from '@/lib/logger';
+;
 import { cn } from "@/lib/utils";
 import ExportButton from "@/components/ui/ExportButton";
 import InteractiveBarChart from "@/components/ui/InteractiveBarChart";
@@ -61,7 +61,7 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
   const { chartData, departments, chartConfig, hasData } = useMemo(() => {
     // Check if we have valid requests data
     if (!requests || requests.length === 0) {
-      logger.info('[DepartmentTrendlineChart] No data found');
+      
       return {
         chartData: [],
         departments: [],
@@ -221,8 +221,8 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
       document.body.removeChild(link);
       
       toast.success('Data downloaded successfully');
-    } catch (error) {
-      logger.error('Failed to download chart data:', error);
+    } catch {
+      
       toast.error('Failed to download data');
     }
   };

@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { UserProfile, UserRole } from "@/types";
 import { User as SupabaseUser } from "@supabase/supabase-js";
 import { toast } from "sonner"
-import logger from '@/lib/logger';
+;
 
 export const useProfileFetching = (logout: () => Promise<void>) => {
   const fetchUserProfile = async (supabaseUser: SupabaseUser) => {
@@ -13,13 +13,11 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
       });
       
       if (rpcError || !rpcData || rpcData.length === 0) {
-        logger.error('Profile RPC error:', { rpcError });
         toast.error('Profile not found. Please contact support.');
         await logout();
         return null;
       }
       
-      logger.info('Fetched user role:', rpcData[0].role);
       
       // Since we have the profile basics from the RPC, now get company information
       const userRole = (rpcData[0].role as UserRole) || 'employee';
@@ -48,8 +46,8 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
             }
           }
         }
-      } catch (error) {
-        logger.error('Error fetching company info:', { error });
+      } catch {
+        // Error handled silently
       }
       
       // Now fetch additional profile data - this works because we have our own profile in RLS
@@ -98,8 +96,7 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
       }
       
       return userProfile;
-    } catch (error) {
-      logger.error('Unexpected error fetching profile:', { error });
+    } catch {
       toast.error('An unexpected error occurred. Please try again.');
       await logout();
       return null;

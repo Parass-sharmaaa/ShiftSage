@@ -12,7 +12,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import logger from '@/lib/logger';
+;
 import { useAuth } from "@/contexts/auth";
 
 const statuses = [
@@ -105,7 +105,6 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
   useEffect(() => {
     const fetchDepartments = async () => {
       if (!user?.companyId) {
-        logger.info('No company ID available, skipping department fetch');
         return;
       }
       
@@ -132,8 +131,7 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
         } else {
           setFormData(prev => ({ ...prev, department: "" })); // Default to empty if not found
         }
-      } catch (error) {
-        logger.error('Error fetching departments:', error);
+      } catch {
         toast.error('Failed to load departments');
       } finally {
         setIsLoadingDepartments(false);
@@ -145,7 +143,6 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
   useEffect(() => {
     const fetchShifts = async () => {
       if (!user?.companyId) {
-        logger.info('No company ID available, skipping shifts fetch');
         return;
       }
       
@@ -171,8 +168,7 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
         } else {
           setFormData(prev => ({ ...prev, shift: "" })); // Default to empty if not found
         }
-      } catch (error) {
-        logger.error('Error fetching shifts:', error);
+      } catch {
         toast.error('Failed to load shifts');
       } finally {
         setIsLoadingShifts(false);
@@ -257,7 +253,7 @@ export function EditEmployeeForm({ employee, onSave, onCancel }: EditEmployeeFor
       }
     }
 
-    logger.debug("Submitting changed data", { changedData });
+    
     if (Object.keys(changedData).length > 0) { 
       onSave({
         id: employee.id,

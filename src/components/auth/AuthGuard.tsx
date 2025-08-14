@@ -3,7 +3,7 @@ import { useAuth } from "@/contexts/auth"
 import { Navigate, useLocation } from "react-router-dom"
 import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
-import logger from '@/lib/logger';
+;
 
 interface AuthGuardProps {
   children: ReactNode
@@ -20,10 +20,6 @@ export function AuthGuard({
   const location = useLocation()
 
   useEffect(() => {
-    logger.debug("Auth Guard: Path:", { pathname: location.pathname });
-    logger.debug("Auth Guard: User role:", { role: user?.role });
-    logger.debug("Auth Guard: Allowed roles:", { allowedRoles });
-    logger.debug("Auth Guard: Is authenticated:", { isAuthenticated });
   }, [isAuthenticated, user, location.pathname, allowedRoles]);
 
   // Show loading state while authentication is being checked
@@ -40,7 +36,6 @@ export function AuthGuard({
 
   // Redirect to login if not authenticated and auth is required
   if (requireAuth && !isAuthenticated) {
-    logger.error("Auth Guard: Redirecting to login - not authenticated", { pathname: location.pathname });
     
     // Only log the error, no toast message
     return <Navigate to="/login" state={{ from: location }} replace />
@@ -48,14 +43,11 @@ export function AuthGuard({
 
   // Redirect to dashboard if authenticated and trying to access auth pages
   if (!requireAuth && isAuthenticated) {
-    logger.error("Auth Guard: Redirecting to dashboard - already authenticated", { pathname: location.pathname });
     return <Navigate to="/" replace />
   }
 
   // For routes that require role-based access
   if (requireAuth && isAuthenticated && allowedRoles && user && !allowedRoles.includes(user.role)) {
-    logger.error("Auth Guard: Access denied due to role restrictions", { userRole: user.role, allowedRoles });
-    logger.debug("User role:", { userRole: user.role, allowedRoles });
     toast.error("You don't have permission to access this page");
     return <Navigate to="/" replace />
   }

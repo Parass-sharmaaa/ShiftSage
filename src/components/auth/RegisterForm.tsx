@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Eye, EyeOff } from "lucide-react"
 import { toast } from "sonner"
-import logger from "@/lib/logger"
+
 
 export function RegisterForm() {
   const [name, setName] = useState("")
@@ -32,8 +32,8 @@ export function RegisterForm() {
     try {
       await register(email, password, name)
       navigate('/login')
-    } catch (error) {
-      logger.error('Registration error:', error)
+    } catch {
+      // Error handled silently
     } finally {
       setIsLoading(false)
     }

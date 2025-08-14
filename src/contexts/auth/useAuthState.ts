@@ -6,7 +6,7 @@ import { Session } from "@supabase/supabase-js";
 import { AuthState } from "./types";
 import { useAuthActions } from "./useAuthActions";
 import { toast } from "sonner"
-import logger from '@/lib/logger';
+;
 
 // Check if we're in a test environment - function to allow dynamic checking
 const isTestEnvironment = () => process.env.NODE_ENV === 'test';
@@ -126,7 +126,6 @@ export const useAuthState = (): [
                   setUser(null);
                 } else {
                   // Show error but do not log out
-                  logger.error('Error processing user profile:', error);
                 }
               } finally {
                 setIsLoadingAuth(false);
@@ -186,7 +185,7 @@ export const useAuthState = (): [
                 setIsAuthenticated(false);
                 setUser(null);
               } else {
-                logger.error('Error processing initial user profile:', error);
+                // Error handled silently
               }
             } finally {
               setIsLoadingAuth(false);
@@ -209,20 +208,17 @@ export const useAuthState = (): [
       
       // Initial auth check is complete
       setIsInitialAuthCheck(false);
-    }).catch(error => {
-      logger.error('Failed to get initial session:', error);
+    }).catch(() => {
       setIsLoadingAuth(false);
       setIsInitialAuthCheck(false);
     });
       } else {
         // Log error and complete auth check
-        logger.error('getSession is not available');
         setIsLoadingAuth(false);
         setIsInitialAuthCheck(false);
       }
-    } catch (error) {
+    } catch {
       // Handle any unexpected errors during setup
-      logger.error('Error setting up auth state:', error);
       setIsLoadingAuth(false);
       setIsInitialAuthCheck(false);
     }

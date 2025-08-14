@@ -14,7 +14,7 @@ import {   Select,   SelectContent,   SelectItem,   SelectTrigger,   SelectValue
 import { supabase } from "@/integrations/supabase/client";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/auth"
-import logger from '@/lib/logger';
+;
 import { Employee as ImportedEmployeeType } from "@/pages/employee/hooks/useEmployeeManagement"; // Import the correct Employee type
 
 // Custom hook for handling loading timeouts
@@ -41,7 +41,6 @@ const useLoadingTimeout = (initialState = false, timeoutDuration = 20000) => { /
       if (isLoadingRef.current) {
         setIsLoading(false);
         // Only show timeout error if we're still in a loading state
-        logger.error('Loading timeout occurred:', { errorMessage });
         toast.error(errorMessage, {
           description: "This might be due to network issues. Please try again."
         });
@@ -193,15 +192,14 @@ export const AddEmployeeDialog = ({
           .limit(1);
           
         if (error) {
-          logger.error('Error fetching company ID:', { error });
           return;
         }
         
         if (data && data.length > 0) {
           setCompanyId(data[0].id);
         }
-      } catch (error) {
-        logger.error('Error in fetchCompanyId:', error);
+      } catch {
+        // Error handled silently
       }
     };
     
@@ -217,7 +215,7 @@ export const AddEmployeeDialog = ({
     
     const fetchDepartments = async () => {
       try {
-        logger.debug('Fetching departments for company ID', { companyId });
+        
         
         // Start loading with timeout
         startLoadingDepartments('Department loading is taking longer than expected. Please check your connection and try again.');
@@ -229,13 +227,12 @@ export const AddEmployeeDialog = ({
           .order('name'); // Add ordering for consistent results
           
         if (error) {
-          logger.error('Department fetch error:', { message: error.message, code: error.code });
           throw new Error(`Failed to fetch departments: ${error.message}`);
         }
         
         const departmentData = data || [];
         setDepartments(departmentData);
-        logger.debug('Fetched departments successfully', { count: departmentData.length });
+        
         
         // Set default department if available and not already set
         if (departmentData.length > 0 && !newEmployee.department) {
@@ -246,7 +243,6 @@ export const AddEmployeeDialog = ({
         }
         
       } catch (error) {
-        logger.error('Error fetching departments:', error);
         const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
         toast.error(`Failed to load departments: ${errorMessage}`, {
           description: "Please try refreshing the dialog or check your network connection."
@@ -280,8 +276,8 @@ export const AddEmployeeDialog = ({
         if (!error && data && data.length > 0) {
           setAcceptedDomains(data[0].domains || []);
         }
-      } catch (error) {
-        logger.error('Error fetching company domains:', error);
+      } catch {
+        // Error handled silently
       }
     }
     
@@ -338,12 +334,12 @@ export const AddEmployeeDialog = ({
         status: newEmployee.status,
         residency: newEmployee.residency,
         worker_type: newEmployee.worker_type,
+        shift: '',
       };
       
       onAddEmployee(employeePayload);
       
-    } catch (error) {
-      logger.error("Error in createNewEmployee:", error);
+    } catch {
       toast.error("An unexpected error occurred");
     } finally {
       setIsSubmitting(false);

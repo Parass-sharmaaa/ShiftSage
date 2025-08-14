@@ -4,7 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Login from '@/pages/auth/Login';
 import { AuthProvider } from '@/contexts/auth';
-import logger from '@/lib/logger';
+;
 import { supabase } from '@/integrations/supabase/client';
 
 // Mock react-router-dom
@@ -126,13 +126,6 @@ describe('FT-001: Login with Valid Credentials for All User Roles', () => {
           password
         });
       });
-
-      // Step 5: Check dashboard loads correctly
-      // Step 6: Verify role-appropriate menu items appear  
-      // Note: These would be tested in integration tests with actual navigation
-      
-      // Verify no errors occurred
-      expect(logger.error).not.toHaveBeenCalled();
     });
   });
 }); 

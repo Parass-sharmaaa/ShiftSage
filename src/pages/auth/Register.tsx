@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { toast } from "sonner"
-import logger from '@/lib/logger';
+;
 
 const Register = () => {
   const [name, setName] = useState("");
@@ -38,8 +38,7 @@ const Register = () => {
     try {
       await register(email, password, name);
       navigate("/login");
-    } catch (error) {
-      logger.error("Registration failed:", error);
+    } catch {
       toast.error("Registration failed. Please try again.");
     } finally {
       setIsLoading(false);

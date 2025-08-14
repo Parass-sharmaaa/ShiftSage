@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { User, OvertimeRequest, OvertimeStatus } from '@/types'
 import { supabase } from '@/integrations/supabase/client'
-import logger from '@/lib/logger';
+;
 
 type SetOvertimeRequestsAction = React.Dispatch<React.SetStateAction<OvertimeRequest[]>>
 
@@ -130,13 +130,11 @@ export function useApprovalHandlers(
       toast.success("Request approved successfully");
       
       // Refresh the requests list in the background
-      fetchRequests().catch(error => {
-        logger.error('Error refreshing requests after approval:', error);
+      fetchRequests().catch(() => {
       });
       
       return true;
-    } catch (error) {
-      logger.error('Error approving request:', { error: error instanceof Error ? error.message : String(error) });
+    } catch {
       if (error instanceof Error && error.message.includes('network')) {
         toast.error("Network error - please check your connection");
       } else {
@@ -214,13 +212,11 @@ export function useApprovalHandlers(
       toast.success("Request rejected successfully");
       
       // Refresh the requests list in the background
-      fetchRequests().catch(error => {
-        logger.error('Error refreshing requests after rejection:', error);
+      fetchRequests().catch(() => {
       });
       
       return true;
-    } catch (error) {
-      logger.error('Error rejecting request:', { error: error instanceof Error ? error.message : String(error) });
+    } catch {
       if (error instanceof Error && error.message.includes('network')) {
         toast.error("Network error - please check your connection");
       } else {
@@ -298,13 +294,11 @@ export function useApprovalHandlers(
       toast.success("Request approved successfully");
       
       // Refresh the requests list in the background
-      fetchRequests().catch(error => {
-        logger.error('Error refreshing requests after VP approval:', error);
+      fetchRequests().catch(() => {
       });
       
       return true;
-    } catch (error) {
-      logger.error('Error approving request as VP:', { error: error instanceof Error ? error.message : String(error) });
+    } catch {
       if (error instanceof Error && error.message.includes('network')) {
         toast.error("Network error - please check your connection");
       } else {

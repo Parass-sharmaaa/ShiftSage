@@ -1,7 +1,6 @@
 import { Routes, Route } from "react-router-dom";
 import { Toaster } from "sonner";
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import logger from "./lib/logger";
 
 // Layout components
 import AppLayout from "./components/layouts/AppLayout";
@@ -55,13 +54,10 @@ const queryClient = new QueryClient({
   },
 });
 
-// Only log in non-test environment
-const shouldLog = process.env.NODE_ENV !== 'test';
+// Only log in non-test environment (placeholder retained for compatibility)
+// const shouldLog = process.env.NODE_ENV !== 'test';
 
 function App() {
-  if (shouldLog) {
-    logger.info("App component mounted");
-  }
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>

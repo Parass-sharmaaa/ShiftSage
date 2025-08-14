@@ -4,7 +4,7 @@ import RequestTable from "@/components/dashboard/RequestTable";
 import { InfoIcon } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import logger from '@/lib/logger';
+;
 import { toast } from "sonner";
 import { hasStatusOf } from "@/contexts/overtime/utils/filterUtils";
 import { useAllEmployees } from "@/hooks/useQueryHooks";
@@ -23,17 +23,13 @@ const PendingRequests = () => {
     
     setIsLoading(true);
     try {
-      logger.debug('Refreshing all pending request data');
-      
       // Refresh overtime requests
       await refreshRequests();
       
       // Refresh employee data
       await refetchEmployees();
       
-      logger.debug('All data refreshed successfully');
-    } catch (error) {
-      logger.error('Error refreshing data:', error);
+    } catch {
       toast.error('Failed to refresh data');
     } finally {
       setIsLoading(false);
@@ -55,10 +51,8 @@ const PendingRequests = () => {
       
       setIsLoading(true);
       try {
-        logger.debug('Loading pending requests on mount');
         await refreshRequests();
-      } catch (error) {
-        logger.error('Error loading pending requests:', error);
+      } catch {
         toast.error('Failed to load pending requests');
       } finally {
         setIsLoading(false);

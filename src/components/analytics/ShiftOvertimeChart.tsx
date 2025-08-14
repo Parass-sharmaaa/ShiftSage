@@ -20,7 +20,7 @@ import { ArrowDownToLine, BarChart3, TrendingUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ShiftOvertimeTrend } from "@/types"
 import { toast } from "sonner"
-import logger from "@/lib/logger"
+
 import { motion } from "framer-motion"
 import { cn } from "@/lib/utils"
 
@@ -112,8 +112,8 @@ const ShiftOvertimeChart = ({
       document.body.removeChild(link);
       
       toast.success('Data downloaded successfully');
-    } catch (error) {
-      logger.error('Failed to download chart data:', error);
+    } catch {
+      
       toast.error('Failed to download data');
     }
   };

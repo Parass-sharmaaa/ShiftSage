@@ -30,7 +30,7 @@ export function ShiftsList({ shifts, onEditShift, onRemoveShift, onDeleteShift }
   const [shiftToDelete, setShiftToDelete] = useState<string | null>(null)
   
   // Helper function to format shift schedule for display
-  const formatShiftSchedule = (dayTimeDeduction: any): string[] => {
+  const formatShiftSchedule = (dayTimeDeduction: Database['ShiftSage']['Tables']['shifts']['Row']['day_time_deduction']): string[] => {
     if (!dayTimeDeduction || !Array.isArray(dayTimeDeduction) || dayTimeDeduction.length === 0) {
       return ['No schedule configured']
     }
