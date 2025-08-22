@@ -35,7 +35,11 @@ const DashboardOverview = ({
   return (
     <>
       {/* Stats Cards */}
-      <StatsCards loading={loading} stats={stats} />
+      <StatsCards 
+        key={`${stats.totalRequests}-${stats.pendingRequests}-${stats.approvedRequests}`}
+        loading={loading} 
+        stats={stats} 
+      />
       
       {/* Main Content - Two Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

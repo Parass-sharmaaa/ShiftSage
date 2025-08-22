@@ -5,10 +5,12 @@ import { Badge, BadgeProps } from "@/components/ui/badge";
 import { Edit, MoreHorizontal, Clock, ToggleRight, User as UserIcon } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { User } from "@/types";
-import { useAllEmployees } from "@/hooks/useQueryHooks";
 import { DataTable, DataTableColumn } from "@/components/ui/DataTable";
 
 interface EmployeeTableProps {
+  // ✅ NEW: Add data and loading props
+  data: User[];
+  isLoading: boolean;
   handleDepartmentChange: (employeeId: string, newDepartment: string) => void;
   viewEmployeeProfile: (employee: User) => void;
   handleEditUser: (employee: User) => void;
@@ -17,12 +19,16 @@ interface EmployeeTableProps {
 }
 
 export const EmployeeTable = React.memo(function EmployeeTable({
+  // ✅ NEW: Use props instead of hook
+  data: employees = [],
+  isLoading,
   viewEmployeeProfile,
   handleEditUser,
   viewOvertimeHistory,
   openChangeStatusDialog
 }: EmployeeTableProps) {
-  const { data: employees = [], isLoading, refetch } = useAllEmployees({ enabled: true });
+  // ✅ REMOVED: useAllEmployees hook - now using props
+  // const { data: employees = [], isLoading, refetch } = useAllEmployees({ enabled: true });
 
   const getInitials = useCallback((name: string): string => {
     if (!name) return '?';
@@ -38,7 +44,7 @@ export const EmployeeTable = React.memo(function EmployeeTable({
       case 'inactive':
         return { variant: 'secondary', text: 'Inactive', className: 'bg-red-100 text-red-800 border-red-200' };
       case 'suspended':
-        return { variant: 'destructive', text: 'Suspended', className: 'bg-yellow-100 text-yellow-800 border-yellow-200' };
+        return { variant: 'destructive', text: 'Suspended', className: 'bg-yellow-100 text-yellow-800 border-green-200' };
       default:
         return { variant: 'outline', text: status || 'Unknown', className: 'bg-gray-100 text-gray-800 border-gray-200' };
     }
@@ -68,6 +74,14 @@ export const EmployeeTable = React.memo(function EmployeeTable({
           </div>
         </div>
       )
+    },
+    {
+      key: 'employee_id',
+      header: 'Employee ID',
+      sortable: true,
+      searchable: true,
+      hidden: true, // Hide column from UI but keep it searchable
+      render: (value, row) => row.employee_id || `EMP-${row.id.slice(0, 8)}`
     },
     {
       key: 'department',
@@ -155,7 +169,7 @@ export const EmployeeTable = React.memo(function EmployeeTable({
         title="System Employees"
         isLoading={isLoading}
         config={{
-          searchPlaceholder: "Search by name, department, or position...",
+          searchPlaceholder: "Search by name, employee ID, department, or position...",
           defaultSortField: 'name',
           defaultSortDirection: 'asc',
           rowsPerPage: 10,
@@ -167,7 +181,8 @@ export const EmployeeTable = React.memo(function EmployeeTable({
           noSearchResultsMessage: "No employees match your search criteria",
           exportFilename: 'employees'
         }}
-        onRefresh={async () => { await refetch(); return; }}
+        // ✅ REMOVED: onRefresh with refetch - no longer needed
+        // onRefresh={async () => { await refetch(); return; }}
       />
     </div>
   );

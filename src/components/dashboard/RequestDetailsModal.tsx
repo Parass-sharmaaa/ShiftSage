@@ -1,5 +1,5 @@
 import React from 'react';
-import { OvertimeRequestWithReason } from '@/types/supabase-types';
+import { ExtendedOvertimeRequest } from '@/types/supabase-types';
 import { formatDate, formatHours } from '@/lib/utils';
 import {
   Dialog,
@@ -16,7 +16,7 @@ import { useOvertime } from '@/contexts/overtime/useOvertime';
 import { toast } from 'sonner';
 
 interface RequestDetailsModalProps {
-  request: OvertimeRequestWithReason | null;
+  request: ExtendedOvertimeRequest | null;
   isOpen: boolean;
   onClose: () => void;
   onApprove?: (id: string) => void;
@@ -130,6 +130,23 @@ export function RequestDetailsModal({
             </div>
           </div>
 
+          {/* NEW: Shift Information Display */}
+          {(request.shift_assignment_id || request.shift_id) && (
+            <div className="grid grid-cols-4 items-center gap-4">
+              <div className="col-span-1 flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                <Building2 className="h-4 w-4" /> Shift
+              </div>
+              <div className="col-span-3">
+                <p className="text-sm">
+                  {request.shift_assignment_id 
+                    ? `Assigned Shift (ID: ${request.shift_assignment_id})` 
+                    : `Selected Shift (ID: ${request.shift_id})`
+                  }
+                </p>
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-4 items-center gap-4">
             <div className="col-span-1 flex items-center gap-2 text-sm font-medium text-muted-foreground">
               Status
@@ -169,10 +186,10 @@ export function RequestDetailsModal({
                   Reject
                 </Button>
                 <Button 
-                  variant="default" 
+                  variant="secondary" 
                   onClick={handleApprove} 
                   disabled={isLoading}
-                  className="flex items-center gap-1 bg-green-600 hover:bg-green-700"
+                  className="flex items-center gap-1"
                 >
                   <CheckIcon className="h-4 w-4" />
                   Approve

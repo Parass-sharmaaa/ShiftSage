@@ -264,7 +264,7 @@ export const UpdateShiftPage = React.memo(() => {
         <div className="text-center">
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             className="h-8 px-3 text-xs"
             onClick={() => handleIndividualEmployeeUpdate(row.id)}
           >
@@ -277,175 +277,163 @@ export const UpdateShiftPage = React.memo(() => {
   ], [selectedEmployees, toggleEmployeeSelection, allFilteredSelected, toggleSelectAllFiltered, handleIndividualEmployeeUpdate]);
 
   return (
-    <div className="container mx-auto p-6 pb-24">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center space-x-3 mb-4">
-          <div />
-        </div>
-      </div>
-
-      {/* Selection Summary removed as header now shows sticky count and controls */}
-
-      {/* Employee Table */}
-      <div className="mb-6">
-            <DataTable
-              data={tableRows}
-              columns={columns}
-           title="System Employees"
-              isLoading={isLoadingEmployees}
-              config={{
-                searchPlaceholder: 'Search employees...',
-                defaultSortField: 'name',
-                rowsPerPage: 10,
-                showSearch: true,
-                showExport: false,
-                showColumnVisibility: true,
-                showRefresh: true,
-                emptyStateMessage: 'No employees found'
-              }}
-              onRefresh={() => refreshData()}
-           toolbarChildren={
-             <div className="flex items-center gap-4">
-                               <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">Department</span>
-                  <Popover open={deptFilterOpen} onOpenChange={setDeptFilterOpen}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        role="combobox"
-                        aria-expanded={deptFilterOpen}
-                        className="w-48 justify-between"
-                      >
-                        {deptFilter === '' ? "All departments" : deptFilter}
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-48 p-0">
-                      <Command>
-                        <CommandInput placeholder="Search departments..." />
-                        <CommandList>
-                          <CommandEmpty>No department found.</CommandEmpty>
-                          <CommandGroup>
-                            <CommandItem
-                              onSelect={() => {
-                                setDeptFilter('');
-                                setDeptFilterOpen(false);
-                              }}
-                              className="flex items-center justify-between"
-                            >
-                              <div className="flex items-center">
-                                <Check
-                                  className={cn(
-                                    "mr-2 h-4 w-4",
-                                    deptFilter === '' ? "opacity-100" : "opacity-0"
-                                  )}
-                                />
-                                <span className="font-medium">All departments</span>
-                              </div>
-                            </CommandItem>
-                            {Array.from(new Set(employees.map(e => e.department || 'Unassigned'))).sort().map(dep => (
+    <div className="rounded-lg border bg-card">
+      <DataTable
+        data={tableRows}
+        columns={columns}
+        title="System Employees"
+        isLoading={isLoadingEmployees}
+        config={{
+          searchPlaceholder: 'Search employees...',
+          defaultSortField: 'name',
+          rowsPerPage: 10,
+          showSearch: true,
+          showExport: false,
+          showColumnVisibility: true,
+          showRefresh: true,
+          emptyStateMessage: 'No employees found'
+        }}
+        onRefresh={() => refreshData()}
+        toolbarChildren={
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">Department</span>
+              <Popover open={deptFilterOpen} onOpenChange={setDeptFilterOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={deptFilterOpen}
+                    className="w-48 justify-between"
+                  >
+                    {deptFilter === '' ? "All departments" : deptFilter}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-48 p-0">
+                  <Command>
+                    <CommandInput placeholder="Search departments..." />
+                    <CommandList>
+                      <CommandEmpty>No department found.</CommandEmpty>
+                      <CommandGroup>
+                        <CommandItem
+                          onSelect={() => {
+                            setDeptFilter('');
+                            setDeptFilterOpen(false);
+                          }}
+                          className="flex items-center justify-between"
+                        >
+                          <div className="flex items-center">
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                deptFilter === '' ? "opacity-100" : "opacity-0"
+                              )}
+                            />
+                            <span className="font-medium">All departments</span>
+                          </div>
+                        </CommandItem>
+                        {Array.from(new Set(employees.map(e => e.department || 'Unassigned'))).sort().map(dep => (
+                          <CommandItem
+                            key={dep}
+                            onSelect={() => {
+                              setDeptFilter(dep === 'Unassigned' ? '' : dep);
+                              setDeptFilterOpen(false);
+                            }}
+                            className="flex items-center justify-between"
+                          >
+                            <div className="flex items-center">
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  deptFilter === (dep === 'Unassigned' ? '' : dep) ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              <span className="font-medium">{dep}</span>
+                            </div>
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">Shift</span>
+              <Popover open={shiftFilterOpen} onOpenChange={setShiftFilterOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={shiftFilterOpen}
+                    className="w-48 justify-between"
+                  >
+                    {shiftFilter.length === 0
+                      ? "All shifts"
+                      : shiftFilter.length === 1
+                      ? shifts.find(s => s.id === shiftFilter[0])?.name || "Selected"
+                      : `${shiftFilter.length} shifts selected`}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-80 p-0">
+                  <Command>
+                    <CommandInput placeholder="Search shifts..." />
+                    <CommandList>
+                      <CommandEmpty>No shift found.</CommandEmpty>
+                      <CommandGroup>
+                        {Array.from(groupedShifts.entries()).map(([shiftName, shiftCodes]) => (
+                          <div key={shiftName} className="relative">
+                            <div className="px-2 py-1.5 text-sm font-medium text-muted-foreground bg-muted/50">
+                              {shiftName}
+                            </div>
+                            {shiftCodes.map((shift) => (
                               <CommandItem
-                                key={dep}
+                                key={shift.id}
                                 onSelect={() => {
-                                  setDeptFilter(dep === 'Unassigned' ? '' : dep);
-                                  setDeptFilterOpen(false);
+                                  setShiftFilter(current => {
+                                    const isSelected = current.includes(shift.id);
+                                    if (isSelected) {
+                                      return current.filter(id => id !== shift.id);
+                                    } else {
+                                      return [...current, shift.id];
+                                    }
+                                  });
                                 }}
-                                className="flex items-center justify-between"
+                                className="ml-4 flex items-start justify-between py-3"
                               >
-                                <div className="flex items-center">
+                                <div className="flex items-center min-w-0 flex-1">
                                   <Check
                                     className={cn(
-                                      "mr-2 h-4 w-4",
-                                      deptFilter === (dep === 'Unassigned' ? '' : dep) ? "opacity-100" : "opacity-0"
+                                      "mr-2 h-4 w-4 mt-0.5 flex-shrink-0",
+                                      shiftFilter.includes(shift.id) ? "opacity-100" : "opacity-0"
                                     )}
                                   />
-                                  <span className="font-medium">{dep}</span>
+                                  <span className="font-medium text-sm">{shift.code || 'No Code'}</span>
                                 </div>
+                                {shift.day_time_deduction && shift.day_time_deduction.length > 0 && (
+                                  <div className="text-xs text-muted-foreground ml-2 text-right min-w-0 flex-shrink-0 max-w-[200px] leading-relaxed space-y-1">
+                                    {formatDayGroupsForDisplay(shift.day_time_deduction).map((schedule, index) => (
+                                      <div key={index} className="text-right">
+                                        {schedule}
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
                               </CommandItem>
                             ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-      </div>
-                                               <div className="flex items-center gap-2">
-                   <span className="text-sm text-muted-foreground">Shift</span>
-                   <Popover open={shiftFilterOpen} onOpenChange={setShiftFilterOpen}>
-                     <PopoverTrigger asChild>
-        <Button
-                         variant="outline"
-                         role="combobox"
-                         aria-expanded={shiftFilterOpen}
-                         className="w-48 justify-between"
-                       >
-                         {shiftFilter.length === 0
-                           ? "All shifts"
-                           : shiftFilter.length === 1
-                           ? shifts.find(s => s.id === shiftFilter[0])?.name || "Selected"
-                           : `${shiftFilter.length} shifts selected`}
-                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                       </Button>
-                     </PopoverTrigger>
-                     <PopoverContent className="w-80 p-0">
-                       <Command>
-                         <CommandInput placeholder="Search shifts..." />
-                         <CommandList>
-                           <CommandEmpty>No shift found.</CommandEmpty>
-                           <CommandGroup>
-                             {Array.from(groupedShifts.entries()).map(([shiftName, shiftCodes]) => (
-                               <div key={shiftName} className="relative">
-                                 <div className="px-2 py-1.5 text-sm font-medium text-muted-foreground bg-muted/50">
-                                   {shiftName}
-                                 </div>
-                                 {shiftCodes.map((shift) => (
-                                   <CommandItem
-                                     key={shift.id}
-                                     onSelect={() => {
-                                       setShiftFilter(current => {
-                                         const isSelected = current.includes(shift.id);
-                                         if (isSelected) {
-                                           return current.filter(id => id !== shift.id);
-                                         } else {
-                                           return [...current, shift.id];
-                                         }
-                                       });
-                                     }}
-                                     className="ml-4 flex items-start justify-between py-3"
-                                   >
-                                     <div className="flex items-center min-w-0 flex-1">
-                                       <Check
-                                         className={cn(
-                                           "mr-2 h-4 w-4 mt-0.5 flex-shrink-0",
-                                           shiftFilter.includes(shift.id) ? "opacity-100" : "opacity-0"
-                                         )}
-                                       />
-                                       <span className="font-medium text-sm">{shift.code || 'No Code'}</span>
-                                     </div>
-                                     {shift.day_time_deduction && shift.day_time_deduction.length > 0 && (
-                                       <div className="text-xs text-muted-foreground ml-2 text-right min-w-0 flex-shrink-0 max-w-[200px] leading-relaxed space-y-1">
-                                         {formatDayGroupsForDisplay(shift.day_time_deduction).map((schedule, index) => (
-                                           <div key={index} className="text-right">
-                                             {schedule}
-                                           </div>
-                                         ))}
-                                       </div>
-                                     )}
-                                   </CommandItem>
-                                 ))}
-                               </div>
-                             ))}
-                           </CommandGroup>
-                         </CommandList>
-                       </Command>
-                     </PopoverContent>
-                   </Popover>
-                 </div>
-             </div>
-           }
-         />
-      </div>
+                          </div>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>
+        }
+      />
 
       {/* Floating Action Bar */}
       <FloatingActionBar

@@ -1,10 +1,7 @@
-import { useState, useEffect } from "react"
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { User, Mail, Building, MapPin, Calendar, Clock } from "lucide-react"
+import { Mail, Building, MapPin, Calendar, Clock } from "lucide-react"
 import ErrorBoundary from "@/components/common/ErrorBoundary"
 import { SystemUser } from "@/pages/user/hooks/useUserManagement"
 
@@ -14,136 +11,69 @@ interface UserProfileProps {
 }
 
 export function UserProfile({ user, onClose }: UserProfileProps) {
-  const [activeTab, setActiveTab] = useState("overview");
-
-  useEffect(() => {
-    // User profile mounted
-  }, [user]);
-
-  const handleTabChange = (value: string) => {
-    setActiveTab(value);
-  };
-
-  const handleClose = () => {
-    setActiveTab("overview");
-    onClose();
-  };
-
   if (!user) {
     return <div className="p-4">User data not available</div>;
   }
 
   return (
     <ErrorBoundary>
-      <div className="space-y-6">
-        {/* Profile Header */}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center space-x-4">
-              <Avatar className="h-20 w-20">
-                <AvatarFallback className="text-2xl">
-                  {user.name.charAt(0).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex-1">
-                <h1 className="text-2xl font-bold">{user.name}</h1>
-                <p className="text-muted-foreground">{user.position}</p>
-                <div className="flex items-center gap-4 mt-2">
-                  <Badge variant="outline" className="capitalize">
-                    {user.role.replace('_', ' ')}
-                  </Badge>
-                  <Badge variant={user.status === 'active' ? 'default' : 'secondary'} className="capitalize">
-                    {user.status}
-                  </Badge>
-                </div>
-              </div>
+      <div className="space-y-3">
+        {/* Compact Profile Header */}
+        <div className="flex items-center space-x-3 pb-2 border-b">
+          <Avatar className="h-12 w-12">
+            <AvatarFallback className="text-lg">
+              {user.name.charAt(0).toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-lg font-semibold truncate">{user.name}</h1>
+            <div className="flex items-center gap-2 mt-1">
+              <Badge variant="outline" className="capitalize text-xs">
+                {user.role.replace('_', ' ')}
+              </Badge>
+              <Badge variant={user.status === 'active' ? 'default' : 'secondary'} className="capitalize text-xs">
+                {user.status}
+              </Badge>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Tabs defaultValue="overview" value={activeTab} onValueChange={handleTabChange}>
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="details">Details</TabsTrigger>
-          </TabsList>
+        {/* Compact User Information */}
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-sm">
+            <Mail className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+            <span className="font-medium w-20">Email:</span>
+            <span className="truncate">{user.email}</span>
+          </div>
           
-          <TabsContent value="overview" className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <User className="h-5 w-5" />
-                  User Information
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm font-medium">Email:</span>
-                    <span className="text-sm">{user.email}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Building className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm font-medium">Department:</span>
-                    <span className="text-sm">{user.department || 'Unassigned'}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm font-medium">Position:</span>
-                    <span className="text-sm">{user.position}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <User className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm font-medium">Role:</span>
-                    <span className="text-sm capitalize">{user.role.replace('_', ' ')}</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+          <div className="flex items-center gap-2 text-sm">
+            <Building className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+            <span className="font-medium w-20">Department:</span>
+            <span className="truncate">{user.department || 'Unassigned'}</span>
+          </div>
           
-          <TabsContent value="details" className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Calendar className="h-5 w-5" />
-                  Account Information
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm font-medium">Created:</span>
-                    <span className="text-sm">
-                      {user.created_at ? new Date(user.created_at).toLocaleDateString() : 'Unknown'}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm font-medium">Last Updated:</span>
-                    <span className="text-sm">
-                      {user.updated_at ? new Date(user.updated_at).toLocaleDateString() : 'Unknown'}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <User className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm font-medium">User ID:</span>
-                    <span className="text-sm font-mono">{user.id}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant={user.status === 'active' ? 'default' : 'secondary'}>
-                      {user.status}
-                    </Badge>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+          <div className="flex items-center gap-2 text-sm">
+            <MapPin className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+            <span className="font-medium w-20">Position:</span>
+            <span className="truncate">{user.position || 'Not specified'}</span>
+          </div>
+          
+          <div className="flex items-center gap-2 text-sm">
+            <Calendar className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+            <span className="font-medium w-20">Created:</span>
+            <span>{user.created_at ? new Date(user.created_at).toLocaleDateString() : 'Unknown'}</span>
+          </div>
+          
+          <div className="flex items-center gap-2 text-sm">
+            <Clock className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+            <span className="font-medium w-20">Updated:</span>
+            <span>{user.updated_at ? new Date(user.updated_at).toLocaleDateString() : 'Unknown'}</span>
+          </div>
+        </div>
         
-        <div className="flex justify-end">
-          <Button onClick={handleClose}>Close</Button>
+        {/* Compact Close Button */}
+        <div className="flex justify-end pt-2 border-t">
+          <Button onClick={onClose} size="sm" variant="outline">Close</Button>
         </div>
       </div>
     </ErrorBoundary>

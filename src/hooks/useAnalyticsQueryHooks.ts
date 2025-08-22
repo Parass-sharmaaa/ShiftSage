@@ -8,11 +8,14 @@ import { DepartmentDataMap, DepartmentComparisonResult } from '@/types/analytics
 /**
  * Hook to fetch analytics data using React Query
  */
-export const useAnalyticsData = () => {
+export const useAnalyticsData = (opts?: { startDate?: string; endDate?: string }) => {
   const { user } = useAuth();
   const companyId = user?.companyId;
   const role = user?.role;
   const department = user?.department;
+  
+  // Determine if we're fetching "all time" data
+  const isAllTime = !opts?.startDate && !opts?.endDate;
   
   // Use the optimized query hooks for employees and overtime requests
   // For department_head role, we filter data to only show their department(s) AND company
@@ -22,9 +25,11 @@ export const useAnalyticsData = () => {
   } as { department?: string | string[]; page?: number; pageSize?: number; enabled?: boolean });
   
   const { data: requestsData, isLoading: isRequestsLoading } = useOvertimeRequests({
-    pageSize: 1000, // Use a large page size for analytics,
+    pageSize: isAllTime ? 10000 : 1000, // Use much larger page size for "all time" to ensure all historical data is fetched
     department: role === 'department_head' ? department : undefined, // Pass full array or undefined
     companyId: companyId, // Pass companyId here
+    startDate: opts?.startDate,
+    endDate: opts?.endDate,
   } as { status?: string; department?: string | string[]; employeeId?: string; companyId?: string; startDate?: string; endDate?: string; page?: number; pageSize?: number; enabled?: boolean }); // Removed companyId from cast
   
   const employees = employeesData?.employees || [];

@@ -96,7 +96,7 @@ const PendingRequests = () => {
   }, [filteredRequests, employeeIdMap]);
 
   return (
-    <div className="space-y-6">
+    <div className="container mx-auto p-6">
       <div className="flex items-center justify-between">
         <div>
           {/* Remove the <h1 className="text-2xl font-bold tracking-tight">Pending Approvals</h1> heading */}

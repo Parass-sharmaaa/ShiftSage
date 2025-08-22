@@ -83,7 +83,7 @@ export function SearchEmployeeInput({
         name: `${emp.first_name || ''} ${emp.last_name || ''}`.trim(),
         department: emp.department || '',
         position: '', companyId: '', status: 'Active', shift: '',
-        residency: 'Resident', worker_type: 'Full-time',
+        residency: 'Residence', worker_type: 'Full-time',
         employee_id: emp.employee_id || ''
       }));
     },

@@ -122,6 +122,8 @@ export type Database = {
           worker_type: string;
           created_at: string;
           updated_at: string;
+          company_id: string | null;
+          employee_id: string | null;
         };
         Insert: {
           id?: string;
@@ -137,6 +139,8 @@ export type Database = {
           worker_type?: string;
           created_at?: string;
           updated_at?: string;
+          company_id?: string | null;
+          employee_id?: string | null;
         };
         Update: {
           id?: string;
@@ -152,6 +156,8 @@ export type Database = {
           worker_type?: string;
           created_at?: string;
           updated_at?: string;
+          company_id?: string | null;
+          employee_id?: string | null;
         };
       };
       employee_shifts: {
@@ -348,6 +354,22 @@ export type OvertimeRequestWithReason = OvertimeRequest & {
   created_by_id?: string;
   created_by_name?: string;
   created_by_role?: string;
+  // Add new shift fields that might not be in the generated types yet
+  shift_assignment_id?: string | null;
+  shift_id?: string | null;
+};
+
+// Extended OvertimeRequest type to include new shift fields and other needed fields
+export type ExtendedOvertimeRequest = OvertimeRequest & {
+  shift_assignment_id?: string | null;
+  shift_id?: string | null;
+  justification_text?: string;
+  created_by_id?: string;
+  created_by_name?: string;
+  created_by_role?: string;
+  submittedById?: string;
+  // Add shift-related fields that might be joined
+  shift_in_working_hours?: boolean;
 };
 
 // Re-export base types for compatibility

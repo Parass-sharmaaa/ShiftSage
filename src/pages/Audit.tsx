@@ -281,6 +281,20 @@ const Audit = () => {
       exportRender: (value) => String(value)
     },
     {
+      key: 'employeeDisplayId',
+      header: 'Employee ID',
+      sortable: true,
+      searchable: true,
+      hidden: true,
+      hideFromDropdown: true,
+      render: (value) => (
+        <div className="text-center font-mono text-sm bg-muted/50 px-2 py-1 rounded border">
+          {String(value || 'Unknown')}
+        </div>
+      ),
+      exportRender: (value) => String(value || 'Unknown')
+    },
+    {
       key: 'department',
       header: 'Department',
       sortable: true,
@@ -415,7 +429,7 @@ const Audit = () => {
           title="System Audit"
           isLoading={isLoading}
           config={{
-            searchPlaceholder: "Search by employee, department, or creator...",
+            searchPlaceholder: "Search by employee, ID, department, or creator...",
             defaultSortField: 'date',
             defaultSortDirection: 'desc',
             rowsPerPage: 10,

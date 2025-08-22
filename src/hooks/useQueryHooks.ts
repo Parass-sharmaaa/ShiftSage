@@ -160,7 +160,7 @@ export function useEmployees({
       status: 'status',
       shift: 'shift',
       residency: 'residency',
-      worker_type: 'worker_type'
+      workerType: 'worker_type'
     };
     return MAPPINGS[field] || field;
   };
@@ -220,8 +220,8 @@ export function useEmployees({
           companyId: emp.company_id,
           status: emp.status || 'Active',
           shift: emp.shift || '',
-          residency: emp.residency || 'Resident',
-          worker_type: emp.worker_type || 'Full-time',
+          residency: emp.residency || 'Residence',
+          workerType: emp.worker_type || 'Full-time',
           employee_id: emp.employee_id // Add employee_id from database
         }));
         
@@ -306,8 +306,8 @@ export function useAllEmployees({
           companyId: emp.company_id,
           status: emp.status || 'Active',
           shift: emp.shift || '',
-          residency: emp.residency || 'Resident',
-          worker_type: emp.worker_type || 'Full-time',
+          residency: emp.residency || 'Residence',
+          workerType: emp.worker_type || 'Full-time',
           employee_id: emp.employee_id || ''
         }));
         return employees;
@@ -357,7 +357,7 @@ export function useInfiniteEmployees({
       status: string;
       shift: string;
       residency: string;
-      worker_type: string;
+      workerType: string;
       employee_id: string; // Include employee_id in type definition
     }>;
     totalCount: number;
@@ -378,7 +378,7 @@ export function useInfiniteEmployees({
       status: 'status',
       shift: 'shift',
       residency: 'residency',
-      worker_type: 'worker_type'
+      workerType: 'worker_type'
     };
     return MAPPINGS[field] || field;
   };
@@ -439,8 +439,8 @@ export function useInfiniteEmployees({
             companyId: emp_db.company_id,
             status: emp_db.status || 'Active',
             shift: emp_db.shift || '',
-            residency: emp_db.residency || 'Resident',
-            worker_type: emp_db.worker_type || 'Full-time',
+            residency: emp_db.residency || 'Residence',
+            workerType: emp_db.worker_type || 'Full-time',
             employee_id: emp_db.employee_id || '' // Add employee_id from database, fallback to empty string
           };
         });
@@ -498,7 +498,7 @@ export function useSearchableInfiniteEmployees({
       status: string;
       shift: string;
       residency: string;
-      worker_type: string;
+      workerType: string;
       employee_id: string;
     }>;
     totalCount: number;
@@ -519,7 +519,7 @@ export function useSearchableInfiniteEmployees({
       status: 'status',
       shift: 'shift',
       residency: 'residency',
-      worker_type: 'worker_type'
+      workerType: 'worker_type'
     };
     return MAPPINGS[field] || field;
   };
@@ -591,8 +591,8 @@ export function useSearchableInfiniteEmployees({
             companyId: emp_db.company_id,
             status: emp_db.status || 'Active',
             shift: emp_db.shift || '',
-            residency: emp_db.residency || 'Resident',
-            worker_type: emp_db.worker_type || 'Full-time',
+            residency: emp_db.residency || 'Residence',
+            workerType: emp_db.worker_type || 'Full-time',
             employee_id: emp_db.employee_id || '',
           };
         });

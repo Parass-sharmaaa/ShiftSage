@@ -6,55 +6,89 @@ import { CompanySettings } from "@/components/settings/CompanySettings"
 import { ShiftSettings } from "@/components/settings/ShiftSettings"
 import { DepartmentSettings } from "@/components/settings/departments/DepartmentSettings"
 import { HolidaySettings } from "@/components/settings/holidays/HolidaySettings"
+import UserManagementPage from "@/pages/UserManagement"
 
 const Settings = () => {
-  const [activeTab, setActiveTab] = useState("company")
+  const [activeTab, setActiveTab] = useState("organization")
   const { user } = useAuth()
   const canEditSettings = user?.role === 'hr' || user?.role === 'super_admin'
   
   if (!canEditSettings) {
     return (
-      <div className="space-y-6">
-        <div>
-          <p className="text-muted-foreground">
-            Configure application settings and preferences
-          </p>
+      <div className="container mx-auto p-6">
+        <div className="space-y-6">
+          <div className="text-center">
+            <h1 className="text-3xl font-bold tracking-tight mb-2">System Settings</h1>
+            <p className="text-muted-foreground text-lg">
+              Configure application settings and preferences
+            </p>
+          </div>
+          
+          <Alert className="max-w-2xl mx-auto">
+            <AlertDescription>
+              Only HR and Administrators can access and modify system settings.
+            </AlertDescription>
+          </Alert>
         </div>
-        
-        <Alert>
-          <AlertDescription>
-            Only HR and Administrators can access and modify system settings.
-          </AlertDescription>
-        </Alert>
       </div>
     )
   }
   
   return (
-    <div className="space-y-6">
-      <Tabs defaultValue="company" value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
-          <TabsTrigger value="company">Company</TabsTrigger>
-          <TabsTrigger value="departments">Departments</TabsTrigger>
-          <TabsTrigger value="shifts">Shifts</TabsTrigger>
-          <TabsTrigger value="holidays">Holidays</TabsTrigger>
+    <div className="container mx-auto p-6">
+      {/* Tabs */}
+      <Tabs 
+        defaultValue="organization" 
+        value={activeTab} 
+        onValueChange={setActiveTab}
+        className="w-full"
+      >
+        <TabsList className="grid w-full max-w-md grid-cols-4 bg-background border border-border shadow-sm">
+          <TabsTrigger 
+            value="organization" 
+            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm transition-all duration-200"
+          >
+            Organization
+          </TabsTrigger>
+          <TabsTrigger 
+            value="departments" 
+            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm transition-all duration-200"
+          >
+            Departments
+          </TabsTrigger>
+          <TabsTrigger 
+            value="holidays" 
+            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm transition-all duration-200"
+          >
+            Holidays
+          </TabsTrigger>
+          <TabsTrigger 
+            value="access-control" 
+            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm transition-all duration-200"
+          >
+            Access Control
+          </TabsTrigger>
         </TabsList>
         
-        <TabsContent value="company" className="space-y-6">
-          <CompanySettings />
-        </TabsContent>
-        
-        <TabsContent value="departments" className="space-y-6">
-          <DepartmentSettings />
-        </TabsContent>
-        
-        <TabsContent value="shifts" className="space-y-6">
-          <ShiftSettings />
-        </TabsContent>
+        {/* Tab Content */}
+        <div className="mt-6">
+          <TabsContent value="organization" className="space-y-6 mt-0">
+            <CompanySettings />
+            <ShiftSettings />
+          </TabsContent>
+          
+          <TabsContent value="departments" className="space-y-6 mt-0">
+            <DepartmentSettings />
+          </TabsContent>
 
-        <TabsContent value="holidays" className="space-y-6">
-          <HolidaySettings />
-        </TabsContent>
+          <TabsContent value="holidays" className="space-y-6 mt-0">
+            <HolidaySettings />
+          </TabsContent>
+
+          <TabsContent value="access-control" className="mt-0">
+            <UserManagementPage />
+          </TabsContent>
+        </div>
       </Tabs>
     </div>
   )

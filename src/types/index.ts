@@ -119,12 +119,15 @@ export interface DayTimeDeduction {
 
 // Input structure for upsert_shift RPC
 export interface UpsertShiftInput {
-  company_id: string;
-  name: string;
-  code: string;
-  valid_from: string;          // YYYY-MM-DD
-  day_time_deduction: DayTimeDeduction[];
-  replaces_id?: string | null;
+  p_company_id: string;
+  p_name: string;
+  p_code: string;
+  p_valid_from: string;          // YYYY-MM-DD
+  p_day_time_deduction: DayTimeDeduction[];
+  p_in_working_hours?: boolean;  // NEW: Overtime hours policy
+  p_replaces_id?: string | null;
+  p_created_by?: string | null;  // NEW: Audit trail
+  p_updated_by?: string | null;  // NEW: Audit trail
 }
 
 // Form model for day group UI
@@ -158,6 +161,7 @@ export interface Shift {
   updated_by?: string | null;
   updated_at?: string | null;
   company_id?: string | null;
+  in_working_hours?: boolean;  // NEW: Indicates if OT should be within (true) or outside (false) shift hours
 }
 
 export interface Department {

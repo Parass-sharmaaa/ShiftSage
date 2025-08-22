@@ -49,81 +49,98 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onFormSubmit)} className="space-y-6">
-        <FormField
-          control={form.control}
-          name="companyName"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Company Name</FormLabel>
-              <FormControl>
-                <Input 
-                  placeholder="Enter company name" 
-                  {...field}
-                  value={field.value || ''}
-                />
-              </FormControl>
-              <FormDescription>
-                This name will appear in all reports and notifications
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        {/* Company Settings Section */}
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <FormField
+              control={form.control}
+              name="companyName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium">Organization Name</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="e.g., Acme Corporation" 
+                      {...field}
+                      value={field.value || ''}
+                      className="h-10 text-sm"
+                    />
+                  </FormControl>
+                  <FormDescription className="text-xs text-muted-foreground">
+                    Appears on reports and documents
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-        <FormField
-          control={form.control}
-          name="maxOvertimeHours"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Maximum Overtime Hours (per month)</FormLabel>
-              <FormControl>
-                <Input 
-                  type="number" 
-                  placeholder="Enter maximum overtime hours" 
-                  {...field}
-                  value={field.value || ''}
-                />
-              </FormControl>
-              <FormDescription>
-                Employees cannot exceed this limit of overtime hours per month
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+            <FormField
+              control={form.control}
+              name="maxOvertimeHours"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium">Monthly Overtime Limit</FormLabel>
+                  <FormControl>
+                    <Input 
+                      type="number" 
+                      placeholder="104" 
+                      {...field}
+                      value={field.value || ''}
+                      className="h-10 text-sm"
+                    />
+                  </FormControl>
+                  <FormDescription className="text-xs text-muted-foreground">
+                    Max hours per employee per month
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-        <FormField
-          control={form.control}
-          name="weekStartDay"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Week Start Day</FormLabel>
-              <FormControl>
-                <select 
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2"
-                  {...field}
-                  value={field.value || 'monday'}
-                >
-                  <option value="sunday">Sunday</option>
-                  <option value="monday">Monday</option>
-                  <option value="tuesday">Tuesday</option>
-                  <option value="wednesday">Wednesday</option>
-                  <option value="thursday">Thursday</option>
-                  <option value="friday">Friday</option>
-                  <option value="saturday">Saturday</option>
-                </select>
-              </FormControl>
-              <FormDescription>
-                The day on which the work week begins for scheduling
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+            <FormField
+              control={form.control}
+              name="weekStartDay"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium">Work Week Begins</FormLabel>
+                  <FormControl>
+                    <select 
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                      {...field}
+                      value={field.value || 'monday'}
+                    >
+                      <option value="sunday">Sunday</option>
+                      <option value="monday">Monday</option>
+                      <option value="tuesday">Tuesday</option>
+                      <option value="wednesday">Wednesday</option>
+                      <option value="thursday">Thursday</option>
+                      <option value="friday">Friday</option>
+                      <option value="saturday">Saturday</option>
+                    </select>
+                  </FormControl>
+                  <FormDescription className="text-xs text-muted-foreground">
+                    First day of work week
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </div>
 
-        <Button type="submit" disabled={isLoading}>
-          {isLoading ? "Saving..." : "Save Company Settings"}
-        </Button>
+        <div className="pt-2">
+          <div className="flex justify-end">
+            <Button 
+              type="submit" 
+              disabled={isLoading}
+              size="default"
+              variant="secondary"
+              className="px-6 h-10 text-sm font-medium"
+            >
+              {isLoading ? "Saving Changes..." : "Save changes"}
+            </Button>
+          </div>
+        </div>
       </form>
     </Form>
   )

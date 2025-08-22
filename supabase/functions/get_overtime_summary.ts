@@ -2,7 +2,18 @@
 // @ts-expect-error: Deno Edge Function import, valid in Supabase Edge runtime
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 
+// @ts-expect-error: Deno Edge Function import for Sentry Deno SDK
+import * as Sentry from 'jsr:@sentry/deno@^8.26.0';
+
 serve(async (req) => {
+  try {
+    if ((Deno.env.get('ENVIRONMENT') ?? 'production') === 'production') {
+      const dsn = Deno.env.get('SENTRY_DSN');
+      if (dsn) {
+        Sentry.init({ dsn, environment: 'production' });
+      }
+    }
+  } catch (_) {}
   try {
     const { company_id, department } = await req.json();
     if (!company_id) {
@@ -42,6 +53,10 @@ serve(async (req) => {
       status: 200
     });
   } catch (err: unknown) {
+    try {
+      Sentry.captureException(err);
+      await Sentry.flush(1000);
+    } catch (_) {}
     if (err instanceof Error) {
       return new Response(JSON.stringify({ error: err.message }), { status: 500 });
     }

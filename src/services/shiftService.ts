@@ -130,7 +130,8 @@ export class ShiftService {
         day_time_deduction: shift.day_time_deduction || [],
         company_id: shift.company_id,
         is_active: shift.is_active,
-        is_del: shift.is_del
+        is_del: shift.is_del,
+        in_working_hours: shift.in_working_hours
       }));
 
       

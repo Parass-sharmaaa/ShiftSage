@@ -1,10 +1,16 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { EmployeeProfile } from "@/components/employee/EmployeeProfile";
-import { EditEmployeeForm } from "@/components/employee/EditEmployeeForm";
+import { EmployeeModal } from "@/components/employee/EmployeeModal";
 import { OvertimeHistory } from "@/components/employee/OvertimeHistory";
 import { ChangeDepartment } from "@/components/employee/ChangeDepartment";
 import { ChangeStatus } from "@/components/employee/ChangeStatus";
 import { Employee } from "../hooks/useEmployeeManagement";
+
+interface Department {
+  id: string;
+  name: string;
+  company_id: string;
+}
 
 interface EmployeeDialogsProps {
   isProfileDialogOpen: boolean;
@@ -13,6 +19,9 @@ interface EmployeeDialogsProps {
   isChangeDeptDialogOpen: boolean;
   isChangeStatusDialogOpen: boolean;
   selectedEmployee: Employee | null;
+  departments: Department[];
+  isLoadingDepartments: boolean;
+  acceptedDomains: string[];
   handleProfileDialogClose: (open: boolean) => void;
   handleEditDialogClose: (open: boolean) => void;
   handleOvertimeDialogClose: (open: boolean) => void;
@@ -30,6 +39,9 @@ export function EmployeeDialogs({
   isChangeDeptDialogOpen,
   isChangeStatusDialogOpen,
   selectedEmployee,
+  departments,
+  isLoadingDepartments,
+  acceptedDomains,
   handleProfileDialogClose,
   handleEditDialogClose,
   handleOvertimeDialogClose,
@@ -64,21 +76,24 @@ export function EmployeeDialogs({
       </Dialog>
       
       {/* Edit Employee Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={handleEditDialogClose}>
-        <DialogContent className="sm:max-w-[800px] max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Edit Employee</DialogTitle>
-            <DialogDescription className="sr-only">Edit employee information</DialogDescription>
-          </DialogHeader>
-          {selectedEmployee && (
-            <EditEmployeeForm 
-              employee={selectedEmployee}
-              onSave={saveEditedUser}
-              onCancel={() => handleEditDialogClose(false)}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      {selectedEmployee && (
+        <EmployeeModal
+          mode="edit"
+          open={isEditDialogOpen}
+          onOpenChange={(open) => {
+            // Prevent opening if departments aren't loaded
+            if (open && (isLoadingDepartments || departments.length === 0)) {
+              return;
+            }
+            handleEditDialogClose(open);
+          }}
+          employee={selectedEmployee}
+          onSave={saveEditedUser}
+          departments={departments}
+          isLoadingDepartments={isLoadingDepartments}
+          acceptedDomains={acceptedDomains}
+        />
+      )}
       
       {/* Overtime History Dialog */}
       <Dialog open={isOvertimeDialogOpen} onOpenChange={handleOvertimeDialogClose}>

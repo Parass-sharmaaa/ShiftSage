@@ -1,36 +1,18 @@
-import { OvertimeRequest, User } from '@/types'
+import { OvertimeRequest } from '@/types'
 import { supabase } from '@/integrations/supabase/client'
 import { toast } from 'sonner'
-import { calculateShiftBasedOvertimeHours } from '@/utils/overtimeUtils'
-
 
 /**
- * Hook for checking employee overtime eligibility with shift-based logic
+ * Hook for checking employee overtime eligibility
  */
 export const useEligibilityCheck = (overtimeRequests: OvertimeRequest[]) => {
   const checkEmployeeOvertimeEligibility = async (
     employeeId: string, 
-    hours: number, 
-    employee?: User | null,
-    date?: string,
-    startTime?: string,
-    endTime?: string,
-    companyId?: string
+    hours: number
   ) => {
     try {
-      // Working hours validation
-      if (employee && date && startTime && endTime) {
-        const shiftValidation = await calculateShiftBasedOvertimeHours(startTime, endTime, employee, date, companyId);
-        
-        if (!shiftValidation.isAllowed) {
-          return { 
-            requiresVPApproval: false, 
-            maxAllowedHours: 0,
-            isAllowed: false,
-            reason: shiftValidation.reason || 'Overtime not allowed for this shift and time'
-          };
-        }
-      }
+      // Note: Shift validation is now handled by the backend add_employee_overtime function
+      // which properly checks working hours against the shifts table
 
       // Default max overtime hours if we can't query the database
       let maxOvertime = 104;

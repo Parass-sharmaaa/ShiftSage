@@ -133,6 +133,7 @@ const Login = () => {
               
               <Button 
                 type="submit" 
+                variant="secondary"
                 className="w-full h-12 text-base font-medium"
                 disabled={isLoading}
               >

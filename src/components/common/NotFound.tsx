@@ -66,7 +66,7 @@ const NotFound: React.FC = () => {
           <div className="space-y-2">
             <p className="text-sm text-gray-600">Here's what you can do:</p>
             <div className="flex flex-col space-y-2">
-              <Button onClick={handleGoHome} className="w-full">
+              <Button onClick={handleGoHome} variant="secondary" className="w-full">
                 <Home className="w-4 h-4 mr-2" />
                 Go to Dashboard
               </Button>

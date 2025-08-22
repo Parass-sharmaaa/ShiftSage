@@ -3,7 +3,7 @@ import { User } from "@/types";
 import { EmployeeTable } from "../EmployeeTable";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileQuestion } from "lucide-react";
-import { AddEmployeeDialog } from "../AddEmployeeDialog";
+import { EmployeeModal } from "../EmployeeModal";
 
 interface EmployeesListProps {
   users: User[];
@@ -11,14 +11,16 @@ interface EmployeesListProps {
   canCreateUsers?: boolean;
   isNewUserDialogOpen?: boolean;
   setIsNewUserDialogOpen?: (open: boolean) => void;
-  addEmployee?: (employeeData: Partial<Omit<User, 'id'>> & { email: string; name: string; role: string }) => Promise<void>;
+  addEmployee?: (employeeData: Partial<Omit<User, 'id'>> & { email: string; name: string; role: string }, shiftAssignment?: {
+    shiftId: string;
+    fromDate: string;
+    toDate?: string;
+  }) => Promise<void>;
   handleDepartmentChange: (userId: string, newDepartment: string) => void;
   onViewProfile: (employee: User) => void;
   onEdit: (employee: User) => void;
   onViewOvertimeHistory: (employee: User) => void;
   onChangeStatus: (employee: User) => void;
-  isFetchingNextPage: boolean;
-  hasNextPage: boolean;
 }
 
 export function EmployeesList({
@@ -57,10 +59,11 @@ export function EmployeesList({
             : "Please contact an administrator to add employees."}
         </p>
         {canCreateUsers && addEmployee && setIsNewUserDialogOpen && typeof isNewUserDialogOpen !== 'undefined' && (
-          <AddEmployeeDialog
+          <EmployeeModal
+            mode="add"
             open={isNewUserDialogOpen}
             onOpenChange={setIsNewUserDialogOpen}
-            onAddEmployee={addEmployee}
+            onSave={addEmployee}
           />
         )}
       </div>
@@ -69,6 +72,9 @@ export function EmployeesList({
   
   return (
     <EmployeeTable
+      // ✅ NEW: Pass data and loading state to EmployeeTable
+      data={users}
+      isLoading={isLoading}
       handleDepartmentChange={handleDepartmentChange}
       viewEmployeeProfile={onViewProfile}
       handleEditUser={onEdit}

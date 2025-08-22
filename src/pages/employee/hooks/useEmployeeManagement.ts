@@ -1,13 +1,14 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import { toast } from "sonner";
 import { UserRole } from "@/types";
 import { supabase } from "@/integrations/supabase/client"
 ;
 import { useEmployees } from "@/hooks/useQueryHooks";
 import { adminPasswordResetService } from "@/services/adminPasswordResetService";
+import { useAuth } from "@/contexts/auth";
 
-// Type definition for Employee
-export interface Employee {
+// Type definition for Employee - matches User interface exactly
+interface Employee {
   id: string;
   name: string;
   email: string;
@@ -17,26 +18,24 @@ export interface Employee {
   status: string;
   shift: string;
   residency: string;
-  worker_type: string;
+  workerType?: string; // Make optional to match User type
+  employee_id?: string; // Make optional to match User type
 }
 
-// Define interface for employee data returned from useEmployees hook
-interface EmployeeFromQueryHook {
+interface Department {
   id: string;
-  email?: string;
-  role?: string;
-  firstName?: string;
-  lastName?: string;
-  name?: string;
-  department?: string;
-  position?: string;
-  status?: string;
-  shift?: string;
-  residency?: string;
-  worker_type?: string;
+  name: string;
+  company_id: string;
 }
 
 export function useEmployeeManagement() {
+  const { user, isLoadingAuth } = useAuth();
+
+  // ✅ NEW: Centralized state management
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [isLoadingEmployees, setIsLoadingEmployees] = useState(true);
+  const [employeesError, setEmployeesError] = useState<string | null>(null);
+
   // State management
   const [activeTab, setActiveTab] = useState("employees");
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
@@ -47,10 +46,149 @@ export function useEmployeeManagement() {
   const [selectedEmployee, setSelectedEmployee] = useState<null | Employee>(null);
   const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
   
+  // Department state
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [isLoadingDepartments, setIsLoadingDepartments] = useState(true);
+  const [acceptedDomains, setAcceptedDomains] = useState<string[]>([]);
+  
   // Password reset state
   const [isPasswordResetDialogOpen, setIsPasswordResetDialogOpen] = useState(false);
   const [passwordResetEmployee, setPasswordResetEmployee] = useState<Employee | null>(null);
   
+  // ✅ NEW: Derived values from centralized state
+  const activeEmployees = useMemo(() => 
+    employees.filter(emp => emp.status === 'Active'), [employees]
+  );
+  
+  const inactiveEmployees = useMemo(() => 
+    employees.filter(emp => emp.status !== 'Active'), [employees]
+  );
+  
+  const employeesByDepartment = useMemo(() => {
+    const grouped = new Map<string, Employee[]>();
+    employees.forEach(emp => {
+      const dept = emp.department || 'Unassigned';
+      if (!grouped.has(dept)) {
+        grouped.set(dept, []);
+      }
+      grouped.get(dept)!.push(emp);
+    });
+    return grouped;
+  }, [employees]);
+
+  // ✅ NEW: Load employees on mount
+  useEffect(() => {
+    const loadEmployees = async () => {
+      if (!user?.companyId || isLoadingAuth) return;
+      
+      try {
+        setIsLoadingEmployees(true);
+        setEmployeesError(null);
+        
+        const { data, error } = await supabase
+          .from('employees')
+          .select('*')
+          .eq('company_id', user.companyId)
+          .order('first_name')
+          .order('last_name');
+        
+        if (error) throw error;
+        
+        // Transform data to Employee interface
+        const transformedEmployees: Employee[] = (data || []).map(emp => ({
+          id: emp.id,
+          name: `${emp.first_name || ''} ${emp.last_name || ''}`.trim() || 'Unknown',
+          email: emp.email || '',
+          role: emp.role || 'employee',
+          department: emp.department || '',
+          position: emp.position || '',
+          status: emp.status || 'Active',
+          shift: emp.shift || '',
+          residency: emp.residency || 'Residence',
+          workerType: emp.worker_type || undefined, // Handle optional field
+          employee_id: emp.employee_id || undefined // Handle optional field
+        }));
+        
+        setEmployees(transformedEmployees);
+      } catch (error) {
+        console.error('Error loading employees:', error);
+        setEmployeesError('Failed to load employees');
+        toast.error('Failed to load employees');
+      } finally {
+        setIsLoadingEmployees(false);
+      }
+    };
+
+    loadEmployees();
+  }, [user?.companyId, isLoadingAuth]);
+
+  // Fetch departments and company domains on mount
+  useEffect(() => {
+    const fetchDepartments = async () => {
+      if (!user?.companyId) return;
+      
+      try {
+        setIsLoadingDepartments(true);
+        
+        const { data, error } = await supabase
+          .from('departments')
+          .select('*')
+          .eq('company_id', user.companyId)
+          .order('name');
+        
+        if (error) throw error;
+        setDepartments(data || []);
+        
+        // Fetch accepted domains for email validation
+        const { data: companyData, error: companyError } = await supabase
+          .from('companies')
+          .select('domains')
+          .eq('id', user.companyId)
+          .single();
+          
+        if (companyError) {
+          console.warn('Could not fetch company domains:', companyError);
+          setAcceptedDomains([]);
+        } else {
+          setAcceptedDomains(companyData?.domains || []);
+        }
+      } catch (error) {
+        console.error('Error fetching departments:', error);
+        toast.error('Failed to load departments');
+      } finally {
+        setIsLoadingDepartments(false);
+      }
+    };
+
+    // Only fetch if user is loaded and has companyId
+    if (user?.companyId && !isLoadingAuth) {
+      fetchDepartments();
+    }
+  }, [user?.companyId, isLoadingAuth]);
+
+  // ✅ NEW: Instant state update functions
+  const addEmployeeToState = useCallback((newEmployee: Employee) => {
+    setEmployees(prev => [...prev, newEmployee]);
+  }, []);
+
+  const updateEmployeeInState = useCallback((updatedEmployee: Employee) => {
+    setEmployees(prev => 
+      prev.map(emp => emp.id === updatedEmployee.id ? updatedEmployee : emp)
+    );
+  }, []);
+
+  const removeEmployeeFromState = useCallback((employeeId: string) => {
+    setEmployees(prev => prev.filter(emp => emp.id !== employeeId));
+  }, []);
+
+  const updateEmployeeFieldInState = useCallback((employeeId: string, field: keyof Employee, value: any) => {
+    setEmployees(prev => 
+      prev.map(emp => 
+        emp.id === employeeId ? { ...emp, [field]: value } : emp
+      )
+    );
+  }, []);
+
   // Use useEmployees hook for data, loading state, and refetch
   const { 
     data: employeeData, 
@@ -71,7 +209,7 @@ export function useEmployeeManagement() {
     // Assuming employeeData.employees is an array of objects that need mapping
     // to the local Employee interface if they are different.
     // If they are already compatible, this mapping can be simplified or removed.
-    return employeeData.employees.map((emp: EmployeeFromQueryHook) => {
+    return employeeData.employees.map((emp: any) => {
       const fName = emp.firstName || '';
       const lName = emp.lastName || '';
       const calculatedName = `${fName} ${lName}`.trim(); // Ensures empty string if both are empty
@@ -85,8 +223,9 @@ export function useEmployeeManagement() {
         position: emp.position as string || '',
         status: emp.status as string || 'Active', 
         shift: emp.shift as string || '',
-        residency: emp.residency as string || 'Resident', 
-        worker_type: emp.worker_type as string || 'Full-time' 
+        residency: emp.residency as string || 'Residence', 
+        workerType: emp.worker_type as string || 'full_time',
+        employee_id: emp.employee_id || '' // Add missing employee_id property
       };
     });
   }, [employeeData]);
@@ -131,72 +270,183 @@ export function useEmployeeManagement() {
     await adminPasswordResetService.resetUserPassword(userId, newPassword);
   }, []);
 
-  // Data update handlers
-  const saveEditedUser = async (updatedEmployee: Employee) => {
+  // ✅ UPDATED: Data update handlers with instant state updates
+  const createNewUser = async (employeeData: { name: string; email?: string; department: string; position?: string; residency?: string; workerType?: string; employee_id?: string }, shiftAssignment?: { shiftId: string; fromDate: string; toDate?: string }) => {
     try {
+      if (!user?.companyId) {
+        toast.error('Cannot create employee: User profile is missing company association');
+        return;
+      }
+      
+      // Split the name into first and last name
+      const nameParts = employeeData.name.split(' ');
+      const firstName = nameParts[0];
+      const lastName = nameParts.slice(1).join(' ');
+
+      // Call the database function
+      const rpcParams = {
+        p_first_name: firstName,
+        p_last_name: lastName,
+        p_email: employeeData.email || null,
+        p_department: employeeData.department,
+        p_position: employeeData.position || null,
+        p_residency: employeeData.residency || null,
+        p_worker_type: employeeData.workerType || null,
+        p_employee_code: employeeData.employee_id || null,
+        p_company_id: user?.companyId,
+        p_created_by: user?.id,
+        p_shift_id: shiftAssignment?.shiftId || null,
+        p_assigned_from: shiftAssignment?.fromDate || new Date().toISOString().split('T')[0]
+      };
+      
+      const { data, error } = await supabase.rpc('add_employee_with_shift', rpcParams);
+
+      if (error) throw error;
+
+      // ✅ NEW: Create new employee object and add to state immediately
+      const newEmployee: Employee = {
+        id: data.id,
+        name: employeeData.name,
+        email: employeeData.email || '',
+        role: 'employee',
+        department: employeeData.department,
+        position: employeeData.position || '',
+        status: 'Active',
+        shift: shiftAssignment?.shiftId || '',
+        residency: employeeData.residency || 'Residence',
+        workerType: employeeData.workerType || undefined, // Handle optional field
+        employee_id: employeeData.employee_id || undefined // Handle optional field
+      };
+
+      // ✅ NEW: Add to local state immediately
+      addEmployeeToState(newEmployee);
+      
+      setIsNewUserDialogOpen(false);
+      toast.success("Employee created successfully");
+    } catch (error) {
+      console.error('Error creating employee:', error);
+      toast.error('Failed to create employee');
+    }
+  };
+
+  const saveEditedUser = async (updatedEmployee: Employee) => {
+    // ✅ NEW: Store original employee for rollback
+    const originalEmployee = employees.find(emp => emp.id === updatedEmployee.id);
+    if (!originalEmployee) {
+      toast.error('Employee not found');
+      return;
+    }
+
+    try {
+      // ✅ NEW: Merge only edited fields with existing data to preserve status and other fields
+      const mergedEmployee: Employee = {
+        ...originalEmployee, // Keep all existing fields (including status)
+        name: updatedEmployee.name,
+        email: updatedEmployee.email,
+        department: updatedEmployee.department,
+        position: updatedEmployee.position,
+        residency: updatedEmployee.residency,
+        workerType: updatedEmployee.workerType,
+        employee_id: updatedEmployee.employee_id
+        // Status is NOT included - it stays unchanged from originalEmployee
+      };
+
+      // ✅ NEW: Update local state with merged data (preserving status)
+      updateEmployeeInState(mergedEmployee);
+
       // Split the name into first and last name
       const nameParts = updatedEmployee.name.split(' ');
       const firstName = nameParts[0];
       const lastName = nameParts.slice(1).join(' ');
-      const { error } = await supabase
-        .from('employees')
-        .update({
-          first_name: firstName,
-          last_name: lastName,
-          email: updatedEmployee.email,
-          role: updatedEmployee.role,
-          department: updatedEmployee.department,
-          position: updatedEmployee.position,
-          shift: updatedEmployee.shift,
-          status: updatedEmployee.status,
-          residency: updatedEmployee.residency,
-          worker_type: updatedEmployee.worker_type
-        })
-        .eq('id', updatedEmployee.id);
+
+      // Call the database function
+      const { error } = await supabase.rpc('edit_employee', {
+        p_employee_id: updatedEmployee.id,
+        p_first_name: firstName,
+        p_last_name: lastName,
+        p_email: updatedEmployee.email || null,
+        p_department: updatedEmployee.department,
+        p_position: updatedEmployee.position || null,
+        p_residency: updatedEmployee.residency || null,
+        p_worker_type: updatedEmployee.workerType || null,
+        p_employee_code: updatedEmployee.employee_id || null
+      });
+
       if (error) throw error;
-      // Refetch to update the list from source
-      await refetchEmployeeListFromQueryHook();
+
+      // ✅ SUCCESS: Local state already updated
       setIsEditDialogOpen(false);
       toast.success("Employee information updated successfully");
-    } catch {
+    } catch (error) {
+      // ✅ ERROR: Rollback to original state
+      if (originalEmployee) {
+        updateEmployeeInState(originalEmployee);
+      }
+      console.error('Error updating employee:', error);
       toast.error('Failed to update employee information');
     }
   };
 
   const saveDepartmentChange = async (userId: string, newDepartment: string) => {
+    // ✅ NEW: Store original department for rollback
+    const originalEmployee = employees.find(emp => emp.id === userId);
+    if (!originalEmployee) {
+      toast.error('Employee not found');
+      return;
+    }
+
     try {
+      // ✅ NEW: Update local state immediately (optimistic update)
+      updateEmployeeFieldInState(userId, 'department', newDepartment);
       
       // Handle the display message appropriately based on department value
       const displayDepartment = newDepartment === "" ? "Unassigned" : newDepartment;
       
       const { error } = await supabase
         .from('employees')
-        .update({ department: newDepartment }) // Keep sending the original value to database
+        .update({ department: newDepartment })
         .eq('id', userId);
         
       if (error) throw error;
       
-      // Refetch to update the list from source
-      await refetchEmployeeListFromQueryHook();
+      // ✅ SUCCESS: Local state already updated
       setIsChangeDeptDialogOpen(false);
       toast.success(`Department changed to ${displayDepartment} successfully`);
-    } catch {
+    } catch (error) {
+      // ✅ ERROR: Rollback to original state
+      if (originalEmployee) {
+        updateEmployeeInState(originalEmployee);
+      }
       toast.error('Failed to change department');
     }
   };
 
   const saveStatusChange = async (userId: string, newStatus: string) => {
+    // ✅ NEW: Store original status for rollback
+    const originalEmployee = employees.find(emp => emp.id === userId);
+    if (!originalEmployee) {
+      toast.error('Employee not found');
+      return;
+    }
+
     try {
+      // ✅ NEW: Update local state immediately (optimistic update)
+      updateEmployeeFieldInState(userId, 'status', newStatus);
+
       const { error } = await supabase
         .from('employees')
         .update({ status: newStatus })
         .eq('id', userId);
       if (error) throw error;
-      // Refetch from the source to ensure consistency
-      await refetchEmployeeListFromQueryHook();
+      
+      // ✅ SUCCESS: Local state already updated
       setIsChangeStatusDialogOpen(false);
       toast.success(`Status changed to ${newStatus} successfully`);
-    } catch {
+    } catch (error) {
+      // ✅ ERROR: Rollback to original state
+      if (originalEmployee) {
+        updateEmployeeInState(originalEmployee);
+      }
       toast.error('Failed to change status');
     }
   };
@@ -204,16 +454,31 @@ export function useEmployeeManagement() {
   const deleteUser = async (userId: string) => {
     try {
       if (confirm("Are you sure you want to delete this employee?")) {
+        // ✅ NEW: Store original employee for rollback
+        const originalEmployee = employees.find(emp => emp.id === userId);
+        if (!originalEmployee) {
+          toast.error('Employee not found');
+          return;
+        }
+
+        // ✅ NEW: Remove from local state immediately (optimistic update)
+        removeEmployeeFromState(userId);
+
         const { error } = await supabase
           .from('employees')
           .delete()
           .eq('id', userId);
         if (error) throw error;
-        // Refetch to update the list from source
-        await refetchEmployeeListFromQueryHook();
+        
+        // ✅ SUCCESS: Local state already updated
         toast.success("Employee deleted successfully");
       }
-    } catch {
+    } catch (error) {
+      // ✅ ERROR: Rollback to original state
+      const originalEmployee = employees.find(emp => emp.id === userId);
+      if (originalEmployee) {
+        addEmployeeToState(originalEmployee);
+      }
       toast.error('Failed to delete employee');
     }
   };
@@ -267,6 +532,14 @@ export function useEmployeeManagement() {
   };
 
   return {
+    // ✅ NEW: Centralized state
+    employees,
+    activeEmployees,
+    inactiveEmployees,
+    employeesByDepartment,
+    isLoadingEmployees,
+    employeesError,
+    
     // State
     activeTab,
     setActiveTab,
@@ -276,8 +549,12 @@ export function useEmployeeManagement() {
     isChangeDeptDialogOpen,
     isChangeStatusDialogOpen,
     selectedEmployee,
-    users,
-    isLoading,
+    isLoading: isLoadingEmployees || isLoadingDepartments,
+    
+    // Department state
+    departments,
+    isLoadingDepartments,
+    acceptedDomains,
     
     // Password reset state
     isPasswordResetDialogOpen,
@@ -292,6 +569,7 @@ export function useEmployeeManagement() {
     openNewUserDialog,
     handlePasswordReset,
     onResetPassword,
+    createNewUser,
     saveEditedUser,
     saveDepartmentChange,
     saveStatusChange,

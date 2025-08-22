@@ -108,6 +108,7 @@ export function ChangeDepartment({ employee, onSave, onCancel }: ChangeDepartmen
         <Button variant="outline" onClick={onCancel}>Cancel</Button>
         <Button 
           onClick={handleSubmit} 
+          variant="secondary"
           disabled={newDepartment === employee.department || !reason.trim()}
         >
           Change Department

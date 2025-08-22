@@ -157,7 +157,7 @@ export const AddCompanyDialog = ({ onCompanyAdded }: AddCompanyDialogProps) => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button className="flex items-center gap-2">
+        <Button variant="secondary" className="flex items-center gap-2">
           <Building className="h-4 w-4" />
           Add Company
         </Button>

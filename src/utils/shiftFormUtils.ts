@@ -1,6 +1,32 @@
 import { DayGroup, DayTimeDeduction, DayNumber } from '@/types';
 
 /**
+ * CENTRALIZED DAY MAPPING FUNCTION
+ * Converts JavaScript Date.getDay() to your shift data format
+ * JavaScript: Sunday=0, Monday=1, Tuesday=2, Wednesday=3, Thursday=4, Friday=5, Saturday=6
+ * Your Format: Sunday=1, Monday=2, Tuesday=3, Wednesday=4, Thursday=5, Friday=6, Saturday=7
+ * 
+ * @param date - Date object or date string
+ * @returns Day number in your format (1=Sunday, 2=Monday, ..., 7=Saturday)
+ */
+export function getShiftDayNumber(date: Date | string): number {
+  const dateObj = typeof date === 'string' ? new Date(date) : date;
+  const jsDay = dateObj.getDay(); // 0=Sunday, 1=Monday, etc.
+  
+  // Convert to your format: 1=Sunday, 2=Monday, etc.
+  return jsDay === 0 ? 1 : jsDay + 1;
+}
+
+/**
+ * Converts your shift day number to JavaScript day number
+ * @param shiftDay - Day number in your format (1=Sunday, 2=Monday, etc.)
+ * @returns JavaScript day number (0=Sunday, 1=Monday, etc.)
+ */
+export function getJsDayNumber(shiftDay: number): number {
+  return shiftDay === 1 ? 0 : shiftDay - 1;
+}
+
+/**
  * Convert break hours to decimal format
  */
 export function toBreakHrsDecimal(breakHours: { hours: number; minutes: number }): number {
@@ -220,24 +246,23 @@ function formatBreakTime(breakHrs: number): string {
 }
 
 /**
- * Get shift details for a specific day of the week
+ * Get shift details for a specific day
  * @param dayTimeDeduction - The day_time_deduction array from shift
  * @param dayOfWeek - Day of week (1=Sun, 2=Mon, ..., 7=Sat) or JS Date object
- * @returns Shift details for that day or null if no schedule
+ * @returns Shift details for that day or null if not found
  */
 export function getShiftDetailsForDay(
-  dayTimeDeduction: DayTimeDeduction[], 
+  dayTimeDeduction: DayTimeDeduction[] | null | undefined,
   dayOfWeek: number | Date
 ): { start_time: string; end_time: string; break_hrs: number } | null {
   if (!dayTimeDeduction || dayTimeDeduction.length === 0) {
     return null;
   }
 
-  // Convert Date to day number if needed
+  // Convert Date to day number if needed using centralized function
   let targetDay: number;
   if (dayOfWeek instanceof Date) {
-    // JS Date.getDay() returns 0=Sun, 1=Mon, etc., but we need 1=Sun, 2=Mon, etc.
-    targetDay = dayOfWeek.getDay() + 1;
+    targetDay = getShiftDayNumber(dayOfWeek);
   } else {
     targetDay = dayOfWeek;
   }
@@ -262,4 +287,127 @@ export function getShiftDetailsForDay(
  */
 export function getCurrentShiftDetails(dayTimeDeduction: DayTimeDeduction[]) {
   return getShiftDetailsForDay(dayTimeDeduction, new Date());
+}
+
+/**
+ * Check if a shift has working hours for a specific date
+ * @param dayTimeDeduction - The day_time_deduction array from shift
+ * @param date - Date string in YYYY-MM-DD format or Date object
+ * @returns true if the shift has working hours for that date, false otherwise
+ */
+export function hasShiftWorkingHoursForDate(
+  dayTimeDeduction: DayTimeDeduction[] | null | undefined, 
+  date: string | Date
+): boolean {
+  // Early return if dayTimeDeduction is null, undefined, or not an array
+  if (!dayTimeDeduction || !Array.isArray(dayTimeDeduction) || dayTimeDeduction.length === 0) {
+    return false;
+  }
+
+  // Convert date to day number using centralized function
+  const targetDay = getShiftDayNumber(date);
+
+  // Check if any day/time block includes this day
+  return dayTimeDeduction.some(block => {
+    // Additional safety check for each block
+    if (!block || typeof block !== 'object') return false;
+    
+    const days = Array.isArray(block.day) ? block.day : [block.day];
+    return days.includes(targetDay as DayNumber);
+  });
+}
+
+/**
+ * NEW: Centralized shift duration calculation
+ * @param startTime - Start time in HH:MM format
+ * @param endTime - End time in HH:MM format
+ * @returns Duration in hours as a formatted string
+ */
+export function calculateShiftDuration(startTime: string, endTime: string): string {
+  if (!startTime || !endTime) return '--';
+  
+  try {
+    const start = new Date(`1970-01-01T${startTime}`);
+    const end = new Date(`1970-01-01T${endTime}`);
+    
+    // Handle overnight shifts
+    if (end < start) {
+      end.setDate(end.getDate() + 1);
+    }
+    
+    const diffMs = end.getTime() - start.getTime();
+    const diffHours = diffMs / (1000 * 60 * 60);
+    
+    return `${diffHours.toFixed(1)} hours`;
+  } catch {
+    return '--';
+  }
+}
+
+/**
+ * NEW: Centralized time formatting
+ * @param time - Time in HH:MM:SS or HH:MM format
+ * @returns Formatted time in HH:MM format
+ */
+export function formatShiftTime(time: string): string {
+  if (!time) return '--:--';
+  // Handle both HH:MM:SS and HH:MM formats
+  const timeParts = time.split(':');
+  return `${timeParts[0]}:${timeParts[1]}`;
+}
+
+/**
+ * NEW: Centralized break hours formatting
+ * @param breakHrs - Break hours as number
+ * @returns Formatted break hours string
+ */
+export function formatBreakHours(breakHrs: number | null): string {
+  if (breakHrs === null || breakHrs === undefined) return 'Not specified';
+  if (breakHrs === 0) return 'No break';
+  return `${breakHrs} hour${breakHrs === 1 ? '' : 's'}`;
+}
+
+/**
+ * NEW: Validate shift for specific date
+ * @param shift - Shift object
+ * @param otDate - OT date in YYYY-MM-DD format
+ * @returns Validation result with error details
+ */
+export function validateShiftForDate(
+  shift: { day_time_deduction: DayTimeDeduction[] }, 
+  otDate: string
+): { isValid: boolean; error?: string; shiftDetails?: { start_time: string; end_time: string; break_hrs: number } } {
+  if (!shift?.day_time_deduction || !otDate) {
+    return { isValid: false, error: 'Invalid shift data or date' };
+  }
+
+  const targetDay = getShiftDayNumber(otDate);
+  
+  // Check if the shift supports this day
+        const shiftForDate = shift.day_time_deduction.find((dayGroup: Record<string, unknown>) => {
+    if (!dayGroup || typeof dayGroup !== 'object') return false;
+    if (Array.isArray(dayGroup.day)) {
+      return dayGroup.day.includes(targetDay);
+    }
+    return dayGroup.day === targetDay;
+  });
+
+  if (!shiftForDate) {
+    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const jsDay = getJsDayNumber(targetDay);
+    const dayName = dayNames[jsDay];
+    return { 
+      isValid: false, 
+      error: `No shift working hours are there on ${dayName}` 
+    };
+  }
+
+  return { 
+    isValid: true, 
+    shiftDetails: {
+      start_time: shiftForDate.start_time,
+      end_time: shiftForDate.end_time,
+      break_hrs: shiftForDate.break_hrs
+    }
+  };
 }

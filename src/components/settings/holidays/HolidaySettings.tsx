@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
-import { CalendarIcon, Pencil, Trash } from "lucide-react";
+import { CalendarIcon, Pencil, Trash, CalendarDays, Plus } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
@@ -164,88 +164,128 @@ export function HolidaySettings() {
   };
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-xl font-semibold mb-1">Company Holidays</CardTitle>
-            <CardDescription className="text-sm text-muted-foreground">Manage holidays for your company</CardDescription>
-          </div>
-          <Button onClick={handleAddHoliday}>Add Holiday</Button>
-        </CardHeader>
-        <CardContent>
-          {fetchError && (
-            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-md text-red-800 text-sm">
-              <strong>Error fetching holidays:</strong> {fetchError}
+    <Card className="shadow-sm border-border/50">
+      <CardHeader className="pb-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+              <CalendarDays className="w-5 h-5 text-primary" />
             </div>
-          )}
+            <div>
+              <CardTitle className="text-2xl font-semibold text-foreground">Company Holidays</CardTitle>
+            </div>
+          </div>
+          <Button 
+            onClick={handleAddHoliday}
+            size="default"
+            variant="secondary"
+            className="px-4 h-10"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Add Holiday
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent className="pt-0">
+        {fetchError && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
+            <strong>Error fetching holidays:</strong> {fetchError}
+          </div>
+        )}
+        
+        <div className="space-y-4">
+          <div className="flex items-center justify-between text-sm text-muted-foreground mb-4">
+            <span>Total Holidays: {holidays.length}</span>
+            {holidays.length > 0 && (
+              <span className="text-xs bg-muted px-2 py-1 rounded-md">
+                {holidays.filter(h => new Date(h.date) >= new Date()).length} Upcoming
+              </span>
+            )}
+          </div>
           
           {holidays.length === 0 ? (
-            <div className="py-8 text-center text-muted-foreground">
-              No holidays have been added yet. Click 'Add Holiday' to create one.
+            <div className="py-12 text-center">
+              <CalendarDays className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-muted-foreground text-lg mb-2">No holidays configured yet</p>
+              <p className="text-muted-foreground text-sm">Click 'Add Holiday' to create your first company holiday</p>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Holiday Name</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {holidays.map((holiday) => (
-                  <TableRow key={holiday.id}>
-                    <TableCell className="font-medium">{holiday.name}</TableCell>
-                    <TableCell>{format(new Date(holiday.date), 'PPP')}</TableCell>
-                    <TableCell>
-                      <div className="flex gap-2">
-                        <Button variant="ghost" size="icon" onClick={() => handleEditHoliday(holiday)}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDeleteHoliday(holiday.id)}>
-                          <Trash className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
+            <div className="border rounded-lg overflow-hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/50">
+                    <TableHead className="font-semibold">Holiday Name</TableHead>
+                    <TableHead className="font-semibold">Date</TableHead>
+                    <TableHead className="font-semibold text-right">Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {holidays.map((holiday) => (
+                    <TableRow key={holiday.id} className="hover:bg-muted/30 transition-colors">
+                      <TableCell className="font-medium">{holiday.name}</TableCell>
+                      <TableCell className="text-muted-foreground">{format(new Date(holiday.date), 'PPP')}</TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex gap-2 justify-end">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => handleEditHoliday(holiday)}
+                            className="h-8 w-8 hover:bg-primary/10"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => handleDeleteHoliday(holiday.id)}
+                            className="h-8 w-8 hover:bg-destructive/10 text-destructive"
+                          >
+                            <Trash className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </CardContent>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{isEditing ? "Edit Holiday" : "Add Holiday"}</DialogTitle>
-            <DialogDescription>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader className="pb-4">
+            <DialogTitle className="text-xl">
+              {isEditing ? "Edit Holiday" : "Add New Holiday"}
+            </DialogTitle>
+            <DialogDescription className="text-base">
               {isEditing ? "Update the holiday information below." : "Add a new holiday to your company calendar."}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
+          <div className="space-y-6 py-4">
+            <div className="space-y-3">
               <label htmlFor="holidayName" className="text-sm font-medium">Holiday Name</label>
               <Input 
                 id="holidayName" 
                 value={currentHoliday.name || ''} 
                 onChange={(e) => setCurrentHoliday({...currentHoliday, name: e.target.value})}
                 placeholder="Enter holiday name"
+                className="h-11"
               />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-3">
               <label className="text-sm font-medium">Holiday Date</label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
-                    className="w-full justify-start text-left font-normal"
+                    className="w-full justify-start text-left font-normal h-11"
                   >
                     {selectedDate ? (
                       format(selectedDate, 'PPP')
                     ) : (
-                      <span>Pick a date</span>
+                      <span className="text-muted-foreground">Pick a date</span>
                     )}
                     <CalendarIcon className="ml-auto h-4 w-4" />
                   </Button>
@@ -260,13 +300,17 @@ export function HolidaySettings() {
               </Popover>
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleSaveHoliday}>{isEditing ? "Update" : "Add"} Holiday</Button>
+          <DialogFooter className="pt-4">
+            <Button variant="outline" onClick={() => setIsDialogOpen(false)} className="px-6">
+              Cancel
+            </Button>
+            <Button onClick={handleSaveHoliday} variant="secondary" className="px-6">
+              {isEditing ? "Update" : "Add"} Holiday
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Card>
   );
 }
 

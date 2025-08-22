@@ -72,7 +72,7 @@ export function EmployeesProvider({ children }: { children: React.ReactNode }) {
       companyId: emp.companyId || '',
       shift: emp.shift || '',
       status: emp.status || 'Active',
-      residency: emp.residency || 'Resident',
+      residency: emp.residency || 'Residence',
       workerType: emp.worker_type || 'Full-time',
       employee_id: emp.employee_id, // Include employee_id from the database
     }));

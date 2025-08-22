@@ -57,7 +57,7 @@ export function useEmployeesList() {
       status: (emp.status as string) || 'Active',
       shift: (emp.shift as string) || '',
       residency: (emp.residency as string) || 'FROM_HOOK_EMPTY_OR_NULL', // Changed default
-      worker_type: (emp.worker_type as string) || 'Full-time',
+      workerType: (emp.worker_type as string) || 'Full-time', // Changed to camelCase
     };
   }) || [];
 
@@ -83,70 +83,7 @@ export function useEmployeesList() {
     }
   }, [queryClient]);
 
-  const addEmployee = useCallback(async (employee: Omit<Employee, "id">) => {
-    try {
-      
-      if (!canCreateEmployees) {
-        toast.error("You don't have permission to create employees");
-        return;
-      }
-      
-      if (!user?.companyId) {
-        toast.error("Cannot add employee: Your user profile is missing a company association.");
-        return;
-      }
 
-      const nameParts = employee.name.split(" ");
-      const firstName = nameParts[0];
-      const lastName = nameParts.slice(1).join(" ");
-      
-      const employeeData = {
-        first_name: firstName,
-        last_name: lastName,
-        email: employee.email,
-        role: employee.role,
-        department: employee.department,
-        position: employee.position,
-        shift: employee.shift,
-        status: employee.status || "Active",
-        residency: employee.residency || "Resident",
-        worker_type: employee.worker_type || "Full-time",
-        company_id: user.companyId,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      };
-      
-      
-      
-      // Use direct Supabase call
-      const { data, error } = await supabase
-        .from('employees')
-        .insert(employeeData)
-        .select();
-      
-      if (error) {
-        throw error;
-      }
-      
-      if (data && data[0]) {
-        // Invalidate the main infinite employees query
-        await queryClient.invalidateQueries({ queryKey: ['employees_infinite'] });
-        toast.success("Employee added successfully");
-        setIsNewUserDialogOpen(false);
-      }
-    } catch (unknownError: unknown) {
-      if (typeof unknownError === "object" && unknownError !== null && "message" in unknownError && typeof (unknownError as { message?: string }).message === "string") {
-        const errMsg = (unknownError as { message?: string }).message;
-        if (errMsg.includes("row-level security policy")) {
-          toast.error("Security permissions error: Unable to add employee. Please contact your administrator.");
-        } else {
-          toast.error(`Failed to add employee: ${errMsg}`);
-        }
-      } else {
-        toast.error("Failed to add employee: Unknown error");
-      }
-    }
-  }, [canCreateEmployees, user, queryClient]);
 
   return {
     users,
@@ -154,7 +91,6 @@ export function useEmployeesList() {
     canCreateEmployees,
     isNewUserDialogOpen,
     setIsNewUserDialogOpen,
-    handleDepartmentChange,
-    addEmployee
+    handleDepartmentChange
   };
 }

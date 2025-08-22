@@ -326,9 +326,9 @@ export function RequestTable({
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <Button 
-                                      variant="default" 
+                                      variant="secondary" 
                                       size="icon" 
-                                      className="h-8 w-8 rounded-full bg-green-600 hover:bg-green-700"
+                                      className="h-8 w-8 rounded-full"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleApprove(request.id);
