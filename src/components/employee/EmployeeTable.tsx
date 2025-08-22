@@ -44,7 +44,7 @@ export const EmployeeTable = React.memo(function EmployeeTable({
       case 'inactive':
         return { variant: 'secondary', text: 'Inactive', className: 'bg-red-100 text-red-800 border-red-200' };
       case 'suspended':
-        return { variant: 'destructive', text: 'Suspended', className: 'bg-yellow-100 text-yellow-800 border-green-200' };
+        return { variant: 'destructive', text: 'Suspended', className: 'bg-yellow-100 text-yellow-800 border-yellow-200' };
       default:
         return { variant: 'outline', text: status || 'Unknown', className: 'bg-gray-100 text-gray-800 border-gray-200' };
     }

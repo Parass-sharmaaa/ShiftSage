@@ -61,7 +61,7 @@
 ### Implement Shift Selection for Overtime (2025-01-27)
 - **Status**: Completed
 - **Description**: Enhanced overtime creation workflow to handle employees without assigned shifts
-- **Core Components**: employeeShiftService.ts, ShiftSelectionForOvertime.tsx, EmployeeShiftInfo.tsx
+- **Core Components**: employeeShiftService.ts, ShiftSelector.tsx, EmployeeShiftInfo.tsx
 - **Key Features**: Smart shift detection, shift selection interface, instant validation, automatic timing
 - **Progress**: [x] All implementation steps completed
 

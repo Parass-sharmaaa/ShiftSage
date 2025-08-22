@@ -5,6 +5,9 @@
 - **Critical Bug Fixes**: Fixed ShiftAssignModal imports, resolved employee management shifts tab issues, restored schedule display
 - **Button Styling Unification**: Updated all Settings, Management, Auth, Reports, Admin, and Dashboard buttons to secondary style, preserving "New overtime" as primary
 - **System Consistency**: Established unified button hierarchy across entire application
+- **Dead Code Cleanup**: Removed unused ShiftSelectionForOvertime component, updated documentation to reflect actual implementation
+- **AI Tool Fixes**: Fixed hardcoded values in SearchEmployeeInput, corrected suspended status border color, added clarification comments for removed reason field
+- **Production Code Cleanup**: Removed debug console.log from StatsCards, fixed date calculation bugs in DepartmentTrendlineChart for accurate analytics
 
 ## [2025-08-21] - CODEBASE CLEANUP ✅
 - **Duplicate Function Removal**: Eliminated duplicate `addEmployee` function, centralized employee operations using `ShiftSage.add_employee_with_shift`

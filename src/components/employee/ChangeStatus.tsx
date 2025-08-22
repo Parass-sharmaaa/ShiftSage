@@ -37,7 +37,9 @@ export function ChangeStatus({ employee, onSave, onCancel }: ChangeStatusProps) 
       return
     }
     
-    // Pass empty string for reason since it's not needed
+    // Note: Reason field was intentionally removed from this simplified status change interface.
+    // If audit trail requirements change, consider adding a reason input field back.
+    // For now, passing empty string to maintain interface compatibility.
     onSave(employee.id, newStatus, "")
   }
 

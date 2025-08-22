@@ -10,14 +10,6 @@ interface StatsCardsProps {
 }
 
 const StatsCards = ({ loading, stats }: StatsCardsProps) => {
-  // ✅ DEBUG: Log when StatsCards receives new props
-  console.log("StatsCards: Received new props", {
-    loading,
-    totalRequests: stats?.totalRequests,
-    pendingRequests: stats?.pendingRequests,
-    approvedRequests: stats?.approvedRequests,
-    statsObject: stats
-  });
 
   if (loading) {
     return (

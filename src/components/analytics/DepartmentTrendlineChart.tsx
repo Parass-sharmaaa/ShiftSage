@@ -124,11 +124,18 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
     if (effectiveTimeRange === "all") {
       // For "all", dynamically find the earliest date from actual data
       if (approvedRequests.length > 0) {
-        const earliestDate = new Date(Math.min(...approvedRequests
-          .map(req => req.date ? new Date(req.date).getTime() : Date.now())
-          .filter(time => !isNaN(time))
-        ));
-        startDate.setTime(earliestDate.getTime());
+        // Filter out requests with invalid dates before calculating minimum
+        const validDates = approvedRequests
+          .filter(req => req.date && !isNaN(new Date(req.date).getTime()))
+          .map(req => new Date(req.date).getTime());
+        
+        if (validDates.length > 0) {
+          const earliestDate = new Date(Math.min(...validDates));
+          startDate.setTime(earliestDate.getTime());
+        } else {
+          // Fallback to a reasonable default if no valid dates
+          startDate.setFullYear(today.getFullYear() - 1, 0, 1); // 1 year ago
+        }
       } else {
         // Fallback to a reasonable default if no data
         startDate.setFullYear(today.getFullYear() - 1, 0, 1); // 1 year ago
@@ -140,9 +147,10 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
       startDate.setDate(1);
       endDate.setDate(endDate.getDate()); // Keep end date as today
     } else if (effectiveTimeRange === "last_calendar_month") {
-      // Previous calendar month - IMPORTANT: Set both start and end to last month
+      // Previous calendar month - Set start to 1st day and end to last day of previous month
       startDate.setMonth(startDate.getMonth() - 1, 1);
-      endDate.setMonth(endDate.getMonth() - 1, 0); // Last day of previous month
+      endDate.setMonth(endDate.getMonth() - 1);
+      endDate.setDate(0); // This correctly sets to last day of previous month
     } else {
       const selectedOption = timeRangeOptions.find(opt => opt.value === effectiveTimeRange);
       if (selectedOption) {
