@@ -10,12 +10,13 @@ import {
   SelectValue 
 } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
+import { EmployeeStatus } from "@/contexts/employees/EmployeesContext"
 
 const statuses = [
-  'Active',
-  'On Leave', 
-  'Terminated',
-  'Suspended'
+  EmployeeStatus.ACTIVE,
+  'On Leave', // Note: This is not in our enum, consider adding it
+  EmployeeStatus.TERMINATED,
+  EmployeeStatus.SUSPENDED
 ]
 
 interface ChangeStatusProps {
@@ -29,7 +30,7 @@ interface ChangeStatusProps {
 }
 
 export function ChangeStatus({ employee, onSave, onCancel }: ChangeStatusProps) {
-  const currentStatus = employee.status || "Active"
+  const currentStatus = employee.status || EmployeeStatus.ACTIVE
   const [newStatus, setNewStatus] = useState(currentStatus)
   
   const handleSubmit = () => {
@@ -45,13 +46,13 @@ export function ChangeStatus({ employee, onSave, onCancel }: ChangeStatusProps) 
 
   const getStatusBadge = (status: string) => {
     switch(status.toLowerCase()) {
-      case 'active':
+      case EmployeeStatus.ACTIVE.toLowerCase():
         return <Badge className="bg-green-600">Active</Badge>
       case 'on leave':
         return <Badge className="bg-yellow-500">On Leave</Badge>
-      case 'terminated':
+      case EmployeeStatus.TERMINATED.toLowerCase():
         return <Badge className="bg-red-600">Terminated</Badge>
-      case 'suspended':
+      case EmployeeStatus.SUSPENDED.toLowerCase():
         return <Badge className="bg-orange-500">Suspended</Badge>
       default:
         return <Badge className="bg-gray-500">{status}</Badge>

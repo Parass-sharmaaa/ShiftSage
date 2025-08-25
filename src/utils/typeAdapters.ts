@@ -1,4 +1,5 @@
 import { User, UserRole } from "@/types"
+import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
 
 // This helper function converts the UserProfile from AuthContext to a User type
 export const userProfileToUser = (userProfile: unknown): User | null => {
@@ -40,8 +41,8 @@ export const userProfileToUser = (userProfile: unknown): User | null => {
       companyName: up.companyName,
       position: up.position || '',
       shift: up.shift || '',
-      status: up.status || 'Active',
-      residency: up.residency || 'Resident',
+      status: up.status || EmployeeStatus.ACTIVE,
+      residency: up.residency || ResidencyType.RESIDENT,
     };
   }
   return null;

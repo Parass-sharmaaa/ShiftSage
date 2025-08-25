@@ -1,19 +1,9 @@
-// Mock the logger first
-const mockLogger = {
-  log: jest.fn(),
-  error: jest.fn(),
-  warn: jest.fn(),
-  debug: jest.fn(),
-  info: jest.fn()
-};
-
-jest.mock('@/lib/logger', () => ({
-  default: mockLogger
-}));
-
 import React from 'react';
 import { render, screen, act } from '@testing-library/react';
 import { OvertimeList } from './OvertimeList';
+import { useOvertimeRequests } from '@/hooks/useQueryHooks';
+import { OvertimeRequest } from '@/types';
+import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
 
 // Mock supabase client - must be done before importing
 jest.mock('@/integrations/supabase/client', () => ({

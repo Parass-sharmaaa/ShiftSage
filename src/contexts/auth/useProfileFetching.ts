@@ -1,8 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { UserProfile, UserRole } from "@/types";
+import { EmployeeStatus, ResidencyType, WorkerType } from '@/contexts/employees/EmployeesContext';
 import { User as SupabaseUser } from "@supabase/supabase-js";
-import { toast } from "sonner"
-;
+import { toast } from "sonner";
 
 export const useProfileFetching = (logout: () => Promise<void>) => {
   const fetchUserProfile = async (supabaseUser: SupabaseUser) => {
@@ -72,11 +72,11 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         isActive: true,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-        workerType: 'full_time',
+        workerType: WorkerType.FULL_TIME,
         companyId: companyId,
         companyName: companyName,
-        status: 'Active',
-        residency: 'Resident',
+        status: EmployeeStatus.ACTIVE,
+        residency: ResidencyType.RESIDENT,
       };
       
       // Update with profile details if available

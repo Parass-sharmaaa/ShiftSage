@@ -10,26 +10,12 @@ import '@testing-library/jest-dom';
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import { screen, waitFor } from '@testing-library/react';
 import React from 'react';
+import Analytics from '@/pages/Analytics';
+import { createMockUserProfile, createMockAuthContext, createMockOvertimeContext } from './helpers/testUtils';
+import { renderWithProviders } from './helpers/renderWithProviders';
+import { EmployeeStatus, ResidencyType, WorkerType } from '@/contexts/employees/EmployeesContext';
 // Commented out unused imports
 // import EmployeeOvertimeAnalytics from '../components/analytics/EmployeeOvertimeAnalytics';
-import { 
-  createMockUserProfile, 
-  createMockAuthContext, 
-  createMockOvertimeContext 
-} from '@/tests/helpers/testUtils';
-import { renderWithProviders } from '@/tests/helpers/renderWithProviders';
-import Analytics from '@/pages/Analytics';
-
-// Mock the logger
-jest.mock('@/lib/logger', () => ({
-  default: {
-    log: jest.fn(),
-    error: jest.fn(),
-    warn: jest.fn(),
-    debug: jest.fn(),
-    info: jest.fn()
-  }
-}));
 
 // Mock the recharts components to avoid rendering issues in tests
 jest.mock('recharts', () => ({
@@ -111,12 +97,12 @@ const mockEmployees = [
     shift: 'A',
     companyId: 'company1',
     companyName: 'Test Company',
-    status: 'Active',
+    status: EmployeeStatus.ACTIVE,
     position: 'Developer',
-    residency: 'Local',
+    residency: ResidencyType.RESIDENT,
     avatar: '',
     isActive: true,
-    workerType: 'Full-time'
+    workerType: WorkerType.FULL_TIME
   },
   {
     id: 'emp2',
@@ -129,12 +115,12 @@ const mockEmployees = [
     shift: 'B',
     companyId: 'company1',
     companyName: 'Test Company',
-    status: 'Active',
+    status: EmployeeStatus.ACTIVE,
     position: 'Operator',
-    residency: 'Local',
+    residency: ResidencyType.RESIDENT,
     avatar: '',
     isActive: true,
-    workerType: 'Full-time'
+    workerType: WorkerType.FULL_TIME
   }
 ];
 

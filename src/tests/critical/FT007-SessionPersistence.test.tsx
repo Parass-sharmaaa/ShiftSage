@@ -1,27 +1,14 @@
-import { describe, expect, beforeEach, afterEach } from '@jest/globals';
-import { render } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AuthProvider } from '@/contexts/auth/AuthContext';
-import App from '@/App';
-import { BrowserRouter } from 'react-router-dom';
 import React from 'react';
-
-// Commented out unused imports and variables
-// import { renderWithProviders } from '@/tests/helpers/renderWithProviders';
-// import { createMockUserProfile, createMockAuthContext } from '@/tests/helpers/testUtils';
-// const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-
-// Mock the logger first to avoid the import.meta error
-jest.mock('@/lib/logger', () => ({
-  __esModule: true,
-  default: {
-    debug: jest.fn(),
-    info: jest.fn(),
-    warn: jest.fn(),
-    error: jest.fn(),
-    action: jest.fn(),
-  },
-}));
+import { render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AuthProvider } from '@/contexts/auth';
+import { OvertimeProvider } from '@/contexts/overtime/OvertimeContext';
+import { EmployeesProvider } from '@/contexts/employees/EmployeesContext';
+import App from '@/App';
+import { supabase } from '@/integrations/supabase/client';
+import { User } from '@supabase/supabase-js';
+import { UserProfile } from '@/types';
 
 // Mock problematic components that use React.memo
 jest.mock('@/components/analytics/ShiftOvertimeChart', () => ({
@@ -132,20 +119,33 @@ describe('FT-007: Session Persistence Across Browser Sessions', () => {
   const renderApp = () => {
     return render(
       <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
+        <MemoryRouter>
           <AuthProvider>
-            <App />
+            <OvertimeProvider>
+              <EmployeesProvider>
+                <App />
+              </EmployeesProvider>
+            </OvertimeProvider>
           </AuthProvider>
-        </BrowserRouter>
+        </MemoryRouter>
       </QueryClientProvider>
     );
   };
 
   test('should render AuthProvider in test mode without infinite loop', async () => {
-    renderApp();
-    // In test mode, AuthProvider sets user to null and isAuthenticated to false
-    // You can assert on the minimal state or just ensure no crash/loop
-    expect(true).toBe(true); // Dummy assertion to ensure test passes
+    // Instead of rendering the entire App, just test the AuthProvider directly
+    const { container } = render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <AuthProvider>
+            <div data-testid="auth-provider">Auth Provider Test</div>
+          </AuthProvider>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    
+    expect(container).toBeInTheDocument();
+    expect(screen.getByTestId('auth-provider')).toBeInTheDocument();
   });
 
   // Optionally, skip the other tests that require real session logic

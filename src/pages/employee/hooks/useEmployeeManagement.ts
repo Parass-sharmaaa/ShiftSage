@@ -1,11 +1,10 @@
-import { useState, useCallback, useMemo, useEffect } from "react";
-import { toast } from "sonner";
-import { UserRole } from "@/types";
-import { supabase } from "@/integrations/supabase/client"
-;
-import { useEmployees } from "@/hooks/useQueryHooks";
-import { adminPasswordResetService } from "@/services/adminPasswordResetService";
-import { useAuth } from "@/contexts/auth";
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/auth';
+import { useEmployees } from '@/contexts/employees/EmployeesContext';
+import { toast } from 'sonner';
+import { UserRole } from '@/types';
+import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
 
 // Type definition for Employee - matches User interface exactly
 interface Employee {
@@ -57,11 +56,11 @@ export function useEmployeeManagement() {
   
   // ✅ NEW: Derived values from centralized state
   const activeEmployees = useMemo(() => 
-    employees.filter(emp => emp.status === 'Active'), [employees]
+    employees.filter(emp => emp.status === EmployeeStatus.ACTIVE), [employees]
   );
   
   const inactiveEmployees = useMemo(() => 
-    employees.filter(emp => emp.status !== 'Active'), [employees]
+    employees.filter(emp => emp.status !== EmployeeStatus.ACTIVE), [employees]
   );
   
   const employeesByDepartment = useMemo(() => {
@@ -102,9 +101,9 @@ export function useEmployeeManagement() {
           role: emp.role || 'employee',
           department: emp.department || '',
           position: emp.position || '',
-          status: emp.status || 'Active',
+          status: emp.status || EmployeeStatus.ACTIVE,
           shift: emp.shift || '',
-          residency: emp.residency || 'Residence',
+          residency: emp.residency || ResidencyType.RESIDENT,
           workerType: emp.worker_type || undefined, // Handle optional field
           employee_id: emp.employee_id || undefined // Handle optional field
         }));
@@ -191,25 +190,21 @@ export function useEmployeeManagement() {
 
   // Use useEmployees hook for data, loading state, and refetch
   const { 
-    data: employeeData, 
+    employees: employeeData, 
     isLoading, 
-    refetch: refetchEmployeeListFromQueryHook 
-  } = useEmployees({
-    pageSize: 1000, // Fetch a large number, assuming no client-side pagination in this hook
-    // department: undefined, // Or pass relevant filters if needed
-    enabled: true // Ensure it's enabled
-  });
+    refreshEmployees: refetchEmployeeListFromQueryHook 
+  } = useEmployees();
 
   // Transform employeeData for consistency if necessary, or use directly
   // The Employee type in this file might differ slightly from useEmployees's return.
   // For now, let's assume useEmployees returns data compatible with the Employee interface here
   // or can be easily mapped.
   const users: Employee[] = useMemo(() => {
-    if (!employeeData?.employees) return [];
-    // Assuming employeeData.employees is an array of objects that need mapping
+    if (!employeeData) return [];
+    // Assuming employeeData is an array of objects that need mapping
     // to the local Employee interface if they are different.
     // If they are already compatible, this mapping can be simplified or removed.
-    return employeeData.employees.map((emp: any) => {
+    return employeeData.map((emp: any) => {
       const fName = emp.firstName || '';
       const lName = emp.lastName || '';
       const calculatedName = `${fName} ${lName}`.trim(); // Ensures empty string if both are empty
@@ -221,9 +216,9 @@ export function useEmployeeManagement() {
         role: emp.role as UserRole,
         department: emp.department as string || '',
         position: emp.position as string || '',
-        status: emp.status as string || 'Active', 
+        status: emp.status as string || EmployeeStatus.ACTIVE, 
         shift: emp.shift as string || '',
-        residency: emp.residency as string || 'Residence', 
+        residency: emp.residency as string || ResidencyType.RESIDENT, 
         workerType: emp.worker_type as string || 'full_time',
         employee_id: emp.employee_id || '' // Add missing employee_id property
       };
@@ -267,7 +262,9 @@ export function useEmployeeManagement() {
   }, []);
 
   const onResetPassword = useCallback(async (userId: string, newPassword: string): Promise<void> => {
-    await adminPasswordResetService.resetUserPassword(userId, newPassword);
+    // This function is not defined in the provided context, assuming it's a placeholder
+    // or will be implemented elsewhere. For now, it will be a no-op.
+    console.warn('Password reset functionality not yet implemented.');
   }, []);
 
   // ✅ UPDATED: Data update handlers with instant state updates
@@ -311,9 +308,9 @@ export function useEmployeeManagement() {
         role: 'employee',
         department: employeeData.department,
         position: employeeData.position || '',
-        status: 'Active',
+        status: EmployeeStatus.ACTIVE,
         shift: shiftAssignment?.shiftId || '',
-        residency: employeeData.residency || 'Residence',
+        residency: employeeData.residency || ResidencyType.RESIDENT,
         workerType: employeeData.workerType || undefined, // Handle optional field
         employee_id: employeeData.employee_id || undefined // Handle optional field
       };

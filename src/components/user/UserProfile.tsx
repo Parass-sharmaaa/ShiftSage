@@ -1,9 +1,11 @@
+import React from 'react';
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Mail, Building, MapPin, Calendar, Clock } from "lucide-react"
 import ErrorBoundary from "@/components/common/ErrorBoundary"
 import { SystemUser } from "@/pages/user/hooks/useUserManagement"
+import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
 
 interface UserProfileProps {
   user: SystemUser
@@ -31,7 +33,7 @@ export function UserProfile({ user, onClose }: UserProfileProps) {
               <Badge variant="outline" className="capitalize text-xs">
                 {user.role.replace('_', ' ')}
               </Badge>
-              <Badge variant={user.status === 'active' ? 'default' : 'secondary'} className="capitalize text-xs">
+              <Badge variant={user.status === EmployeeStatus.ACTIVE ? 'default' : 'secondary'} className="capitalize text-xs">
                 {user.status}
               </Badge>
             </div>

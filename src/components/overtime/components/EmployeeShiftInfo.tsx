@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo, useEffect } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { useEmployeeShiftData } from '@/hooks/useEmployeeShiftData';
 import { EmployeeShiftSkeleton } from '@/components/ui/SkeletonLoader';
 import { hasShiftWorkingHoursForDate } from '@/utils/shiftFormUtils';
+import { DayTimeDeduction } from '@/types';
 import ShiftInfoTable from './ShiftInfoTable';
 // logger removed
 
@@ -13,6 +14,19 @@ interface EmployeeShiftInfoProps {
   className?: string;
   onShiftSelectionNeeded?: (needed: boolean) => void;
   onShiftDataLoaded?: (hasWorkingHours: boolean) => void;
+}
+
+// Type guard to validate DayTimeDeduction structure
+function isValidDayTimeDeduction(data: unknown): data is DayTimeDeduction[] {
+  if (!Array.isArray(data)) return false;
+  return data.every(item => 
+    typeof item === 'object' && 
+    item !== null &&
+    'day' in item &&
+    'start_time' in item &&
+    'end_time' in item &&
+    'break_hrs' in item
+  );
 }
 
 export const EmployeeShiftInfo: React.FC<EmployeeShiftInfoProps> = ({
@@ -29,13 +43,18 @@ export const EmployeeShiftInfo: React.FC<EmployeeShiftInfoProps> = ({
     (!shiftData && employeeId && !loading ? 'No active shift assignment found' : null);
 
   // Check if shift has working hours for the OT date
-  const hasWorkingHoursForDate = React.useMemo(() => {
+  const hasWorkingHoursForDate = useMemo(() => {
     if (!shiftData?.shifts?.day_time_deduction || !otDate) return false;
-    return hasShiftWorkingHoursForDate(shiftData.shifts.day_time_deduction, otDate);
+    
+    // Validate and convert the day_time_deduction to DayTimeDeduction[]
+    const dayTimeDeduction = shiftData.shifts.day_time_deduction;
+    if (!isValidDayTimeDeduction(dayTimeDeduction)) return false;
+    
+    return hasShiftWorkingHoursForDate(dayTimeDeduction, otDate);
   }, [shiftData, otDate]);
 
   // Notify parent component when shift selection is needed
-  React.useEffect(() => {
+  useEffect(() => {
     if (onShiftSelectionNeeded && !loading && employeeId && otDate) {
       const needsShiftSelection = !shiftData?.shifts;
       onShiftSelectionNeeded(needsShiftSelection);
@@ -43,13 +62,12 @@ export const EmployeeShiftInfo: React.FC<EmployeeShiftInfoProps> = ({
   }, [shiftData, loading, employeeId, otDate, onShiftSelectionNeeded]);
 
   // Notify parent when shift data is loaded and working hours status is known
-  React.useEffect(() => {
-    if (onShiftDataLoaded && !loading) {
-      // Always signal that shift data has loaded, regardless of content
-      // This fixes the "Please wait for shift information to load" error
+  useEffect(() => {
+    if (onShiftDataLoaded && !loading && employeeId) {
+      // Only signal that shift data has loaded when there's an actual employee
       onShiftDataLoaded(true);
     }
-  }, [loading, onShiftDataLoaded]);
+  }, [loading, onShiftDataLoaded, employeeId]);
 
   // Don't render if no employee is selected
   if (!employeeId) {
@@ -69,7 +87,12 @@ export const EmployeeShiftInfo: React.FC<EmployeeShiftInfoProps> = ({
           <div className="w-full space-y-2">
             {/* Use the new reusable ShiftInfoTable component */}
             <ShiftInfoTable 
-              shiftData={shiftData.shifts}
+              shiftData={{
+                name: shiftData.shifts.name,
+                day_time_deduction: isValidDayTimeDeduction(shiftData.shifts.day_time_deduction) 
+                  ? shiftData.shifts.day_time_deduction 
+                  : []
+              }}
               otDate={otDate || ''}
               showNoWorkingHoursMessage={!hasWorkingHoursForDate}
             />

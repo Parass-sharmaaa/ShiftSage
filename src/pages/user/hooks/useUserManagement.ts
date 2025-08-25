@@ -1,10 +1,10 @@
-import { useState, useCallback, useEffect } from "react";
-import { toast } from "sonner";
-import { UserRole } from "@/types";
-import { supabase } from "@/integrations/supabase/client"
-;
-import { useAuth } from "@/contexts/auth";
-import { adminPasswordResetService } from "@/services/adminPasswordResetService";
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/auth';
+import { toast } from 'sonner';
+import { UserRole } from '@/types';
+import { adminPasswordResetService } from '@/services/adminPasswordResetService';
+import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
 
 // Type definition for User (system user from profiles table)
 export interface SystemUser extends Record<string, unknown> {
@@ -63,7 +63,7 @@ export function useUserManagement() {
           role: profile.role as UserRole,
           department: userDepartment,
           position: profile.position || '',
-          status: profile.status || 'active',
+          status: profile.status || EmployeeStatus.ACTIVE,
           company_id: profile.company_id,
           created_at: profile.created_at,
           updated_at: profile.updated_at

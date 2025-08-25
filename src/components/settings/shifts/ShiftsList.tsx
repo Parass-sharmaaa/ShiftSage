@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { useState } from "react"
 import { formatDayGroupsForDisplay } from "@/utils/shiftFormUtils"
+import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
 
 type ShiftRow = Database['ShiftSage']['Tables']['shifts']['Row']
 
@@ -88,7 +89,7 @@ export function ShiftsList({ shifts, onEditShift, onRemoveShift, onDeleteShift }
                     ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' 
                     : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'
                 }`}>
-                  {shift.is_active ? 'Active' : 'Inactive'}
+                  {shift.is_active ? EmployeeStatus.ACTIVE : EmployeeStatus.INACTIVE}
                 </span>
               </TableCell>
               <TableCell className="text-right">

@@ -1,6 +1,7 @@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Database } from '@/types/supabase-types';
+import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
 
 // Typed the employee prop based on the Supabase schema
 type EmployeeRow = Database['ShiftSage']['Tables']['employees']['Row'];
@@ -31,13 +32,13 @@ export function ProfileHeader({ employee }: ProfileHeaderProps) {
         </p>
         
         <div className="flex flex-wrap gap-2 justify-center sm:justify-start mt-2">
-          <Badge variant={employee.status === 'inactive' ? "destructive" : "outline"} className={employee.status !== 'inactive' ? "bg-black text-white" : ""}>
+          <Badge variant={employee.status === EmployeeStatus.INACTIVE ? "destructive" : "outline"} className={employee.status !== EmployeeStatus.INACTIVE ? "bg-black text-white" : ""}>
             {/* Provide default value for status */}
-            {employee.status || 'active'}
+            {employee.status || EmployeeStatus.ACTIVE}
           </Badge>
           <Badge variant="outline">
             {/* Provide default value for residency */}
-            {employee.residency || 'Resident'}
+            {employee.residency || ResidencyType.RESIDENT}
           </Badge>
         </div>
       </div>

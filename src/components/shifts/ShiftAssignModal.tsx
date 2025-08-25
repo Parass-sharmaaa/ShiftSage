@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, memo, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Loader2, Clock, Users, AlertTriangle } from 'lucide-react';
@@ -12,7 +12,7 @@ import { formatDayGroupsForDisplay } from '@/utils/shiftFormUtils';
 /**
  * Shift selection form with category and shift dropdowns
  */
-const ShiftSelectionForm = React.memo<{
+const ShiftSelectionForm = memo<{
   onShiftSelect: (shift: Shift | null) => void;
   selectedShift: Shift | null;
 }>(({ onShiftSelect, selectedShift }) => {
@@ -45,7 +45,7 @@ const ShiftSelectionForm = React.memo<{
   }, [user?.companyId]);
 
   // Handle shift selection - simplified 
-  const handleShiftSelect = React.useCallback((shiftId: string) => {
+  const handleShiftSelect = useCallback((shiftId: string) => {
     setSelectedShiftId(shiftId);
     const shift = allShifts.find(s => s.id === shiftId) || null;
     onShiftSelect(shift);
@@ -140,7 +140,7 @@ const ShiftSelectionForm = React.memo<{
 /**
  * Modal for assigning shifts to selected employees
  */
-export const ShiftAssignModal = React.memo<ShiftAssignModalProps>(({
+export const ShiftAssignModal = memo<ShiftAssignModalProps>(({
   isOpen,
   onClose,
   onUpdate,
@@ -149,7 +149,7 @@ export const ShiftAssignModal = React.memo<ShiftAssignModalProps>(({
   selectedShift,
   onShiftSelect
 }) => {
-  const handleUpdate = React.useCallback(async () => {
+  const handleUpdate = useCallback(async () => {
     if (!selectedShift) {
       return;
     }

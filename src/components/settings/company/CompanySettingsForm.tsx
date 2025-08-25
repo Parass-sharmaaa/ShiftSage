@@ -14,6 +14,17 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { CompanyFormValues, companyFormSchema } from "./companySettingsSchema"
 import { useEffect, useRef } from "react"
 
+// Week day options for the form
+const WEEK_DAYS = [
+  { value: 'sunday', label: 'Sunday' },
+  { value: 'monday', label: 'Monday' },
+  { value: 'tuesday', label: 'Tuesday' },
+  { value: 'wednesday', label: 'Wednesday' },
+  { value: 'thursday', label: 'Thursday' },
+  { value: 'friday', label: 'Friday' },
+  { value: 'saturday', label: 'Saturday' }
+] as const;
+
 interface CompanySettingsFormProps {
   defaultValues: Partial<CompanyFormValues>
   isLoading: boolean
@@ -109,13 +120,11 @@ export function CompanySettingsForm({ defaultValues, isLoading, onSubmit }: Comp
                       {...field}
                       value={field.value || 'monday'}
                     >
-                      <option value="sunday">Sunday</option>
-                      <option value="monday">Monday</option>
-                      <option value="tuesday">Tuesday</option>
-                      <option value="wednesday">Wednesday</option>
-                      <option value="thursday">Thursday</option>
-                      <option value="friday">Friday</option>
-                      <option value="saturday">Saturday</option>
+                      {WEEK_DAYS.map((day) => (
+                        <option key={day.value} value={day.value}>
+                          {day.label}
+                        </option>
+                      ))}
                     </select>
                   </FormControl>
                   <FormDescription className="text-xs text-muted-foreground">

@@ -1,12 +1,11 @@
 // We're temporarily disabling some type checking in this test file
 // This is only for test code and doesn't affect production functionality
+import React from 'react';
 import { renderHook, act } from '@testing-library/react';
 import { useSubmissionHandlers } from '../overtime-handlers/useSubmissionHandlers';
 import { toast } from 'sonner';
+import { EmployeeStatus, ResidencyType, WorkerType } from '@/contexts/employees/EmployeesContext';
 import { supabase } from '@/integrations/supabase/client';
-
-// Mock the logger
-jest.mock('@/lib/logger');
 
 // Mock sonner toast
 jest.mock('sonner', () => ({
@@ -58,13 +57,13 @@ describe('useSubmissionHandlers - Edge Cases', () => {
       department: 'Engineering',
       position: 'Developer',
       shift: 'A',
-      status: 'Active',
-      residency: 'Local',
+      status: EmployeeStatus.ACTIVE,
+      residency: ResidencyType.RESIDENT,
       companyId: 'company-1',
       companyName: 'Test Company',
       avatar: '',
       isActive: true,
-      workerType: 'Full-time'
+      workerType: WorkerType.FULL_TIME
     },
     selectedEmployeeId: 'employee-1',
     date: '2024-01-15',

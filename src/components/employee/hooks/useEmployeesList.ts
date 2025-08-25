@@ -1,8 +1,8 @@
 import { useState, useCallback } from "react"
 import { toast } from "sonner";
-import { UserRole } from "@/types";
-import { Employee } from "@/pages/employee/hooks/useEmployeeManagement";
+import { UserRole, User } from "@/types";
 import { useAuth } from "@/contexts/auth"
+import { EmployeeStatus, ResidencyType, WorkerType } from '@/contexts/employees/EmployeesContext';
 
 import { useEmployees } from "@/hooks/useQueryHooks";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,7 +46,7 @@ export function useEmployeesList() {
   });
 
   // Format employees data for the UI with proper name handling
-  const users: Employee[] = employeesData?.employees?.map((emp: EmployeeData) => { // Using EmployeeData type instead of any
+  const users: User[] = employeesData?.employees?.map((emp: EmployeeData) => { // Using EmployeeData type instead of any
     return {
       id: emp.id,
       name: (typeof emp.name === 'string' && emp.name) ? emp.name : 'Unknown',
@@ -54,10 +54,10 @@ export function useEmployeesList() {
       role: emp.role as UserRole, // Assuming emp.role is already UserRole compatible from useEmployees
       department: typeof emp.department === 'string' ? emp.department : '',
       position: (emp.position as string) || '',
-      status: (emp.status as string) || 'Active',
+      status: (emp.status as string) || EmployeeStatus.ACTIVE,
       shift: (emp.shift as string) || '',
-      residency: (emp.residency as string) || 'FROM_HOOK_EMPTY_OR_NULL', // Changed default
-      workerType: (emp.worker_type as string) || 'Full-time', // Changed to camelCase
+      residency: (emp.residency as string) || ResidencyType.RESIDENT, // Changed default
+      workerType: (emp.worker_type as string) || WorkerType.FULL_TIME, // Changed to camelCase
     };
   }) || [];
 

@@ -1,5 +1,7 @@
-import { User, OvertimeRequest } from "@/types";
-import { supabase } from "@/integrations/supabase/client"
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { User, OvertimeRequest } from '@/types';
+import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
 // Logger import removed as it's not being used;
 
 /**
@@ -165,7 +167,7 @@ export const useDataRetrieval = (
         .from('employees')
         .select('*')
         .eq('department', departmentId)
-        .eq('status', 'Active');
+        .eq('status', EmployeeStatus.ACTIVE);
       
       if (error) {
         return [];
@@ -184,7 +186,7 @@ export const useDataRetrieval = (
           shift: emp.shift,
           status: emp.status,
           residency: emp.residency,
-          isActive: emp.status === 'Active'
+          isActive: emp.status === EmployeeStatus.ACTIVE
         }));
         return mappedEmployees;
       } else {
@@ -200,7 +202,7 @@ export const useDataRetrieval = (
       const { data, error } = await supabase
         .from('employees')
         .select('*')
-        .eq('status', 'Active');
+        .eq('status', EmployeeStatus.ACTIVE);
       
       if (error) {
         return [];
@@ -219,7 +221,7 @@ export const useDataRetrieval = (
           shift: emp.shift,
           status: emp.status,
           residency: emp.residency,
-          isActive: emp.status === 'Active'
+          isActive: emp.status === EmployeeStatus.ACTIVE
         }));
         return mappedEmployees;
       } else {

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -15,11 +15,12 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
 
 /**
  * Main page for updating shift assignments
  */
-export const UpdateShiftPage = React.memo(() => {
+export const UpdateShiftPage = () => {
   const {
     // departmentGroups,
     selectedEmployees,
@@ -223,7 +224,7 @@ export const UpdateShiftPage = React.memo(() => {
             variant="outline" 
             className={cn(
               "whitespace-normal",
-              value === 'Active' 
+              value === EmployeeStatus.ACTIVE 
                 ? "bg-green-50 text-green-700 border-green-200" 
                 : "bg-red-50 text-red-700 border-red-200"
             )}
@@ -454,6 +455,6 @@ export const UpdateShiftPage = React.memo(() => {
       />
     </div>
   );
-});
+}
 
 UpdateShiftPage.displayName = 'UpdateShiftPage'; 
