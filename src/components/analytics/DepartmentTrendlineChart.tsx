@@ -149,7 +149,6 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
     } else if (effectiveTimeRange === "last_calendar_month") {
       // Previous calendar month - Set start to 1st day and end to last day of previous month
       startDate.setMonth(startDate.getMonth() - 1, 1);
-      endDate.setMonth(endDate.getMonth() - 1);
       endDate.setDate(0); // This correctly sets to last day of previous month
     } else {
       const selectedOption = timeRangeOptions.find(opt => opt.value === effectiveTimeRange);
@@ -283,7 +282,7 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
       chartData: filteredCompleteData.length > 0 ? filteredCompleteData : completeData, // Fallback to complete data if filtered is empty
       departments: uniqueDepartments,
       chartConfig: config,
-      hasData: completeData.length > 0
+      hasData: filteredRequests.length > 0
     };
   }, [requests, effectiveTimeRange]);
 

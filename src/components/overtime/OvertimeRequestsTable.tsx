@@ -204,7 +204,7 @@ export const OvertimeRequestsTable = memo(function OvertimeRequestsTable({
     selectedRequests.length === filteredRequests.length
 
   const showActionsColumn = userRole !== 'hr';
-  const colSpan = showActionsColumn ? 9 : 8;
+  const colSpan = 8 + (hideSubmittedByColumn ? 0 : 1) + (showActionsColumn ? 1 : 0);
   
   return (
     <div className="rounded-md border">
