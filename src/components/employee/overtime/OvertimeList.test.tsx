@@ -1,9 +1,6 @@
 import React from 'react';
 import { render, screen, act } from '@testing-library/react';
 import { OvertimeList } from './OvertimeList';
-import { useOvertimeRequests } from '@/hooks/useQueryHooks';
-import { OvertimeRequest } from '@/types';
-import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
 
 // Mock supabase client - must be done before importing
 jest.mock('@/integrations/supabase/client', () => ({
@@ -42,6 +39,7 @@ describe('OvertimeList (realtime)', () => {
     const mockSelect = jest.fn().mockReturnThis();
     const mockEq = jest.fn().mockReturnThis();
     const mockOrder = jest.fn().mockResolvedValue({ data: mockFetchData, error: null });
+    
     (supabase.from as jest.Mock).mockReturnValue({
       select: mockSelect,
       eq: mockEq,
@@ -56,12 +54,14 @@ describe('OvertimeList (realtime)', () => {
       }, 100);
       return 'SUBSCRIBED';
     });
+    
     (supabase.channel as jest.Mock).mockImplementation(() => ({
       on: (_event: string, _opts: unknown, cb: () => void) => {
         handler = cb;
         return { subscribe: mockSubscribe };
       },
     }));
+    
     (supabase.removeChannel as jest.Mock).mockReturnValue(undefined);
 
     await act(async () => {

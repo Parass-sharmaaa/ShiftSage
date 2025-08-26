@@ -3,6 +3,7 @@ import { useAuth } from "@/contexts/auth";
 import { useOvertime } from "@/contexts/overtime/useOvertime";
 import DashboardHeader from "@/components/dashboard/sections/DashboardHeader";
 import DashboardContent from "@/components/dashboard/sections/DashboardContent";
+import { toast } from "sonner";
 
 
 
@@ -76,7 +77,7 @@ export default function DashboardPage() {
       try {
         await refreshRequests();
       } catch {
-        console.error("Failed to load dashboard data");
+        toast.error("Failed to load dashboard data");
       }
     };
 
