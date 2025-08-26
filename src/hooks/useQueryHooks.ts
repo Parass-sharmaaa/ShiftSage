@@ -2,6 +2,7 @@ import { UserRole } from "@/types";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth";
+import { EmployeeStatus, ResidencyType, WorkerType } from "@/contexts/employees/EmployeesContext";
 // logger removed
 
 /**
@@ -160,7 +161,7 @@ export function useEmployees({
       status: 'status',
       shift: 'shift',
       residency: 'residency',
-      worker_type: 'worker_type'
+      workerType: 'worker_type'
     };
     return MAPPINGS[field] || field;
   };
@@ -218,10 +219,10 @@ export function useEmployees({
           department: emp.department || '',
           position: emp.position || '',
           companyId: emp.company_id,
-          status: emp.status || 'Active',
+          status: emp.status || EmployeeStatus.ACTIVE,
           shift: emp.shift || '',
-          residency: emp.residency || 'Resident',
-          worker_type: emp.worker_type || 'Full-time',
+          residency: emp.residency || ResidencyType.RESIDENT,
+          workerType: emp.worker_type || WorkerType.FULL_TIME,
           employee_id: emp.employee_id // Add employee_id from database
         }));
         
@@ -304,10 +305,10 @@ export function useAllEmployees({
           department: emp.department || '',
           position: emp.position || '',
           companyId: emp.company_id,
-          status: emp.status || 'Active',
+          status: emp.status || EmployeeStatus.ACTIVE,
           shift: emp.shift || '',
-          residency: emp.residency || 'Resident',
-          worker_type: emp.worker_type || 'Full-time',
+          residency: emp.residency || ResidencyType.RESIDENT,
+          workerType: emp.worker_type || WorkerType.FULL_TIME,
           employee_id: emp.employee_id || ''
         }));
         return employees;
@@ -357,7 +358,7 @@ export function useInfiniteEmployees({
       status: string;
       shift: string;
       residency: string;
-      worker_type: string;
+      workerType: string;
       employee_id: string; // Include employee_id in type definition
     }>;
     totalCount: number;
@@ -378,7 +379,7 @@ export function useInfiniteEmployees({
       status: 'status',
       shift: 'shift',
       residency: 'residency',
-      worker_type: 'worker_type'
+      workerType: 'worker_type'
     };
     return MAPPINGS[field] || field;
   };
@@ -437,10 +438,10 @@ export function useInfiniteEmployees({
             department: emp_db.department || '',
             position: emp_db.position || '',
             companyId: emp_db.company_id,
-            status: emp_db.status || 'Active',
+            status: emp_db.status || EmployeeStatus.ACTIVE,
             shift: emp_db.shift || '',
-            residency: emp_db.residency || 'Resident',
-            worker_type: emp_db.worker_type || 'Full-time',
+            residency: emp_db.residency || ResidencyType.RESIDENT,
+            workerType: emp_db.worker_type || WorkerType.FULL_TIME,
             employee_id: emp_db.employee_id || '' // Add employee_id from database, fallback to empty string
           };
         });
@@ -498,7 +499,7 @@ export function useSearchableInfiniteEmployees({
       status: string;
       shift: string;
       residency: string;
-      worker_type: string;
+      workerType: string;
       employee_id: string;
     }>;
     totalCount: number;
@@ -519,7 +520,7 @@ export function useSearchableInfiniteEmployees({
       status: 'status',
       shift: 'shift',
       residency: 'residency',
-      worker_type: 'worker_type'
+      workerType: 'worker_type'
     };
     return MAPPINGS[field] || field;
   };
@@ -589,10 +590,10 @@ export function useSearchableInfiniteEmployees({
             department: emp_db.department || '',
             position: emp_db.position || '',
             companyId: emp_db.company_id,
-            status: emp_db.status || 'Active',
+            status: emp_db.status || EmployeeStatus.ACTIVE,
             shift: emp_db.shift || '',
-            residency: emp_db.residency || 'Resident',
-            worker_type: emp_db.worker_type || 'Full-time',
+            residency: emp_db.residency || ResidencyType.RESIDENT,
+            workerType: emp_db.worker_type || WorkerType.FULL_TIME,
             employee_id: emp_db.employee_id || '',
           };
         });

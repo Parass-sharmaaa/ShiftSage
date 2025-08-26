@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { PieChart, Pie, Label } from "recharts"
+import { PieChart, Pie, Label, LegendProps } from "recharts"
 import { motion } from "framer-motion"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartConfig } from "@/components/ui/chart"
 
@@ -22,6 +22,7 @@ interface DonutChartProps {
   strokeWidth?: number
   className?: string
   height?: number
+  legendHeight?: number
   formatValue?: (value: number) => string
 }
 
@@ -38,6 +39,7 @@ const DonutChart = ({
   strokeWidth = 5,
   className = "",
   height = 300,
+  legendHeight = 72,
   formatValue = (value) => value.toString()
 }: DonutChartProps) => {
   // Calculate total value for center label
@@ -147,7 +149,10 @@ const DonutChart = ({
                 if (!payload?.length) return null
                 
                 return (
-                  <div className={`flex items-center justify-center ${legendGap} flex-wrap pt-3 px-2 h-12`}>
+                  <div
+                    className={`flex items-center justify-center ${legendGap} flex-wrap px-2 overflow-hidden`}
+                    style={{ maxHeight: legendHeight }}
+                  >
                     {payload.map((item, index) => {
                       // Access the name from the data entry
                       const dataEntry = data.find(d => d.fill === item.color)
@@ -163,7 +168,10 @@ const DonutChart = ({
                             className="h-2 w-2 shrink-0 rounded-[2px]"
                             style={{ backgroundColor: item.color }}
                           />
-                          <span className={`${legendTextSize} text-muted-foreground leading-tight`}>
+                          <span
+                            className={`${legendTextSize} text-muted-foreground leading-tight max-w-[110px] truncate`}
+                            title={String(itemConfig.label || itemName)}
+                          >
                             {itemConfig.label || itemName}
                           </span>
                         </div>
@@ -172,6 +180,8 @@ const DonutChart = ({
                   </div>
                 )
               }}
+              verticalAlign={"bottom" as LegendProps["verticalAlign"]}
+              wrapperStyle={{ paddingTop: 8, height: legendHeight }}
             />
           )}
         </PieChart>

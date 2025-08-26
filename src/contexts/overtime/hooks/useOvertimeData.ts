@@ -15,23 +15,40 @@ export const useOvertimeData = () => {
     overtimeRequests, 
     setOvertimeRequests, 
     employees, 
-    shifts, 
     refreshRequests, 
     user 
   } = useOvertimeBase()
+  
+  // Initialize shifts as empty array since useOvertimeBase doesn't provide it
+  const shifts: Record<string, unknown>[] = []
+  
+  // Transform user to match expected interface for hooks
+  const transformedUser = user ? {
+    id: user.id,
+    companyId: user.companyId,
+    email: user.email,
+    name: user.name,
+    department: Array.isArray(user.department) ? user.department : user.department ? [user.department] : []
+  } : null
+  
+  // Create a minimal user object for useApprovals (only needs id and name)
+  const minimalUser = user ? {
+    id: user.id,
+    name: user.name
+  } : null
   
   // Use the requests hook for submission functionality
   const { 
     submitOvertimeRequest,
     checkEmployeeOvertimeEligibility
-  } = useOvertimeRequests(user, setOvertimeRequests, setLoading, setError)
+  } = useOvertimeRequests(transformedUser, setOvertimeRequests, setLoading, setError)
   
   // Use the approvals hook for approval functionality
   const {
     approveOvertimeRequest,
     approveOvertimeRequestAsVP,
     rejectOvertimeRequest
-  } = useApprovals(user, setOvertimeRequests, setLoading, setError)
+  } = useApprovals(minimalUser, setOvertimeRequests, setLoading, setError)
   
   // Use the data retrieval hook for data retrieval functionality
   const {
@@ -41,10 +58,12 @@ export const useOvertimeData = () => {
     getDepartmentRequests,
     getDashboardStats,
     getDepartmentEmployees,
-    getAllEmployees,
-    getShifts,
-    getAllRequests // Include the new method
-  } = useDataRetrieval(user, overtimeRequests, employees, shifts)
+    getAllEmployees
+  } = useDataRetrieval(transformedUser, overtimeRequests)
+  
+  // Create missing functions that are expected by the interface
+  const getShifts = () => shifts
+  const getAllRequests = () => overtimeRequests
   
   // Use the analytics hook for analytics functionality
   const {
@@ -84,6 +103,6 @@ export const useOvertimeData = () => {
     approveOvertimeRequest,
     approveOvertimeRequestAsVP,
     rejectOvertimeRequest,
-    getAllRequests // Export the new method
+    getAllRequests
   }
 }

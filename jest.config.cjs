@@ -33,4 +33,8 @@ module.exports = {
       },
     ],
   },
+  // Add timeout to prevent infinite loops
+  testTimeout: 10000,
+  // Add bail option to stop on first failure
+  bail: 1,
 };

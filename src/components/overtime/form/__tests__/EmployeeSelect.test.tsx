@@ -1,14 +1,28 @@
-// Mock the logger first, before any imports
-jest.mock('@/lib/logger');
-
 import '@testing-library/jest-dom';
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { EmployeeSelect } from '../EmployeeSelect';
-import { createMockEmployees } from '@/test/testHelpers';
+import { useSearchableInfiniteEmployees } from '@/hooks/useQueryHooks';
+import { User } from '@/types';
+import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
 
 describe('EmployeeSelect', () => {
-  const mockEmployees = createMockEmployees();
+  const mockEmployees = [
+    {
+      id: '1',
+      name: 'John Doe',
+      firstName: 'John',
+      lastName: 'Doe',
+      email: 'john@example.com',
+      employee_id: 'E001',
+      department: 'Engineering',
+      role: 'employee',
+      position: 'Engineer',
+      shift: 'day',
+      status: EmployeeStatus.ACTIVE,
+      residency: ResidencyType.RESIDENT
+    }
+  ] as User[];
   const mockOnEmployeeSelect = jest.fn();
   
   beforeEach(() => {

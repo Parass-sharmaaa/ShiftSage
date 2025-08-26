@@ -2,6 +2,9 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 // @ts-expect-error: Deno Edge Function import, valid in Supabase Edge runtime
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
+// @ts-expect-error: Deno Edge Function import for Sentry Deno SDK
+import * as Sentry from 'jsr:@sentry/deno@^8.26.0';
+
 
 interface DailyOvertimeRecord {
   date: string;
@@ -13,6 +16,14 @@ interface DailyOvertimeRecord {
 }
 
 serve(async (req: Request) => {
+  try {
+    if ((Deno.env.get('ENVIRONMENT') ?? 'production') === 'production') {
+      const dsn = Deno.env.get('SENTRY_DSN');
+      if (dsn) {
+        Sentry.init({ dsn, environment: 'production' });
+      }
+    }
+  } catch (_) {}
   try {
     const { company_id, department } = await req.json();
     
@@ -99,6 +110,10 @@ serve(async (req: Request) => {
       { headers: { 'Content-Type': 'application/json' } }
     );
   } catch (error) {
+    try {
+      Sentry.captureException(error);
+      await Sentry.flush(1000);
+    } catch (_) {}
     console.error('Unexpected error:', error);
     return new Response(
       JSON.stringify({ error: 'An unexpected error occurred' }),

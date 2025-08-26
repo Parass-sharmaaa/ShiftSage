@@ -1,16 +1,3 @@
-// Mock the logger first
-const mockLogger = {
-  log: jest.fn(),
-  error: jest.fn(),
-  warn: jest.fn(),
-  debug: jest.fn(),
-  info: jest.fn()
-};
-
-jest.mock('@/lib/logger', () => ({
-  default: mockLogger
-}));
-
 import React from 'react';
 import { render, screen, act } from '@testing-library/react';
 import { OvertimeList } from './OvertimeList';
@@ -52,6 +39,7 @@ describe('OvertimeList (realtime)', () => {
     const mockSelect = jest.fn().mockReturnThis();
     const mockEq = jest.fn().mockReturnThis();
     const mockOrder = jest.fn().mockResolvedValue({ data: mockFetchData, error: null });
+    
     (supabase.from as jest.Mock).mockReturnValue({
       select: mockSelect,
       eq: mockEq,
@@ -66,12 +54,14 @@ describe('OvertimeList (realtime)', () => {
       }, 100);
       return 'SUBSCRIBED';
     });
+    
     (supabase.channel as jest.Mock).mockImplementation(() => ({
       on: (_event: string, _opts: unknown, cb: () => void) => {
         handler = cb;
         return { subscribe: mockSubscribe };
       },
     }));
+    
     (supabase.removeChannel as jest.Mock).mockReturnValue(undefined);
 
     await act(async () => {

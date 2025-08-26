@@ -43,11 +43,52 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
     getAllRequests
   } = useOvertimeData()
   
-  // Use our new hooks
-  const { shifts, getShifts } = useShifts(defaultShifts)
+  // Use our new hooks - cast the shifts to the expected type
+  const { shifts: shiftData, getShifts } = useShifts(defaultShifts as any)
+  const shifts = shiftData as any[] // temporary type fix
   const { getAnalyticsSummary, getEmployeeMonthlyOvertimeHours, getOvertimeTrend } = useAnalytics(overtimeRequests, undefined)
 // TODO: Replace 'undefined' with the correct user if available
   const { checkEmployeeOvertimeEligibility } = useEligibilityCheck(overtimeRequests)
+
+  // ✅ NEW: Instant state update functions for new OT requests
+  const addOvertimeRequestToState = useCallback((newRequest: OvertimeRequest) => {
+    setOvertimeRequests(prev => {
+      const updated = [newRequest, ...prev];
+      return updated;
+    });
+    
+    // ✅ NEW: Invalidate React Query cache to ensure dashboard gets fresh data
+    // This ensures that any components using React Query data will re-render
+    queryClient.invalidateQueries({ queryKey: ['overtime_requests'] });
+    
+  }, [setOvertimeRequests, queryClient]);
+
+  const updateOvertimeRequestInState = useCallback((updatedRequest: OvertimeRequest) => {
+    setOvertimeRequests(prev => 
+      prev.map(req => req.id === updatedRequest.id ? updatedRequest : req)
+    );
+    
+    // ✅ NEW: Invalidate React Query cache to ensure dashboard gets fresh data
+    queryClient.invalidateQueries({ queryKey: ['overtime_requests'] });
+  }, [setOvertimeRequests, queryClient]);
+
+  const removeOvertimeRequestFromState = useCallback((requestId: string) => {
+    setOvertimeRequests(prev => prev.filter(req => req.id !== requestId));
+    
+    // ✅ NEW: Invalidate React Query cache to ensure dashboard gets fresh data
+    queryClient.invalidateQueries({ queryKey: ['overtime_requests'] });
+  }, [setOvertimeRequests, queryClient]);
+
+  // ✅ NEW: Wrapper function for setOvertimeRequests that automatically invalidates cache
+  const setOvertimeRequestsWithIncrement = useCallback((updater: React.SetStateAction<OvertimeRequest[]>) => {
+    setOvertimeRequests(prev => {
+      const newState = typeof updater === 'function' ? updater(prev) : updater;
+      return newState;
+    });
+    
+    // ✅ NEW: Invalidate React Query cache to ensure dashboard gets fresh data
+    queryClient.invalidateQueries({ queryKey: ['overtime_requests'] });
+  }, [setOvertimeRequests, queryClient]);
   const refreshRequests = useCallback(async (): Promise<boolean> => {
     try {
       setLoading(true);
@@ -166,7 +207,10 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
   // Create the context value with all our functions and values
   const contextValue = useMemo(() => {
     const isPendingApproval = false;
+
     return {
+      // ✅ NEW: Use the wrapper function that automatically increments dashboard count
+      setOvertimeRequests: setOvertimeRequestsWithIncrement,
       // Notification handlers
       deleteNotification: async (id: string): Promise<void> => {
         try {
@@ -200,6 +244,14 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
       rejectOvertimeRequest: hookRejectOvertimeRequest,
       approveOvertimeRequestAsVP: hookApproveOvertimeRequestAsVP,
       refreshRequests,
+                        // ✅ NEW: Instant state update functions
+                  addOvertimeRequestToState,
+                  updateOvertimeRequestInState,
+                  removeOvertimeRequestFromState,
+                  // ✅ REMOVED: No longer needed since dashboard uses reactive stats
+                  incrementTotalRequests: () => {
+                    // Dashboard stats are now calculated directly from overtimeRequests array
+                  },
       // Data and state
       overtimeRequests,
       employees,
@@ -223,7 +275,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
       getDepartmentEmployees,
       getAllEmployees,
       getAllRequests,
-      getShifts,
+      getShifts: () => shifts as any[],
       checkEmployeeOvertimeEligibility,
       isPendingApproval,
       isLoading: loading,
@@ -260,7 +312,13 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
     getAnalyticsSummary,
     getShifts,
     adaptedUser,
-    setOvertimeRequests
+    setOvertimeRequests,
+    // ✅ NEW: Add instant state update function dependencies
+    addOvertimeRequestToState,
+    updateOvertimeRequestInState,
+    removeOvertimeRequestFromState,
+    // ✅ NEW: Add the wrapper function dependency
+    setOvertimeRequestsWithIncrement
   ]);
 
   return (

@@ -22,23 +22,6 @@ import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Login from '@/pages/auth/Login';
 
-// Mock the logger to properly match HyperDXLogger interface
-jest.mock('@/lib/logger', () => ({
-  __esModule: true,
-  default: {
-    debug: jest.fn(),
-    info: jest.fn(),
-    error: jest.fn(),
-    action: jest.fn(),
-  },
-}));
-
-jest.mock('sonner', () => ({
-  toast: mockToast,
-}));
-
-jest.mock('@/images/Shift-Sage.png', () => 'test-logo.png');
-
 // Mock the useAuth hook to control login behavior
 jest.mock('@/contexts/auth', () => ({
   AuthProvider: ({ children }: { children: React.ReactNode }) => children,

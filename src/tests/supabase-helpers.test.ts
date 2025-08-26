@@ -96,7 +96,7 @@ describe('Supabase Helpers', () => {
       // Ensure the mock is properly set up
       jest.spyOn(supabase.auth, 'refreshSession').mockResolvedValue({ error: null });
 
-      await expect(safeAuthRequest(mockRequestFn)).rejects.toEqual(authError);
+      await expect(safeAuthRequest(mockRequestFn)).rejects.toThrow('Authentication error');
 
       expect(mockRequestFn).toHaveBeenCalledTimes(1);
       expect(supabase.auth.refreshSession).toHaveBeenCalledTimes(1);

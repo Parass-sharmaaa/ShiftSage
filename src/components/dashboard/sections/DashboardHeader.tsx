@@ -51,7 +51,7 @@ export default function DashboardHeader({
           </Button>
         )}
         
-        <Button variant="default" size="sm" asChild>
+        <Button variant="secondary" size="sm" asChild>
           <Link to="/overtime">
             <Clock className="mr-2 h-4 w-4" />
             Request Overtime

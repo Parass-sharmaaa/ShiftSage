@@ -9,6 +9,7 @@ import { UserProfile, UserRole } from '@/types';
 import { AuthContextType } from '@/contexts/auth/types';
 import { OvertimeContextType } from '@/contexts/overtime/OvertimeContextTypes';
 import { QueryClient } from '@tanstack/react-query';
+import { EmployeeStatus, ResidencyType, WorkerType } from '@/contexts/employees/EmployeesContext';
 
 /**
  * Create a mock user profile for testing
@@ -27,11 +28,11 @@ export const createMockUserProfile = (role: UserRole = 'department_head'): UserP
   isActive: true,
   createdAt: '2023-01-01T00:00:00.000Z',
   updatedAt: '2023-01-01T00:00:00.000Z',
-  workerType: 'Full-time',
+  workerType: WorkerType.FULL_TIME,
   companyId: 'company1',
   companyName: 'Test Company',
-  status: 'Active',
-  residency: 'Resident'
+  status: EmployeeStatus.ACTIVE,
+  residency: ResidencyType.RESIDENT
 });
 
 /**
@@ -99,7 +100,12 @@ export const createMockOvertimeContext = (
   getProductivityMetrics: jest.fn<ReturnType<OvertimeContextType['getProductivityMetrics']>, Parameters<OvertimeContextType['getProductivityMetrics']>>(() => []),
   deleteNotification: jest.fn<ReturnType<OvertimeContextType['deleteNotification']>, Parameters<OvertimeContextType['deleteNotification']>>(async () => {}),
   markNotificationAsRead: jest.fn<ReturnType<OvertimeContextType['markNotificationAsRead']>, Parameters<OvertimeContextType['markNotificationAsRead']>>(async () => {}),
-  getOvertimeByDepartment: jest.fn<ReturnType<OvertimeContextType['getOvertimeByDepartment']>, Parameters<OvertimeContextType['getOvertimeByDepartment']>>(() => [])
+  getOvertimeByDepartment: jest.fn<ReturnType<OvertimeContextType['getOvertimeByDepartment']>, Parameters<OvertimeContextType['getOvertimeByDepartment']>>(() => []),
+  // Add missing properties
+  addOvertimeRequestToState: jest.fn<ReturnType<OvertimeContextType['addOvertimeRequestToState']>, Parameters<OvertimeContextType['addOvertimeRequestToState']>>(),
+  updateOvertimeRequestInState: jest.fn<ReturnType<OvertimeContextType['updateOvertimeRequestInState']>, Parameters<OvertimeContextType['updateOvertimeRequestInState']>>(),
+  removeOvertimeRequestFromState: jest.fn<ReturnType<OvertimeContextType['removeOvertimeRequestFromState']>, Parameters<OvertimeContextType['removeOvertimeRequestFromState']>>(),
+  incrementTotalRequests: jest.fn<ReturnType<OvertimeContextType['incrementTotalRequests']>, Parameters<OvertimeContextType['incrementTotalRequests']>>()
 });
 
 /**

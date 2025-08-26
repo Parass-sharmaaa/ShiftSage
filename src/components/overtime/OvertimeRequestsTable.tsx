@@ -17,7 +17,8 @@ import {
   DropdownMenuItem, 
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu"
-import { OvertimeRequest, UserRole, User } from "@/types"
+import { UserRole, User } from "@/types"
+import { ExtendedOvertimeRequest } from "@/types/supabase-types"
 import { Link } from "react-router-dom"
 
 // Utility function to format status string
@@ -26,7 +27,7 @@ const formatStatus = (status: string): string => {
 };
 
 export interface OvertimeRequestsTableProps {
-  filteredRequests: (OvertimeRequest & { justification_text?: string })[]
+  filteredRequests: ExtendedOvertimeRequest[]
   selectedRequests: string[]
   toggleSelectRequest: (requestId: string) => void
   toggleSelectAll: () => void
@@ -36,7 +37,7 @@ export interface OvertimeRequestsTableProps {
 }
 
 interface RequestRowProps {
-  request: OvertimeRequest & { justification_text?: string }
+  request: ExtendedOvertimeRequest
   isSelected: boolean
   toggleSelectRequest: (id: string) => void
   userRole?: UserRole
@@ -75,6 +76,15 @@ const RequestRow = memo(({
       <TableCell className="text-center">{request.department}</TableCell>
       <TableCell className="text-center">{request.date}</TableCell>
       <TableCell className="text-center">{request.hours}</TableCell>
+      <TableCell className="text-center">
+        {request.shift_assignment_id ? (
+          <span className="text-xs text-blue-600 bg-blue-50 px-2 py-1 rounded">Assigned</span>
+        ) : request.shift_id ? (
+          <span className="text-xs text-green-600 bg-green-50 px-2 py-1 rounded">Selected</span>
+        ) : (
+          <span className="text-xs text-gray-500">None</span>
+        )}
+      </TableCell>
       <TableCell className="max-w-[200px] truncate text-center">{request.justification_text || request.justification}</TableCell>
       <TableCell className="text-center">
         <div className="flex justify-center">
@@ -194,7 +204,7 @@ export const OvertimeRequestsTable = memo(function OvertimeRequestsTable({
     selectedRequests.length === filteredRequests.length
 
   const showActionsColumn = userRole !== 'hr';
-  const colSpan = showActionsColumn ? 8 : 7;
+  const colSpan = 8 + (hideSubmittedByColumn ? 0 : 1) + (showActionsColumn ? 1 : 0);
   
   return (
     <div className="rounded-md border">
@@ -214,6 +224,7 @@ export const OvertimeRequestsTable = memo(function OvertimeRequestsTable({
             <TableHead className="text-center">Department</TableHead>
             <TableHead className="text-center">Date</TableHead>
             <TableHead className="text-center">Hours</TableHead>
+            <TableHead className="text-center">Shift</TableHead>
             <TableHead className="text-center">Reason</TableHead>
             <TableHead className="text-center">Status</TableHead>
             {hideSubmittedByColumn ? null : <TableHead className="whitespace-nowrap text-center">Submitted By</TableHead>}

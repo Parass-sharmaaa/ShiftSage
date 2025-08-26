@@ -8,6 +8,7 @@ import {
   ShiftUpdateResponse 
 } from '@/types/shifts';
 import { getTodayDate } from '@/utils/shiftUtils';
+import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
 
 /**
  * Service for managing shift-related operations
@@ -38,7 +39,7 @@ export class ShiftService {
         email: emp.email || '',
         department: emp.department || '',
         position: emp.position || '',
-        status: emp.status || 'Active',
+        status: emp.status || EmployeeStatus.ACTIVE,
         companyId: emp.company_id,
         employee_id: emp.employee_id || ''
       }));
@@ -130,7 +131,8 @@ export class ShiftService {
         day_time_deduction: shift.day_time_deduction || [],
         company_id: shift.company_id,
         is_active: shift.is_active,
-        is_del: shift.is_del
+        is_del: shift.is_del,
+        in_working_hours: shift.in_working_hours
       }));
 
       

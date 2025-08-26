@@ -50,8 +50,9 @@ export async function throttledSupabaseRequest<T>(
 		pendingRequests[requestKey] = requestFn();
 		const result = await pendingRequests[requestKey] as T;
 		return result;
-	} catch {
+	} catch (error) {
 		// Re-throw the error
+		throw error;
 	} finally {
 		// Clean up the pending request
 		delete pendingRequests[requestKey];
@@ -83,7 +84,7 @@ export async function safeAuthRequest<T>(
 ): Promise<T> {
   try {
 		return await requestFn();
-	} catch {
+	} catch (error) {
 		// Define a type guard for error objects
 		const isAuthError = (err: unknown): err is {
 			status?: number;

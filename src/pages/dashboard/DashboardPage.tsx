@@ -1,14 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useAuth } from "@/contexts/auth";
 import { useOvertime } from "@/contexts/overtime/useOvertime";
 import DashboardHeader from "@/components/dashboard/sections/DashboardHeader";
 import DashboardContent from "@/components/dashboard/sections/DashboardContent";
+import { toast } from "sonner";
 
-import { OvertimeByDepartment, OvertimeTrend, OvertimeRequest, ProductivityMetric, DepartmentComparison, ShiftOvertimeTrend, ResidencyData } from "@/types"
-;
+
 
 export default function DashboardPage() {
-  const [error, setError] = useState<string | null>(null);
   const { user } = useAuth();
   const { 
     refreshRequests,
@@ -18,99 +17,113 @@ export default function DashboardPage() {
     getDepartmentRequests,
     getOvertimeByDepartment,
     getOvertimeTrend,
-    getDashboardStats,
+  
     getProductivityMetrics,
     getDepartmentComparison,
     getShiftOvertimeTrends,
     getResidencyData,
-
+    // ✅ NEW: Get overtimeRequests directly from context for reactive updates
+    overtimeRequests
   } = useOvertime();
   
 
   
-  // Initialize state for the dashboard data
-  const [stats, setStats] = useState({
-    totalRequests: 0,
-    pendingRequests: 0,
-    approvedRequests: 0,
-    rejectedRequests: 0,
-    totalHours: 0,
-    approvedHours: 0
-  });
-  const [departmentData, setDepartmentData] = useState<OvertimeByDepartment[]>([]);
-  const [trendData, setTrendData] = useState<OvertimeTrend[]>([]);
-  const [userRequests, setUserRequests] = useState<OvertimeRequest[]>([]);
-  const [pendingRequests, setPendingRequests] = useState<OvertimeRequest[]>([]);
-  const [recentRequests, setRecentRequests] = useState<OvertimeRequest[]>([]);
-  const [productivityMetrics, setProductivityMetrics] = useState<ProductivityMetric[]>([]);
-  const [departmentComparison, setDepartmentComparison] = useState<DepartmentComparison[]>([]);
-  const [shiftOvertimeTrends, setShiftOvertimeTrends] = useState<ShiftOvertimeTrend[]>([]);
-  const [residencyData, setResidencyData] = useState<ResidencyData[]>([]);
+  // ✅ NEW: Calculate other data reactively from overtimeRequests
+  const departmentData = useMemo(() => {
+    const data = getOvertimeByDepartment();
+    return Array.isArray(data) ? data : [];
+  }, [getOvertimeByDepartment]);
+  
+  const trendData = useMemo(() => {
+    const data = getOvertimeTrend();
+    return Array.isArray(data) ? data : [];
+  }, [getOvertimeTrend]);
+  
+  const userRequests = useMemo(() => {
+    return getUserRequests();
+  }, [getUserRequests]);
+  
+  const pendingRequests = useMemo(() => {
+    const maxOvertime = user?.role === 'plant_manager' ? 104 : undefined;
+    return getPendingRequests(maxOvertime);
+  }, [getPendingRequests, user?.role]);
+  
+  const recentRequests = useMemo(() => {
+    return getDepartmentRequests();
+  }, [getDepartmentRequests]);
+  
+  const productivityMetrics = useMemo(() => {
+    const data = getProductivityMetrics();
+    return Array.isArray(data) ? data : [];
+  }, [getProductivityMetrics]);
+  
+  const departmentComparison = useMemo(() => {
+    const data = getDepartmentComparison();
+    return Array.isArray(data) ? data : [];
+  }, [getDepartmentComparison]);
+  
+  const shiftOvertimeTrends = useMemo(() => {
+    const data = getShiftOvertimeTrends();
+    return Array.isArray(data) ? data : [];
+  }, [getShiftOvertimeTrends]);
+  
+  const residencyData = useMemo(() => {
+    const data = getResidencyData();
+    return Array.isArray(data) ? data : [];
+  }, [getResidencyData]);
 
   useEffect(() => {
     const loadDashboard = async () => {
       try {
         await refreshRequests();
       } catch {
-        setError("Failed to load dashboard data");
+        toast.error("Failed to load dashboard data");
       }
     };
 
     loadDashboard();
   }, [refreshRequests]);
 
-  // Load data when user becomes available
+  // ✅ NEW: Simplified useEffect - just refresh requests on mount
   useEffect(() => {
     if (user) {
-      setUserRequests(getUserRequests());
-      // Pass maxOvertime for plant managers
-      const maxOvertime = user?.role === 'plant_manager' ? 104 : undefined; // TODO: replace 104 with cached value if available
-      setPendingRequests(getPendingRequests(maxOvertime));
-      setRecentRequests(getDepartmentRequests());
-      const departmentData = getOvertimeByDepartment();
-      setDepartmentData(Array.isArray(departmentData) ? departmentData : []);
-      const trendData = getOvertimeTrend();
-      setTrendData(Array.isArray(trendData) ? trendData : []);
-      const stats = getDashboardStats();
-      const isValidStats = (val: unknown): val is { totalRequests: number; pendingRequests: number; approvedRequests: number; rejectedRequests: number; totalHours: number; approvedHours: number } => {
-        return val !== null && typeof val === 'object' && !Array.isArray(val)
-          && 'totalRequests' in val && typeof (val as Record<string, unknown>).totalRequests === 'number'
-          && 'pendingRequests' in val && typeof (val as Record<string, unknown>).pendingRequests === 'number'
-          && 'approvedRequests' in val && typeof (val as Record<string, unknown>).approvedRequests === 'number'
-          && 'rejectedRequests' in val && typeof (val as Record<string, unknown>).rejectedRequests === 'number'
-          && 'totalHours' in val && typeof (val as Record<string, unknown>).totalHours === 'number'
-          && 'approvedHours' in val && typeof (val as Record<string, unknown>).approvedHours === 'number';
-      };
-      setStats(isValidStats(stats) ? stats : {
-        totalRequests: 0,
-        pendingRequests: 0,
-        approvedRequests: 0,
-        rejectedRequests: 0,
-        totalHours: 0,
-        approvedHours: 0
-      });
-      const prodMetrics = getProductivityMetrics();
-      setProductivityMetrics(Array.isArray(prodMetrics) ? prodMetrics : []);
-      const deptComp = getDepartmentComparison();
-      setDepartmentComparison(Array.isArray(deptComp) ? deptComp : []);
-      const shiftTrends = getShiftOvertimeTrends();
-      setShiftOvertimeTrends(Array.isArray(shiftTrends) ? shiftTrends : []);
-      const residency = getResidencyData();
-      setResidencyData(Array.isArray(residency) ? residency : []);
+      refreshRequests();
     }
-  }, [
-    user,
-    getUserRequests,
-    getPendingRequests,
-    getDepartmentRequests,
-    getOvertimeByDepartment,
-    getOvertimeTrend,
-    getDashboardStats,
-    getProductivityMetrics,
-    getDepartmentComparison,
-    getShiftOvertimeTrends,
-    getResidencyData
-  ]);
+  }, [user, refreshRequests]);
+
+              // ✅ REACTIVE: Calculate stats directly from overtimeRequests for real-time updates
+              const stats = useMemo(() => {
+                try {
+                  // Calculate stats directly from overtimeRequests array for immediate reactivity
+                  const totalRequests = overtimeRequests.length;
+                  const pendingRequests = overtimeRequests.filter(req => req.status === 'pending').length;
+                  const approvedRequests = overtimeRequests.filter(req => req.status === 'approved').length;
+                  const rejectedRequests = overtimeRequests.filter(req => req.status === 'rejected').length;
+                  const totalHours = overtimeRequests.reduce((sum, req) => sum + (req.hours || 0), 0);
+                  const approvedHours = overtimeRequests
+                    .filter(req => req.status === 'approved')
+                    .reduce((sum, req) => sum + (req.hours || 0), 0);
+                  
+                  return {
+                    totalRequests,
+                    pendingRequests,
+                    approvedRequests,
+                    rejectedRequests,
+                    totalHours,
+                    approvedHours
+                  };
+                } catch (error) {
+                  console.error("Failed to calculate dashboard stats:", error);
+                  return {
+                    totalRequests: 0,
+                    pendingRequests: 0,
+                    approvedRequests: 0,
+                    rejectedRequests: 0,
+                    totalHours: 0,
+                    approvedHours: 0
+                  };
+                }
+              }, [overtimeRequests]);
 
   if (!user) {
     return <div>Loading...</div>;
@@ -121,7 +134,7 @@ export default function DashboardPage() {
       <div className="flex-1 min-h-0 space-y-4 p-4 md:p-8 pt-6 pb-0">
         <DashboardHeader 
           user={user}
-          error={error}
+          error={null}
           isConnected={true}
           refreshing={loading}
           onRefresh={refreshRequests}

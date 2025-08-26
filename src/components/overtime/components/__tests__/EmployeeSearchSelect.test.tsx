@@ -1,18 +1,90 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EmployeeSearchSelect } from '../EmployeeSearchSelect';
 import { useSearchableInfiniteEmployees } from '@/hooks/useQueryHooks';
 import { User, UserRole } from '@/types';
+import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
 
 // Mock the hooks
 jest.mock('@/hooks/useQueryHooks', () => ({
   useSearchableInfiniteEmployees: jest.fn()
 }));
 
+jest.mock('@/hooks/useEmployeeShiftData', () => ({
+  usePrefetchEmployeeShifts: jest.fn()
+}));
+
 jest.mock('@/hooks/useDebounce', () => ({
   __esModule: true,
   useDebounce: (value: string) => value
 }));
+
+// Mock UI components
+jest.mock('@/components/ui/input', () => ({
+  Input: ({ placeholder, value, onChange, className }: any) => (
+    <input
+      placeholder={placeholder}
+      value={value}
+      onChange={onChange}
+      className={className}
+      data-testid="search-input"
+    />
+  )
+}));
+
+jest.mock('@/components/ui/select', () => ({
+  Select: ({ children, value, onValueChange, disabled }: any) => (
+    <div data-testid="select" data-value={value} data-disabled={disabled}>
+      {children}
+    </div>
+  ),
+  SelectTrigger: ({ children, className }: any) => (
+    <button className={className} data-testid="select-trigger">
+      {children}
+    </button>
+  ),
+  SelectValue: ({ children, placeholder }: any) => (
+    <span data-testid="select-value" data-placeholder={placeholder}>
+      {children || placeholder}
+    </span>
+  ),
+  SelectContent: ({ children, className }: any) => (
+    <div className={className} data-testid="select-content">
+      {children}
+    </div>
+  ),
+  SelectItem: ({ children, value, className }: any) => (
+    <div className={className} data-value={value} data-testid="select-item">
+      {children}
+    </div>
+  ),
+  SelectGroup: ({ children }: any) => <div data-testid="select-group">{children}</div>,
+  SelectLabel: ({ children, className }: any) => (
+    <div className={className} data-testid="select-label">{children}</div>
+  )
+}));
+
+jest.mock('lucide-react', () => ({
+  Loader2: ({ className }: any) => <div className={className} data-testid="loader">Loading...</div>
+}));
+
+// Create a test query client
+const createTestQueryClient = () => new QueryClient({
+  defaultOptions: {
+    queries: { retry: false },
+  },
+});
+
+// Wrapper component for tests
+const TestWrapper = ({ children }: { children: React.ReactNode }) => {
+  const queryClient = createTestQueryClient();
+  return (
+    <QueryClientProvider client={queryClient}>
+      {children}
+    </QueryClientProvider>
+  );
+};
 
 describe('EmployeeSearchSelect', () => {
   // Create complete mock employees with correct types
@@ -28,8 +100,8 @@ describe('EmployeeSearchSelect', () => {
       role: 'employee' as UserRole,
       position: 'Engineer',
       shift: 'day',
-      status: 'active',
-      residency: 'Resident'
+      status: EmployeeStatus.ACTIVE,
+      residency: ResidencyType.RESIDENT
     },
     { 
       id: '2', 
@@ -42,8 +114,8 @@ describe('EmployeeSearchSelect', () => {
       role: 'employee' as UserRole,
       position: 'HR Manager',
       shift: 'day',
-      status: 'active',
-      residency: 'Resident'
+      status: EmployeeStatus.ACTIVE,
+      residency: ResidencyType.RESIDENT
     },
   ] as User[];
 
@@ -78,17 +150,29 @@ describe('EmployeeSearchSelect', () => {
   });
 
   it('renders the component with label', () => {
-    render(<EmployeeSearchSelect {...mockProps} />);
+    render(
+      <TestWrapper>
+        <EmployeeSearchSelect {...mockProps} />
+      </TestWrapper>
+    );
     expect(screen.getByText('Employee')).toBeInTheDocument();
   });
 
   it('displays employee select trigger with placeholder', () => {
-    render(<EmployeeSearchSelect {...mockProps} />);
+    render(
+      <TestWrapper>
+        <EmployeeSearchSelect {...mockProps} />
+      </TestWrapper>
+    );
     expect(screen.getByText('Select employee...')).toBeInTheDocument();
   });
 
   it('calls onChange with the selected employee', () => {
-    render(<EmployeeSearchSelect {...mockProps} value="1" />);
+    render(
+      <TestWrapper>
+        <EmployeeSearchSelect {...mockProps} value="1" />
+      </TestWrapper>
+    );
     // Mock finding the employee
     expect(mockProps.onChange).not.toHaveBeenCalled();
   });

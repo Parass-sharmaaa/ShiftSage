@@ -1,5 +1,7 @@
-import { User, OvertimeRequest } from "@/types";
-import { supabase } from "@/integrations/supabase/client"
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { User, OvertimeRequest } from '@/types';
+import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
 // Logger import removed as it's not being used;
 
 /**
@@ -87,34 +89,45 @@ export const useDataRetrieval = (
   };
   
   const getDashboardStats = () => {
-    if (!user) return null;
+    if (!user) {
+      return null;
+    }
+
+    // Always calculate stats for current month, regardless of filters
+    const today = new Date();
+    const currentMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    const currentMonthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59, 999);
+    
+    // Filter requests for current month only
+    const currentMonthRequests = overtimeRequests.filter(req => {
+      if (!req.date) return false;
+      const reqDate = new Date(req.date);
+      return reqDate >= currentMonthStart && reqDate <= currentMonthEnd;
+    });
 
     // Determine which requests to show based on role
-    let relevantRequests = overtimeRequests;
+    let relevantRequests = currentMonthRequests;
     
     if (user.role?.toLowerCase() === 'department_head' && user.department && user.department.length > 0) {
       // Department head should only see requests from their department(s)
-      relevantRequests = overtimeRequests.filter(req => 
+      relevantRequests = currentMonthRequests.filter(req => 
         user.department?.includes(req.department) // req.department is string
       );
     } else if (!['super_admin', 'hr'].includes(user.role?.toLowerCase() || '')) {
       // Other roles see only their own requests
-      relevantRequests = getUserRequests();
+      relevantRequests = currentMonthRequests.filter(req => req.employee_id === user.id);
     }
-    // super_admin and hr will see all requests (relevantRequests remains unfiltered)
+    // super_admin and hr will see all current month requests (relevantRequests remains unfiltered)
     
-    // If there are no requests yet, provide realistic sample data to avoid 0% displays
+    // If there are no requests yet, return zeros without mock/sample data
     if (relevantRequests.length === 0) {
       return {
-        totalRequests: 38,
-        pendingRequests: 12,
-        approvedRequests: 22,
-        rejectedRequests: 4,
-        totalHours: 382.9,
-        approvedHours: 227.4,
-        totalHoursTrend: 5.2,
-        approvalRateTrend: 0.4,
-        pendingTrend: -4
+        totalRequests: 0,
+        pendingRequests: 0,
+        approvedRequests: 0,
+        rejectedRequests: 0,
+        totalHours: 0,
+        approvedHours: 0
       };
     }
     
@@ -136,22 +149,16 @@ export const useDataRetrieval = (
       .reduce((sum, req) => sum + (req.hours || 0), 0);
     const totalHours = approvedHours; // Total hours shows only approved hours
     
-    // Calculate trends (mock data for now)
-    const totalHoursTrend = 5.2;
-    const approvalRateTrend = 0.4;
-    const pendingTrend = -4;
-    
-    return {
+    const result = {
       totalRequests,
       pendingRequests,
       approvedRequests,
       rejectedRequests,
       totalHours,
-      approvedHours,
-      totalHoursTrend,
-      approvalRateTrend,
-      pendingTrend
+      approvedHours
     };
+    
+    return result;
   };
   
   const getDepartmentEmployees = async (departmentId: string): Promise<User[]> => {
@@ -160,7 +167,7 @@ export const useDataRetrieval = (
         .from('employees')
         .select('*')
         .eq('department', departmentId)
-        .eq('status', 'Active');
+        .eq('status', EmployeeStatus.ACTIVE);
       
       if (error) {
         return [];
@@ -179,7 +186,7 @@ export const useDataRetrieval = (
           shift: emp.shift,
           status: emp.status,
           residency: emp.residency,
-          isActive: emp.status === 'Active'
+          isActive: emp.status === EmployeeStatus.ACTIVE
         }));
         return mappedEmployees;
       } else {
@@ -195,7 +202,7 @@ export const useDataRetrieval = (
       const { data, error } = await supabase
         .from('employees')
         .select('*')
-        .eq('status', 'Active');
+        .eq('status', EmployeeStatus.ACTIVE);
       
       if (error) {
         return [];
@@ -214,7 +221,7 @@ export const useDataRetrieval = (
           shift: emp.shift,
           status: emp.status,
           residency: emp.residency,
-          isActive: emp.status === 'Active'
+          isActive: emp.status === EmployeeStatus.ACTIVE
         }));
         return mappedEmployees;
       } else {

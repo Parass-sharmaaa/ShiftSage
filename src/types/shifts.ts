@@ -1,25 +1,50 @@
-// Types for Shift Management Feature
+import { DayTimeDeduction } from './index';
 
+// Define Employee interface if not imported from elsewhere
 export interface Employee {
   id: string;
   name: string;
-  email: string;
-  department: string;
-  position: string;
-  status: string;
-  companyId?: string;
+  department?: string;
+  company_id?: string;
   employee_id?: string;
+  position?: string;
+  status?: string;
 }
 
 export interface Shift {
   id: string;
   name: string;
   code: string | null;
-  valid_from: string | null;
-  day_time_deduction: import('@/types').DayTimeDeduction[];
-  company_id?: string | null;
-  is_active?: boolean | null;
-  is_del?: boolean | null;
+  day_time_deduction: DayTimeDeduction[];
+  is_active: boolean;
+  is_del: boolean;
+  valid_from?: string | null; // Added for ShiftAssignModal compatibility
+  company_id?: string | null; // Added for company-specific operations
+  in_working_hours: boolean; // Indicates whether this shift is part of regular working hours
+}
+
+export interface ShiftDetails {
+  start_time: string;
+  end_time: string;
+  break_hrs: number;
+  day: number | number[];
+}
+
+export interface ShiftValidationResult {
+  isValid: boolean;
+  error?: string;
+  shiftDetails?: ShiftDetails;
+}
+
+export interface ShiftInfoTableData {
+  name: string;
+  day_time_deduction: DayTimeDeduction[];
+}
+
+export interface ShiftSelectionState {
+  category: string;
+  shiftId: string;
+  shiftData: Shift | null;
 }
 
 export interface ShiftCategory {
@@ -45,12 +70,6 @@ export interface ShiftAssignmentResult {
   employee_id: string;
   employee_name?: string;
   error?: string;
-}
-
-export interface ShiftSelectionState {
-  selectedEmployees: Set<string>;
-  selectedDepartments: Set<string>;
-  selectedShift: Shift | null;
 }
 
 export interface ShiftUpdateState {

@@ -43,7 +43,8 @@ export function EditDepartmentDialog({
     });
     
     if (success) {
-      // updated
+      // ✅ FIX: Close the modal when save is successful
+      onOpenChange(false);
     }
   };
 
@@ -86,7 +87,7 @@ export function EditDepartmentDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={!name.trim() || isSubmitting}>
+          <Button onClick={handleSubmit} variant="secondary" disabled={!name.trim() || isSubmitting}>
             {isSubmitting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />

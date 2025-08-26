@@ -142,49 +142,55 @@ export type Database = {
       }
       employees: {
         Row: {
-          created_at: string
-          department: string | null
-          email: string
-          first_name: string
           id: string
+          first_name: string
           last_name: string
-          position: string | null
-          residency: string | null
+          email: string
           role: string
+          department: string | null
+          position: string | null
           shift: string | null
           status: string | null
-          updated_at: string
+          residency: string | null
           worker_type: string | null
+          created_at: string
+          updated_at: string
+          company_id: string | null
+          employee_id: string | null
         }
         Insert: {
-          created_at?: string
-          department?: string | null
-          email: string
-          first_name: string
           id?: string
+          first_name: string
           last_name: string
-          position?: string | null
-          residency?: string | null
+          email: string
           role: string
+          department?: string | null
+          position?: string | null
           shift?: string | null
           status?: string | null
-          updated_at?: string
+          residency?: string | null
           worker_type?: string | null
+          created_at?: string
+          updated_at?: string
+          company_id?: string | null
+          employee_id?: string | null
         }
         Update: {
-          created_at?: string
-          department?: string | null
-          email?: string
-          first_name?: string
           id?: string
+          first_name?: string
           last_name?: string
-          position?: string | null
-          residency?: string | null
+          email?: string
           role?: string
+          department?: string | null
+          position?: string | null
           shift?: string | null
           status?: string | null
-          updated_at?: string
+          residency?: string | null
           worker_type?: string | null
+          created_at?: string
+          updated_at?: string
+          company_id?: string | null
+          employee_id?: string | null
         }
         Relationships: []
       }

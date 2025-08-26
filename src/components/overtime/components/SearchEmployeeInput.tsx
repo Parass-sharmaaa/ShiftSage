@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
 import { Loader2, User2 } from "lucide-react";
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { User, UserRole } from '@/types';
 import { useDebounce } from '@/hooks/useDebounce';
+import { EmployeeStatus, ResidencyType, WorkerType } from '@/contexts/employees/EmployeesContext';
 
 interface SearchEmployeeInputProps {
   value: string;
@@ -50,8 +51,8 @@ export function SearchEmployeeInput({
     queryFn: async () => {
       let query = supabase
         .from('employees')
-        .select('id, first_name, last_name, email, department, employee_id')
-        .eq('status', 'Active')
+        .select('id, first_name, last_name, email, department, employee_id, position, company_id, status, shift, residency, worker_type')
+        .eq('status', EmployeeStatus.ACTIVE)
         .limit(15); // Keep it small for performance
 
       // Department filtering
@@ -82,8 +83,12 @@ export function SearchEmployeeInput({
         lastName: emp.last_name || '',
         name: `${emp.first_name || ''} ${emp.last_name || ''}`.trim(),
         department: emp.department || '',
-        position: '', companyId: '', status: 'Active', shift: '',
-        residency: 'Resident', worker_type: 'Full-time',
+        position: emp.position || '',
+        companyId: emp.company_id || '',
+        status: emp.status || EmployeeStatus.ACTIVE,
+        shift: emp.shift || '',
+        residency: emp.residency || ResidencyType.RESIDENT,
+        workerType: emp.worker_type || WorkerType.FULL_TIME,
         employee_id: emp.employee_id || ''
       }));
     },

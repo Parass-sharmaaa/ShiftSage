@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDepartmentSettings } from "./hooks/useDepartmentSettings";
 import { DepartmentsList } from "./DepartmentsList";
 import { DepartmentError } from "./components/DepartmentError";
@@ -11,6 +11,7 @@ import { Department } from "@/types";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/auth"
 ;
+import { Building2, Plus } from "lucide-react";
 
 export function DepartmentSettings() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -62,7 +63,6 @@ export function DepartmentSettings() {
       }
     } catch {
       toast.error("An unexpected error occurred while deleting the department");
-      return false;
     } finally {
       setIsSubmitting(false);
     }
@@ -75,29 +75,44 @@ export function DepartmentSettings() {
   }
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <div>
-          <CardTitle className="text-xl font-semibold mb-1">Department Management</CardTitle>
-          <CardDescription className="text-sm text-muted-foreground">
-            Add, edit or remove departments in your company
-          </CardDescription>
+    <Card className="shadow-sm border-border/50">
+      <CardHeader className="pb-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+              <Building2 className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <CardTitle className="text-2xl font-semibold text-foreground">Department Management</CardTitle>
+            </div>
+          </div>
+          {canManageDepartments && (
+            <Button 
+              onClick={() => setIsAddDialogOpen(true)}
+              size="default"
+              variant="secondary"
+              className="px-4 h-10"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Add Department
+            </Button>
+          )}
         </div>
-        {canManageDepartments && (
-          <Button onClick={() => setIsAddDialogOpen(true)}>
-            Add Department
-          </Button>
-        )}
       </CardHeader>
-      <CardContent>
+      <CardContent className="pt-0">
         {isLoading ? (
           <DepartmentLoading />
         ) : (
-          <DepartmentsList 
-            departments={departments} 
-            onEdit={openEditDialog} 
-            onDelete={openDeleteDialog} 
-          />
+          <div className="space-y-4">
+            <div className="flex items-center justify-between text-sm text-muted-foreground mb-4">
+              <span>Total Departments: {departments.length}</span>
+            </div>
+            <DepartmentsList 
+              departments={departments} 
+              onEdit={openEditDialog} 
+              onDelete={openDeleteDialog} 
+            />
+          </div>
         )}
       </CardContent>
       

@@ -1,10 +1,31 @@
 import React, { useState, useEffect, useMemo, createContext, useContext, useCallback } from 'react';
 import { useAuth } from '@/contexts/auth';
-;
 import { useEmployees as useEmployeesQuery } from '@/hooks/useQueryHooks';
 import { User, UserRole } from '@/types';
 
 /* eslint-disable react-refresh/only-export-components */
+
+// Define enums for better type safety and consistency
+export enum EmployeeStatus {
+  ACTIVE = 'Active',
+  INACTIVE = 'Inactive',
+  SUSPENDED = 'Suspended',
+  TERMINATED = 'Terminated'
+}
+
+export enum ResidencyType {
+  RESIDENT = 'Resident',
+  NON_RESIDENT = 'Non-Resident',
+  EXPATRIATE = 'Expatriate'
+}
+
+export enum WorkerType {
+  FULL_TIME = 'Full-time',
+  PART_TIME = 'Part-time',
+  CONTRACTOR = 'Contractor',
+  INTERN = 'Intern',
+  TEMPORARY = 'Temporary'
+}
 
 // Define SortDirection type alias if not already globally available
 type SortDirection = 'asc' | 'desc';
@@ -71,9 +92,9 @@ export function EmployeesProvider({ children }: { children: React.ReactNode }) {
       position: emp.position || '',
       companyId: emp.companyId || '',
       shift: emp.shift || '',
-      status: emp.status || 'Active',
-      residency: emp.residency || 'Resident',
-      workerType: emp.worker_type || 'Full-time',
+      status: emp.status || EmployeeStatus.ACTIVE,
+      residency: emp.residency || ResidencyType.RESIDENT,
+      workerType: emp.workerType || WorkerType.FULL_TIME,
       employee_id: emp.employee_id, // Include employee_id from the database
     }));
   }, [data]);

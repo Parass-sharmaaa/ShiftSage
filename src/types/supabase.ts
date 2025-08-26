@@ -86,6 +86,7 @@ export interface Database {
           created_at: string
           department: string | null
           email: string
+          employee_id: string | null
           first_name: string
           id: string
           last_name: string
@@ -102,6 +103,7 @@ export interface Database {
           created_at?: string
           department?: string | null
           email: string
+          employee_id?: string | null
           first_name: string
           id?: string
           last_name: string
@@ -118,6 +120,7 @@ export interface Database {
           created_at?: string
           department?: string | null
           email?: string
+          employee_id?: string | null
           first_name?: string
           id?: string
           last_name?: string

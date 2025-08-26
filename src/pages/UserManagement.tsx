@@ -11,8 +11,6 @@ const UserManagementPage = () => {
     isPasswordResetDialogOpen,
     selectedUser,
     viewUserProfile,
-    handleEditUser,
-    openChangeStatusDialog,
     saveEditedUser,
     saveDepartmentChange,
     saveStatusChange,
@@ -26,11 +24,9 @@ const UserManagementPage = () => {
   } = useUserManagement();
 
   return (
-    <div className="container mx-auto p-6">
+    <>
       <UserTabs
         onViewProfile={viewUserProfile}
-        onEdit={handleEditUser}
-        onChangeStatus={openChangeStatusDialog}
         onResetPassword={onResetPassword}
       />
       
@@ -51,7 +47,7 @@ const UserManagementPage = () => {
         saveStatusChange={saveStatusChange}
         onResetPasswordInternal={onResetPasswordInternal}
       />
-    </div>
+    </>
   );
 };
 

@@ -2,6 +2,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 // @ts-ignore: JSR import
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+// @ts-ignore: JSR import for Sentry Deno SDK
+import * as Sentry from 'jsr:@sentry/deno@^8.26.0';
 
 // Deno global declaration for TypeScript
 declare const Deno: {
@@ -22,6 +24,18 @@ interface AdminPasswordResetRequest {
 }
 
 Deno.serve(async (req) => {
+  try {
+    // Initialize Sentry once per cold start, only in production
+    if ((Deno.env.get('ENVIRONMENT') ?? 'production') === 'production') {
+      const dsn = Deno.env.get('SENTRY_DSN');
+      if (dsn) {
+        Sentry.init({ dsn, environment: 'production' });
+      }
+    }
+  } catch (_) {
+    // Never block on Sentry init
+  }
+
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -281,6 +295,13 @@ Deno.serve(async (req) => {
     );
 
   } catch (error) {
+    try {
+      Sentry.captureException(error);
+      // Attempt to flush quickly; do not block excessively
+      await Sentry.flush(1000);
+    } catch (_) {
+      // ignore
+    }
     console.error('Admin password reset exception:', { 
       error: error.message,
       stack: error.stack,

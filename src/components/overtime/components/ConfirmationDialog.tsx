@@ -101,7 +101,7 @@ function ConfirmationDialogComponent({
           </AlertDialogCancel>
           <AlertDialogAction asChild>
             <Button 
-              variant="default" 
+              variant="secondary" 
               type="button" 
               onClick={onConfirm} 
               autoFocus 

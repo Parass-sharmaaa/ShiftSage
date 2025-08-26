@@ -4,15 +4,17 @@ import { getCompanyOvertimeThreshold } from "@/utils/overtimeUtils";
 import { validateTimeDuration, validateOvertimeShiftOverlap } from "@/utils/dateTimeHelpers";
 import { useEmployeeShiftData } from "@/hooks/useEmployeeShiftData";
 import { getShiftDetailsForDay } from "@/utils/shiftFormUtils";
-import { User } from "@/types";
+import { User, Shift, OvertimeRequest, DayTimeDeduction } from "@/types";
 import { toast as sonnerToast } from "sonner";
 import { getApprovedOvertimeHoursForDate } from "@/services/employeeOvertimeService";
 import { type Holiday } from "@/utils/holidayUtils";
+import { v4 as uuidv4 } from 'uuid';
 
 import { useAuth } from "@/contexts/auth/useAuth";
 import { useQuery } from "@tanstack/react-query";
 import { useDailyOvertimeRecords } from "@/hooks/useQueryHooks";
 import { fetchActiveEmployeeShift } from "@/services/employeeShiftService";
+import { useOvertime } from "@/contexts/overtime/useOvertime";
 
 interface OvertimeReason {
   id: string;
@@ -30,9 +32,10 @@ interface CustomReasonData {
 interface UseOvertimeRequestFormProps {
   onSuccess?: () => void;
   companyId?: string | null;
+  selectedShiftData?: Shift | null;
 }
 
-export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequestFormProps = {}) {
+export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData }: UseOvertimeRequestFormProps = {}) {
   // Form state
   const [selectedEmployee, setSelectedEmployee] = useState<User | null>(null);
   const [fromDate, setFromDate] = useState<string>("");
@@ -85,6 +88,13 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
   
   // Get current user from auth context
   const { user } = useAuth();
+  
+  // ✅ NEW: Get instant state update functions from overtime context
+  const { 
+    addOvertimeRequestToState, 
+    updateOvertimeRequestInState, 
+    removeOvertimeRequestFromState
+  } = useOvertime();
 
   // Fetch company threshold
   const { data: companyThreshold } = useQuery({
@@ -128,7 +138,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
         if (shiftData?.shifts?.day_time_deduction) {
           // Get shift details for the OT date specifically
           const otDateObj = new Date(fromDate);
-          const shiftForDate = getShiftDetailsForDay(shiftData.shifts.day_time_deduction, otDateObj);
+          const shiftForDate = getShiftDetailsForDay(shiftData.shifts.day_time_deduction as unknown as DayTimeDeduction[], otDateObj);
           if (shiftForDate?.break_hrs !== undefined && shiftForDate?.break_hrs !== null) {
             setEmployeeBreakHours(Number(shiftForDate.break_hrs));
           } else {
@@ -257,19 +267,20 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     try {
       // Get shift details for the OT date
       const otDateObj = new Date(fromDate);
-      const shiftDetailsForDay = getShiftDetailsForDay(employeeShiftData.shifts.day_time_deduction, otDateObj);
+      const shiftDetailsForDay = getShiftDetailsForDay(employeeShiftData.shifts.day_time_deduction as unknown as DayTimeDeduction[], otDateObj);
       
       if (!shiftDetailsForDay) {
         // No shift schedule for this day, no overlap possible
         return { hasOverlap: false, error: null };
       }
 
-      // Check for overlap using our utility function
+      // Check for overlap using our utility function with in_working_hours logic
       const overlapValidation = validateOvertimeShiftOverlap(
         startTime,
         endTime,
         shiftDetailsForDay.start_time,
-        shiftDetailsForDay.end_time
+        shiftDetailsForDay.end_time,
+        employeeShiftData.shifts.in_working_hours || false
       );
 
       return {
@@ -284,7 +295,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
       console.warn('Error checking shift overlap:', error);
       return { hasOverlap: false, error: null };
     }
-  }, [selectedEmployee, fromDate, startTime, endTime, employeeShiftData?.shifts?.day_time_deduction, isHoliday]);
+  }, [selectedEmployee, fromDate, startTime, endTime, employeeShiftData?.shifts?.day_time_deduction, employeeShiftData?.shifts?.in_working_hours, isHoliday]);
 
   // Extract overlap validation values for easy access
   const shiftOverlapError = shiftOverlapData.error;
@@ -300,7 +311,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     let cancelled = false;
     (async () => {
       // Preconditions for showing the notice
-      if (!selectedEmployee?.id || !fromDate || !totalHours || !employeeBreakHours || isHoliday || hasShiftOverlap) {
+      if (!selectedEmployee?.id || !fromDate || !totalHours || hasShiftOverlap) {
         if (!cancelled) {
           setWillDeductBreak(false);
           setBreakDeductionNotice(null);
@@ -309,6 +320,27 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
       }
 
       try {
+        // Get break hours from either assigned shift or selected shift from dropdown
+        let breakHours = employeeBreakHours;
+        
+        // If no assigned shift break hours, check if we have selectedShiftData (from dropdown)
+        if (!breakHours && selectedShiftData?.day_time_deduction) {
+          const otDateObj = new Date(fromDate);
+          const shiftForDate = getShiftDetailsForDay(selectedShiftData.day_time_deduction as DayTimeDeduction[], otDateObj);
+          if (shiftForDate?.break_hrs !== undefined && shiftForDate?.break_hrs !== null) {
+            breakHours = Number(shiftForDate.break_hrs);
+          }
+        }
+
+        // If still no break hours, no deduction possible
+        if (!breakHours) {
+          if (!cancelled) {
+            setWillDeductBreak(false);
+            setBreakDeductionNotice(null);
+          }
+          return;
+        }
+
         const approvedHours = await getApprovedOvertimeHoursForDate(selectedEmployee.id, fromDate);
         const totalDayHours = approvedHours + totalHours;
         if (!cancelled && totalDayHours >= 8) {
@@ -326,7 +358,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
       }
     })();
     return () => { cancelled = true; };
-  }, [selectedEmployee?.id, fromDate, totalHours, employeeBreakHours, isHoliday, hasShiftOverlap]);
+  }, [selectedEmployee?.id, fromDate, totalHours, employeeBreakHours, selectedShiftData, isHoliday, hasShiftOverlap]);
 
   // Helper to get justification label
   const justificationLabel = useMemo(() => {
@@ -346,9 +378,19 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     setEndTime('');
     setJustification('');
     setError(null);
+    setConfirmationError(null);
+    setDailyOvertimeError(null);
     setCustomReasonData({ main_title: "", reason_text: "" });
     setShowBreakDeductionModal(false);
     setBreakDeductionData(null);
+    setEmployeeBreakHours(null);
+    setWillDeductBreak(false);
+    setBreakDeductionNotice(null);
+    setHolidayInfo(null);
+    setIsHoliday(false);
+    setSubmitting(false);
+    setConfirmationOpen(false);
+    setPendingSubmitEvent(null);
   }, []);
 
   // Handle break deduction cancellation
@@ -449,12 +491,14 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     return () => { cancelled = true; };
   }, [selectedEmployee, fromDate, startTime, endTime, companyId]);
 
-  // Submit handler
+  // Submit handler - optimized for instant modal closing
   const handleSubmit = useCallback(async (
     e?: React.FormEvent,
-    options?: { skipBreakTimeCheck?: boolean; adjustedHours?: number }
+    options?: { skipBreakTimeCheck?: boolean; adjustedHours?: number; shiftDataLoaded?: boolean }
   ) => {
     if (e) e.preventDefault();
+    
+    // Clear error immediately for better UX
     setError(null);
     
     // Block if error is present
@@ -462,12 +506,57 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
       setError(dailyOvertimeError);
       return;
     }
+
+    // Block if shift data is still loading (for better UX)
+    if (options?.shiftDataLoaded === false && selectedEmployee && fromDate) {
+      setError("Please wait for shift information to load before submitting");
+      return;
+    }
+    
+    // ✅ NEW: Declare newRequest variable for error handling  
+    let newRequest: OvertimeRequest | null = null;
     
     try {
-      const hasCustomReason = customReasonData.main_title.trim() && customReasonData.reason_text.trim();
+      const hasCustomReason = customReasonData.main_title.trim() && customReasonData.main_title.trim();
       const hasValidJustification = hasCustomReason || justification.trim();
       
-      if (!selectedEmployee || !fromDate || !startTime || !endTime || !hasValidJustification) {
+      // Enhanced mandatory field validation
+      if (!selectedEmployee) {
+        setError("Please select an employee");
+        return;
+      }
+      
+      if (!fromDate) {
+        setError("Please select an overtime date");
+        return;
+      }
+      
+      if (!startTime) {
+        setError("Please enter start time");
+        return;
+      }
+      
+      if (!endTime) {
+        setError("Please enter end time");
+        return;
+      }
+      
+      if (!hasValidJustification) {
+        setError("Please select a justification reason");
+        return;
+      }
+      
+      // Check if shift selection is required for employees without assigned shifts
+      if (selectedShiftData === undefined) {
+        // Still loading shift data - block submission
+        setError("Please wait for shift information to load");
+        return;
+      }
+      
+      // If no shift assignment found and user needs to select a shift
+      if (selectedShiftData === null && options?.shiftDataLoaded === true) {
+        // This means employee has no assigned shift and shift selection is required
+        setError("Please select a shift from the dropdowns above");
         return;
       }
       
@@ -475,19 +564,19 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
       const adjustedHours = options?.adjustedHours ?? totalHours ?? 0;
         
       // Check break deduction requirement (non-blocking notice already shown; only block if final becomes invalid)
-        try {
-          const approvedHours = await getApprovedOvertimeHoursForDate(selectedEmployee.id, fromDate);
-          const totalDayHours = approvedHours + adjustedHours;
-          if (totalDayHours >= 8 && employeeBreakHours && employeeBreakHours > 0) {
-            const finalHours = adjustedHours - employeeBreakHours;
-            if (finalHours <= 0) {
-              setError(`Cannot submit overtime request. After break deduction of ${employeeBreakHours}h, payable hours would be ${finalHours}h or less.`);
-        return;
-      }
-          // Otherwise proceed; backend RPC will apply deduction.
+      try {
+        const approvedHours = await getApprovedOvertimeHoursForDate(selectedEmployee.id, fromDate);
+        const totalDayHours = approvedHours + adjustedHours;
+        if (totalDayHours >= 8 && employeeBreakHours && employeeBreakHours > 0) {
+          const finalHours = adjustedHours - employeeBreakHours;
+          if (finalHours <= 0) {
+            setError(`Cannot submit overtime request. After break deduction of ${employeeBreakHours}h, payable hours would be ${finalHours}h or less.`);
+            return;
           }
-        } catch (error) {
-          console.error('Error checking break deduction requirements:', error);
+          // Otherwise proceed; backend RPC will apply deduction.
+        }
+      } catch (error) {
+        console.error('Error checking break deduction requirements:', error);
         // Proceed with submission even if this check fails
       }
 
@@ -541,8 +630,57 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
       // Get shift assignment ID from employee shift data
       const shiftAssignmentId = employeeShiftData?.id || null;
       
-      // Prepare RPC parameters
-      const rpcParams = {
+      // Prepare justification ID
+      let justificationId = justification;
+      
+      if (hasCustomReason) {
+        const { data: newReasonData, error: reasonError } = await supabase
+          .from('overtime_reasons')
+          .insert({
+            code: `CUSTOM_${Date.now()}`,
+            main_title: customReasonData.main_title,
+            reason: customReasonData.reason_text.trim()
+          })
+          .select('id')
+          .single();
+          
+        if (reasonError) {
+          setError(`Failed to create custom reason: ${reasonError.message}`);
+          return;
+        }
+        
+        justificationId = newReasonData?.id;
+      }
+      
+      // ✅ NEW: Create new request object for instant state update
+      newRequest = {
+        id: uuidv4(), // Generate temporary ID
+        employee_id: selectedEmployee.id,
+        employee_name: employeeName,
+        department: Array.isArray(selectedEmployee.department) 
+          ? selectedEmployee.department[0] || ''
+          : selectedEmployee.department || '',
+        date: formattedDateISO,
+        hours: adjustedHours,
+        start_time: startTime,
+        end_time: endTime,
+        justification: justificationId,
+        status: user?.role === 'super_admin' ? 'approved' : 'pending',
+        submitted_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        vp_approval_required: overMax,
+        approver_id: user?.role === 'super_admin' ? user?.id : null,
+        approver_name: user?.role === 'super_admin' ? (user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim()) : null,
+        approver_comment: user?.role === 'super_admin' ? 'Approved' : null,
+        created_by_name: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
+        created_by_role: user?.role || null
+      };
+
+      // ✅ NEW: Add to local state immediately for instant UI update
+      addOvertimeRequestToState(newRequest);
+
+      // Use the new RPC function instead of direct table insert
+      const { data: rpcData, error: rpcError } = await supabase.rpc('add_employee_overtime', {
         employee_id_param: selectedEmployee.id,
         employee_name_param: employeeName,
         department_param: Array.isArray(selectedEmployee.department) 
@@ -552,115 +690,81 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
         hours_param: adjustedHours,
         start_time_param: startTime,
         end_time_param: endTime,
+        justification_param: justificationId,
         created_by_id_param: user?.id || null,
         created_by_name_param: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
         created_by_role_param: user?.role || null,
         status_param: user?.role === 'super_admin' ? 'approved' : 'pending',
-        shift_assignment_id_param: shiftAssignmentId,
-        // Add approver details when super_admin auto-approves
         approver_id_param: user?.role === 'super_admin' ? user?.id : null,
         approver_name_param: user?.role === 'super_admin' ? (user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim()) : null,
-        approver_comment_param: user?.role === 'super_admin' ? 'Approved' : null
-      };
+        approver_comment_param: user?.role === 'super_admin' ? 'Approved' : null,
+        // FIXED: Pass only ONE shift source - prioritize assigned shift over dropdown
+        shift_assignment_id_param: shiftAssignmentId || null,
+        shift_id_param: shiftAssignmentId ? null : (selectedShiftData?.id || null)
+      });
 
-      // Add justification parameters
-      const hasCustomReasonData = customReasonData.main_title.trim() && customReasonData.reason_text.trim();
-      
-      if (hasCustomReasonData) {
-        Object.assign(rpcParams, {
-          justification_param: null,
-          other_reason_main_title_param: customReasonData.main_title,
-          other_reason_text_param: customReasonData.reason_text
-        });
-      } else {
-        Object.assign(rpcParams, {
-          justification_param: justification,
-          other_reason_main_title_param: null,
-          other_reason_text_param: null
-        });
-      }
-      
-      // Submit via RPC
-      const { data: rpcData, error: rpcError } = await supabase.rpc('add_employee_overtime', rpcParams);
-      
-      // Fallback to direct insertion if needed
       if (rpcError) {
-        let justificationId = justification;
+        // ✅ NEW: Rollback local state on RPC error
+        removeOvertimeRequestFromState(newRequest.id);
         
-        if (hasCustomReasonData) {
-          const { data: newReasonData, error: reasonError } = await supabase
-            .from('overtime_reasons')
-            .insert({
-              code: `CUSTOM_${Date.now()}`,
-              main_title: customReasonData.main_title,
-              reason: customReasonData.reason_text.trim()
-            })
-            .select('id')
-            .single();
-            
-          if (reasonError) {
-            setError(`Failed to create custom reason: ${reasonError.message}`);
-            return;
-          }
-          
-          justificationId = newReasonData?.id;
+        // Handle structured errors from the RPC function
+        if (rpcData && rpcData.error) {
+          setError(`${rpcData.error}${rpcData.details ? ` - ${rpcData.details}` : ''}`);
+        } else {
+          setError(`Failed to submit overtime request: ${rpcError.message}`);
         }
-        
-        const overtimeData = {
-          employee_id: selectedEmployee.id,
-          employee_name: employeeName,
-          department: Array.isArray(selectedEmployee.department) 
-            ? selectedEmployee.department[0] || ''
-            : selectedEmployee.department || '',
-          date: formattedDateISO,
-          hours: adjustedHours,
-          start_time: startTime,
-          end_time: endTime,
-          justification: justificationId,
-          status: user?.role === 'super_admin' ? 'approved' : 'pending',
-          submitted_at: new Date().toISOString(),
-          vp_approval_required: overMax,
-          created_by_id: user?.id || null,
-          created_by_name: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
-          created_by_role: user?.role || null,
-          shift_assignment_id: shiftAssignmentId,
-          // Add approver details when super_admin auto-approves
-          approver_id: user?.role === 'super_admin' ? user?.id : null,
-          approver_name: user?.role === 'super_admin' ? (user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim()) : null,
-          approver_comment: user?.role === 'super_admin' ? 'Approved' : null
-        };
-        
-        const { error: insertError } = await supabase
-          .from('overtime_requests')
-          .insert(overtimeData);
-          
-        if (insertError) {
-          setError(`Failed to submit overtime request: ${insertError.message}`);
-          return;
-        }
-      }
-      
-      // Success handling
-      resetForm();
-      
-      // Show success message with break deduction details if applicable
-      if (rpcData && rpcData.break_deducted) {
-        sonnerToast(`Overtime request submitted successfully! Break time of ${rpcData.break_hours_applied}h was deducted. Final hours: ${rpcData.hours_final}h`);
-      } else {
-      sonnerToast("Overtime request submitted successfully");
+        return;
       }
 
-      // Warning for threshold exceeded
-      if (overMax) {
-        sonnerToast(`Overtime Threshold Exceeded: This request exceeds the company's overtime threshold of ${companyThreshold} hours. ${
-            user?.role !== 'super_admin' 
-              ? 'It will require Super Admin approval.' 
-              : 'As a Super Admin, your request will be auto-approved.'
-        }`);
+      // Check if RPC returned an error object
+      if (rpcData && rpcData.error) {
+        // ✅ NEW: Rollback local state on RPC error
+        removeOvertimeRequestFromState(newRequest.id);
+        setError(`${rpcData.error}${rpcData.details ? ` - ${rpcData.details}` : ''}`);
+        return;
       }
       
+      // ✅ NEW: Update the request with real ID from RPC response
+      if (rpcData && rpcData.id) {
+        const updatedRequest = { ...newRequest, id: rpcData.id };
+        updateOvertimeRequestInState(updatedRequest);
+      }
+
+      // ✅ REMOVED: Duplicate increment call - now handled in OvertimeProvider
+      // The dashboard total requests count is automatically incremented when 
+      // addOvertimeRequestToState is called above
+
+      // Success handling - optimized for instant modal closing
+      // Call onSuccess immediately for instant modal closing
       if (onSuccess) onSuccess();
+      
+      // Move all heavy operations to happen after modal closes for better UX
+      setTimeout(() => {
+        // Show success message with break deduction details if applicable
+        if (rpcData && rpcData.break_deducted) {
+          sonnerToast(`Overtime request submitted successfully! Break time of ${rpcData.break_hours_applied}h was deducted. Final hours: ${rpcData.hours_final}h`);
+        } else {
+          sonnerToast("Overtime request submitted successfully");
+        }
+
+        // Warning for threshold exceeded
+        if (overMax) {
+          sonnerToast(`Overtime Threshold Exceeded: This request exceeds the company's overtime threshold of ${companyThreshold} hours. ${
+              user?.role !== 'super_admin' 
+                ? 'It will require Super Admin approval.' 
+                : 'As a Super Admin, your request will be auto-approved.'
+          }`);
+        }
+        
+        // Reset form after success callback to prevent state conflicts
+        resetForm();
+      }, 10);
     } catch (err: unknown) {
+      // ✅ NEW: Rollback local state on any error
+      if (newRequest) {
+        removeOvertimeRequestFromState(newRequest.id);
+      }
+      
       const errorMessage = err instanceof Error ? err.message : 'Failed to submit request';
       setError(errorMessage);
       sonnerToast("Error: Failed to submit overtime request");
@@ -683,7 +787,11 @@ export function useOvertimeRequestForm({ onSuccess, companyId }: UseOvertimeRequ
     endTime, 
     user,
     employeeBreakHours,
-    employeeShiftData?.id
+    employeeShiftData?.id,
+    selectedShiftData,
+    addOvertimeRequestToState,
+    updateOvertimeRequestInState,
+    removeOvertimeRequestFromState
   ]);
 
   // Now define the break deduction confirmation handler with proper handleSubmit reference

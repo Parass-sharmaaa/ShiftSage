@@ -18,6 +18,7 @@ export function useShiftForm(
   const [category, setCategory] = useState(shift?.name || "")
   const [shiftName, setShiftName] = useState(shift?.code || "")
   const [validFrom, setValidFrom] = useState(shift?.valid_from || "")
+  const [inWorkingHours, setInWorkingHours] = useState(shift?.in_working_hours ?? false)
   const [dayGroups, setDayGroups] = useState<DayGroup[]>(() => {
     if (shift?.day_time_deduction && shift.day_time_deduction.length > 0) {
       return dayTimeDeductionToDayGroups(shift.day_time_deduction);
@@ -70,8 +71,9 @@ export function useShiftForm(
       // Get today's date in YYYY-MM-DD format
       const today = new Date().toISOString().split('T')[0]
       
-      // Validate that valid_from is not before today
-      if (validFrom && validFrom < today) {
+      // Only validate that valid_from is not before today for NEW shifts
+      // For existing shifts (updates), allow past dates since the shift was created earlier
+      if (!shift?.id && validFrom && validFrom < today) {
         toast.error("Valid From date cannot be before today")
         return
       }
@@ -92,7 +94,10 @@ export function useShiftForm(
         p_code: shiftName, // Shift Name maps to code
         p_valid_from: validFrom || today, // Default to today if not provided
         p_day_time_deduction: day_time_deduction,
-        p_replaces_id: shift?.id || null // Only for edit mode
+        p_in_working_hours: inWorkingHours, // NEW: Overtime hours policy
+        p_replaces_id: shift?.id || null, // Only for edit mode
+        p_created_by: user?.id || null, // Track who created/updated
+        p_updated_by: user?.id || null // Track who created/updated
       }
 
       
@@ -131,7 +136,8 @@ export function useShiftForm(
           created_at: data.created_at,
           updated_by: data.updated_by,
           updated_at: data.updated_at,
-          company_id: data.company_id
+          company_id: data.company_id,
+          in_working_hours: data.in_working_hours
         }
         
         const isNew = !shift // If no shift was provided, it's a new shift
@@ -154,6 +160,8 @@ export function useShiftForm(
     setShiftName,
     validFrom,
     setValidFrom,
+    inWorkingHours,
+    setInWorkingHours,
     dayGroups,
     setDayGroups,
     isSaving,
