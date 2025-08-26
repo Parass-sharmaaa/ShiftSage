@@ -6,14 +6,6 @@ import { AuthContext } from '@/contexts/auth/AuthContext.helpers';
 import { UserRole } from '@/types';
 import { createMockUserProfile, createMockAuthContext } from '@/tests/helpers/testUtils';
 
-// Mock the logger
-jest.mock('@/lib/logger', () => ({
-  debug: jest.fn(),
-  error: jest.fn(),
-  info: jest.fn(),
-  action: jest.fn(),
-}));
-
 // Create a protected route component for testing
 interface ProtectedRouteProps {
   allowedRoles: UserRole[];

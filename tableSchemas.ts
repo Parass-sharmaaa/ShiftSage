@@ -42,7 +42,7 @@ export const TableSchemas = {
     position: "text",
     shift: "text",
     status: "text (DEFAULT 'Active'::text)",
-    residency: "text (DEFAULT 'Resident'::text)",
+    residency: "text (DEFAULT 'Residence'::text)",
     worker_type: "text (DEFAULT 'full_time'::text)",
     created_at: "timestamp with time zone (NOT NULL, DEFAULT now())",
     updated_at: "timestamp with time zone (NOT NULL, DEFAULT now())",
@@ -76,14 +76,13 @@ export const TableSchemas = {
   },
   overtime_requests: {
     id: "uuid (PRIMARY KEY, NOT NULL, DEFAULT gen_random_uuid())",
-    employee_id: "uuid (FOREIGN KEY, FK → employees.id)",
     employee_name: "text (NOT NULL)",
     department: "text (NOT NULL)",
     date: "date (NOT NULL)",
     hours: "numeric (NOT NULL)",
     start_time: "text",
     end_time: "text",
-    justification: "uuid (FOREIGN KEY, FK → overtime_reasons.id)",
+    justification: "uuid (FOREIGN KEY, FK → overtime_reasons.id, ON DELETE SET NULL)",
     status: "text (NOT NULL)",
     submitted_at: "timestamp with time zone (NOT NULL, DEFAULT now())",
     updated_at: "timestamp with time zone (DEFAULT now())",
@@ -93,8 +92,13 @@ export const TableSchemas = {
     vp_approval_required: "boolean (DEFAULT false)",
     created_by_name: "text",
     created_by_role: "text",
+    employee_id: "uuid (FOREIGN KEY, FK → employees.id)",
     created_by_id: "uuid (FOREIGN KEY, FK → profiles.id)",
-    shift_assignment_id: "uuid (FOREIGN KEY, FK → employee_shifts.id, ON DELETE SET NULL, NULL)",
+    shift_assignment_id: "uuid (FOREIGN KEY, FK → employee_shifts.id, ON DELETE SET NULL)",
+    hours_original: "numeric",
+    shift_id: "uuid (FOREIGN KEY, FK → shifts.id)",
+    // Unique constraint: Only one shift source can be set at a time
+    // Index: idx_one_shift_source ensures either shift_assignment_id OR shift_id is set, not both
   },
   profiles: {
     id: "uuid (FOREIGN KEY, NOT NULL, FK → users.id)",
@@ -127,6 +131,7 @@ export const TableSchemas = {
     updated_at: "timestamp with time zone (DEFAULT now())",
     is_del: "boolean (DEFAULT false)",
     day_time_deduction: "jsonb (NOT NULL, DEFAULT '[]'::jsonb, CONSTRAINT: must be array type)",
+    in_working_hours: "boolean (NOT NULL, DEFAULT false, COMMENT: 'Indicates whether this shift is considered part of regular working hours (true) or overtime hours (false). Defaults to false.')",
     // Indexes: idx_shifts_day_time_deduction_gin (GIN), idx_shifts_code (btree), idx_shifts_valid (btree), 
     // idx_shifts_company (btree), idx_shifts_active (btree), idx_shifts_name (btree)
     // Triggers: trg_shifts_audit, trg_update_shifts_updated_at, trg_validate_day_time_deduction

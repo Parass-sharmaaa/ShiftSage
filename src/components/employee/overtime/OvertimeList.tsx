@@ -26,6 +26,8 @@ interface OvertimeRecord {
   approverComment?: string | null;
   submittedAt: string;
   updatedAt?: string | null;
+  shiftAssignmentId?: string | null;
+  shiftId?: string | null;
 }
 
 // Define props for OvertimeList
@@ -62,7 +64,9 @@ function OvertimeListComponent({ employeeId, startDate, endDate, searchQuery }: 
           submitted_at,
           updated_at,
           approver_name,
-          approver_comment
+          approver_comment,
+          shift_assignment_id,
+          shift_id
         `);
         
       // If employeeId is provided, filter by that employee
@@ -96,7 +100,9 @@ function OvertimeListComponent({ employeeId, startDate, endDate, searchQuery }: 
         approverName: record.approver_name,
         approverComment: record.approver_comment,
         submittedAt: record.submitted_at,
-        updatedAt: record.updated_at
+        updatedAt: record.updated_at,
+        shiftAssignmentId: record.shift_assignment_id,
+        shiftId: record.shift_id
       })) || [];
       setOvertimeHistory(mappedData);
       setFilteredHistory(mappedData);

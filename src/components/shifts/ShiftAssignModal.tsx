@@ -1,27 +1,23 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, memo, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Loader2, Users, Clock, Calendar } from 'lucide-react';
+import { Loader2, Clock, Users, AlertTriangle } from 'lucide-react';
 import { useAuth } from '@/contexts/auth';
 import { ShiftService } from '@/services/shiftService';
-import { ShiftAssignModalProps, Shift, ShiftCategory } from '@/types/shifts';
-import { groupShiftsByCategory, formatDate } from '@/utils/shiftUtils';
-import { formatDayGroupsForDisplay } from '@/utils/shiftFormUtils';
+import { ShiftAssignModalProps, Shift } from '@/types/shifts';
 import { SHIFT_LABELS } from '@/constants/ui';
-
+import { ShiftSelector } from '@/components/common/ShiftSelector';
+import { formatDayGroupsForDisplay } from '@/utils/shiftFormUtils';
 
 /**
  * Shift selection form with category and shift dropdowns
  */
-const ShiftSelectionForm = React.memo<{
+const ShiftSelectionForm = memo<{
   onShiftSelect: (shift: Shift | null) => void;
   selectedShift: Shift | null;
 }>(({ onShiftSelect, selectedShift }) => {
   const { user } = useAuth();
-  const [categories, setCategories] = useState<ShiftCategory[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [allShifts, setAllShifts] = useState<Shift[]>([]);
   const [selectedShiftId, setSelectedShiftId] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -36,8 +32,7 @@ const ShiftSelectionForm = React.memo<{
         setError(null);
         
         const shifts = await ShiftService.fetchShifts(user.companyId);
-        const groupedShifts = groupShiftsByCategory(shifts);
-        setCategories(groupedShifts);
+        setAllShifts(shifts);
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : 'Failed to load shifts';
         setError(errorMessage);
@@ -49,39 +44,38 @@ const ShiftSelectionForm = React.memo<{
     fetchShifts();
   }, [user?.companyId]);
 
-  // Handle category selection
-  const handleCategoryChange = React.useCallback((categoryName: string) => {
-    setSelectedCategory(categoryName);
-    setSelectedShiftId('');
-    onShiftSelect(null);
-  }, [onShiftSelect]);
-
-  // Handle shift selection
-  const handleShiftChange = React.useCallback((shiftId: string) => {
+  // Handle shift selection - simplified 
+  const handleShiftSelect = useCallback((shiftId: string) => {
     setSelectedShiftId(shiftId);
-    const category = categories.find(c => c.name === selectedCategory);
-    const shift = category?.shifts.find(s => s.id === shiftId);
-    if (shift) {
-      onShiftSelect(shift);
-    }
-  }, [categories, selectedCategory, onShiftSelect]);
+    const shift = allShifts.find(s => s.id === shiftId) || null;
+    onShiftSelect(shift);
+  }, [allShifts, onShiftSelect]);
 
   // Get selected shift details
   const selectedShiftDetails = useMemo(() => {
-    return selectedShift || (selectedShiftId ? 
-      categories
-        .find(c => c.name === selectedCategory)
-        ?.shifts.find(s => s.id === selectedShiftId) : null
-    );
-  }, [selectedShift, selectedShiftId, categories, selectedCategory]);
+    if (selectedShift) return selectedShift;
+    if (selectedShiftId) {
+      return allShifts.find(s => s.id === selectedShiftId) || null;
+    }
+    return null;
+  }, [selectedShift, selectedShiftId, allShifts]);
 
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <div className="animate-pulse">
-          <div className="h-10 bg-muted rounded mb-4"></div>
-          <div className="h-10 bg-muted rounded mb-4"></div>
-          <div className="h-32 bg-muted rounded"></div>
+        {/* Category and Shift Selection Skeleton - Only the dropdown fields */}
+        <div className="grid grid-cols-2 gap-3">
+          {/* Category Selection Skeleton */}
+          <div className="space-y-1.5">
+            <div className="h-3 w-16 bg-muted rounded animate-pulse"></div>
+            <div className="h-8 bg-muted rounded animate-pulse"></div>
+          </div>
+          
+          {/* Shift Selection Skeleton */}
+          <div className="space-y-1.5">
+            <div className="h-3 w-20 bg-muted rounded animate-pulse"></div>
+            <div className="h-8 bg-muted rounded animate-pulse"></div>
+          </div>
         </div>
       </div>
     );
@@ -89,101 +83,56 @@ const ShiftSelectionForm = React.memo<{
 
   if (error) {
     return (
-      <div className="text-center py-8">
-        <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-        <h3 className="text-lg font-semibold mb-2">Error loading shifts</h3>
-        <p className="text-muted-foreground">{error}</p>
+      <div className="text-center py-6">
+        <Clock className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+        <h3 className="text-base font-semibold mb-2">Error loading shifts</h3>
+        <p className="text-sm text-muted-foreground">{error}</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Category and Shift Selection */}
-      <div className="grid grid-cols-2 gap-4">
-        {/* Category Selection */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium">{SHIFT_LABELS.SHIFT_CATEGORY_LABEL}</label>
-          <Select value={selectedCategory} onValueChange={handleCategoryChange}>
-            <SelectTrigger>
-              <SelectValue placeholder={SHIFT_LABELS.SHIFT_CATEGORY_PLACEHOLDER} />
-            </SelectTrigger>
-            <SelectContent>
-              {categories.map((category) => (
-                <SelectItem key={category.name} value={category.name}>
-                  {category.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+    <div className="space-y-4">
+      {/* All Fields in Consistent Grid Layout */}
+      <div className="space-y-3">
+        {/* Unified Shift Selection */}
+        <ShiftSelector
+          shifts={allShifts}
+          selectedShiftId={selectedShiftId}
+          onShiftChange={handleShiftSelect}
+          label="Select Shift"
+          placeholder="Select a shift to assign"
+          compact={true}
+        />
 
-        {/* Shift Selection */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium">{SHIFT_LABELS.SHIFT_NAME_LABEL}</label>
-          <Select value={selectedShiftId} onValueChange={handleShiftChange} disabled={!selectedCategory}>
-            <SelectTrigger>
-              <SelectValue placeholder={SHIFT_LABELS.SHIFT_NAME_PLACEHOLDER} />
-            </SelectTrigger>
-            <SelectContent>
-              {categories
-                .find(c => c.name === selectedCategory)
-                ?.shifts.map((shift) => (
-                  <SelectItem key={shift.id} value={shift.id}>
-                    {shift.code}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      {/* Shift Details */}
-      {selectedShiftDetails && (
-        <Card className="border-gray-200 bg-gray-50">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg flex items-center space-x-2">
-              <Clock className="h-5 w-5" />
-              <span>{SHIFT_LABELS.SHIFT_DETAILS_HEADER}</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {/* Valid From Date */}
-            <div className="space-y-2">
-              <div className="flex items-center space-x-2">
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium">{SHIFT_LABELS.SHIFT_DETAILS.VALID_FROM}</span>
-              </div>
-              <p className="text-lg font-semibold">{formatDate(selectedShiftDetails.valid_from)}</p>
+        {/* Schedule Display - Below in its own row */}
+        {selectedShiftDetails && (
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">Schedule</label>
+            <div className="h-8 flex items-center px-3 bg-muted rounded-md border border-input">
+              {selectedShiftDetails.day_time_deduction && 
+               Array.isArray(selectedShiftDetails.day_time_deduction) && 
+               selectedShiftDetails.day_time_deduction.length > 0 ? (
+                <div className="flex items-center space-x-2">
+                  <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                  <div className="text-xs text-slate-700 dark:text-slate-300">
+                    {formatDayGroupsForDisplay(selectedShiftDetails.day_time_deduction).map((schedule, index, array) => (
+                      <span key={index}>
+                        {schedule}{index < array.length - 1 ? ', ' : ''}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center space-x-2">
+                  <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground italic">No schedule configured</span>
+                </div>
+              )}
             </div>
-
-            {/* Day Time Deduction Details */}
-            {selectedShiftDetails.day_time_deduction && selectedShiftDetails.day_time_deduction.length > 0 ? (
-              <div className="space-y-3">
-                <div className="flex items-center space-x-2">
-                  <Clock className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">Schedule Details</span>
-                </div>
-                <div className="space-y-2">
-                  {formatDayGroupsForDisplay(selectedShiftDetails.day_time_deduction).map((schedule, index) => (
-                    <div key={index} className="p-3 bg-white border border-gray-200 rounded-md">
-                      <p className="text-sm font-medium text-gray-800">{schedule}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <div className="flex items-center space-x-2">
-                  <Clock className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">Schedule Details</span>
-                </div>
-                <p className="text-sm text-muted-foreground italic">No schedule configured for this shift</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
+          </div>
+        )}
+      </div>
     </div>
   );
 });
@@ -191,7 +140,7 @@ const ShiftSelectionForm = React.memo<{
 /**
  * Modal for assigning shifts to selected employees
  */
-export const ShiftAssignModal = React.memo<ShiftAssignModalProps>(({
+export const ShiftAssignModal = memo<ShiftAssignModalProps>(({
   isOpen,
   onClose,
   onUpdate,
@@ -200,78 +149,71 @@ export const ShiftAssignModal = React.memo<ShiftAssignModalProps>(({
   selectedShift,
   onShiftSelect
 }) => {
-  const handleUpdate = React.useCallback(async () => {
+  const handleUpdate = useCallback(async () => {
     if (!selectedShift) {
       return;
     }
     await onUpdate(selectedShift.id);
   }, [selectedShift, onUpdate]);
 
-
-
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[600px] max-h-[85vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center space-x-2">
-            <Clock className="h-5 w-5" />
-            <span>{SHIFT_LABELS.SHIFT_ASSIGNMENT_MODAL_TITLE}</span>
+      <DialogContent className="sm:max-w-[500px] max-h-[75vh] overflow-y-auto">
+        <DialogHeader className="pb-3">
+          <DialogTitle className="flex items-center justify-between text-base pr-8">
+            <div className="flex items-center space-x-2">
+              <Clock className="h-4 w-4" />
+              <span className="font-bold">{SHIFT_LABELS.SHIFT_ASSIGNMENT_MODAL_TITLE}</span>
+            </div>
+            <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+              <Users className="h-3.5 w-3.5" />
+              <span>{selectedEmployeeCount} employee{selectedEmployeeCount !== 1 ? 's' : ''} selected</span>
+            </div>
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6">
-          {/* Selected Employees Summary */}
-          <div className="flex items-center space-x-2 p-3 bg-muted/50 rounded-lg">
-            <Users className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-medium">
-              {selectedEmployeeCount} employee{selectedEmployeeCount !== 1 ? 's' : ''} selected
-            </span>
-          </div>
-
+        <div className="space-y-4">
           {/* Shift Selection Form */}
           <ShiftSelectionForm
             onShiftSelect={onShiftSelect}
             selectedShift={selectedShift}
           />
 
-          {/* Warning Message */}
-          <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
-            <div className="flex items-start space-x-2">
-              <div className="text-amber-600 mt-0.5">
-                <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                </svg>
-              </div>
-              <div className="text-sm text-amber-800">
-                <p className="font-medium">{SHIFT_LABELS.IMPORTANT_WARNING_TITLE}</p>
-                <p className="mt-1">{SHIFT_LABELS.IMPORTANT_WARNING_MESSAGE}</p>
-              </div>
-            </div>
-          </div>
-
           {/* Action Buttons */}
-          <div className="flex justify-end space-x-3 pt-4 border-t">
-            <Button
-              variant="outline"
-              onClick={onClose}
-              disabled={isUpdating}
-            >
-              {SHIFT_LABELS.CANCEL_BUTTON}
-            </Button>
-            <Button
-              onClick={handleUpdate}
-              disabled={!selectedShift || isUpdating}
-              className="min-w-[120px]"
-            >
-              {isUpdating ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  {SHIFT_LABELS.UPDATING_TEXT}
-                </>
-              ) : (
-                SHIFT_LABELS.UPDATE_SHIFTS_BUTTON
-              )}
-            </Button>
+          <div className="flex items-center justify-between pt-3 border-t">
+            {/* Warning Message - Left side */}
+            <div className="flex items-center space-x-2 text-xs text-amber-700">
+              <AlertTriangle className="h-3.5 w-3.5 text-amber-600 flex-shrink-0" />
+              <span>This will replace current shifts for selected employees.</span>
+            </div>
+            
+            {/* Action Buttons - Right side */}
+            <div className="flex space-x-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onClose}
+                disabled={isUpdating}
+                className="h-8 px-3"
+              >
+                {SHIFT_LABELS.CANCEL_BUTTON}
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleUpdate}
+                disabled={!selectedShift || isUpdating}
+                className="h-8 px-3 min-w-[100px]"
+              >
+                {isUpdating ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />
+                    {SHIFT_LABELS.UPDATING_TEXT}
+                  </>
+                ) : (
+                  SHIFT_LABELS.UPDATE_SHIFTS_BUTTON
+                )}
+              </Button>
+            </div>
           </div>
         </div>
       </DialogContent>

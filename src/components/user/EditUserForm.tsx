@@ -1,26 +1,20 @@
-import { useState, useEffect } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from "@/components/ui/select"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
-;
-import { SystemUser } from "@/pages/user/hooks/useUserManagement";
-import { UserRole } from "@/types";
+import React, { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
+import { SystemUser } from '@/pages/user/hooks/useUserManagement';
+import { UserRole } from '@/types';
 
 const statuses = [
-  'active',
-  'inactive',
-  'suspended'
-]
+  EmployeeStatus.ACTIVE,
+  EmployeeStatus.INACTIVE,
+  EmployeeStatus.SUSPENDED
+];
 
 const roles = [
   { value: 'department_head', label: 'Department Head' },

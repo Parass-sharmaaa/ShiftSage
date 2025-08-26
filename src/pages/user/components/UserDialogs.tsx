@@ -46,7 +46,7 @@ export function UserDialogs({
     <>
       {/* User Profile Dialog */}
       <Dialog open={isProfileDialogOpen} onOpenChange={handleProfileDialogClose}>
-        <DialogContent className="sm:max-w-[900px] max-h-[80vh] overflow-y-auto">
+        <DialogContent className="w-full max-w-lg mx-auto">
           <DialogHeader>
             <DialogTitle>User Profile</DialogTitle>
             <DialogDescription className="sr-only">View user details and information</DialogDescription>

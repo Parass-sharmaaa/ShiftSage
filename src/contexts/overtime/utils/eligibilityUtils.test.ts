@@ -1,5 +1,6 @@
-import { User, OvertimeRequest } from '@/types'
-import { checkOvertimeMonthlyLimit } from './eligibilityUtils'
+import { checkOvertimeMonthlyLimit } from './eligibilityUtils';
+import { User, OvertimeRequest } from '@/types';
+import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
 
 describe('checkOvertimeMonthlyLimit', () => {
   const currentDate = new Date('2023-05-15T12:00:00Z')
@@ -15,8 +16,8 @@ describe('checkOvertimeMonthlyLimit', () => {
     department: 'Engineering',
     position: 'Developer',
     shift: 'Day',
-    status: 'Active',
-    residency: 'Local'
+    status: EmployeeStatus.ACTIVE,
+    residency: ResidencyType.RESIDENT
   }
   
   // Helper function to create test OvertimeRequest objects with required snake_case properties
@@ -235,8 +236,8 @@ describe('checkOvertimeMonthlyLimit', () => {
       department: 'Engineering',
       position: 'Developer',
       shift: 'Day',
-      status: 'Active',
-      residency: 'Local'
+      status: EmployeeStatus.ACTIVE,
+      residency: ResidencyType.RESIDENT
     }
     
     // Checking for User 2 (Jane)

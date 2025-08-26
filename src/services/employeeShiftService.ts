@@ -21,20 +21,26 @@ export type EmployeeShiftWithShift = {
   assigned_from: string;
   assigned_to?: string | null;
   is_active: boolean | null;
-  shifts?: {
+  created_by?: string | null;
+  created_at?: string | null;
+  updated_by?: string | null;
+  updated_at?: string | null;
+  shifts: {
     id: string;
     name: string;
-    day_time_deduction: import('@/types').DayTimeDeduction[];
-  } | null;
+    code: string | null;
+    day_time_deduction: Record<string, unknown>[];
+    in_working_hours: boolean;
+  };
 };
 
 interface EmployeeShiftRecord {
-  id?: string;
   employee_id: string;
-  shift_id: string | null;
+  shift_id: string;
   assigned_from: string;
   assigned_to?: string | null;
-  is_active: boolean | null;
+  is_active: boolean;
+  company_id: string;
   created_by?: string | null;
   updated_by?: string | null;
 }
@@ -52,7 +58,8 @@ export async function fetchEmployeeShifts(employeeId: string) {
         shifts (
           id, 
           name,
-          day_time_deduction
+          day_time_deduction,
+          in_working_hours
         )
       `)
       .eq('employee_id', employeeId)
@@ -67,7 +74,7 @@ export async function fetchEmployeeShifts(employeeId: string) {
   }
 }
 
-export async function fetchActiveEmployeeShift(employeeId: string) {
+export async function fetchActiveEmployeeShift(employeeId: string, otDate?: string) {
   const startTime = performance.now();
   
   try {
@@ -83,7 +90,9 @@ export async function fetchActiveEmployeeShift(employeeId: string) {
         shifts!inner (
           id,
           name,
-          day_time_deduction
+          code,
+          day_time_deduction,
+          in_working_hours
         )
       `)
       .eq('employee_id', employeeId)
@@ -99,6 +108,23 @@ export async function fetchActiveEmployeeShift(employeeId: string) {
       throw error;
     }
     
+    // If no shift assignment found, return null
+    if (!data) {
+      return null;
+    }
+    
+    // If OT date is provided, validate that the shift is valid for that date
+    if (otDate) {
+      const otDateObj = new Date(otDate);
+      const assignedFrom = new Date(data.assigned_from);
+      const assignedTo = data.assigned_to ? new Date(data.assigned_to) : null;
+      
+      // Check if OT date falls within the shift assignment period
+      if (otDateObj < assignedFrom || (assignedTo && otDateObj > assignedTo)) {
+        return null; // Shift assignment is not valid for the OT date
+      }
+    }
+    
     // successful
     
     return data;
@@ -109,6 +135,39 @@ export async function fetchActiveEmployeeShift(employeeId: string) {
     // swallow detailed logs
     
     return null;
+  }
+}
+
+/**
+ * Check if an employee has an active shift assignment for a specific date
+ */
+export async function checkEmployeeShiftForDate(employeeId: string, otDate: string): Promise<boolean> {
+  try {
+    const shiftData = await fetchActiveEmployeeShift(employeeId, otDate);
+    return !!shiftData;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Fetch all active shifts for a company (for shift selection when no assignment exists)
+ */
+export async function fetchActiveShiftsForCompany(companyId: string) {
+  try {
+    const { data, error } = await supabase
+      .from('shifts')
+      .select('id, name, code, day_time_deduction, in_working_hours')
+      .eq('company_id', companyId)
+      .eq('is_active', true)
+      .eq('is_del', false)
+      .order('name');
+      
+    if (error) throw error;
+    
+    return data || [];
+  } catch {
+    return [];
   }
 }
 
@@ -132,7 +191,7 @@ export async function assignEmployeeToShift(shift: EmployeeShiftRecord) {
     if (error) throw error;
     
     return { success: true, data };
-  } catch {
+  } catch (error) {
     return { success: false, error };
   }
 }
@@ -167,7 +226,7 @@ export async function updateEmployeeShift(id: string, updates: Partial<EmployeeS
     if (error) throw error;
     
     return { success: true, data };
-  } catch {
+  } catch (error) {
     return { success: false, error };
   }
 }
@@ -178,7 +237,8 @@ export async function endEmployeeShift(id: string, endDate: string) {
       .from('employee_shifts')
       .update({ 
         assigned_to: endDate,
-        is_active: false 
+        is_active: false,
+        updated_at: new Date().toISOString()
       } as unknown)
       .eq('id', id)
       .select() as { data: EmployeeShift[] | null, error: unknown };
@@ -186,7 +246,7 @@ export async function endEmployeeShift(id: string, endDate: string) {
     if (error) throw error;
     
     return { success: true, data };
-  } catch {
+  } catch (error) {
     return { success: false, error };
   }
 }

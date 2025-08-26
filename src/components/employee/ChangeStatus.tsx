@@ -1,7 +1,6 @@
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { 
   Select, 
@@ -11,12 +10,13 @@ import {
   SelectValue 
 } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
+import { EmployeeStatus } from "@/contexts/employees/EmployeesContext"
 
 const statuses = [
-  'Active',
-  'On Leave',
-  'Terminated',
-  'Suspended'
+  EmployeeStatus.ACTIVE,
+  'On Leave', // Note: This is not in our enum, consider adding it
+  EmployeeStatus.TERMINATED,
+  EmployeeStatus.SUSPENDED
 ]
 
 interface ChangeStatusProps {
@@ -30,27 +30,29 @@ interface ChangeStatusProps {
 }
 
 export function ChangeStatus({ employee, onSave, onCancel }: ChangeStatusProps) {
-  const currentStatus = employee.status || "Active"
+  const currentStatus = employee.status || EmployeeStatus.ACTIVE
   const [newStatus, setNewStatus] = useState(currentStatus)
-  const [reason, setReason] = useState("")
   
   const handleSubmit = () => {
     if (newStatus === currentStatus) {
       return
     }
     
-    onSave(employee.id, newStatus, reason)
+    // Note: Reason field was intentionally removed from this simplified status change interface.
+    // If audit trail requirements change, consider adding a reason input field back.
+    // For now, passing empty string to maintain interface compatibility.
+    onSave(employee.id, newStatus, "")
   }
 
   const getStatusBadge = (status: string) => {
     switch(status.toLowerCase()) {
-      case 'active':
+      case EmployeeStatus.ACTIVE.toLowerCase():
         return <Badge className="bg-green-600">Active</Badge>
       case 'on leave':
         return <Badge className="bg-yellow-500">On Leave</Badge>
-      case 'terminated':
+      case EmployeeStatus.TERMINATED.toLowerCase():
         return <Badge className="bg-red-600">Terminated</Badge>
-      case 'suspended':
+      case EmployeeStatus.SUSPENDED.toLowerCase():
         return <Badge className="bg-orange-500">Suspended</Badge>
       default:
         return <Badge className="bg-gray-500">{status}</Badge>
@@ -60,49 +62,41 @@ export function ChangeStatus({ employee, onSave, onCancel }: ChangeStatusProps) 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold">Change Employee Status</h2>
         <p className="text-muted-foreground">Update the status for {employee.name}</p>
       </div>
       
       <div className="space-y-4">
-        <div className="space-y-2">
-          <Label>Current Status</Label>
-          <div className="p-2 border rounded-md">
-            {getStatusBadge(currentStatus)}
-          </div>
-        </div>
-        
-        <div className="space-y-2">
-          <Label htmlFor="new-status">New Status</Label>
-          <Select value={newStatus} onValueChange={setNewStatus}>
-            <SelectTrigger>
-              <SelectValue placeholder="Select status" />
-            </SelectTrigger>
-            <SelectContent>
-              {statuses.map(status => (
-                <SelectItem key={status} value={status}>{status}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        
-        <div className="space-y-2">
-          <Label htmlFor="reason">Reason for Change</Label>
-          <Textarea 
-            id="reason"
-            placeholder="Provide a reason for this status change"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            rows={4}
-          />
-        </div>
+                 {/* Current Status and New Status in the same row */}
+         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+           <div className="space-y-2">
+             <Label>Current Status</Label>
+             <div className="h-10 px-3 border rounded-md bg-muted/50 w-full flex items-center justify-center">
+               {getStatusBadge(currentStatus)}
+             </div>
+           </div>
+           
+           <div className="space-y-2">
+             <Label htmlFor="new-status">New Status</Label>
+             <Select value={newStatus} onValueChange={setNewStatus}>
+               <SelectTrigger className="h-10 w-full">
+                 <SelectValue placeholder="Select status" />
+               </SelectTrigger>
+               <SelectContent>
+                 {statuses.map(status => (
+                   <SelectItem key={status} value={status}>{status}</SelectItem>
+                 ))}
+               </SelectContent>
+             </Select>
+           </div>
+         </div>
       </div>
       
       <div className="flex justify-end gap-2 mt-6">
         <Button variant="outline" onClick={onCancel}>Cancel</Button>
         <Button 
           onClick={handleSubmit} 
-          disabled={newStatus === currentStatus || !reason.trim()}
+          variant="secondary"
+          disabled={newStatus === currentStatus}
         >
           Update Status
         </Button>

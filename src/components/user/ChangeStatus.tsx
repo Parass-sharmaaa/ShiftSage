@@ -1,15 +1,17 @@
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { toast } from "sonner"
+import React, { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
 import { SystemUser } from "@/pages/user/hooks/useUserManagement";
 
-const statusOptions = [
-  { value: 'active', label: 'Active' },
-  { value: 'inactive', label: 'Inactive' },
-  { value: 'suspended', label: 'Suspended' }
+const statuses = [
+  { value: EmployeeStatus.ACTIVE, label: 'Active' },
+  { value: EmployeeStatus.INACTIVE, label: 'Inactive' },
+  { value: EmployeeStatus.SUSPENDED, label: 'Suspended' }
 ];
 
 interface ChangeStatusProps {
@@ -53,7 +55,7 @@ export function ChangeStatus({ user, onSave, onCancel }: ChangeStatusProps) {
               <SelectValue placeholder="Select new status" />
             </SelectTrigger>
             <SelectContent>
-              {statusOptions.map((status) => (
+              {statuses.map((status) => (
                 <SelectItem key={status.value} value={status.value}>
                   {status.label}
                 </SelectItem>

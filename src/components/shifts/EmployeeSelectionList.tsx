@@ -8,6 +8,7 @@ import { Users, Building, ChevronDown, ChevronRight, User } from 'lucide-react';
 import { EmployeeSelectionListProps, Employee, DepartmentGroup } from '@/types/shifts';
 import { calculateDepartmentSelectionState, getDeptSelectionState, DeptSelectionState } from '@/utils/shiftUtils';
 import { SHIFT_LABELS } from '@/constants/ui';
+import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
 
 /**
  * Employee row component with checkbox selection
@@ -21,19 +22,20 @@ const EmployeeRow = React.memo<{
     onToggle(employee.id);
   }, [employee.id, onToggle]);
 
-  const getStatusVariant = React.useCallback((status: string) => {
+  const getStatusBadge = (status: string) => {
     switch (status.toLowerCase()) {
-      case 'active':
-        return 'default';
-      case 'inactive':
-      case 'suspended':
-      case 'terminated':
-      case 'on leave':
-        return 'secondary';
+      case EmployeeStatus.ACTIVE.toLowerCase():
+        return <Badge className="bg-green-600 hover:bg-green-700">Active</Badge>;
+      case EmployeeStatus.INACTIVE.toLowerCase():
+        return <Badge className="bg-red-600 hover:bg-red-700">Inactive</Badge>;
+      case EmployeeStatus.SUSPENDED.toLowerCase():
+        return <Badge className="bg-yellow-600 hover:bg-yellow-700">Suspended</Badge>;
+      case EmployeeStatus.TERMINATED.toLowerCase():
+        return <Badge className="bg-gray-600 hover:bg-gray-700">Terminated</Badge>;
       default:
-        return 'outline';
+        return <Badge variant="outline">{status}</Badge>;
     }
-  }, []);
+  };
 
   return (
     <div
@@ -61,15 +63,10 @@ const EmployeeRow = React.memo<{
         <div className="flex-1">
           <div className="font-medium">{employee.name}</div>
           <div className="text-sm text-muted-foreground">
-            {employee.position} • {employee.email}
+            {employee.position}
           </div>
         </div>
-        <Badge 
-          variant={getStatusVariant(employee.status)}
-          className="text-xs"
-        >
-          {employee.status}
-        </Badge>
+        {getStatusBadge(employee.status)}
       </div>
     </div>
   );

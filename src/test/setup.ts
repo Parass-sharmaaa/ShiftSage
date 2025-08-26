@@ -243,3 +243,25 @@ jest.mock('@/integrations/supabase/client', () => ({
 
 // Mock environment variables
 process.env.NODE_ENV = 'test';
+
+// Configure React Query for testing to prevent infinite loops
+import { QueryClient } from '@tanstack/react-query';
+
+// Create a test QueryClient with no retries and fast stale time
+global.testQueryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: false,
+      staleTime: 0,
+      gcTime: 0,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+    },
+    mutations: {
+      retry: false,
+    },
+  },
+});
+
+// Don't mock React Query globally - let individual tests handle it
+// This prevents conflicts with existing test setups

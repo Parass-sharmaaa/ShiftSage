@@ -9,6 +9,7 @@ import { useShiftForm } from "./useShiftForm"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { DayGroupSelector } from "@/components/ui/DayGroupSelector"
 import { getAvailableDays, validateDayGroups } from "@/utils/shiftFormUtils"
 
@@ -32,6 +33,8 @@ export function ShiftDialogForm({
     setShiftName, 
     validFrom,
     setValidFrom,
+    inWorkingHours,
+    setInWorkingHours,
     dayGroups,
     setDayGroups,
     isSaving, 
@@ -44,9 +47,6 @@ export function ShiftDialogForm({
   // Get unique categories from existing shifts
   const existingCategories = Array.from(new Set(existingShifts.map(s => s.name).filter(Boolean)))
   
-  // State for validation errors
-  const [validationErrors, setValidationErrors] = useState<string[]>([])
-
   // Reset form when shift changes
   useEffect(() => {
     if (shift) {
@@ -64,11 +64,10 @@ export function ShiftDialogForm({
     }
   }, [shift, setCategory, setShiftName, setValidFrom])
 
-  // Validate form whenever day groups change
-  useEffect(() => {
-    const validation = validateDayGroups(dayGroups)
-    setValidationErrors(validation.errors)
-  }, [dayGroups])
+  // Get current validation state for disabled button
+  const getCurrentValidation = () => {
+    return validateDayGroups(dayGroups)
+  }
   
   const handleCategoryChange = (value: string) => {
     if (value === "custom") {
@@ -113,18 +112,20 @@ export function ShiftDialogForm({
   }
 
   const canAddGroup = getAvailableDays(dayGroups).length > 0
+
+
   
   return (
     <>
-      <div className="space-y-6 py-4 px-4">
+      <div className="space-y-4 py-4 px-4">
         {/* Basic Information */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Users className="h-4 w-4" />
             Basic Information
           </div>
           
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 gap-3">
             <div className="space-y-2">
               <Label htmlFor="category" className="text-sm font-medium">Category</Label>
               {showCustomCategory ? (
@@ -183,10 +184,49 @@ export function ShiftDialogForm({
           </div>
         </div>
 
+        {/* Overtime Hours Policy */}
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Users className="h-4 w-4" />
+            Overtime Hours Policy
+            <TooltipProvider delayDuration={25}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs text-xs whitespace-normal px-4 py-2">
+                  Set whether overtime is allowed within shift hours or must be outside shift hours.
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+          
+          <RadioGroup 
+            value={inWorkingHours ? "within" : "outside"} 
+            onValueChange={(value) => setInWorkingHours(value === "within")}
+            className="flex flex-row space-x-6"
+          >
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="within" id="within" />
+              <Label htmlFor="within" className="text-sm font-normal cursor-pointer">
+                <span className="font-normal">Within Shift Hours</span>
+                <span className="text-muted-foreground text-xs font-light block">OT between shift hours</span>
+              </Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="outside" id="outside" />
+              <Label htmlFor="outside" className="text-sm font-normal cursor-pointer">
+                <span className="font-normal">Outside Shift Hours</span>
+                <span className="text-muted-foreground text-xs font-light block">OT outside shift hours</span>
+              </Label>
+            </div>
+          </RadioGroup>
+        </div>
+
         {/* Day Groups */}
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <Clock className="h-4 w-4" />
               Schedule Groups
             </div>
@@ -228,7 +268,7 @@ export function ShiftDialogForm({
                       )}
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="space-y-3">
                     {/* Day Selection */}
                     <div className="space-y-2">
                       <Label className="text-sm font-medium">Days</Label>
@@ -246,7 +286,7 @@ export function ShiftDialogForm({
                     </div>
 
                     {/* Time Configuration */}
-                    <div className="grid grid-cols-4 gap-4">
+                    <div className="grid grid-cols-4 gap-3">
                       <div className="space-y-2">
                         <Label htmlFor={`start-time-${index}`} className="text-sm font-medium">Start Time</Label>
                         <Input 
@@ -351,15 +391,7 @@ export function ShiftDialogForm({
           </div>
         </div>
         
-        {validationErrors.length > 0 && (
-          <div className="text-sm text-destructive bg-destructive/10 p-3 rounded-md border border-destructive/20">
-            <ul className="list-disc list-inside space-y-1">
-              {validationErrors.map((error, index) => (
-                <li key={index}>{error}</li>
-              ))}
-            </ul>
-          </div>
-        )}
+
       </div>
       
       <DialogFooter className="pt-4 px-4">
@@ -368,7 +400,8 @@ export function ShiftDialogForm({
         </Button>
         <Button 
           onClick={() => saveShift()} 
-          disabled={isSaving || validationErrors.length > 0 || !category.trim() || !shiftName.trim()} 
+          variant="secondary"
+          disabled={isSaving || !getCurrentValidation().isValid || !category.trim() || !shiftName.trim()} 
           className="h-9"
         >
           {isSaving ? (

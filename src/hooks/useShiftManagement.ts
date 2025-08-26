@@ -213,9 +213,29 @@ export function useShiftManagement() {
       return;
     }
 
+    // ✅ NEW: Store original assignments for rollback
+    const originalAssignments = new Map(currentAssignments);
+    
+    // ✅ NEW: Get the selected shift details
+    const selectedShiftDetails = shifts.find(s => s.id === shiftId);
+    if (!selectedShiftDetails) {
+      toast.error('Selected shift not found');
+      return;
+    }
+
     setIsUpdating(true);
     
-      try {
+    try {
+      // ✅ NEW: Update local state immediately (optimistic update)
+      const updatedAssignments = new Map(currentAssignments);
+      selectedEmployeeIds.forEach(employeeId => {
+        updatedAssignments.set(employeeId, {
+          shift_id: shiftId,
+          name: selectedShiftDetails.name,
+          code: selectedShiftDetails.code
+        });
+      });
+      setCurrentAssignments(updatedAssignments);
 
       const response = await ShiftService.bulkAssignShifts(
         selectedEmployeeIds,
@@ -229,6 +249,9 @@ export function useShiftManagement() {
       }
 
       if (response.failureCount > 0) {
+        // ✅ NEW: Rollback local state on partial failure
+        setCurrentAssignments(originalAssignments);
+        
         response.results
           .filter(r => !r.success)
           .forEach(result => {
@@ -243,14 +266,14 @@ export function useShiftManagement() {
       setSelectedDepartments(new Set());
       closeModal();
 
-      
-
-    } catch {
+    } catch (error) {
+      // ✅ NEW: Rollback local state on error
+      setCurrentAssignments(originalAssignments);
       toast.error(SHIFT_LABELS.SHIFT_UPDATE_GENERAL_ERROR);
     } finally {
       setIsUpdating(false);
     }
-  }, [selectedEmployeeIds, user?.companyId, closeModal]);
+  }, [selectedEmployeeIds, user?.companyId, closeModal, currentAssignments, shifts]);
 
   // Clear all selections
   const clearSelections = useCallback(() => {
@@ -258,7 +281,7 @@ export function useShiftManagement() {
     setSelectedDepartments(new Set());
   }, []);
 
-  // Refresh data
+  // Refresh data - only use when absolutely necessary
   const refreshData = useCallback(async () => {
     await Promise.all([fetchEmployees(), fetchShifts(), fetchCurrentAssignments()]);
   }, [fetchEmployees, fetchShifts, fetchCurrentAssignments]);

@@ -6,10 +6,10 @@ import { useEffect } from 'react';
  * Simple cached hook for employee shift data
  * Replaces manual loading states and provides 5-minute caching
  */
-export function useEmployeeShiftData(employeeId: string | null) {
+export function useEmployeeShiftData(employeeId: string | null, otDate?: string) {
   return useQuery({
-    queryKey: ['employee-shift', employeeId],
-    queryFn: () => fetchActiveEmployeeShift(employeeId!),
+    queryKey: ['employee-shift', employeeId, otDate],
+    queryFn: () => fetchActiveEmployeeShift(employeeId!, otDate),
     enabled: !!employeeId,
     staleTime: 5 * 60 * 1000, // 5 minutes cache
     retry: 1

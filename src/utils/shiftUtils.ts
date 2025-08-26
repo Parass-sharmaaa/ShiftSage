@@ -179,9 +179,7 @@ export function filterEmployees(
   const term = searchTerm.toLowerCase();
   return employees.filter(employee =>
     employee.name.toLowerCase().includes(term) ||
-    employee.email.toLowerCase().includes(term) ||
-    employee.department.toLowerCase().includes(term) ||
-    employee.position.toLowerCase().includes(term)
+    (employee.department && employee.department.toLowerCase().includes(term))
   );
 }
 

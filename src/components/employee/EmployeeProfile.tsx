@@ -1,13 +1,13 @@
-import { useState, useEffect } from "react"
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
+import React, { useState, useEffect } from "react"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import ErrorBoundary from "@/components/common/ErrorBoundary"
-
 // Import the refactored components
 import { ProfileHeader } from "./profile/ProfileHeader"
 import { OverviewTabContent } from "./profile/OverviewTabContent"
 import { PersonalTabContent } from "./profile/PersonalTabContent"
 import { OvertimeTabContent } from "./profile/OvertimeTabContent"
 import { ProfileActionButtons } from "./profile/ProfileActionButtons"
+import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
 
 interface EmployeeProfileProps {
   employee: {
@@ -58,17 +58,40 @@ export function EmployeeProfile({ employee, onClose }: EmployeeProfileProps) {
     email: employee.email,
     created_at: employee.hireDate || ""
   };
+  
   const nameParts = (employee.name || '').split(' ');
   const normalizedEmployee = {
     ...employee,
     first_name: nameParts[0] || '',
     last_name: nameParts.length > 1 ? nameParts.slice(1).join(' ') : '',
-    status: employee.status || 'Active',
-    residency: employee.residency || 'Resident',
+    status: employee.status || EmployeeStatus.ACTIVE,
+    residency: employee.residency || ResidencyType.RESIDENT,
     worker_type: 'worker_type' in employee && typeof (employee as Record<string, unknown>).worker_type === 'string'
       ? (employee as Record<string, string>).worker_type
       : '',
-    department: Array.isArray(employee.department) ? employee.department : (employee.department ? [employee.department as unknown as string] : []),
+    department: Array.isArray(employee.department) ? employee.department : [employee.department || ''],
+    // Add missing required fields for ProfileHeader
+    created_at: employee.hireDate || new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    company_id: '', // This will be set from context if needed
+    employee_id: employee.id || '',
+  };
+
+  // Create employee object for PersonalTabContent with correct types
+  const personalTabEmployee = {
+    ...employee,
+    first_name: nameParts[0] || '',
+    last_name: nameParts.length > 1 ? nameParts.slice(1).join(' ') : '',
+    status: employee.status || EmployeeStatus.ACTIVE,
+    residency: employee.residency || ResidencyType.RESIDENT,
+    worker_type: 'worker_type' in employee && typeof (employee as Record<string, unknown>).worker_type === 'string'
+      ? (employee as Record<string, string>).worker_type
+      : '',
+    department: Array.isArray(employee.department) ? employee.department.join(', ') : (employee.department || ''),
+    created_at: employee.hireDate || new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    company_id: '',
+    employee_id: employee.id || '',
   };
 
   return (
@@ -88,7 +111,7 @@ export function EmployeeProfile({ employee, onClose }: EmployeeProfileProps) {
           </TabsContent>
           
           <TabsContent value="personal">
-            <PersonalTabContent employee={normalizedEmployee} />
+            <PersonalTabContent employee={personalTabEmployee} />
           </TabsContent>
           
           <TabsContent value="overtime">

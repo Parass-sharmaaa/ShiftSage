@@ -190,7 +190,7 @@ const ReportGenerator = ({ startDate, setStartDate, endDate, setEndDate }: Repor
           const departmentList = Array.from(new Set((depts || []).map(d => d.name))).sort();
           let query = supabase
             .from('overtime_requests')
-            .select('department, date, hours')
+            .select('department, date, hours, shift_assignment_id, shift_id')
             .eq('status', 'approved');
           if (department && department !== 'all') {
             query = query.eq('department', department);
@@ -247,7 +247,7 @@ const ReportGenerator = ({ startDate, setStartDate, endDate, setEndDate }: Repor
           });
           let query = supabase
             .from('overtime_requests')
-            .select('department, hours')
+            .select('department, hours, shift_assignment_id, shift_id')
             .eq('status', 'approved');
           if (department && department !== 'all') {
             query = query.eq('department', department);
@@ -475,7 +475,7 @@ const ReportGenerator = ({ startDate, setStartDate, endDate, setEndDate }: Repor
           Save Report Template
         </Button>
         
-        <Button onClick={handleGenerateReport} className="bg-black text-white hover:bg-black/90">
+        <Button onClick={handleGenerateReport} variant="secondary">
           <Download className="mr-2 h-4 w-4" />
           Generate Reports
         </Button>

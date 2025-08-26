@@ -39,6 +39,10 @@ const timeRangeOptions: TimeRangeOption[] = [
   { value: "7d", label: "Last 7 days", days: 7 },
   { value: "30d", label: "Last 30 days", days: 30 },
   { value: "90d", label: "Last 3 months", days: 90 },
+  { value: "365d", label: "Last year", days: 365 },
+  { value: "calendar_month", label: "Current Month", days: 30 },
+  { value: "last_calendar_month", label: "Last Month", days: 30 },
+  { value: "all", label: "All Time", days: 0 },
 ];
 
 const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, DepartmentTrendlineChartProps>(
@@ -61,7 +65,6 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
   const { chartData, departments, chartConfig, hasData } = useMemo(() => {
     // Check if we have valid requests data
     if (!requests || requests.length === 0) {
-      
       return {
         chartData: [],
         departments: [],
@@ -114,17 +117,40 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
 
     // Calculate date range based on effectiveTimeRange filter
     const today = new Date();
-    const endDate = new Date(today);
-    endDate.setHours(23, 59, 59, 999);
-    
-    const startDate = new Date(today);
+    let startDate = new Date(today);
+    let endDate = new Date(today);
     
     // Handle dashboard filter values or component's own time range
     if (effectiveTimeRange === "all") {
-      // For "all", use a very early date to include all data
-      startDate.setFullYear(2020, 0, 1); // Start from 2020
+      // For "all", dynamically find the earliest date from actual data
+      if (approvedRequests.length > 0) {
+        // Filter out requests with invalid dates before calculating minimum
+        const validDates = approvedRequests
+          .filter(req => req.date && !isNaN(new Date(req.date).getTime()))
+          .map(req => new Date(req.date).getTime());
+        
+        if (validDates.length > 0) {
+          const earliestDate = new Date(Math.min(...validDates));
+          startDate.setTime(earliestDate.getTime());
+        } else {
+          // Fallback to a reasonable default if no valid dates
+          startDate.setFullYear(today.getFullYear() - 1, 0, 1); // 1 year ago
+        }
+      } else {
+        // Fallback to a reasonable default if no data
+        startDate.setFullYear(today.getFullYear() - 1, 0, 1); // 1 year ago
+      }
     } else if (effectiveTimeRange === "365d") {
       startDate.setDate(startDate.getDate() - 365 + 1);
+    } else if (effectiveTimeRange === "calendar_month") {
+      // Current calendar month (1st to last day)
+      startDate.setDate(1);
+      endDate.setDate(endDate.getDate()); // Keep end date as today
+    } else if (effectiveTimeRange === "last_calendar_month") {
+      // Previous calendar month - Set start to 1st day and end to last day of previous month
+      startDate.setMonth(startDate.getMonth() - 1, 1);
+      endDate.setMonth(endDate.getMonth() - 1);
+      endDate.setDate(0); // This correctly sets to last day of previous month
     } else {
       const selectedOption = timeRangeOptions.find(opt => opt.value === effectiveTimeRange);
       if (selectedOption) {
@@ -133,20 +159,50 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
         startDate.setDate(startDate.getDate() - 90); // Default to 90 days
       }
     }
+    
+    // Ensure dates are properly bounded and valid
+    if (startDate > endDate) {
+      // If start date is after end date, swap them
+      [startDate, endDate] = [endDate, startDate];
+    }
+    
+    // Ensure we don't go beyond today for future dates
+    if (endDate > today) {
+      endDate.setTime(today.getTime());
+    }
+    
+    // Ensure start date is not before a reasonable limit (e.g., 5 years ago)
+    const minDate = new Date(today.getFullYear() - 5, 0, 1);
+    if (startDate < minDate) {
+      startDate.setTime(minDate.getTime());
+    }
+    
     startDate.setHours(0, 0, 0, 0);
+    endDate.setHours(23, 59, 59, 999);
 
-    // Group data by date
+    // Group data by date or month depending on range
     const dataByDate: Record<string, Record<string, number>> = {};
     
-    // Filter requests by date range
+    // Filter requests by date range - use the actual overtime date, not submission date
     const filteredRequests = approvedRequests.filter(req => {
-      const date = new Date(req.date || req.submittedAt || req.submitted_at || new Date());
+      // Always use req.date as it represents the actual overtime date
+      if (!req.date) return false;
+      
+      const date = new Date(req.date);
+      // Check if the date is valid
+      if (isNaN(date.getTime())) return false;
+      
       return date >= startDate && date <= endDate;
     });
     
+    // Process filtered requests
     filteredRequests.forEach(req => {
-      const date = new Date(req.date || req.submittedAt || req.submitted_at || new Date());
-      const dateKey = date.toISOString().split('T')[0]; // YYYY-MM-DD format
+      const date = new Date(req.date);
+      // For very long ranges (all, 365d), aggregate monthly to keep dataset small
+      const isLongRange = effectiveTimeRange === 'all' || effectiveTimeRange === '365d';
+      const dateKey = isLongRange
+        ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+        : date.toISOString().split('T')[0];
       const department = req.department || 'Unassigned';
       const hours = typeof req.hours === 'number' ? req.hours : 0;
       
@@ -160,41 +216,74 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
       dataByDate[dateKey][department] = (dataByDate[dateKey][department] || 0) + hours;
     });
 
-    // Generate complete date range with zeros for missing dates
+    // Generate complete range with all dates/months - ONLY within the selected range
     const completeData: Array<Record<string, string | number>> = [];
-    const currentDate = new Date(startDate);
+    const isLongRange = effectiveTimeRange === 'all' || effectiveTimeRange === '365d';
+    const isCalendarMonth = effectiveTimeRange === 'calendar_month' || effectiveTimeRange === 'last_calendar_month';
     
-    while (currentDate <= endDate) {
-      const dateStr = currentDate.toISOString().split('T')[0];
+    if (isLongRange) {
+      // Monthly buckets from start to end - ensure ALL months are included
+      const iter = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+      const endMonth = new Date(endDate.getFullYear(), endDate.getMonth(), 1);
       
-      if (dataByDate[dateStr]) {
-        // Use existing data
-        completeData.push({
-          date: dateStr,
-          ...dataByDate[dateStr]
-        });
-      } else {
-        // Create data point with zeros for all departments
-        const emptyDataPoint: Record<string, string | number> = {
-          date: dateStr,
-        };
+      while (iter <= endMonth) {
+        const key = `${iter.getFullYear()}-${String(iter.getMonth() + 1).padStart(2, '0')}`;
+        const row: Record<string, string | number> = { date: key };
+        
+        // Initialize all departments with 0 hours for this month
         uniqueDepartments.forEach(dept => {
-          emptyDataPoint[dept] = 0;
+          row[dept] = dataByDate[key]?.[dept] || 0;
         });
-        completeData.push(emptyDataPoint);
+        
+        completeData.push(row);
+        iter.setMonth(iter.getMonth() + 1);
       }
-      
-      currentDate.setDate(currentDate.getDate() + 1);
+    } else if (isCalendarMonth) {
+      // For calendar months, only show dates within the selected month
+      const currentDate = new Date(startDate);
+      while (currentDate <= endDate) {
+        const dateStr = currentDate.toISOString().split('T')[0];
+        const row: Record<string, string | number> = { date: dateStr };
+        
+        // Initialize all departments with 0 hours for this date
+        uniqueDepartments.forEach(dept => {
+          row[dept] = dataByDate[dateStr]?.[dept] || 0;
+        });
+        
+        completeData.push(row);
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
+    } else {
+      // Daily buckets for other ranges
+      const currentDate = new Date(startDate);
+      while (currentDate <= endDate) {
+        const dateStr = currentDate.toISOString().split('T')[0];
+        const row: Record<string, string | number> = { date: dateStr };
+        
+        // Initialize all departments with 0 hours for this date
+        uniqueDepartments.forEach(dept => {
+          row[dept] = dataByDate[dateStr]?.[dept] || 0;
+        });
+        
+        completeData.push(row);
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
     }
 
-    // Check if we have any data to display
-    const hasActualData = completeData.length > 0 && uniqueDepartments.length > 0;
-    
+    // Filter out empty date entries to prevent showing unnecessary empty dates
+    const filteredCompleteData = completeData.filter(row => {
+      // Check if any department has data for this date
+      return uniqueDepartments.some(dept => {
+        const value = row[dept];
+        return typeof value === 'number' && value > 0;
+      });
+    });
+
     return {
-      chartData: completeData,
+      chartData: filteredCompleteData.length > 0 ? filteredCompleteData : completeData, // Fallback to complete data if filtered is empty
       departments: uniqueDepartments,
       chartConfig: config,
-      hasData: hasActualData
+      hasData: completeData.length > 0
     };
   }, [requests, effectiveTimeRange]);
 

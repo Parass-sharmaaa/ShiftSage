@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { useState } from "react"
 import { formatDayGroupsForDisplay } from "@/utils/shiftFormUtils"
+import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
 
 type ShiftRow = Database['ShiftSage']['Tables']['shifts']['Row']
 
@@ -40,34 +41,36 @@ export function ShiftsList({ shifts, onEditShift, onRemoveShift, onDeleteShift }
   
   if (shifts.length === 0) {
     return (
-      <div className="text-center py-8 text-muted-foreground">
-        No shifts have been configured yet.
+      <div className="text-center py-12">
+        <Clock className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+        <p className="text-muted-foreground text-lg mb-2">No shifts configured yet</p>
+        <p className="text-muted-foreground text-sm">Click 'Add Shift' to create your first work shift</p>
       </div>
     )
   }
   
   return (
-    <>
+    <div className="border rounded-lg overflow-hidden">
       <Table>
         <TableHeader>
-          <TableRow>
-            <TableHead>Category</TableHead>
-            <TableHead>Shift Name</TableHead>
-            <TableHead>Schedule</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+          <TableRow className="bg-muted/50">
+            <TableHead className="font-semibold">Shift Name</TableHead>
+            <TableHead className="font-semibold">Code</TableHead>
+            <TableHead className="font-semibold">Schedule</TableHead>
+            <TableHead className="font-semibold">Status</TableHead>
+            <TableHead className="font-semibold text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {shifts.map((shift) => (
-            <TableRow key={shift.id}>
+            <TableRow key={shift.id} className="hover:bg-muted/30 transition-colors">
               <TableCell className="font-medium">
                 <div className="flex items-center">
                   <Clock className="h-4 w-4 mr-2 text-muted-foreground" />
                   {shift.name}
                 </div>
               </TableCell>
-              <TableCell>{shift.code || '-'}</TableCell>
+              <TableCell className="text-muted-foreground">{shift.code || '-'}</TableCell>
               <TableCell>
                 <div className="flex items-center">
                   <Calendar className="h-4 w-4 mr-2 text-muted-foreground" />
@@ -83,40 +86,40 @@ export function ShiftsList({ shifts, onEditShift, onRemoveShift, onDeleteShift }
               <TableCell>
                 <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
                   shift.is_active 
-                    ? 'bg-green-100 text-green-800' 
-                    : 'bg-red-100 text-red-800'
+                    ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' 
+                    : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'
                 }`}>
-                  {shift.is_active ? 'Active' : 'Inactive'}
+                  {shift.is_active ? EmployeeStatus.ACTIVE : EmployeeStatus.INACTIVE}
                 </span>
               </TableCell>
               <TableCell className="text-right">
-                <div className="flex justify-end space-x-2">
-                  <Button variant="outline" size="sm" onClick={() => onEditShift(shift)}>
+                <div className="flex gap-2 justify-end">
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    onClick={() => onEditShift(shift)}
+                    className="h-8 w-8 hover:bg-primary/10"
+                  >
                     <Edit className="h-4 w-4" />
-                    <span className="sr-only">Edit</span>
                   </Button>
                   {shift.is_active && (
                     <Button
-                      variant="outline"
-                      size="sm"
+                      variant="ghost"
+                      size="icon"
                       onClick={() => setShiftToRemove(shift.id)}
-                      className="text-orange-600 hover:text-orange-700"
+                      className="h-8 w-8 hover:bg-amber-500/10 text-amber-600"
                     >
                       <X className="h-4 w-4" />
-                      <span className="sr-only">Remove</span>
                     </Button>
                   )}
-                  {!shift.is_active && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setShiftToDelete(shift.id)}
-                      className="text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      <span className="sr-only">Delete</span>
-                    </Button>
-                  )}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setShiftToDelete(shift.id)}
+                    className="h-8 w-8 hover:bg-destructive/10 text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </div>
               </TableCell>
             </TableRow>
@@ -175,6 +178,6 @@ export function ShiftsList({ shifts, onEditShift, onRemoveShift, onDeleteShift }
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </div>
   )
 }

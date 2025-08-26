@@ -1,25 +1,26 @@
 import { OvertimeAnalytics, ProductivityMetric, AnalyticsSummary, DepartmentComparison, ShiftOvertimeTrend, ResidencyData } from "@/types";
+import { ResidencyType } from '@/contexts/employees/EmployeesContext';
 
 // Generate mock analytics data for demo purposes
 export function generateMockAnalytics(): OvertimeAnalytics {
   // Mock department comparison data
   const departmentComparison: DepartmentComparison[] = [
-    { department: 'Production', hours: 120, perEmployee: 8, color: '#4CAF50' },
-    { department: 'Engineering', hours: 85, perEmployee: 6, color: '#2196F3' },
-    { department: 'Quality Control', hours: 60, perEmployee: 4, color: '#FFC107' },
-    { department: 'Maintenance', hours: 45, perEmployee: 3, color: '#9C27B0' },
-    { department: 'Logistics', hours: 75, perEmployee: 5, color: '#F44336' },
-    { department: 'Administration', hours: 30, perEmployee: 2, color: '#607D8B' }
+    { department: 'Production', hours: 120, perEmployee: 8 },
+    { department: 'Engineering', hours: 85, perEmployee: 6 },
+    { department: 'Quality Control', hours: 60, perEmployee: 4 },
+    { department: 'Maintenance', hours: 45, perEmployee: 3 },
+    { department: 'Logistics', hours: 75, perEmployee: 5 },
+    { department: 'Administration', hours: 30, perEmployee: 2 }
   ];
   
   // Mock productivity metrics
   const productivityMetrics: ProductivityMetric[] = [
-    { month: 'Jan', productivityIndex: 94, unitsProduced: 12500 },
-    { month: 'Feb', productivityIndex: 96, unitsProduced: 13200 },
-    { month: 'Mar', productivityIndex: 92, unitsProduced: 12100 },
-    { month: 'Apr', productivityIndex: 98, unitsProduced: 14000 },
-    { month: 'May', productivityIndex: 95, unitsProduced: 13500 },
-    { month: 'Jun', productivityIndex: 97, unitsProduced: 13800 }
+    { month: 'Jan', productivityIndex: 94, unitsProduced: 12500, approved: 15, rejected: 2 },
+    { month: 'Feb', productivityIndex: 96, unitsProduced: 13200, approved: 18, rejected: 1 },
+    { month: 'Mar', productivityIndex: 92, unitsProduced: 12100, approved: 14, rejected: 3 },
+    { month: 'Apr', productivityIndex: 98, unitsProduced: 14000, approved: 20, rejected: 1 },
+    { month: 'May', productivityIndex: 95, unitsProduced: 13500, approved: 17, rejected: 2 },
+    { month: 'Jun', productivityIndex: 97, unitsProduced: 13800, approved: 19, rejected: 1 }
   ];
   
   // Mock shift overtime trends
@@ -34,8 +35,8 @@ export function generateMockAnalytics(): OvertimeAnalytics {
   
   // Mock residency data
   const residencyData: ResidencyData[] = [
-    { category: 'Resident', value: 90, percentage: 66.7, color: '#4CAF50' },
-    { category: 'Non-Resident', value: 45, percentage: 33.3, color: '#2196F3' }
+    { category: ResidencyType.RESIDENT, value: 90, percentage: 66.7, color: '#4CAF50' },
+    { category: ResidencyType.NON_RESIDENT, value: 45, percentage: 33.3, color: '#2196F3' }
   ];
   
   // Mock analytics summary
@@ -48,7 +49,9 @@ export function generateMockAnalytics(): OvertimeAnalytics {
     productivityIndex: 95.2,
     productivityIndexTrend: 1.8,
     overtimeApprovalRate: 87.5,
-    overtimeApprovalRateTrend: -2.1
+    overtimeApprovalRateTrend: -2.1,
+    approvedRequestsThisMonth: 105,
+    employeesExceeding104Hours: 3
   };
   
   return {

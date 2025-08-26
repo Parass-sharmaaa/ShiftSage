@@ -1,23 +1,38 @@
-import { useState, useEffect } from 'react'
-import { Shift } from '@/types'
+import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/integrations/supabase/client'
+import { useAuth } from '@/contexts/auth'
+
+// Define the shift interface based on the actual database schema
+interface ShiftData {
+  id: string
+  name: string
+  start_time: string | null
+  end_time: string | null
+  startTime: string | null // Add the camelCase aliases
+  endTime: string | null   // Add the camelCase aliases
+  applicable_days: number[] | null
+  company_id: string | null
+}
 
 /**
  * Hook to fetch and manage shift data
  */
-export const useShifts = (defaultShifts: Shift[] = []) => {
-  const [dbShifts, setDbShifts] = useState<Shift[]>([])
+export const useShifts = (defaultShifts: ShiftData[] = []) => {
+  const [dbShifts, setDbShifts] = useState<ShiftData[]>([])
+  const { user } = useAuth()
   
-  useEffect(() => {
-    fetchShifts()
-  }, [])
-  
-  const fetchShifts = async () => {
+  const fetchShifts = useCallback(async () => {
+    // Double-check authentication before making any database calls
+    if (!user?.companyId) {
+      return
+    }
+    
     try {
       const { data, error } = await supabase
         .from('shifts')
         .select('*')
         .eq('is_del', false) // Only fetch non-deleted shifts
+        .eq('company_id', user.companyId) // Filter by company ID
         .order('name')
         
       if (error) {
@@ -25,7 +40,7 @@ export const useShifts = (defaultShifts: Shift[] = []) => {
       }
       
       if (data && data.length > 0) {
-        const formattedShifts: Shift[] = data.map(shift => ({
+        const formattedShifts: ShiftData[] = data.map(shift => ({
           id: shift.id,
           name: shift.name,
           start_time: shift.start_time,
@@ -40,7 +55,17 @@ export const useShifts = (defaultShifts: Shift[] = []) => {
     } catch {
       // Error in fetchShifts; optionally handle/log
     }
-  }
+  }, [user?.companyId])
+
+  useEffect(() => {
+    // Only fetch shifts if user is authenticated and has a company ID
+    if (user?.companyId) {
+      fetchShifts()
+    } else {
+      // Clear shifts if user is not authenticated
+      setDbShifts([])
+    }
+  }, [user?.companyId, fetchShifts])
   
   // Get the shifts to use (preferring database shifts if available)
   const shifts = dbShifts.length > 0 ? dbShifts : defaultShifts

@@ -1,15 +1,18 @@
-// Mock the logger first to avoid initialization errors
-const mockLogger = {
-  log: jest.fn(),
-  error: jest.fn(),
-  warn: jest.fn(),
-  debug: jest.fn(),
-  info: jest.fn()
-};
+import React from 'react';
+import { render, screen, waitFor, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import Analytics from '@/pages/Analytics';
+import { useAnalyticsData } from '@/contexts/overtime/hooks/useAnalyticsData';
+import { createMockUserProfile, createMockAuthContext } from '@/tests/helpers/testUtils';
+import { EmployeeStatus, ResidencyType, WorkerType } from '@/contexts/employees/EmployeesContext';
 
-jest.mock('@/lib/logger', () => ({
-  default: mockLogger
-}));
+// Create a test query client
+const createTestQueryClient = () => new QueryClient({
+  defaultOptions: {
+    queries: { retry: false },
+  },
+});
 
 // Mock the useOvertimeData hook with the correct path
 jest.mock('@/contexts/overtime/hooks/useOvertimeData', () => ({
@@ -39,22 +42,6 @@ jest.mock('@/contexts/overtime/hooks/useOvertimeData', () => ({
     setRequiresSuperAdminApproval: jest.fn(),
   })
 }));
-
-import * as React from 'react';
-import { act } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import Analytics from '@/pages/Analytics';
-
-// Create a mock query client for tests
-const createTestQueryClient = () => new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: false,
-    },
-  },
-});
 
 // Mock the necessary dependencies
 jest.mock('@/contexts/overtime', () => {

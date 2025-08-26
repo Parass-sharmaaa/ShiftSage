@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { UserProfile, UserRole } from "@/types";
-import { toast } from "sonner"
-;
+import { toast } from "sonner";
+import { EmployeeStatus, ResidencyType, WorkerType } from '@/contexts/employees/EmployeesContext';
 
 export const useRoleActions = (
   setUser: React.Dispatch<React.SetStateAction<UserProfile | null>>
@@ -85,13 +85,13 @@ export const useRoleActions = (
           department: profileData.department || [],
           position: profileData.position || '',
           shift: profileData.shift || '',
-          status: profileData.status || 'Active',
-          residency: profileData.residency || 'Local',
+          status: profileData.status || EmployeeStatus.ACTIVE,
+          residency: profileData.residency || ResidencyType.RESIDENT,
           avatar: profileData.avatar || '',
           isActive: profileData.is_active !== false,
           createdAt: profileData.created_at || new Date().toISOString(),
           updatedAt: profileData.updated_at || new Date().toISOString(),
-          workerType: profileData.worker_type || 'full_time',
+          workerType: profileData.worker_type || WorkerType.FULL_TIME,
           companyId: profileData.company_id || null,
           companyName: profileData.companies?.name || (companyData?.name || null),
           // Add additional company data that might be needed for analytics

@@ -189,3 +189,9 @@ npm test -- --coverage     # Run tests with coverage report
 - Mock data available in `src/test/testHelpers.ts`
 - Test database configurations in test environment
 - Sample shift and employee data for testing scenarios
+
+## Sentry Error Monitoring - QA Test Cases
+
+- **SEN001 - Client Unhandled Error Captured**: Trigger a render error inside a component wrapped by `src/components/common/ErrorBoundary.tsx`. Expect: toast visible, error boundary fallback shown, event appears in Sentry with component stack.
+- **SEN002 - Client Manual Capture**: Call `captureMessage('test-message', { scope: 'qa' })` from the console with `VITE_SENTRY_DSN` configured. Expect: message appears in Sentry with extras.
+- **SEN003 - Edge Function Exception Capture**: Send malformed payload to `admin-password-reset` and to `get_daily_overtime_records` to trigger a server error. Expect: HTTP 4xx/5xx returned, event captured in Sentry with stack, route, and environment.

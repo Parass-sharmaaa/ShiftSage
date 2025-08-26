@@ -1,19 +1,50 @@
 /// <reference types="jest" />
-// Mock the logger first, before any imports
-jest.mock('@/lib/logger');
+
+import '@testing-library/jest-dom';
+// @jest-environment jsdom
+import React from 'react';
+import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { OvertimeForm } from '../OvertimeForm';
+import { useOvertimeForm } from '../hooks/useOvertimeForm';
+import { createMockUser } from '@/test/testHelpers';
+import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
 
 // Mock the useOvertimeForm hook
 jest.mock('../hooks/useOvertimeForm', () => ({
   useOvertimeForm: jest.fn()
 }));
 
-import '@testing-library/jest-dom';
-// @jest-environment jsdom
-import React from 'react';
-import { render, screen } from '@testing-library/react';
-import { OvertimeForm } from '../OvertimeForm';
-import { useOvertimeForm } from '../hooks/useOvertimeForm';
-import { createMockUser } from '@/test/testHelpers';
+// Mock the JustificationInput component to avoid React Query issues
+jest.mock('../form/JustificationInput', () => ({
+  JustificationInput: ({ onJustificationChange, onCustomReasonData, onReasonModeChange }: any) => (
+    <div data-testid="justification-input">
+      <input
+        type="text"
+        placeholder="Justification"
+        onChange={(e) => onJustificationChange?.(e.target.value)}
+        data-testid="justification-input-field"
+      />
+    </div>
+  )
+}));
+
+// Create a test query client
+const createTestQueryClient = () => new QueryClient({
+  defaultOptions: {
+    queries: { retry: false },
+  },
+});
+
+// Wrapper component for tests
+const TestWrapper = ({ children }: { children: React.ReactNode }) => {
+  const queryClient = createTestQueryClient();
+  return (
+    <QueryClientProvider client={queryClient}>
+      {children}
+    </QueryClientProvider>
+  );
+};
 
 describe('OvertimeForm', () => {
   const mockUser = createMockUser();
@@ -30,8 +61,8 @@ describe('OvertimeForm', () => {
       department: 'Engineering', 
       position: 'Developer',
       shift: 'Morning',
-      status: 'Active',
-      residency: 'Local',
+      status: EmployeeStatus.ACTIVE,
+      residency: ResidencyType.RESIDENT,
       isActive: true 
     }],
     shifts: [{ 
@@ -72,7 +103,11 @@ describe('OvertimeForm', () => {
   });
   
   test('renders form successfully', () => {
-    render(<OvertimeForm />);
+    render(
+      <TestWrapper>
+        <OvertimeForm />
+      </TestWrapper>
+    );
     
     expect(useOvertimeForm).toHaveBeenCalledWith({ onRequestSubmitted: undefined });
     
@@ -83,7 +118,11 @@ describe('OvertimeForm', () => {
   
   test('renders form in dialog mode', () => {
     const onRequestSubmitted = jest.fn();
-    render(<OvertimeForm onRequestSubmitted={onRequestSubmitted} />);
+    render(
+      <TestWrapper>
+        <OvertimeForm onRequestSubmitted={onRequestSubmitted} />
+      </TestWrapper>
+    );
     
     expect(useOvertimeForm).toHaveBeenCalledWith({ onRequestSubmitted });
     
@@ -99,7 +138,11 @@ describe('OvertimeForm', () => {
       vpApprovalMessage: 'Approval needed'
     });
     
-    render(<OvertimeForm onRequestSubmitted={() => {}} />);
+    render(
+      <TestWrapper>
+        <OvertimeForm onRequestSubmitted={() => {}} />
+      </TestWrapper>
+    );
     
     // Dialog should be visible with message
     expect(screen.getByText(/approval needed/i)).toBeTruthy();

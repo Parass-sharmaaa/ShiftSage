@@ -12,7 +12,6 @@ import RejectionReasonDonutChart from "@/components/analytics/RejectionReasonDon
 import EmployeeOvertimeTable from "@/components/analytics/EmployeeOvertimeTable";
 import DashboardFilters, { DashboardFilters as FilterType } from "@/components/dashboard/DashboardFilters";
 import { 
-  useDepartmentComparison, 
   useAnalyticsData
 } from "@/hooks/useAnalyticsQueryHooks";
 import { Info } from "lucide-react";
@@ -30,7 +29,7 @@ import { DashboardStats } from "@/types";
 const Index = () => {
   const { user } = useAuth();
   const { getDashboardStats } = useOvertime();
-  const [stats, setStats] = useState<EnhancedDashboardStats>({
+  const [, setStats] = useState<EnhancedDashboardStats>({
     totalRequests: 0,
     pendingRequests: 0,
     approvedRequests: 0,
@@ -76,11 +75,63 @@ const Index = () => {
     navigate('/pending-requests');
   };
 
-  // Get department comparison data from React Query cache
-  const { data: departmentComparisonData } = useDepartmentComparison();
-  
-  // Analytics data hooks
-  const { overtimeRequests, employees } = useAnalyticsData();
+  // Compute start/end date from currentFilters.timeRange for server-side filtering
+  const computedDateRange = useMemo(() => {
+    const range = currentFilters.timeRange;
+    const today = new Date();
+    const end = new Date(today);
+    end.setHours(23, 59, 59, 999);
+    const start = new Date(today);
+    if (range === 'all') {
+      // Do not pass dates to fetch all on server efficiently
+      return { start: undefined as string | undefined, end: undefined as string | undefined };
+    }
+    if (range === '365d') {
+      start.setDate(start.getDate() - 365 + 1);
+    } else if (range === '90d') {
+      start.setDate(start.getDate() - 90 + 1);
+    } else if (range === '30d') {
+      start.setDate(start.getDate() - 30 + 1);
+    } else if (range === '7d') {
+      start.setDate(start.getDate() - 7 + 1);
+    } else if (range === 'calendar_month') {
+      start.setDate(1);
+    } else if (range === 'last_calendar_month') {
+      // last month
+      start.setMonth(start.getMonth() - 1, 1);
+      end.setMonth(end.getMonth(), 0);
+    } else {
+      start.setDate(start.getDate() - 30 + 1);
+    }
+    start.setHours(0, 0, 0, 0);
+    const toIso = (d: Date) => d.toISOString().split('T')[0];
+    return { start: toIso(start), end: toIso(end) };
+  }, [currentFilters.timeRange]);
+
+  // Analytics data hooks with server-side date filtering for CHARTS ONLY
+  const { overtimeRequests: chartOvertimeRequests, employees } = useAnalyticsData({
+    startDate: computedDateRange.start,
+    endDate: computedDateRange.end,
+  });
+
+  // Get UNFILTERED data for top cards (always current month)
+  const { overtimeRequests: unfilteredOvertimeRequests } = useAnalyticsData({
+    startDate: undefined, // No date filter for top cards
+    endDate: undefined,
+  });
+
+  // Use unfiltered data for top cards, filtered data for charts
+  const overtimeRequests = unfilteredOvertimeRequests; // For top cards
+
+  // Build department list from requests to ensure all departments with data appear in the filter
+  const availableDepartments = useMemo(() => {
+    const unique = new Set<string>();
+    (chartOvertimeRequests || []).forEach(req => {
+      const dep = (req.department || '').trim();
+      if (dep) unique.add(dep);
+    });
+    return Array.from(unique).sort((a, b) => a.localeCompare(b));
+  }, [chartOvertimeRequests]);
 
   // Filter handling with deferred computation
   const handleFiltersChange = useCallback((filters: FilterType) => {
@@ -108,10 +159,10 @@ const Index = () => {
 
   // Optimized data filtering with early returns and reduced complexity
   const filteredOvertimeRequests = useMemo(() => {
-    if (!overtimeRequests?.length) return [];
+    if (!chartOvertimeRequests?.length) return [];
     
     // Only apply department and status filters, never restrict by date
-    return overtimeRequests.filter(req => {
+    return chartOvertimeRequests.filter(req => {
       // Department filter
       if (currentFilters.departments.length > 0 && 
           !currentFilters.departments.includes(req.department || '')) {
@@ -125,7 +176,7 @@ const Index = () => {
       // No date filter applied
       return true;
     });
-  }, [overtimeRequests, currentFilters]);
+  }, [chartOvertimeRequests, currentFilters]);
 
   // Optimized department data aggregation with reduced complexity
   const filteredDepartmentData = useMemo(() => {
@@ -193,12 +244,12 @@ const Index = () => {
   const startOfMonth = useMemo(() => new Date(now.getFullYear(), now.getMonth(), 1), [now]);
   const endOfMonth = useMemo(() => new Date(now.getFullYear(), now.getMonth() + 1, 0), [now]);
   
-  // Simplified current month requests calculation
+  // Simplified current month requests calculation - ALWAYS for current month regardless of filters
   const currentMonthRequests = useMemo(() => {
-    if (!filteredOvertimeRequests?.length || !user) return [];
+    if (!overtimeRequests?.length || !user) return [];
     
-    // Use more efficient filtering
-    return filteredOvertimeRequests.filter(req => {
+    // Use more efficient filtering - ALWAYS current month, never affected by date filters
+    return overtimeRequests.filter(req => {
       const reqDate = new Date(req.date || req.submittedAt || req.submitted_at);
       if (isNaN(reqDate.getTime())) return false;
       
@@ -210,7 +261,7 @@ const Index = () => {
       // Department head filtering
       return isCurrentMonth && user.department?.includes(req.department as string);
     });
-  }, [filteredOvertimeRequests, user, startOfMonth, endOfMonth]);
+  }, [overtimeRequests, user, startOfMonth, endOfMonth]); // Note: removed filteredOvertimeRequests dependency
 
   // Pre-calculate month values to avoid repeated filtering
   const monthlyStats = useMemo(() => {
@@ -249,14 +300,14 @@ const Index = () => {
 
   const departmentComparisonChartRef = useRef<{ download: () => void }>(null);
 
-  // Optimized pending requests calculation
+  // Optimized pending requests calculation - ALWAYS for current month regardless of filters
   const pendingRequestsAll = useMemo(() => {
-    if (!filteredOvertimeRequests?.length || !user) return 0;
+    if (!overtimeRequests?.length || !user) return 0;
     
     const pendingStatuses = ['pending', 'pending_vp_approval'];
     
     if (user.role === 'super_admin') {
-      return filteredOvertimeRequests.filter(req => 
+      return overtimeRequests.filter(req => 
         pendingStatuses.includes(req.status) && (
           (req.created_by_role?.toLowerCase() === 'plant_manager') ||
           (req.created_by_role?.toLowerCase() === 'department_head' && req.vp_approval_required === true)
@@ -264,7 +315,7 @@ const Index = () => {
       ).length;
     }
     
-    return filteredOvertimeRequests.filter(req => {
+    return overtimeRequests.filter(req => {
       if (!pendingStatuses.includes(req.status)) return false;
       
       // For department heads, filter by department
@@ -274,7 +325,7 @@ const Index = () => {
       
       return true;
     }).length;
-  }, [filteredOvertimeRequests, user]);
+  }, [overtimeRequests, user]); // Note: removed filteredOvertimeRequests dependency
 
   // Simple filters check
   const hasActiveFilters = useMemo(() => (
@@ -285,6 +336,71 @@ const Index = () => {
 
   // Use the pre-calculated values
   const { total: totalRequestsMonth, hours: overtimeHoursMonth, approvalRate: approvalRateMonth } = monthlyStats;
+
+  // Compute real trend metrics from actual data
+  const trends = useMemo(() => {
+    // Helper: group requests by month (YYYY-MM)
+    const groupByMonth = (reqs: typeof overtimeRequests) => {
+      const map = new Map<string, { total: number; approved: number; hours: number; pending: number }>();
+      for (const req of reqs) {
+        const d = new Date(req.date || req.submittedAt || req.submitted_at);
+        if (isNaN(d.getTime())) continue;
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        if (!map.has(key)) map.set(key, { total: 0, approved: 0, hours: 0, pending: 0 });
+        const entry = map.get(key)!;
+        entry.total += 1;
+        if (req.status === 'approved') {
+          entry.approved += 1;
+          entry.hours += req.hours || 0;
+        }
+        if (req.status === 'pending' || req.status === 'pending_vp_approval') {
+          entry.pending += 1;
+        }
+      }
+      return map;
+    };
+
+    const byMonth = groupByMonth(overtimeRequests || []); // Use original data for trends, not filtered
+
+    // Determine current and previous month keys
+    const now = new Date();
+    const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const prevKey = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+
+    const cur = byMonth.get(monthKey) || { total: 0, approved: 0, hours: 0, pending: 0 };
+    const prevM = byMonth.get(prevKey) || { total: 0, approved: 0, hours: 0, pending: 0 };
+
+    // Total Requests MoM
+    const totalReqTrend = prevM.total > 0 ? ((cur.total - prevM.total) / prevM.total) * 100 : 0;
+
+    // Approval Rate MoM
+    const curRate = cur.total > 0 ? (cur.approved / cur.total) * 100 : 0;
+    const prevRate = prevM.total > 0 ? (prevM.approved / prevM.total) * 100 : 0;
+    const approvalRateTrend = prevRate !== 0 ? ((curRate - prevRate) / prevRate) * 100 : 0;
+
+    // Pending DoD
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
+    const isSameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    let pendingToday = 0;
+    let pendingYesterday = 0;
+    for (const req of overtimeRequests || []) {
+      const d = new Date(req.date || req.submittedAt || req.submitted_at);
+      if (isNaN(d.getTime())) continue;
+      const isPending = req.status === 'pending' || req.status === 'pending_vp_approval';
+      if (!isPending) continue;
+      if (isSameDay(d, today)) pendingToday += 1;
+      else if (isSameDay(d, yesterday)) pendingYesterday += 1;
+    }
+    const pendingTrend = pendingYesterday > 0 ? ((pendingToday - pendingYesterday) / pendingYesterday) * 100 : 0;
+
+    return {
+      totalReqTrend,
+      approvalRateTrend,
+      pendingTrend
+    };
+  }, [overtimeRequests]);
 
   return (
     <div className="container mx-auto p-6">
@@ -317,9 +433,9 @@ const Index = () => {
                   value={totalRequestsMonth}
                   icon="productivity"
                   trend={{
-                    value: Math.abs(stats.totalHoursTrend || 10),
+                    value: Math.abs(Number(trends.totalReqTrend.toFixed(1))),
                     label: "from last month",
-                    isPositive: (stats.totalHoursTrend || 0) > 0
+                    isPositive: trends.totalReqTrend > 0
                   }}
                 />
               </div>
@@ -352,9 +468,9 @@ const Index = () => {
                   value={pendingRequestsAll}
                   icon="approval"
                   trend={{
-                    value: Math.abs(stats.pendingTrend || 4),
+                    value: Math.abs(Number(trends.pendingTrend.toFixed(1))),
                     label: "since yesterday",
-                    isPositive: (stats.pendingTrend || 0) > 0
+                    isPositive: trends.pendingTrend > 0
                   }}
                 />
               </div>
@@ -384,9 +500,9 @@ const Index = () => {
                   value={`${approvalRateMonth.toFixed(1)}%`}
                   icon="check"
                   trend={{
-                    value: Math.abs(stats.approvalRateTrend || 0.4),
+                    value: Math.abs(Number(trends.approvalRateTrend.toFixed(1))),
                     label: "since last month",
-                    isPositive: (stats.approvalRateTrend || 0) > 0
+                    isPositive: trends.approvalRateTrend > 0
                   }}
                 />
               </div>
@@ -416,9 +532,9 @@ const Index = () => {
                   value={overtimeHoursMonth.toFixed(1)}
                   icon="hours"
                   trend={{
-                    value: Math.abs(stats.totalHoursTrend || 0),
+                    value: 0,
                     label: "this month",
-                    isPositive: (stats.totalHoursTrend || 0) > 0
+                    isPositive: false
                   }}
                 />
               </div>
@@ -463,7 +579,7 @@ const Index = () => {
             <div className="sticky top-0 z-10 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 border-b shadow-sm mt-4 mb-4 py-3">
               <DashboardFilters 
                 onFiltersChange={handleFiltersChange}
-                departments={departmentComparisonData?.map(d => d.department) || []}
+                departments={availableDepartments}
                 isLoading={false}
                 className="bg-muted/30 border-2 border-border/80"
               />
@@ -490,7 +606,7 @@ const Index = () => {
                   <DepartmentComparisonChart
                     ref={departmentComparisonChartRef}
                     data={filteredDepartmentData}
-                    title="Overtime by Department"
+                    title="Department Overtime"
                     hasActiveFilters={hasActiveFilters}
                   />
                 )}
@@ -511,7 +627,7 @@ const Index = () => {
                 ) : (
                   <ApprovalStatusDonutChart
                     requests={filteredOvertimeRequests || []}
-                    title="Approved vs Rejected %"
+                    title="Approve vs Reject %"
                     isLoading={false}
                     hasActiveFilters={hasActiveFilters}
                   />
@@ -533,7 +649,7 @@ const Index = () => {
                 ) : (
                   <OvertimeReasonDonutChart
                     requests={filteredOvertimeRequests || []}
-                    title="Overtime Reasons"
+                    title="Overtime Approved"
                     isLoading={false}
                     hasActiveFilters={hasActiveFilters}
                   />
@@ -555,7 +671,7 @@ const Index = () => {
                 ) : (
                   <RejectionReasonDonutChart
                     requests={filteredOvertimeRequests || []}
-                    title="Rejection Reasons"
+                    title="Overtime Rejected"
                     isLoading={false}
                     hasActiveFilters={hasActiveFilters}
                   />

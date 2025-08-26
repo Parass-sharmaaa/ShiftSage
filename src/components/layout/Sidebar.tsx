@@ -12,8 +12,7 @@ import {
   ShieldCheck,
   Crown,
   Building,
-  ChevronRight,
-  Clock
+  ChevronRight
 } from "lucide-react"
 import ShiftSageLogo from '@/images/Shift-Sage.png'
 
@@ -119,8 +118,7 @@ export function Sidebar({ className }: React.HTMLAttributes<HTMLDivElement>) {
     // HR links
     const hrLinks = [
       { path: "/pending-requests", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Pending Requests" },
-      { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
-      { path: "/update-shifts", icon: <Clock className="h-4 w-4" />, label: "Shift Management" },
+      { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Management" },
       { path: "/reports", icon: <FileTextIcon className="h-4 w-4" />, label: "Reports" },
       { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Company Settings" },
       ];
@@ -128,9 +126,7 @@ export function Sidebar({ className }: React.HTMLAttributes<HTMLDivElement>) {
     // Super Admin links
     const superAdminLinks = [
       { path: "/pending-requests", icon: <ShieldCheck className="h-4 w-4" />, label: "Approvals" },
-      { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employee Management" },
-      { path: "/update-shifts", icon: <Clock className="h-4 w-4" />, label: "Shift Management" },
-      { path: "/users", icon: <ShieldCheck className="h-4 w-4" />, label: "User Management" },
+      { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Management" },
       { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Settings" },
       ];
     

@@ -38,6 +38,13 @@ export interface OvertimeContextType {
   submitDepartmentOvertimeRequest: (employeeId: string, requests: unknown[]) => Promise<boolean>
   prepareOvertimeRequest: (employeeId: string, requestData: unknown) => Promise<boolean>
   
+  // ✅ NEW: Instant state update functions
+  addOvertimeRequestToState: (newRequest: OvertimeRequest) => void
+  updateOvertimeRequestInState: (updatedRequest: OvertimeRequest) => void
+  removeOvertimeRequestFromState: (requestId: string) => void
+  // ✅ SIMPLE: Function to increment dashboard total requests count
+  incrementTotalRequests: () => void
+  
   // Approval
   approveOvertimeRequest: (id: string, approverNotes: string) => Promise<boolean>
   rejectOvertimeRequest: (id: string, approverNotes: string) => Promise<boolean>

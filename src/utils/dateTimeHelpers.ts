@@ -155,23 +155,8 @@ export function isOvertimeOverlapWithShift(
     // Both cross midnight - they will overlap unless completely separated
     // OT: otStart->24:00 + 00:00->otEnd, Shift: shiftStart->24:00 + 00:00->shiftEnd
     // Check all possible overlaps
-    const eveningOtEnd = 24 * 3600;
-    const morningOtStart = 0;
-    const eveningShiftEnd = 24 * 3600;
-    const morningShiftStart = 0;
     
-    hasOverlap = 
-      // Evening portions overlap
-      (otStart < eveningShiftEnd && shiftStart < eveningOtEnd) ||
-      // Morning portions overlap  
-      (morningOtStart < shiftEnd && morningShiftStart < otEnd) ||
-      // OT evening overlaps with shift morning
-      (otStart < eveningShiftEnd && shiftStart >= shiftEnd && morningShiftStart < eveningOtEnd) ||
-      // Shift evening overlaps with OT morning
-      (shiftStart < eveningOtEnd && otStart >= otEnd && morningOtStart < eveningShiftEnd);
-      
-    // Simplified: if both cross midnight, check if there's any non-overlapping gap
-    // This is complex, so let's use a simpler approach:
+    // Both cross midnight - use simplified 48-hour timeline approach
     // Convert both to 48-hour timeline and check overlap
     const otStartNorm = otStart;
     const otEndNorm = otEnd + 24 * 3600; // Next day
@@ -185,18 +170,69 @@ export function isOvertimeOverlapWithShift(
 }
 
 /**
+ * Check if overtime period is COMPLETELY within shift working hours
+ * This is stricter than overlap - both start and end must be within shift bounds
+ * @param otStartTime - OT start time in "HH:MM" format
+ * @param otEndTime - OT end time in "HH:MM" format  
+ * @param shiftStartTime - Shift start time in "HH:MM" format
+ * @param shiftEndTime - Shift end time in "HH:MM" format
+ * @returns boolean indicating if OT is completely within shift hours
+ */
+export function isOvertimeCompletelyWithinShift(
+  otStartTime: string,
+  otEndTime: string,
+  shiftStartTime: string,
+  shiftEndTime: string
+): boolean {
+  // Parse all times to seconds
+  const otStart = parseTimeToSeconds(otStartTime);
+  const otEnd = parseTimeToSeconds(otEndTime);
+  const shiftStart = parseTimeToSeconds(shiftStartTime);
+  const shiftEnd = parseTimeToSeconds(shiftEndTime);
+
+  // If any time parsing failed, return false (invalid input)
+  if (otStart === null || otEnd === null || shiftStart === null || shiftEnd === null) {
+    return false;
+  }
+
+  // Handle cross-midnight scenarios
+  const isOtCrossMidnight = otEnd < otStart;
+  const isShiftCrossMidnight = shiftEnd < shiftStart;
+  
+  if (!isOtCrossMidnight && !isShiftCrossMidnight) {
+    // Both ranges are same-day
+    // OT must be completely within shift: otStart >= shiftStart && otEnd <= shiftEnd
+    return otStart >= shiftStart && otEnd <= shiftEnd;
+  } else if (isOtCrossMidnight && isShiftCrossMidnight) {
+    // Both cross midnight - more complex
+    // For simplicity, use 48-hour timeline
+    const otStartNorm = otStart;
+    const otEndNorm = otEnd + 24 * 3600; // Next day
+    const shiftStartNorm = shiftStart;  
+    const shiftEndNorm = shiftEnd + 24 * 3600; // Next day
+    
+    return otStartNorm >= shiftStartNorm && otEndNorm <= shiftEndNorm;
+  } else {
+    // One crosses midnight, other doesn't - they can't be completely within each other
+    return false;
+  }
+}
+
+/**
  * Get overlap validation result with detailed error message
  * @param otStartTime - OT start time
  * @param otEndTime - OT end time
  * @param shiftStartTime - Shift start time
  * @param shiftEndTime - Shift end time
+ * @param inWorkingHours - Whether the shift is a working hours shift (true) or overtime shift (false)
  * @returns Object with validation result and error message
  */
 export function validateOvertimeShiftOverlap(
   otStartTime: string,
   otEndTime: string,
   shiftStartTime: string,
-  shiftEndTime: string
+  shiftEndTime: string,
+  inWorkingHours: boolean = false
 ): { hasOverlap: boolean; error?: string } {
   // First validate that we have valid times
   if (!otStartTime || !otEndTime || !shiftStartTime || !shiftEndTime) {
@@ -205,11 +241,23 @@ export function validateOvertimeShiftOverlap(
 
   const hasOverlap = isOvertimeOverlapWithShift(otStartTime, otEndTime, shiftStartTime, shiftEndTime);
 
-  if (hasOverlap) {
-    return {
-      hasOverlap: true,
-      error: 'Overtime cannot be scheduled during regular shift working hours. Please schedule overtime outside your regular shift times.'
-    };
+  // Apply validation based on in_working_hours field
+  if (inWorkingHours) {
+    // If in_working_hours = TRUE: OT must be WITHIN shift hours
+    if (!hasOverlap) {
+      return {
+        hasOverlap: true, // Return true to indicate validation failure
+        error: `For this shift, overtime must be within shift hours (${shiftStartTime} - ${shiftEndTime})`
+      };
+    }
+  } else {
+    // If in_working_hours = FALSE: OT must NOT overlap with shift hours (existing logic)
+    if (hasOverlap) {
+      return {
+        hasOverlap: true,
+        error: `Overtime cannot overlap with shift hours (${shiftStartTime} - ${shiftEndTime})`
+      };
+    }
   }
 
   return { hasOverlap: false };

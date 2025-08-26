@@ -124,7 +124,7 @@ const Register = () => {
               </div>
             </CardContent>
             <CardFooter className="flex-col space-y-4">
-              <Button type="submit" className="w-full" disabled={isLoading}>
+              <Button type="submit" variant="secondary" className="w-full" disabled={isLoading}>
                 {isLoading ? "Registering..." : "Register"}
               </Button>
               <div className="text-sm text-center text-muted-foreground">

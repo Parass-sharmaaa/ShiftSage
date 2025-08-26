@@ -1,5 +1,8 @@
-import { OvertimeRequest, User } from "@/types"
-import { useAuth } from "@/contexts/auth";
+import { useMemo } from 'react';
+import { OvertimeRequest, User, UserRole } from "@/types"
+import { useAuth } from '@/contexts/auth';
+import { useEmployees } from '@/contexts/employees/EmployeesContext';
+import { ResidencyType } from '@/contexts/employees/EmployeesContext';
 
 /**
  * Hook for overtime analytics functionality
@@ -16,7 +19,7 @@ export const useAnalyticsData = (
       let totalHours = 0;
       
       // Filter by company if superadmin
-      const filteredRequests = user?.role === 'superadmin' && user?.companyId
+      const filteredRequests = user?.role === 'super_admin' && user?.companyId
         ? overtimeRequests.filter(req => {
             // For superadmins, we want to filter by their current company
             const employee = employees.find(emp => emp.id === req.employeeId);
@@ -48,7 +51,7 @@ export const useAnalyticsData = (
   const getOvertimeTrend = () => {
     try {
       // Filter requests based on user context
-      const filteredRequests = user?.role === 'superadmin' && user?.companyId
+      const filteredRequests = user?.role === 'super_admin' && user?.companyId
         ? overtimeRequests.filter(req => {
             const employee = employees.find(emp => emp.id === req.employeeId);
             return employee && employee.companyId === user.companyId;
@@ -131,12 +134,12 @@ export const useAnalyticsData = (
   const getDepartmentComparison = () => {
     try {
       // Filter employees based on user context
-      const filteredEmployees = user?.role === 'superadmin' && user?.companyId
+      const filteredEmployees = user?.role === 'super_admin' && user?.companyId
         ? employees.filter(emp => emp.companyId === user.companyId)
         : employees;
       
       // Filter requests based on user context
-      const filteredRequests = user?.role === 'superadmin' && user?.companyId
+      const filteredRequests = user?.role === 'super_admin' && user?.companyId
         ? overtimeRequests.filter(req => {
             const employee = employees.find(emp => emp.id === req.employeeId);
             return employee && employee.companyId === user.companyId;
@@ -178,11 +181,11 @@ export const useAnalyticsData = (
   const getShiftOvertimeTrends = () => {
     try {
       // Filter employees and requests based on user context
-      const filteredEmployees = user?.role === 'superadmin' && user?.companyId
+      const filteredEmployees = user?.role === 'super_admin' && user?.companyId
         ? employees.filter(emp => emp.companyId === user.companyId)
         : employees;
         
-      const filteredRequests = user?.role === 'superadmin' && user?.companyId
+      const filteredRequests = user?.role === 'super_admin' && user?.companyId
         ? overtimeRequests.filter(req => {
             const employee = employees.find(emp => emp.id === req.employeeId);
             return employee && employee.companyId === user.companyId;
@@ -273,11 +276,11 @@ export const useAnalyticsData = (
   const getResidencyData = () => {
     try {
       // Filter employees and requests based on user context
-      const filteredEmployees = user?.role === 'superadmin' && user?.companyId
+      const filteredEmployees = user?.role === 'super_admin' && user?.companyId
         ? employees.filter(emp => emp.companyId === user.companyId)
         : employees;
         
-      const filteredRequests = user?.role === 'superadmin' && user?.companyId
+      const filteredRequests = user?.role === 'super_admin' && user?.companyId
         ? overtimeRequests.filter(req => {
             const employee = employees.find(emp => emp.id === req.employeeId);
             return employee && employee.companyId === user.companyId;
@@ -292,7 +295,7 @@ export const useAnalyticsData = (
         const employee = filteredEmployees.find(emp => emp.id === req.employeeId);
         if (!employee) return;
         
-        if (employee.residency === 'Resident') {
+        if (employee.residency === ResidencyType.RESIDENT) {
           residentHours += req.hours;
         } else {
           nonResidentHours += req.hours;
@@ -303,13 +306,13 @@ export const useAnalyticsData = (
       
       return [
         { 
-          category: 'Resident', 
+          category: ResidencyType.RESIDENT, 
           value: residentHours, 
           percentage: totalHours > 0 ? (residentHours / totalHours) * 100 : 0, 
           color: '#4CAF50' 
         },
         { 
-          category: 'Non-Resident', 
+          category: ResidencyType.NON_RESIDENT, 
           value: nonResidentHours, 
           percentage: totalHours > 0 ? (nonResidentHours / totalHours) * 100 : 0, 
           color: '#2196F3' 
@@ -317,8 +320,8 @@ export const useAnalyticsData = (
       ];
     } catch {
       return [
-        { category: 'Resident', value: 0, percentage: 50, color: '#4CAF50' },
-        { category: 'Non-Resident', value: 0, percentage: 50, color: '#2196F3' }
+        { category: ResidencyType.RESIDENT, value: 0, percentage: 50, color: '#4CAF50' },
+        { category: ResidencyType.NON_RESIDENT, value: 0, percentage: 50, color: '#2196F3' }
       ];
     }
   }
