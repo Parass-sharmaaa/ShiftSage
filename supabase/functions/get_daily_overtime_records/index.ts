@@ -5,6 +5,13 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
 // @ts-expect-error: Deno Edge Function import for Sentry Deno SDK
 import * as Sentry from 'jsr:@sentry/deno@^8.26.0';
 
+// Deno types for Edge Function runtime
+declare const Deno: {
+  env: {
+    get(key: string): string | undefined;
+  };
+};
+
 
 interface DailyOvertimeRecord {
   date: string;
@@ -40,9 +47,7 @@ serve(async (req: Request) => {
     
     // Create a Supabase client with the project URL and anon key
     const supabaseClient = createClient(
-      // @ts-expect-error: Deno.env is available in Supabase Edge runtime
       Deno.env.get('SUPABASE_URL') ?? '',
-      // @ts-expect-error: Deno.env is available in Supabase Edge runtime
       Deno.env.get('SUPABASE_ANON_KEY') ?? '',
       {
         db: {

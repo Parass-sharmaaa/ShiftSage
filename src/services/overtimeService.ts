@@ -186,7 +186,7 @@ export const submitOvertimeRequest = async (
     invalidateCache();
     
     return data;
-  } catch {
+  } catch (error) {
     toast.error('Failed to submit request', {
       description: 'Please try again or contact support',
     });
@@ -225,7 +225,7 @@ export const updateRequestStatus = async (
     invalidateCache();
     
     return true
-  } catch {
+  } catch (error) {
     toast.error(`Failed to ${status} request`, {
       description: 'Please try again or contact support',
     })
