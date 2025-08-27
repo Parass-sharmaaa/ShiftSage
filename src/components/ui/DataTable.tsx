@@ -51,6 +51,7 @@ interface DataTableProps<T> {
   config?: DataTableConfig
   onRefresh?: () => void | Promise<void>
   toolbarChildren?: React.ReactNode
+  rowStyle?: (row: T) => React.CSSProperties
 }
 
 type SortDirection = 'asc' | 'desc'
@@ -63,7 +64,8 @@ export function DataTable<T extends Record<string, unknown>>({
   className,
   config = {},
   onRefresh,
-  toolbarChildren
+  toolbarChildren,
+  rowStyle
 }: DataTableProps<T>) {
   const {
     searchPlaceholder = "Search...",
@@ -400,7 +402,11 @@ export function DataTable<T extends Record<string, unknown>>({
                 </TableHeader>
                 <TableBody>
                   {paginatedData.map((row, index) => (
-                    <TableRow key={index} className="hover:bg-muted/50 transition-colors h-16 border-b border-border">
+                    <TableRow 
+                      key={index} 
+                      className="hover:bg-muted/50 transition-colors h-16 border-b border-border"
+                      style={rowStyle ? rowStyle(row) : undefined}
+                    >
                       {visibleColumns.map((column) => (
                         <TableCell 
                           key={String(column.key)} 

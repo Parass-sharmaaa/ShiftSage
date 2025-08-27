@@ -5,6 +5,9 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Calendar, Clock, Building2 } from "lucide-react"
 import { useEmployees } from '@/contexts/employees/EmployeesContext'
+import { getOvertimeColorScheme, getBadgeClasses, getRowColor } from '@/utils/overtimeColorCoding'
+import { OvertimeColorLegend } from '@/components/ui/OvertimeColorLegend'
+import { useTheme } from "next-themes"
 
 export interface EmployeeOvertimeRow extends Record<string, unknown> {
   employeeName: string
@@ -27,6 +30,8 @@ export function EmployeeOvertimeTable({
   className 
 }: EmployeeOvertimeTableProps) {
   const { employees } = useEmployees()
+  const { resolvedTheme } = useTheme()
+  const isDarkMode = resolvedTheme === "dark"
 
   // Group by employee and month
   const employeeTableData = useMemo<EmployeeOvertimeRow[]>(() => {
@@ -201,14 +206,22 @@ export function EmployeeOvertimeTable({
       header: 'Hours Worked',
       sortable: true,
       searchable: false,
-      render: (value) => (
-        <div className="text-center">
-          <Badge variant="secondary" className="px-3 py-1.5 bg-blue-50 text-blue-700 border-blue-200 font-semibold">
-            <Clock className="h-3 w-3 mr-1" />
-            {Number(value).toFixed(1)}h
-          </Badge>
-        </div>
-      ),
+      render: (value, row) => {
+        const hours = Number(value);
+        const colorScheme = getOvertimeColorScheme(hours);
+        
+        return (
+          <div className="text-center">
+            <Badge 
+              variant={colorScheme.badgeVariant} 
+              className={getBadgeClasses(hours)}
+            >
+              <Clock className="h-3 w-3 mr-1" />
+              {hours.toFixed(1)}h
+            </Badge>
+          </div>
+        );
+      },
       exportRender: (value) => Number(value).toFixed(1)
     },
     {
@@ -243,23 +256,35 @@ export function EmployeeOvertimeTable({
   ]
 
   return (
-    <DataTable
-      data={employeeTableData}
-      columns={columns}
-      title="Employee Overtime Data"
-      isLoading={isLoading}
-      className={className}
-      config={{
-        searchPlaceholder: "Search by name, ID, department, or month...",
-        defaultSortField: 'hoursWorked',
-        defaultSortDirection: 'desc',
-        rowsPerPage: 10,
-        showSearch: true,
-        showExport: true,
-        showPagination: true,
-        exportFilename: 'employee_overtime_data'
-      }}
-    />
+    <div className="space-y-4">
+      <DataTable
+        data={employeeTableData}
+        columns={columns}
+        title="Employee Overtime Data"
+        isLoading={isLoading}
+        className={className}
+        config={{
+          searchPlaceholder: "Search by name, ID, department, or month...",
+          defaultSortField: 'hoursWorked',
+          defaultSortDirection: 'desc',
+          rowsPerPage: 10,
+          showSearch: true,
+          showExport: true,
+          showPagination: true,
+          exportFilename: 'employee_overtime_data'
+        }}
+        // Use inline styles for density-based background colors
+        rowStyle={(row) => {
+          const bgColor = getRowColor(row.hoursWorked, isDarkMode);
+          return bgColor ? { backgroundColor: bgColor } : {};
+        }}
+      />
+      
+      {/* Color Legend */}
+      <div className="px-4 pb-4">
+        <OvertimeColorLegend />
+      </div>
+    </div>
   )
 }
 
