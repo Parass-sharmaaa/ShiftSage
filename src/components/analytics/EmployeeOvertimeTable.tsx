@@ -56,32 +56,20 @@ export function EmployeeOvertimeTable({
     data.forEach(req => {
       if (req.status !== 'approved') return; // Only approved requests
       
-      // Find employee data - try multiple ways to match
-      const employee = employees.find(e => 
-        e.id === req.employee_id || 
-        e.id === req.employeeId || 
-        e.employee_id === req.employee_id ||
-        e.employee_id === req.employeeId
-      );
+      // Find employee data using primary key match
+      const employee = employees.find(e => e.id === req.employee_id);
       
-      // Use actual employee_id from database, fallback to request data, then to generated
-      const businessEmployeeId = employee?.employee_id || 
-                                req.employee_id || 
-                                req.employeeId || 
-                                'Unknown';
+      // Use employee_id from request data as primary source
+      const businessEmployeeId = req.employee_id || 'Unknown';
       
       // Use employee name from database if available, fallback to request data
-      const employeeName = employee?.name || 
-                          req.employee_name || 
-                          req.employeeName || 
-                          'Unknown';
+      const employeeName = employee?.name || req.employee_name || 'Unknown';
       
       // Use department from request (already filtered by department for dept heads)
       const department = req.department || employee?.department || 'Unknown';
       
-      // Use residency from employee data if available, with better fallback
-      const residency = employee?.residency || 
-                       (req.employee_id || req.employeeId ? 'Unknown' : 'N/A');
+      // Use residency from employee data with fallback
+      const residency = employee?.residency || 'Unknown';
       
       const reqDate = new Date(req.date);
       

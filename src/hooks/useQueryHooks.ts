@@ -15,7 +15,7 @@ async function fetchDataInChunks<T>(
   baseQuery: any,
   chunkSize: number = 1000
 ): Promise<{ data: T[]; totalCount: number }> {
-  let allData: T[] = [];
+  const allData: T[] = [];
   let offset = 0;
   
   while (true) {
@@ -30,7 +30,7 @@ async function fetchDataInChunks<T>(
       break; // No more data to fetch
     }
     
-    allData = [...allData, ...chunkData];
+    allData.push(...chunkData);
     
     if (chunkData.length < chunkSize) {
       break; // Last chunk, we've got all data
@@ -103,13 +103,13 @@ export function useDailyOvertimeRecords({
         }
         
         // Fetch all data in chunks to bypass Supabase's 1000 row limit
-        const { data: overtimeData, totalCount } = await fetchDataInChunks<any>(
+        const { data, totalCount } = await fetchDataInChunks<any>(
           query.eq('status', 'approved').order('date', { ascending: false })
         );
         
         // Error handling is now done within the chunk fetching loop
         
-        if (!overtimeData || overtimeData.length === 0) {
+        if (!data || data.length === 0) {
           return { data: {} };
         }
         
@@ -128,7 +128,7 @@ export function useDailyOvertimeRecords({
 
         const dailyRecords: { [date: string]: DailyOvertimeRecordEntry[] } = {};
         
-        overtimeData.forEach((record: any) => {
+        data.forEach((record: any) => {
           const date = record.date;
           if (!dailyRecords[date]) {
             dailyRecords[date] = [];
@@ -158,8 +158,9 @@ export function useDailyOvertimeRecords({
         });
         
         return { data: dailyRecords };
-      } catch {
+      } catch (error) {
         // Re-throw the error
+        throw error;
       }
     },
     enabled: enabled && !!companyId,
@@ -289,8 +290,9 @@ export function useEmployees({
           pageSize,
           totalPages: count ? Math.ceil(count / pageSize) : 0
         };
-      } catch {
+      } catch (error) {
         // Re-throw the error
+        throw error;
       }
     },
     enabled,
@@ -365,8 +367,9 @@ export function useAllEmployees({
           employee_id: emp.employee_id || ''
         }));
         return employees;
-      } catch {
+      } catch (error) {
         // Re-throw the error
+        throw error;
       }
     },
     enabled: enabled && !!companyId,
