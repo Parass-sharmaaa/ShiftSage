@@ -171,7 +171,6 @@ export const FormContent = memo(function FormContent({
         <JustificationInput
           justification={justification}
           onJustificationChange={onJustificationChange}
-          onCustomReasonData={onCustomReasonData}
         />
         
         {requiresSuperAdminApproval && (

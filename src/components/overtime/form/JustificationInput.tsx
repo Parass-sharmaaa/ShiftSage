@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { 
   Select,
   SelectContent, 
@@ -11,6 +10,7 @@ import {
 import { supabase } from "@/integrations/supabase/client"
 import { toast } from "sonner"
 import { useQuery } from "@tanstack/react-query"
+import { useAuth } from "@/contexts/auth"
 
 interface OvertimeReason {
   id: string
@@ -23,31 +23,32 @@ interface OvertimeReason {
 interface JustificationInputProps {
   justification: string
   onJustificationChange: (justification: string) => void
-  // Additional props for custom reason handling
-  onReasonModeChange?: (mode: 'dropdown' | 'custom') => void
-  onCustomReasonData?: (data: { main_title: string; reason_text: string }) => void
 }
 
 export function JustificationInput({
-  onJustificationChange,
-  onReasonModeChange,
-  onCustomReasonData
+  onJustificationChange
 }: JustificationInputProps) {
   const [overtimeReasons, setOvertimeReasons] = useState<OvertimeReason[]>([])
   const [mainTitles, setMainTitles] = useState<string[]>([])
   const [selectedMainTitle, setSelectedMainTitle] = useState<string>("")
   const [availableReasons, setAvailableReasons] = useState<OvertimeReason[]>([])
   const [selectedReasonId, setSelectedReasonId] = useState<string>("")
-  const [isCustomMode, setIsCustomMode] = useState(false)
-  const [customReasonText, setCustomReasonText] = useState("")
+  
+  const { user } = useAuth()
   
   // Use React Query: this will hit cache instantly if prefetched on login
   const { data: prefetchedReasons = [], isLoading: reasonsLoading } = useQuery({
-    queryKey: ['overtime_reasons'],
+    queryKey: ['overtime_reasons', user?.companyId],
     queryFn: async () => {
+      if (!user?.companyId) {
+        return [] as OvertimeReason[]
+      }
+
       const { data, error } = await supabase
         .from('overtime_reasons')
         .select('*')
+        .eq('company_id', user.companyId)
+        .eq('is_active', true)
         .order('main_title', { ascending: true })
         .order('reason', { ascending: true })
       if (error) {
@@ -57,6 +58,7 @@ export function JustificationInput({
       return data || []
     },
     staleTime: 10 * 60 * 1000,
+    enabled: !!user?.companyId,
   })
 
   // Sync local state when prefetched reasons are available
@@ -84,52 +86,15 @@ export function JustificationInput({
 
   // Handle main title selection
   const handleMainTitleChange = (value: string) => {
-    if (value === "other") {
-      setIsCustomMode(true)
-      setSelectedMainTitle("")
-      setSelectedReasonId("")
-      setCustomReasonText("")
-      onReasonModeChange?.('custom')
-    } else {
-      setIsCustomMode(false)
-      setSelectedMainTitle(value)
-      setCustomReasonText("")
-      onReasonModeChange?.('dropdown')
-    }
+    setSelectedMainTitle(value)
+    setSelectedReasonId("")
   }
 
   // Handle specific reason selection
   const handleReasonChange = (value: string) => {
-    if (value === "specify_other") {
-      // Show custom text input for this main category
-      setSelectedReasonId("specify_other")
-      setCustomReasonText("")
-    } else {
-      setSelectedReasonId(value)
-      setCustomReasonText("")
-      
-      // Update the parent component with the selected reason ID
-      onJustificationChange(value)
-    }
-  }
-
-  // Handle custom reason input changes
-  const handleCustomReasonTextChange = (text: string) => {
-    setCustomReasonText(text)
-    
-    if (selectedMainTitle && selectedReasonId === "specify_other") {
-      // Custom reason within a selected main category
-      onCustomReasonData?.({
-        main_title: selectedMainTitle,
-        reason_text: text
-      })
-    } else if (isCustomMode) {
-      // Completely custom reason - use "Other" as main_title
-      onCustomReasonData?.({
-        main_title: "Other",
-        reason_text: text
-      })
-    }
+    setSelectedReasonId(value)
+    // Update the parent component with the selected reason ID
+    onJustificationChange(value)
   }
 
   if (reasonsLoading) {
@@ -147,7 +112,7 @@ export function JustificationInput({
         {/* Main Category Selection */}
         <div className="col-span-12 sm:col-span-6 space-y-2">
           <Label className="text-xs text-muted-foreground">Justification - Category</Label>
-          <Select value={isCustomMode ? "other" : selectedMainTitle} onValueChange={handleMainTitleChange}>
+          <Select value={selectedMainTitle} onValueChange={handleMainTitleChange}>
             <SelectTrigger className="h-11">
               <SelectValue placeholder="Select reason category..." />
             </SelectTrigger>
@@ -157,15 +122,12 @@ export function JustificationInput({
                   {title}
                 </SelectItem>
               ))}
-              <SelectItem value="other" className="py-2.5 font-medium">
-                Other (specify custom reason)
-              </SelectItem>
             </SelectContent>
           </Select>
         </div>
 
         {/* Specific Reason Selection */}
-        {selectedMainTitle && !isCustomMode && (
+        {selectedMainTitle && (
           <div className="col-span-12 sm:col-span-6 space-y-2">
             <Label className="text-xs text-muted-foreground">Justification - Specific reason</Label>
             <Select value={selectedReasonId} onValueChange={handleReasonChange}>
@@ -178,34 +140,11 @@ export function JustificationInput({
                     {reason.reason}
                   </SelectItem>
                 ))}
-                <SelectItem value="specify_other" className="py-2.5 font-medium">
-                  Specify other reason for this category
-                </SelectItem>
               </SelectContent>
             </Select>
           </div>
         )}
       </div>
-
-      {/* Single Custom Reason Text Input */}
-      {((selectedReasonId === "specify_other" && selectedMainTitle) || isCustomMode) && (
-        <div className="space-y-2">
-          <Label className="text-xs text-muted-foreground">
-            {isCustomMode ? "Custom Reason" : "Custom Reason for this Category"}
-          </Label>
-          <Textarea
-            value={customReasonText}
-            onChange={(e) => handleCustomReasonTextChange(e.target.value)}
-            placeholder={isCustomMode 
-              ? "Describe your custom reason..." 
-              : `Specify other reason for ${selectedMainTitle}...`
-            }
-            className="min-h-[80px] resize-none"
-            rows={3}
-            required
-          />
-        </div>
-      )}
     </div>
   )
 }

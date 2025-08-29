@@ -119,11 +119,13 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
         
         // Prefetch justification reasons
         queryClient.prefetchQuery({
-          queryKey: ['overtime_reasons'],
+          queryKey: ['overtime_reasons', companyId],
           queryFn: async () => {
             const { data, error } = await supabase
               .from('overtime_reasons')
               .select('*')
+              .eq('company_id', companyId)
+              .eq('is_active', true)
               .order('main_title', { ascending: true })
               .order('reason', { ascending: true });
             if (error) throw error;

@@ -1,0 +1,2 @@
+[functions.ensure-profile]
+verify_jwt = true

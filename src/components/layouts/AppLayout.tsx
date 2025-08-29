@@ -16,6 +16,7 @@ export function AppLayout() {
     "/": "Dashboard",
     "/dashboard": "Dashboard",
     "/employees": "Employee Management",
+    "/department-employees": "Department Employees",
     "/users": "User Management",
     "/overtime": "Overtime",
     "/my-requests": "My Overtime Requests",

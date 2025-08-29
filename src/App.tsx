@@ -8,6 +8,7 @@ import AppLayout from "./components/layouts/AppLayout";
 // Page components
 import Dashboard from "./pages/Dashboard";
 import EmployeeManagement from "./pages/EmployeeManagement";
+import DepartmentHeadEmployeesPage from "./pages/employee/DepartmentHeadEmployeesPage";
 import UpdateShiftsPage from "./pages/UpdateShiftsPage";
 import OvertimeRequests from "./pages/OvertimeRequests";
 import MyRequests from "./pages/MyRequests"; 
@@ -107,6 +108,11 @@ function App() {
             <Route path="employees" element={
               <AuthGuard allowedRoles={['hr', 'super_admin', 'app_owner']}>
                 <EmployeeManagement />
+              </AuthGuard>
+            } />
+            <Route path="department-employees" element={
+              <AuthGuard allowedRoles={['department_head']}>
+                <DepartmentHeadEmployeesPage />
               </AuthGuard>
             } />
             <Route path="update-shifts" element={

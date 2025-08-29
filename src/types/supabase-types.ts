@@ -261,6 +261,8 @@ export type Database = {
           main_title: string;
           reason: string | null;
           date_created: string;
+          company_id: string | null;
+          is_active: boolean | null;
         };
         Insert: {
           id?: string;
@@ -268,6 +270,8 @@ export type Database = {
           main_title: string;
           reason?: string | null;
           date_created?: string;
+          company_id?: string | null;
+          is_active?: boolean | null;
         };
         Update: {
           id?: string;
@@ -275,6 +279,8 @@ export type Database = {
           main_title?: string;
           reason?: string | null;
           date_created?: string;
+          company_id?: string | null;
+          is_active?: boolean | null;
         };
       };
       company_settings: {

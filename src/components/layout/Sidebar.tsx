@@ -106,8 +106,10 @@ export function Sidebar({ className }: React.HTMLAttributes<HTMLDivElement>) {
     
     // Department Head specific links
       const departmentHeadLinks: Array<{ path: string; icon: JSX.Element; label: string }> = [
-      // Department page has been removed as requested
+        { path: "/department-employees", icon: <UsersIcon className="h-4 w-4" />, label: "Employees" }
       ];
+      
+
 
     // Plant Manager links
     const plantManagerLinks = [
