@@ -29,6 +29,7 @@ import DashboardReports from "./components/dashboard/sections/DashboardReports";
 
 // Auth components
 import Login from "./pages/auth/Login";
+import CompleteInvitePage from "./pages/auth/CompleteInvitePage";
 
 // Register import removed as registration functionality is disabled
 import { AuthProvider } from "./contexts/auth"; 
@@ -68,6 +69,13 @@ function App() {
           <Route path="/login" element={
             <AuthGuard requireAuth={false}>
               <Login />
+            </AuthGuard>
+          } />
+          
+          {/* Complete invite route for invited superintendents */}
+          <Route path="/auth/complete-invite" element={
+            <AuthGuard requireAuth={false}>
+              <CompleteInvitePage />
             </AuthGuard>
           } />
 
