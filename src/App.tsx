@@ -29,7 +29,7 @@ import DashboardReports from "./components/dashboard/sections/DashboardReports";
 
 // Auth components
 import Login from "./pages/auth/Login";
-import CompleteInvitePage from "./pages/auth/CompleteInvitePage";
+import CompleteInvitePage from "./pages/auth/complete-invite/CompleteInvitePage";
 
 // Register import removed as registration functionality is disabled
 import { AuthProvider } from "./contexts/auth"; 
