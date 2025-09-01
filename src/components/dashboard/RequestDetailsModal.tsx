@@ -30,8 +30,66 @@ export function RequestDetailsModal({
   onApprove,
   onReject
 }: RequestDetailsModalProps) {
-  const { approveOvertimeRequest, rejectOvertimeRequest } = useOvertime();
+  const { approveOvertimeRequest, rejectOvertimeRequest, shifts } = useOvertime();
   const [isLoading, setIsLoading] = React.useState(false);
+
+  /**
+   * Formats shift information with detailed timing and break deduction
+   * @param shiftId - The shift ID to look up
+   * @param requestDate - The request date to find day-specific timing
+   * @returns Formatted shift string with name, code, timing, and break info
+   */
+  const formatShiftDetails = (shiftId: string | undefined | null, requestDate?: string): string => {
+    if (!shiftId) return 'No shift assigned';
+    if (!shifts?.length) return 'Shift data unavailable';
+    
+    const shift = shifts.find(s => s.id === shiftId);
+    if (!shift) return `Unknown Shift (ID: ${shiftId})`;
+
+    const shiftName = shift.code ? `${shift.name} (${shift.code})` : shift.name;
+    
+    // Return basic name if no detailed timing available
+    if (!shift.day_time_deduction?.length) return shiftName;
+    
+    const timingBlock = findRelevantTimingBlock(shift.day_time_deduction, requestDate);
+    if (!timingBlock) return shiftName;
+    
+    return buildShiftDisplayString(shiftName, timingBlock);
+  };
+
+  /**
+   * Finds the appropriate timing block for the given date
+   */
+  const findRelevantTimingBlock = (dayTimeDeduction: any[], requestDate?: string) => {
+    if (!requestDate) return dayTimeDeduction[0];
+    
+    const requestDay = new Date(requestDate).getDay();
+    // Convert JS day (0=Sunday, 1=Monday, ..., 6=Saturday) to our format (1=Sunday, 2=Monday, ..., 7=Saturday)
+    const dayFormat = requestDay + 1;
+    
+    return dayTimeDeduction.find(block => {
+      return Array.isArray(block.day) 
+        ? block.day.includes(dayFormat)
+        : block.day === dayFormat;
+    }) || dayTimeDeduction[0];
+  };
+
+  /**
+   * Builds the formatted shift display string
+   */
+  const buildShiftDisplayString = (shiftName: string, timingBlock: any): string => {
+    const startTime = timingBlock.start_time || 'N/A';
+    const endTime = timingBlock.end_time || 'N/A';
+    const breakHours = timingBlock.break_hrs || 0;
+    
+    let display = `${shiftName} | ${startTime} - ${endTime}`;
+    
+    if (breakHours > 0) {
+      display += ` | Break Deduction: ${breakHours}h`;
+    }
+    
+    return display;
+  };
 
   const handleApprove = async () => {
     if (!request) return;
@@ -138,10 +196,10 @@ export function RequestDetailsModal({
               </div>
               <div className="col-span-3">
                 <p className="text-sm">
-                  {request.shift_assignment_id 
-                    ? `Assigned Shift (ID: ${request.shift_assignment_id})` 
-                    : `Selected Shift (ID: ${request.shift_id})`
-                  }
+                  {formatShiftDetails(
+                    request.shift_assignment_id || request.shift_id, 
+                    request.date
+                  )}
                 </p>
               </div>
             </div>

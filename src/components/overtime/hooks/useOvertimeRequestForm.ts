@@ -24,11 +24,6 @@ interface OvertimeReason {
   date_created: string;
 }
 
-interface CustomReasonData {
-  main_title: string;
-  reason_text: string;
-}
-
 interface UseOvertimeRequestFormProps {
   onSuccess?: () => void;
   companyId?: string | null;
@@ -42,7 +37,6 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
   const [startTime, setStartTime] = useState<string>("");
   const [endTime, setEndTime] = useState<string>("");
   const [justification, setJustification] = useState<string>("");
-  const [customReasonData, setCustomReasonData] = useState<CustomReasonData>({ main_title: "", reason_text: "" });
   const [error, setError] = useState<string | null>(null);
   const [confirmationError, setConfirmationError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -110,9 +104,13 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
   useEffect(() => {
     const fetchReasons = async () => {
       try {
+        if (!companyId) return;
+        
         const { data, error } = await supabase
           .from('overtime_reasons')
           .select('*')
+          .eq('company_id', companyId)
+          .eq('is_active', true)
           .order('main_title', { ascending: true })
           .order('reason', { ascending: true });
         if (!error && data) {
@@ -123,7 +121,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
       }
     };
     fetchReasons();
-  }, []);
+  }, [companyId]);
 
   // Fetch employee's shift break hours when employee and date are selected
   useEffect(() => {
@@ -362,13 +360,10 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
 
   // Helper to get justification label
   const justificationLabel = useMemo(() => {
-    if (customReasonData.main_title && customReasonData.reason_text) {
-      return `${customReasonData.main_title}: ${customReasonData.reason_text}`;
-    }
     if (!justification) return '-';
     const found = overtimeReasons.find(r => r.id === justification);
     return found ? found.reason : justification;
-  }, [justification, customReasonData, overtimeReasons]);
+  }, [justification, overtimeReasons]);
 
   // Reset form values
   const resetForm = useCallback(() => {
@@ -380,9 +375,6 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
     setError(null);
     setConfirmationError(null);
     setDailyOvertimeError(null);
-    setCustomReasonData({ main_title: "", reason_text: "" });
-    setShowBreakDeductionModal(false);
-    setBreakDeductionData(null);
     setEmployeeBreakHours(null);
     setWillDeductBreak(false);
     setBreakDeductionNotice(null);
@@ -517,8 +509,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
     let newRequest: OvertimeRequest | null = null;
     
     try {
-      const hasCustomReason = customReasonData.main_title.trim() && customReasonData.main_title.trim();
-      const hasValidJustification = hasCustomReason || justification.trim();
+      const hasValidJustification = justification.trim();
       
       // Enhanced mandatory field validation
       if (!selectedEmployee) {
@@ -631,26 +622,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
       const shiftAssignmentId = employeeShiftData?.id || null;
       
       // Prepare justification ID
-      let justificationId = justification;
-      
-      if (hasCustomReason) {
-        const { data: newReasonData, error: reasonError } = await supabase
-          .from('overtime_reasons')
-          .insert({
-            code: `CUSTOM_${Date.now()}`,
-            main_title: customReasonData.main_title,
-            reason: customReasonData.reason_text.trim()
-          })
-          .select('id')
-          .single();
-          
-        if (reasonError) {
-          setError(`Failed to create custom reason: ${reasonError.message}`);
-          return;
-        }
-        
-        justificationId = newReasonData?.id;
-      }
+      const justificationId = justification;
       
       // ✅ NEW: Create new request object for instant state update
       newRequest = {
@@ -665,7 +637,9 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
         start_time: startTime,
         end_time: endTime,
         justification: justificationId,
-        status: user?.role === 'super_admin' ? 'approved' : 'pending',
+        status: user?.role === 'super_admin' ? 'approved' : 
+                (user?.role === 'superintendent' ? 
+                  (overMax ? 'pending_vp_approval' : 'pending_dh_approval') : 'pending'),
         submitted_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         vp_approval_required: overMax,
@@ -694,7 +668,9 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
         created_by_id_param: user?.id || null,
         created_by_name_param: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
         created_by_role_param: user?.role || null,
-        status_param: user?.role === 'super_admin' ? 'approved' : 'pending',
+        status_param: overMax ? 'pending_vp_approval' :
+                      (user?.role === 'super_admin' ? 'approved' : 
+                       user?.role === 'superintendent' ? 'pending_dh_approval' : 'pending'),
         approver_id_param: user?.role === 'super_admin' ? user?.id : null,
         approver_name_param: user?.role === 'super_admin' ? (user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim()) : null,
         approver_comment_param: user?.role === 'super_admin' ? 'Approved' : null,
@@ -749,11 +725,11 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
 
         // Warning for threshold exceeded
         if (overMax) {
-          sonnerToast(`Overtime Threshold Exceeded: This request exceeds the company's overtime threshold of ${companyThreshold} hours. ${
+          sonnerToast(
               user?.role !== 'super_admin' 
-                ? 'It will require Super Admin approval.' 
-                : 'As a Super Admin, your request will be auto-approved.'
-          }`);
+                ? 'VP Approval Required - Exceeds threshold' 
+                : 'Auto-approved (Super Admin)'
+          );
         }
         
         // Reset form after success callback to prevent state conflicts
@@ -773,12 +749,10 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
     }
   }, [
     totalHours,
-    companyThreshold, 
-    customReasonData, 
+    justification, 
     dailyOvertimeError, 
     fromDate, 
     getFormattedDateISO, 
-    justification, 
     onSuccess, 
     overMax, 
     resetForm, 
@@ -818,8 +792,6 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
     setEndTime,
     justification,
     setJustification,
-    customReasonData,
-    setCustomReasonData,
     error,
     setError,
     confirmationError,

@@ -63,7 +63,20 @@ export function EmployeesList({
             mode="add"
             open={isNewUserDialogOpen}
             onOpenChange={setIsNewUserDialogOpen}
-            onSave={addEmployee}
+            onSave={(employeeData, shiftAssignment) => {
+              // Transform EmployeeFormData to the expected addEmployee format
+              const transformedData = {
+                name: employeeData.name,
+                email: employeeData.email,
+                department: employeeData.department,
+                position: employeeData.position,
+                residency: employeeData.residency,
+                workerType: employeeData.workerType,
+                employee_id: employeeData.employee_id,
+                role: 'employee' as const // Default role for new employees
+              };
+              return addEmployee?.(transformedData, shiftAssignment);
+            }}
           />
         )}
       </div>
@@ -80,6 +93,8 @@ export function EmployeesList({
       handleEditUser={onEdit}
       viewOvertimeHistory={onViewOvertimeHistory}
       openChangeStatusDialog={onChangeStatus}
+      // Pass read-only flag to hide action buttons
+      isReadOnly={!canCreateUsers}
     />
   );
 }

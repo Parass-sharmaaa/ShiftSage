@@ -10,14 +10,11 @@ interface UseOvertimeFormHandlersProps {
   user: User | null;
   selectedEmployeeId: string;
   setSelectedEmployeeId: (id: string) => void;
-  selectedEmployeeName: string;
   setSelectedEmployeeName: (name: string) => void;
-  selectedShift: string;
   setSelectedShift: (shift: string) => void;
   date: string;
   setDate: (date: string) => void;
   hours: string;
-  setHours: (hours: string) => void;
   startTime: string;
   setStartTime: (time: string) => void;
   endTime: string;
@@ -28,8 +25,6 @@ interface UseOvertimeFormHandlersProps {
   shifts: Shift[];
   onRequestSubmitted?: () => void;
   resetForm: () => void;
-  setCustomReasonData: (data: { main_title: string; reason_text: string } | null) => void;
-  setIsCustomReason: (isCustom: boolean) => void;
 }
 
 export function useOvertimeFormHandlers({
@@ -50,9 +45,7 @@ export function useOvertimeFormHandlers({
   setIsLoading,
   shifts,
   onRequestSubmitted,
-  resetForm,
-  setCustomReasonData,
-  setIsCustomReason
+  resetForm
 }: UseOvertimeFormHandlersProps) {
   // Get submit function from context
   const { submitOvertimeRequest } = useOvertime();
@@ -75,16 +68,12 @@ export function useOvertimeFormHandlers({
   const { 
     handleDateChange,
     handleTimeChange,
-    handleJustificationChange,
-    handleCustomReasonData,
-    handleReasonModeChange
+    handleJustificationChange
   } = useFormInputHandlers(
     setDate,
     setStartTime,
     setEndTime,
-    setJustification,
-    setCustomReasonData,
-    setIsCustomReason
+    setJustification
   );
   
   // Use navigation handlers
@@ -154,8 +143,6 @@ export function useOvertimeFormHandlers({
     handleDateChange,
     handleTimeChange,
     handleJustificationChange,
-    handleCustomReasonData,
-    handleReasonModeChange,
     handleSubmit,
     handleCancel
   };

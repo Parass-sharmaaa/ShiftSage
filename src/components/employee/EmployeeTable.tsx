@@ -4,11 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Badge, BadgeProps } from "@/components/ui/badge";
 import { Edit, MoreHorizontal, Clock, ToggleRight, User as UserIcon } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { User } from "@/types";
+
 import { DataTable, DataTableColumn } from "@/components/ui/DataTable";
+import { User } from "@/types";
 
 interface EmployeeTableProps {
-  // ✅ NEW: Add data and loading props
+  // ✅ FIXED: Restore proper User[] type for type safety
   data: User[];
   isLoading: boolean;
   handleDepartmentChange: (employeeId: string, newDepartment: string) => void;
@@ -16,6 +17,7 @@ interface EmployeeTableProps {
   handleEditUser: (employee: User) => void;
   viewOvertimeHistory: (employee: User) => void;
   openChangeStatusDialog: (employee: User) => void;
+  isReadOnly?: boolean; // Hide action buttons when true
 }
 
 export const EmployeeTable = React.memo(function EmployeeTable({
@@ -25,7 +27,8 @@ export const EmployeeTable = React.memo(function EmployeeTable({
   viewEmployeeProfile,
   handleEditUser,
   viewOvertimeHistory,
-  openChangeStatusDialog
+  openChangeStatusDialog,
+  isReadOnly = false
 }: EmployeeTableProps) {
   // ✅ REMOVED: useAllEmployees hook - now using props
   // const { data: employees = [], isLoading, refetch } = useAllEmployees({ enabled: true });
@@ -61,12 +64,12 @@ export const EmployeeTable = React.memo(function EmployeeTable({
         <div className="flex items-center space-x-3">
           <Avatar className="h-10 w-10 flex-shrink-0 ring-2 ring-background border-2 border-border">
             <AvatarFallback className="bg-gradient-to-br from-blue-100 to-blue-200 text-blue-700 font-semibold">
-              {getInitials(String(value))}
+              {getInitials(String(value || ''))}
             </AvatarFallback>
           </Avatar>
           <div className="flex flex-col min-w-0">
-            <span className="font-semibold text-foreground truncate" title={String(value)}>
-              {String(value)}
+            <span className="font-semibold text-foreground truncate" title={String(value || '')}>
+              {String(value || '')}
             </span>
             <span className="text-sm text-muted-foreground truncate">
               ID: {row.employee_id || `EMP-${row.id.slice(0, 8)}`}
@@ -91,7 +94,7 @@ export const EmployeeTable = React.memo(function EmployeeTable({
       render: (value) => (
         <div className="text-center">
           <Badge variant="outline" className="bg-gray-50 text-gray-600 border-gray-200 whitespace-normal">
-            {String(value) || "All Departments"}
+            {String(value || "All Departments")}
           </Badge>
         </div>
       )
@@ -103,7 +106,7 @@ export const EmployeeTable = React.memo(function EmployeeTable({
       searchable: true,
       render: (value) => (
         <div className="text-center font-medium text-sm">
-          {String(value) || '-'}
+          {String(value || '-')}
         </div>
       )
     },
@@ -113,7 +116,7 @@ export const EmployeeTable = React.memo(function EmployeeTable({
       sortable: true,
       searchable: true,
       render: (value) => {
-        const statusConfig = getStatusBadge(String(value));
+        const statusConfig = getStatusBadge(String(value || ''));
         return (
           <div className="text-center">
             <Badge variant={statusConfig.variant} className={`font-medium ${statusConfig.className}`}>
@@ -123,7 +126,8 @@ export const EmployeeTable = React.memo(function EmployeeTable({
         );
       }
     },
-    {
+    // Only show Actions column if not in read-only mode
+    ...(isReadOnly ? [] : [{
       key: 'id',
       header: 'Actions',
       sortable: false,
@@ -158,8 +162,8 @@ export const EmployeeTable = React.memo(function EmployeeTable({
           </DropdownMenu>
         </div>
       )
-    }
-  ], [getInitials, getStatusBadge, viewEmployeeProfile, handleEditUser, viewOvertimeHistory, openChangeStatusDialog]);
+    }])
+  ], [getInitials, getStatusBadge, viewEmployeeProfile, handleEditUser, viewOvertimeHistory, openChangeStatusDialog, isReadOnly]);
 
   return (
     <div className="rounded-lg border bg-card">

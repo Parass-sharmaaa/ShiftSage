@@ -22,7 +22,7 @@ jest.mock('@/hooks/useDebounce', () => ({
 
 // Mock UI components
 jest.mock('@/components/ui/input', () => ({
-  Input: ({ placeholder, value, onChange, className }: any) => (
+  Input: ({ placeholder, value, onChange, className }: { placeholder?: string; value?: string; onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void; className?: string }) => (
     <input
       placeholder={placeholder}
       value={value}
@@ -34,39 +34,39 @@ jest.mock('@/components/ui/input', () => ({
 }));
 
 jest.mock('@/components/ui/select', () => ({
-  Select: ({ children, value, onValueChange, disabled }: any) => (
+  Select: ({ children, value, disabled }: { children?: React.ReactNode; value?: string; onValueChange?: (value: string) => void; disabled?: boolean }) => (
     <div data-testid="select" data-value={value} data-disabled={disabled}>
       {children}
     </div>
   ),
-  SelectTrigger: ({ children, className }: any) => (
+  SelectTrigger: ({ children, className }: { children?: React.ReactNode; className?: string }) => (
     <button className={className} data-testid="select-trigger">
       {children}
     </button>
   ),
-  SelectValue: ({ children, placeholder }: any) => (
+  SelectValue: ({ children, placeholder }: { children?: React.ReactNode; placeholder?: string }) => (
     <span data-testid="select-value" data-placeholder={placeholder}>
       {children || placeholder}
     </span>
   ),
-  SelectContent: ({ children, className }: any) => (
+  SelectContent: ({ children, className }: { children?: React.ReactNode; className?: string }) => (
     <div className={className} data-testid="select-content">
       {children}
     </div>
   ),
-  SelectItem: ({ children, value, className }: any) => (
+  SelectItem: ({ children, value, className }: { children?: React.ReactNode; value?: string; className?: string }) => (
     <div className={className} data-value={value} data-testid="select-item">
       {children}
     </div>
   ),
-  SelectGroup: ({ children }: any) => <div data-testid="select-group">{children}</div>,
-  SelectLabel: ({ children, className }: any) => (
+  SelectGroup: ({ children }: { children?: React.ReactNode }) => <div data-testid="select-group">{children}</div>,
+  SelectLabel: ({ children, className }: { children?: React.ReactNode; className?: string }) => (
     <div className={className} data-testid="select-label">{children}</div>
   )
 }));
 
 jest.mock('lucide-react', () => ({
-  Loader2: ({ className }: any) => <div className={className} data-testid="loader">Loading...</div>
+  Loader2: ({ className }: { className?: string }) => <div className={className} data-testid="loader">Loading...</div>
 }));
 
 // Create a test query client

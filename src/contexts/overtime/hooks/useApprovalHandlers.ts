@@ -91,23 +91,49 @@ export function useApprovalHandlers(
         }
       }
 
-      // Handle plant manager approvals
-      if (user.role === 'plant_manager') {
-        // Plant manager can only approve department head requests that don't require VP approval
-        const canApprove = request.created_by_role === 'department_head' && 
-                          !request.vp_approval_required &&
-                          request.status === 'pending';
+      // Determine the next status based on current status and user role
+      let nextStatus: OvertimeStatus = 'approved';
+      
+      if (user.role === 'department_head') {
+        // Department Head can ONLY approve superintendent requests with pending_dh_approval
+        if (request.status === 'pending_dh_approval' && 
+            request.created_by_role?.toLowerCase() === 'superintendent') {
+          nextStatus = 'pending_pm_approval';
+        } else {
+          toast.error("You don't have permission to approve this request");
+          return false;
+        }
+      } else if (user.role === 'plant_manager' || user.role === 'hr') {
+        // Plant manager and HR can approve pending_pm_approval (from superintendent workflow)
+        // or legacy pending requests from department heads
+        const canApprove = (request.status === 'pending_pm_approval') ||
+                          (request.created_by_role === 'department_head' && 
+                           !request.vp_approval_required &&
+                           request.status === 'pending');
         
         if (!canApprove) {
           toast.error("You don't have permission to approve this request");
           return false;
         }
+        nextStatus = 'approved';
+      } else if (user.role === 'super_admin') {
+        // Super admin can approve:
+        // 1. pending_vp_approval requests (VP threshold exceeded)
+        // 2. pending requests created by plant_manager
+        const canApprove = (request.status === 'pending_vp_approval') ||
+                          (request.status === 'pending' && request.created_by_role === 'plant_manager');
+        
+        if (!canApprove) {
+          toast.error("You don't have permission to approve this request");
+          return false;
+        }
+        nextStatus = 'approved';
       }
       
       const { error } = await supabase
         .from('overtime_requests')
         .update({
-          status: 'approved',
+          status: nextStatus,
           approver_id: user.id,
           approver_name: user.name,
           approver_comment: approvalComment,
@@ -124,17 +150,23 @@ export function useApprovalHandlers(
       }
 
       // Update local state immediately
-      updateLocalState(requestId, 'approved', approvalComment);
+      updateLocalState(requestId, nextStatus, approvalComment);
       
-      // Show success message
-      toast.success("Request approved successfully");
+      // Show success message based on next status
+      if (nextStatus === 'pending_pm_approval') {
+        toast.success("Request approved. Sent to Plant Manager for final approval.");
+      } else if (nextStatus === 'approved') {
+        toast.success("Request approved successfully");
+      } else {
+        toast.success("Request processed successfully");
+      }
       
       // Refresh the requests list in the background
       fetchRequests().catch(() => {
       });
       
       return true;
-    } catch {
+    } catch (error) {
       if (error instanceof Error && error.message.includes('network')) {
         toast.error("Network error - please check your connection");
       } else {
@@ -216,7 +248,7 @@ export function useApprovalHandlers(
       });
       
       return true;
-    } catch {
+    } catch (error) {
       if (error instanceof Error && error.message.includes('network')) {
         toast.error("Network error - please check your connection");
       } else {
@@ -298,7 +330,7 @@ export function useApprovalHandlers(
       });
       
       return true;
-    } catch {
+    } catch (error) {
       if (error instanceof Error && error.message.includes('network')) {
         toast.error("Network error - please check your connection");
       } else {

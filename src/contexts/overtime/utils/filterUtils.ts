@@ -52,37 +52,48 @@ export const filterPendingRequests = (
 ): OvertimeRequest[] => {
   if (!user) return [];
   
-  // For super_admin, show requests from plant managers or department heads with vp_approval_required
+  // For super_admin, show requests from plant managers or VP approval requests
   if (user.role === 'super_admin') {
     return overtimeRequests.filter(req => 
-      // 1. status - pending or pending_vp_approval AND role - plant_manager
-      (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
-       req.created_by_role?.toLowerCase() === 'plant_manager') ||
-      // 2. status - pending or pending_vp_approval AND role - department_head AND vp_approval_required = true
-      (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
-       req.created_by_role?.toLowerCase() === 'department_head' && 
-       req.vp_approval_required === true)
+      // 1. Pending requests created by plant_manager
+      (req.status === 'pending' && req.created_by_role?.toLowerCase() === 'plant_manager') ||
+      // 2. VP approval required requests (threshold exceeded) - from any role
+      (req.status === 'pending_vp_approval') ||
+      // 3. Over-threshold department head requests requiring VP approval
+      (req.status === 'pending_vp_approval' && req.created_by_role?.toLowerCase() === 'department_head' && req.vp_approval_required)
     );
   }
   
-  // For plant_manager, show only requests that explicitly don't require VP approval
+  // For plant_manager, show pending_pm_approval requests and legacy pending requests 
   if (user.role === 'plant_manager') {
     // Plant manager should see requests from ALL their departments
     if (!user.department || user.department.length === 0) return []; // No departments, no requests
     return overtimeRequests.filter(req => 
-      hasStatusOf(req.status, ['pending']) && 
-      user.department.includes(req.department as string) && // req.department is string
-      req.vp_approval_required === false
+      user.department.includes(req.department as string) && ( // req.department is string
+        // 1. Superintendent requests approved by DH, needing PM approval
+        (req.created_by_role?.toLowerCase() === 'superintendent' && 
+         hasStatusOf(req.status, ['pending_pm_approval'])) ||
+        // 2. Legacy department head requests not requiring VP approval
+        (req.created_by_role?.toLowerCase() === 'department_head' && 
+         hasStatusOf(req.status, ['pending']) && 
+         req.vp_approval_required === false)
+      )
     );
   }
   
-  // For department_head, show all pending requests in their department(s)
+  // For department_head, show ONLY superintendent requests with pending_dh_approval status
   if (user.role === 'department_head') {
     if (!user.department || user.department.length === 0) return []; // No departments, no requests
     return overtimeRequests.filter(req => 
-      hasStatusOf(req.status, ['pending']) && 
-      user.department.includes(req.department as string) // req.department is string
+      user.department.includes(req.department as string) && 
+      req.created_by_role?.toLowerCase() === 'superintendent' && 
+      hasStatusOf(req.status, ['pending_dh_approval'])
     );
+  }
+  
+  // For superintendent, they don't approve requests - they only create them
+  if (user.role === 'superintendent') {
+    return []; // Superintendents don't have pending requests to approve
   }
   
   // Default case (should not normally happen)

@@ -13,7 +13,7 @@ interface OvertimeReason {
  * Hook for overtime request submission functionality
  */
 export const useOvertimeRequests = (
-  user: { id: string; companyId?: string; email?: string; name?: string; department?: string[] } | null,
+  user: { id: string; companyId?: string; email?: string; name?: string; department?: string[]; role?: string } | null,
   setOvertimeRequests: React.Dispatch<React.SetStateAction<OvertimeRequest[]>>,
   setLoading: React.Dispatch<React.SetStateAction<boolean>>,
   setError: React.Dispatch<React.SetStateAction<string | null>>
@@ -100,10 +100,15 @@ export const useOvertimeRequests = (
         start_time: request.startTime,
         end_time: request.endTime,
         justification: request.justification,
-        status: 'pending',
+        status: user.role === 'super_admin' ? 'approved' : 
+                (user.role === 'superintendent' ? 
+                  (vpApprovalRequired ? 'pending_vp_approval' : 'pending_dh_approval') : 'pending'),
         submitted_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-        vp_approval_required: vpApprovalRequired
+        vp_approval_required: vpApprovalRequired,
+        created_by_id: user.id,
+        created_by_name: user.name || 'Unknown',
+        created_by_role: user.role || 'employee'
       }
       
       const { data, error } = await supabase
@@ -129,7 +134,10 @@ export const useOvertimeRequests = (
         endTime: data[0].end_time,
         submittedAt: data[0].submitted_at,
         updatedAt: data[0].updated_at,
-        vpApprovalRequired: data[0].vp_approval_required
+        vpApprovalRequired: data[0].vp_approval_required,
+        created_by_id: data[0].created_by_id,
+        created_by_name: data[0].created_by_name,
+        created_by_role: data[0].created_by_role
       }
       
       setOvertimeRequests(prevRequests => [newRequest, ...prevRequests])
@@ -245,7 +253,9 @@ export const useOvertimeRequests = (
         .order('submitted_at', { ascending: false })
 
       // Filter based on user role and department
-      if (user.department && user.department.length > 0) {
+      // For department_head, superintendent, and plant_manager roles, filter by their assigned departments
+      if ((user.role === 'department_head' || user.role === 'superintendent' || user.role === 'plant_manager') && 
+          user.department && user.department.length > 0) {
         // Assuming 'overtime_requests.department' is a single text field,
         // and we want to fetch requests where this field is one of the user's departments.
         query = query.in('department', user.department)
@@ -276,6 +286,9 @@ export const useOvertimeRequests = (
           approverId: request.approver_id,
           approverName: request.approver_name,
           approverComment: request.approver_comment,
+          created_by_id: request.created_by_id,
+          created_by_name: request.created_by_name,
+          created_by_role: request.created_by_role,
           justification_text: (() => {
             // Extract justification text - prioritize reason column
             if (request.overtime_reasons) {

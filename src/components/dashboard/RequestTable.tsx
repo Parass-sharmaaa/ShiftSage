@@ -48,6 +48,18 @@ function StatusBadge({ status }: { status: OvertimeRequest['status'] }) {
           className: "bg-purple-50 text-purple-700 border-purple-300",
           icon: <ShieldAlert className="h-3 w-3" />
         };
+    case 'pending_dh_approval':
+        return { 
+          variant: "outline", 
+          className: "bg-blue-50 text-blue-700 border-blue-300",
+          icon: <Clock className="h-3 w-3" />
+        };
+    case 'pending_pm_approval':
+        return { 
+          variant: "outline", 
+          className: "bg-indigo-50 text-indigo-700 border-indigo-300",
+          icon: <Clock className="h-3 w-3" />
+        };
     default:
         return { 
           variant: "outline", 
@@ -58,7 +70,10 @@ function StatusBadge({ status }: { status: OvertimeRequest['status'] }) {
   };
 
   const config = getStatusConfig(status);
-  const displayText = status === 'pending_vp_approval' ? 'Pending VP' : status.charAt(0).toUpperCase() + status.slice(1);
+  const displayText = status === 'pending_vp_approval' ? 'Pending VP' : 
+                     status === 'pending_dh_approval' ? 'Pending DH' :
+                     status === 'pending_pm_approval' ? 'Pending PM' :
+                     status.charAt(0).toUpperCase() + status.slice(1);
   
   return (
     <div className="text-center">
@@ -297,7 +312,7 @@ export function RequestTable({
       render: (value, request) => (
         <div className="text-center">
           <div className="flex items-center justify-center gap-2">
-                          {(request.status === 'pending' || request.status === 'pending_vp_approval') && (
+                          {(request.status === 'pending' || request.status === 'pending_vp_approval' || request.status === 'pending_pm_approval' || request.status === 'pending_dh_approval') && (
                             <>
                               <TooltipProvider>
                                 <Tooltip>

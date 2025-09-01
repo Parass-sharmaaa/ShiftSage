@@ -44,8 +44,8 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
   } = useOvertimeData()
   
   // Use our new hooks - cast the shifts to the expected type
-  const { shifts: shiftData, getShifts } = useShifts(defaultShifts as any)
-  const shifts = shiftData as any[] // temporary type fix
+  const { shifts: shiftData, getShifts } = useShifts(defaultShifts as Record<string, unknown>[])
+  const shifts = shiftData as Record<string, unknown>[] // temporary type fix
   const { getAnalyticsSummary, getEmployeeMonthlyOvertimeHours, getOvertimeTrend } = useAnalytics(overtimeRequests, undefined)
 // TODO: Replace 'undefined' with the correct user if available
   const { checkEmployeeOvertimeEligibility } = useEligibilityCheck(overtimeRequests)
@@ -119,11 +119,13 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
         
         // Prefetch justification reasons
         queryClient.prefetchQuery({
-          queryKey: ['overtime_reasons'],
+          queryKey: ['overtime_reasons', companyId],
           queryFn: async () => {
             const { data, error } = await supabase
               .from('overtime_reasons')
               .select('*')
+              .eq('company_id', companyId)
+              .eq('is_active', true)
               .order('main_title', { ascending: true })
               .order('reason', { ascending: true });
             if (error) throw error;
@@ -275,7 +277,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
       getDepartmentEmployees,
       getAllEmployees,
       getAllRequests,
-      getShifts: () => shifts as any[],
+      getShifts: () => shifts as Record<string, unknown>[],
       checkEmployeeOvertimeEligibility,
       isPendingApproval,
       isLoading: loading,
@@ -310,7 +312,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
     checkEmployeeOvertimeEligibility,
     getEmployeeMonthlyOvertimeHours,
     getAnalyticsSummary,
-    getShifts,
+
     adaptedUser,
     setOvertimeRequests,
     // ✅ NEW: Add instant state update function dependencies

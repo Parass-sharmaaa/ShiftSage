@@ -16,8 +16,6 @@ export function useOvertimeFormState() {
   const [showVpApprovalDialog, setShowVpApprovalDialog] = useState(false)
   const [vpApprovalMessage, setVpApprovalMessage] = useState("")
   const [requiresSuperAdminApproval, setRequiresSuperAdminApproval] = useState(false)
-  const [customReasonData, setCustomReasonData] = useState<{ main_title: string; reason_text: string } | null>(null)
-  const [isCustomReason, setIsCustomReason] = useState(false)
   
   const resetForm = () => {
     setIsLoading(false);
@@ -32,8 +30,6 @@ export function useOvertimeFormState() {
     setShowVpApprovalDialog(false);
     setVpApprovalMessage("");
     setRequiresSuperAdminApproval(false);
-    setCustomReasonData(null);
-    setIsCustomReason(false);
   };
 
   return {
@@ -65,10 +61,6 @@ export function useOvertimeFormState() {
     setVpApprovalMessage,
     requiresSuperAdminApproval,
     setRequiresSuperAdminApproval,
-    customReasonData,
-    setCustomReasonData,
-    isCustomReason,
-    setIsCustomReason,
     resetForm,
   }
 }

@@ -8,14 +8,76 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
   const fetchUserProfile = async (supabaseUser: SupabaseUser) => {
     try {
       // Use the get_profile_by_id RPC function to avoid RLS recursion
-      const { data: rpcData, error: rpcError } = await supabase.rpc('get_profile_by_id', {
+      const { data: initialRpcData, error } = await supabase.rpc('get_profile_by_id', {
         user_id: supabaseUser.id
       });
+      let rpcData = initialRpcData;
       
-      if (rpcError || !rpcData || rpcData.length === 0) {
-        toast.error('Profile not found. Please contact support.');
+      if (error || !rpcData || rpcData.length === 0) {
+        // For newly invited users, try calling ensure-profile to create the profile
+        console.log('Profile not found, attempting to create it via ensure-profile...');
+        
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session?.access_token) {
+            // Try to get the Supabase URL for the edge function
+            const supabaseUrl = (globalThis as any).import?.meta?.env?.VITE_SUPABASE_URL;
+            const projectId = supabaseUrl?.match(/https:\/\/([^.]+)\.supabase\.co/)?.[1];
+            
+            if (projectId) {
+              const functionUrl = `https://${projectId}.functions.supabase.co/ensure-profile`;
+              
+              const response = await fetch(functionUrl, {
+                method: 'POST',
+                headers: {
+                  'Authorization': `Bearer ${session.access_token}`,
+                  'Content-Type': 'application/json'
+                }
+              });
+              
+              if (response.ok) {
+                console.log('Profile created successfully, retrying fetch...');
+                // Small delay to ensure profile is created
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                // Retry the profile fetch
+                const { data: retryRpcData, error: retryError } = await supabase.rpc('get_profile_by_id', {
+                  user_id: supabaseUser.id
+                });
+                
+                if (!retryError && retryRpcData && retryRpcData.length > 0) {
+                  // Continue with profile processing below
+                  rpcData = retryRpcData;
+                  console.log('Profile fetch successful after creation');
+                } else {
+                  console.error('Profile creation succeeded but fetch still failed');
+                  toast.error('Profile setup incomplete. Please refresh the page or contact support.');
+                  return null; // Don't logout, just return null to allow retry
+                }
+              } else {
+                const errorText = await response.text();
+                console.error('Profile creation failed:', errorText);
+                toast.error('Profile setup failed. Please refresh the page or contact support.');
+                return null; // Don't logout, just return null to allow retry
+              }
+            } else {
+              console.error('Could not determine Supabase project ID');
+              toast.error('Configuration error. Please contact support.');
+              await logout();
+              return null;
+            }
+          } else {
+            console.error('No valid session found');
+            toast.error('Authentication session not found. Please log in again.');
         await logout();
         return null;
+          }
+        } catch (error) {
+          console.error('Error creating profile:', error);
+          // For invited users who might have temporary network issues, don't logout immediately
+          toast.error('Profile setup failed. Please refresh the page and try again.');
+          return null; // Don't logout, allow retry
+        }
       }
       
       

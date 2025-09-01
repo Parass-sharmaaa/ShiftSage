@@ -6,6 +6,46 @@ import { EmployeeStatus, ResidencyType, WorkerType } from "@/contexts/employees/
 // logger removed
 
 /**
+ * Common utility function for chunked data fetching to bypass Supabase's 1000 row limit
+ * @param baseQuery - The base Supabase query to execute
+ * @param chunkSize - Size of each chunk (default: 1000)
+ * @returns Promise with all data and total count
+ */
+async function fetchDataInChunks<T>(
+  baseQuery: any,
+  chunkSize: number = 1000
+): Promise<{ data: T[]; totalCount: number }> {
+  const allData: T[] = [];
+  let offset = 0;
+  
+  while (true) {
+    const chunkQuery = baseQuery.range(offset, offset + chunkSize - 1);
+    const { data: chunkData, error: chunkError } = await chunkQuery;
+    
+    if (chunkError) {
+      throw new Error(`Failed to fetch data: ${chunkError.message}`);
+    }
+    
+    if (!chunkData || chunkData.length === 0) {
+      break; // No more data to fetch
+    }
+    
+    allData.push(...chunkData);
+    
+    if (chunkData.length < chunkSize) {
+      break; // Last chunk, we've got all data
+    }
+    
+    offset += chunkSize;
+  }
+  
+  return {
+    data: allData,
+    totalCount: allData.length
+  };
+}
+
+/**
  * Hook for fetching daily overtime records using the get_daily_overtime_records edge function
  * This hook properly caches the data for efficient access across the app
  */
@@ -31,9 +71,8 @@ export function useDailyOvertimeRecords({
         throw new Error('Company ID is required');
       }
       
-      try {
-        let query = supabase
-          .from('overtime_requests')
+      let query = supabase
+        .from('overtime_requests')
           .select(`
             id, 
             date, 
@@ -62,19 +101,16 @@ export function useDailyOvertimeRecords({
           }
         }
         
-        query = query.eq('status', 'approved');
+        // Fetch all data in chunks to bypass Supabase's 1000 row limit
+        const { data, totalCount } = await fetchDataInChunks<any>(
+          query.eq('status', 'approved').order('date', { ascending: false })
+        );
         
-        const { data: overtimeData, error: overtimeError } = await query;
+        // Error handling is now done within the chunk fetching loop
         
-        if (overtimeError) {
-          throw new Error(`Failed to fetch overtime records: ${overtimeError.message}`);
-        }
-        
-        if (!overtimeData || overtimeData.length === 0) {
+        if (!data || data.length === 0) {
           return { data: {} };
         }
-        
-        
         
         interface DailyOvertimeRecordEntry {
           date: string; 
@@ -91,7 +127,7 @@ export function useDailyOvertimeRecords({
 
         const dailyRecords: { [date: string]: DailyOvertimeRecordEntry[] } = {};
         
-        overtimeData.forEach((record) => {
+        data.forEach((record: any) => {
           const date = record.date;
           if (!dailyRecords[date]) {
             dailyRecords[date] = [];
@@ -121,9 +157,6 @@ export function useDailyOvertimeRecords({
         });
         
         return { data: dailyRecords };
-      } catch {
-        // Re-throw the error
-      }
     },
     enabled: enabled && !!companyId,
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -171,9 +204,8 @@ export function useEmployees({
     queryFn: async () => {
       
       
-      try {
-        let query = supabase
-          .from('employees')
+      let query = supabase
+        .from('employees')
           .select('*', { count: 'exact' });
 
         // Apply server-side sorting
@@ -197,16 +229,35 @@ export function useEmployees({
           }
         }
         
-        // Apply pagination
-        const from = page * pageSize;
-        const to = from + pageSize - 1;
-        query = query.range(from, to);
+        // If pageSize is very large (e.g., 10000), fetch all data in chunks to bypass Supabase's 1000 row limit
+        let allData: any[] = [];
+        let totalCount = 0;
         
-        const { data, error, count } = await query;
-        
-        if (error) {
-          throw new Error(`Failed to fetch employees: ${error.message}`);
+        if (pageSize >= 1000) {
+          // Use common chunked fetching function
+          const result = await fetchDataInChunks<any>(query);
+          allData = result.data;
+          totalCount = result.totalCount;
+        } else {
+          // Apply normal pagination for smaller page sizes
+          const from = page * pageSize;
+          const to = from + pageSize - 1;
+          query = query.range(from, to);
+          
+          const { data: paginatedData, error: paginationError, count: exactCount } = await query;
+          
+          if (paginationError) {
+            throw new Error(`Failed to fetch employees: ${paginationError.message}`);
+          }
+          
+          allData = paginatedData || [];
+          totalCount = exactCount || 0;
         }
+
+        const data = allData;
+        const count = totalCount;
+        
+        // Error handling is now done within the chunk fetching logic
         
         // Transform the data to match the User type
         const employees = data.map(emp => ({
@@ -233,9 +284,6 @@ export function useEmployees({
           pageSize,
           totalPages: count ? Math.ceil(count / pageSize) : 0
         };
-      } catch {
-        // Re-throw the error
-      }
     },
     enabled,
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -266,9 +314,8 @@ export function useAllEmployees({
         throw new Error('Company ID is required');
       }
       
-      try {
-        let query = supabase
-          .from('employees')
+      let query = supabase
+        .from('employees')
           .select('*')
           .eq('company_id', companyId);
         
@@ -288,11 +335,8 @@ export function useAllEmployees({
           .order('first_name', { ascending: true })
           .order('last_name', { ascending: true });
         
-        const { data, error } = await query;
-        
-        if (error) {
-          throw new Error(`Failed to fetch employees: ${error.message}`);
-        }
+        // Use common chunked fetching function to bypass Supabase's 1000 row limit
+        const { data, totalCount } = await fetchDataInChunks<any>(query);
         
         // Transform the data to match the User type (moved inside queryFn for efficiency)
         const employees = data.map(emp => ({
@@ -312,9 +356,6 @@ export function useAllEmployees({
           employee_id: emp.employee_id || ''
         }));
         return employees;
-      } catch {
-        // Re-throw the error
-      }
     },
     enabled: enabled && !!companyId,
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -695,19 +736,38 @@ export function useOvertimeRequests({
           query = query.lte('date', endDate);
         }
 
-        // Apply pagination
-        const from = page * pageSize;
-        const to = from + pageSize - 1;
-        query = query.range(from, to);
-
         // Order by date descending (newest first)
         query = query.order('date', { ascending: false });
 
-        const { data, error, count } = await query;
-
-        if (error) {
-          throw new Error(`Failed to fetch overtime requests: ${error.message}`);
+        // If pageSize is very large (e.g., 10000), fetch all data in chunks to bypass Supabase's 1000 row limit
+        let allData: any[] = [];
+        let totalCount = 0;
+        
+        if (pageSize >= 1000) {
+          // Use common chunked fetching function
+          const result = await fetchDataInChunks<any>(query);
+          allData = result.data;
+          totalCount = result.totalCount;
+        } else {
+          // Apply normal pagination for smaller page sizes
+          const from = page * pageSize;
+          const to = from + pageSize - 1;
+          query = query.range(from, to);
+          
+          const { data: paginatedData, error, count: exactCount } = await query;
+          
+          if (error) {
+            throw new Error(`Failed to fetch overtime requests: ${error.message}`);
+          }
+          
+          allData = paginatedData || [];
+          totalCount = exactCount || 0;
         }
+
+        const data = allData;
+        const count = totalCount;
+
+        // Error handling is now done within the chunk fetching logic
 
         // Transform data to include justification_text
         const transformedRequests = (data || []).map(request => ({

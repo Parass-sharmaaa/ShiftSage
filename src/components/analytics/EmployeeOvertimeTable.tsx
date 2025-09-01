@@ -5,6 +5,9 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Calendar, Clock, Building2 } from "lucide-react"
 import { useEmployees } from '@/contexts/employees/EmployeesContext'
+import { getOvertimeColorScheme, getBadgeClasses, getRowColor } from '@/utils/overtimeColorCoding'
+import { OvertimeColorLegend } from '@/components/ui/OvertimeColorLegend'
+import { useTheme } from "next-themes"
 
 export interface EmployeeOvertimeRow extends Record<string, unknown> {
   employeeName: string
@@ -27,19 +30,13 @@ export function EmployeeOvertimeTable({
   className 
 }: EmployeeOvertimeTableProps) {
   const { employees } = useEmployees()
-
-  // Helper function to generate fallback employee ID if not available
-  const generateEmployeeId = (employeeName: string): string => {
-    const nameParts = employeeName.split(/\s+/);
-    const firstInitial = nameParts[0]?.charAt(0) || '';
-    const lastPart = nameParts[nameParts.length - 1] || '';
-    const randomDigits = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
-    return (firstInitial + lastPart.slice(0, 3)).toUpperCase().padEnd(4, '0') + randomDigits;
-  };
+  const { resolvedTheme } = useTheme()
+  const isDarkMode = resolvedTheme === "dark"
 
   // Group by employee and month
   const employeeTableData = useMemo<EmployeeOvertimeRow[]>(() => {
     if (!data?.length) return [];
+    
     // Helper to get all unique months present in the data
     const getAllMonths = () => {
       const months = new Set<string>();
@@ -50,33 +47,56 @@ export function EmployeeOvertimeTable({
       });
       return Array.from(months);
     };
+    
     const allMonths = getAllMonths();
+    
     // Map: {employeeId}-{month} => { employeeName, employeeId, month, hoursWorked, department, residency }
     const groupMap = new Map<string, EmployeeOvertimeRow>();
+    
     data.forEach(req => {
       if (req.status !== 'approved') return; // Only approved requests
+      
+      // Find employee data using primary key match
       const employee = employees.find(e => e.id === req.employee_id);
-      const businessEmployeeId = employee?.employee_id || generateEmployeeId(req.employee_name || req.employeeName || 'Unknown');
-      const employeeName = employee?.name || req.employee_name || req.employeeName || 'Unknown';
+      
+      // Use human-readable employee_id from employees table, fallback to UUID if not available
+      const businessEmployeeId = employee?.employee_id || req.employee_id || 'Unknown';
+      
+      // Use employee name from database if available, fallback to request data
+      const employeeName = employee?.name || req.employee_name || 'Unknown';
+      
+      // Use department from request (already filtered by department for dept heads)
       const department = req.department || employee?.department || 'Unknown';
+      
+      // Use residency from employee data with fallback
       const residency = employee?.residency || 'Unknown';
+      
       const reqDate = new Date(req.date);
+      
       // For each month, check if this request falls in the correct period for this employee
       allMonths.forEach(monthStr => {
         // Parse month and year
         const [monthName, yearStr] = monthStr.split(' ');
         const year = parseInt(yearStr, 10);
         const monthIdx = new Date(`${monthName} 1, ${year}`).getMonth();
+        
         let periodStart, periodEnd;
-        if (residency === 'Residence') {
+        // Handle various residency value formats from database
+        const isResident = residency === 'Resident' || 
+                          residency === 'RESIDENT' || 
+                          residency === 'Residence' || 
+                          residency === 'RESIDENCE';
+        
+        if (isResident) {
           // 25th of previous month to 24th of current month
           periodStart = new Date(year, monthIdx - 1, 25); // previous month, 25th
           periodEnd = new Date(year, monthIdx, 24, 23, 59, 59, 999); // current month, 24th end of day
         } else {
-          // Non-Residence: 1st to end of month
+          // Non-Resident: 1st to end of month
           periodStart = new Date(year, monthIdx, 1);
           periodEnd = new Date(year, monthIdx + 1, 0, 23, 59, 59, 999); // last day of month
         }
+        
         if (reqDate >= periodStart && reqDate <= periodEnd) {
           const key = `${businessEmployeeId}-${monthStr}`;
           if (!groupMap.has(key)) {
@@ -93,6 +113,7 @@ export function EmployeeOvertimeTable({
         }
       });
     });
+    
     // Return as array, sorted by month desc then hours desc
     return Array.from(groupMap.values()).sort((a, b) => {
       // Sort by month (desc), then by hours worked (desc)
@@ -173,14 +194,22 @@ export function EmployeeOvertimeTable({
       header: 'Hours Worked',
       sortable: true,
       searchable: false,
-      render: (value) => (
-        <div className="text-center">
-          <Badge variant="secondary" className="px-3 py-1.5 bg-blue-50 text-blue-700 border-blue-200 font-semibold">
-            <Clock className="h-3 w-3 mr-1" />
-            {Number(value).toFixed(1)}h
-          </Badge>
-        </div>
-      ),
+      render: (value) => {
+        const hours = Number(value);
+        const colorScheme = getOvertimeColorScheme(hours);
+        
+        return (
+          <div className="text-center">
+            <Badge 
+              variant={colorScheme.badgeVariant} 
+              className={getBadgeClasses(hours)}
+            >
+              <Clock className="h-3 w-3 mr-1" />
+              {hours.toFixed(1)}h
+            </Badge>
+          </div>
+        );
+      },
       exportRender: (value) => Number(value).toFixed(1)
     },
     {
@@ -215,23 +244,35 @@ export function EmployeeOvertimeTable({
   ]
 
   return (
-    <DataTable
-      data={employeeTableData}
-      columns={columns}
-      title="Employee Overtime Data"
-      isLoading={isLoading}
-      className={className}
-      config={{
-        searchPlaceholder: "Search by name, ID, department, or month...",
-        defaultSortField: 'hoursWorked',
-        defaultSortDirection: 'desc',
-        rowsPerPage: 10,
-        showSearch: true,
-        showExport: true,
-        showPagination: true,
-        exportFilename: 'employee_overtime_data'
-      }}
-    />
+    <div className="space-y-4">
+      <DataTable
+        data={employeeTableData}
+        columns={columns}
+        title="Employee Overtime Department"
+        isLoading={isLoading}
+        className={className}
+        config={{
+          searchPlaceholder: "Search by name, ID, department, or month...",
+          defaultSortField: 'hoursWorked',
+          defaultSortDirection: 'desc',
+          rowsPerPage: 10,
+          showSearch: true,
+          showExport: true,
+          showPagination: true,
+          exportFilename: 'employee_overtime_data'
+        }}
+        // Use inline styles for density-based background colors
+        rowStyle={(row) => {
+          const bgColor = getRowColor(row.hoursWorked, isDarkMode);
+          return bgColor ? { backgroundColor: bgColor } : {};
+        }}
+      />
+      
+      {/* Color Legend */}
+      <div className="px-4 pb-4">
+        <OvertimeColorLegend />
+      </div>
+    </div>
   )
 }
 

@@ -80,7 +80,7 @@ const invalidateCache = () => {
   try {
     requestsCache = null;
     lastFetchTime = null;
-  } catch {
+  } catch (error) {
     // Error handled silently
   }
 }
@@ -127,7 +127,7 @@ export const fetchEmployeeActiveShiftTimes = async (employeeId: string, date?: D
     }
     
     return { start_time: null, end_time: null };
-  } catch {
+  } catch (error) {
     return { start_time: null, end_time: null };
   }
 };
@@ -186,7 +186,7 @@ export const submitOvertimeRequest = async (
     invalidateCache();
     
     return data;
-  } catch {
+  } catch (error) {
     toast.error('Failed to submit request', {
       description: 'Please try again or contact support',
     });
@@ -225,7 +225,7 @@ export const updateRequestStatus = async (
     invalidateCache();
     
     return true
-  } catch {
+  } catch (error) {
     toast.error(`Failed to ${status} request`, {
       description: 'Please try again or contact support',
     })

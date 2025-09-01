@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client'
 import { NotificationService } from '@/services/notificationService'
 import { OvertimeRequest } from '@/types'
 import { toast } from "sonner";
+import { useAuth } from '@/contexts/auth';
 
 import { calculateMonthlyOvertimeHours, getCompanyOvertimeThreshold } from '@/utils/overtimeUtils'
 
@@ -12,14 +13,9 @@ export interface DirectSubmissionProps {
   department?: string;
   date: string;
   hours: string;
-  justification: string;
+  justification: string; // Now only accepts predefined reason IDs
   startTime?: string;
   endTime?: string;
-  customReasonData?: {
-    main_title: string;
-    reason_text: string;
-  };
-  isCustomReason?: boolean;
   user?: {
     id: string;
     name?: string;
@@ -39,8 +35,6 @@ export async function submitDirectOvertimeHours({
   justification,
   startTime,
   endTime,
-  customReasonData,
-  isCustomReason = false,
   user
 }: DirectSubmissionProps) {
   if (!user?.id) {
@@ -51,53 +45,45 @@ export async function submitDirectOvertimeHours({
   try {
     // Calculate VP approval requirement
     const threshold = await getCompanyOvertimeThreshold(user.companyId || '');
-      const currentMonthlyHours = await calculateMonthlyOvertimeHours(
-        employeeId, 
-        date, 
+    const currentMonthlyHours = await calculateMonthlyOvertimeHours(
+      employeeId, 
+      date, 
       false // Don't include current request in the calculation yet
     );
     
     const vpApprovalRequired = (currentMonthlyHours + parseFloat(hours)) > threshold;
   
-  // First try the RPC function
-  try {
+    // First try the RPC function
+    try {
       const rpcParams: Record<string, unknown> = {
-      employee_id_param: employeeId,
-      employee_name_param: employeeName || "Unknown",
-      department_param: department || "Unknown",
-      date_param: date,
-      hours_param: parseFloat(hours),
-      start_time_param: startTime,
-      end_time_param: endTime,
-      created_by_id_param: user?.id || null,
-      created_by_name_param: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
-      created_by_role_param: user?.role || null,
-      status_param: user?.role === 'super_admin' ? 'approved' : 'pending',
+        employee_id_param: employeeId,
+        employee_name_param: employeeName || "Unknown",
+        department_param: department || "Unknown",
+        date_param: date,
+        hours_param: parseFloat(hours),
+        start_time_param: startTime,
+        end_time_param: endTime,
+        created_by_id_param: user?.id || null,
+        created_by_name_param: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
+        created_by_role_param: user?.role || null,
+        status_param: user?.role === 'super_admin' ? 'approved' : 
+                      (user?.role === 'superintendent' ? 
+                        (vpApprovalRequired ? 'pending_vp_approval' : 'pending_dh_approval') : 'pending'),
+        justification_param: justification, // Always use predefined reason ID
+        other_reason_main_title_param: null,
+        other_reason_text_param: null,
       };
-
-      // Handle justification based on whether it's custom or predefined
-      if (isCustomReason && customReasonData) {
-        // Custom reason - pass null for justification_param and provide custom reason data
-        rpcParams.justification_param = null;
-        rpcParams.other_reason_main_title_param = customReasonData.main_title;
-        rpcParams.other_reason_text_param = customReasonData.reason_text;
-      } else {
-        // Predefined reason - pass the reason ID as justification_param
-        rpcParams.justification_param = justification;
-        rpcParams.other_reason_main_title_param = null;
-        rpcParams.other_reason_text_param = null;
+    
+      const { error } = await supabase.rpc('add_employee_overtime', rpcParams);
+    
+      if (!error) {
+        const message = vpApprovalRequired 
+          ? 'VP Approval Required - Exceeds threshold'
+          : 'Overtime submitted successfully';
+        
+        toast.success(message);
+        return { success: true };
       }
-    
-    const { error } = await supabase.rpc('add_employee_overtime', rpcParams);
-    
-    if (!error) {
-      const message = vpApprovalRequired 
-        ? 'Overtime request submitted for VP approval due to exceeding monthly threshold'
-        : 'Overtime hours submitted successfully';
-      
-      toast.success(message);
-      return { success: true };
-    }
     
       console.warn('RPC call failed, attempting direct table insertion:', error);
     } catch (rpcError) {
@@ -105,39 +91,10 @@ export async function submitDirectOvertimeHours({
     }
 
     // Fallback to direct table insertion
-    let justificationId = justification; // For predefined reasons
-    
-    // Handle custom reasons for fallback
-    if (isCustomReason && customReasonData?.reason_text?.trim()) {
-      try {
-        const { data: newReasonData, error: reasonError } = await supabase
-          .from('overtime_reasons')
-          .insert({
-            code: `CUSTOM_${Date.now()}`, // Generate unique code
-            main_title: customReasonData.main_title,
-            reason: customReasonData.reason_text.trim()
-          })
-          .select('id')
-          .single();
-          
-        if (reasonError) {
-          console.error('Error inserting custom reason:', reasonError);
-          toast.error(`Failed to create custom reason: ${reasonError.message}`);
-          return { success: false, error: `Failed to create custom reason: ${reasonError.message}` };
-        }
-        
-        if (!newReasonData?.id) {
-          toast.error('Failed to get ID of created custom reason');
-          return { success: false, error: 'Failed to get ID of created custom reason' };
-        }
-        
-        justificationId = newReasonData.id;
-        console.debug('Created custom reason with ID:', justificationId);
-      } catch (error) {
-        console.error('Error creating custom reason:', error);
-        toast.error('Failed to create custom reason');
-        return { success: false, error: 'Failed to create custom reason' };
-      }
+    // Prepare justification ID - now only uses predefined reasons
+    if (!justification) {
+      toast.error('Please select a justification reason');
+      return { success: false, error: 'Justification reason is required' };
     }
 
     const overtimeData = {
@@ -148,8 +105,10 @@ export async function submitDirectOvertimeHours({
       hours: parseFloat(hours),
       start_time: startTime,
       end_time: endTime,
-      justification: justificationId, // Use the ID here
-      status: user?.role === 'super_admin' ? 'approved' : 'pending',
+      justification: justification, // Use the ID here
+      status: user?.role === 'super_admin' ? 'approved' : 
+              (user?.role === 'superintendent' ? 
+                (vpApprovalRequired ? 'pending_vp_approval' : 'pending_dh_approval') : 'pending'),
       submitted_at: new Date().toISOString(),
       vp_approval_required: vpApprovalRequired,
       created_by_id: user?.id || null,
@@ -168,8 +127,8 @@ export async function submitDirectOvertimeHours({
     }
     
     const message = vpApprovalRequired 
-      ? 'Overtime request submitted for VP approval due to exceeding monthly threshold'
-      : 'Overtime hours submitted successfully';
+      ? 'VP Approval Required - Exceeds threshold'
+      : 'Overtime submitted successfully';
     
     toast.success(message);
     return { success: true };
@@ -183,6 +142,7 @@ export async function submitDirectOvertimeHours({
 }
 
 export function useDirectApiSubmission() {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -192,7 +152,12 @@ export function useDirectApiSubmission() {
 
     try {
       let vpApprovalRequired = false;
-      let requestStatus = 'pending';
+      let requestStatus = 'pending'; // Default for non-superintendent roles
+      
+      // Superintendent routing logic
+      if (user.role === 'superintendent') {
+        requestStatus = 'pending_dh_approval'; // Will be updated if VP approval required
+      }
       
       try {
         // Get employee's company ID
@@ -218,7 +183,11 @@ export function useDirectApiSubmission() {
           vpApprovalRequired = currentMonthlyHours > companyThreshold;
           
           if (vpApprovalRequired) {
+            // Over threshold: Direct to VP approval (skip DH/PM)
             requestStatus = 'pending_vp_approval';
+          } else if (user.role === 'superintendent') {
+            // Under threshold: Superintendent → DH → PM workflow
+            requestStatus = 'pending_dh_approval';
           }
         }
       } catch { /* no-op */ }
@@ -278,8 +247,8 @@ export function useDirectApiSubmission() {
       }
       
       const message = vpApprovalRequired 
-        ? 'Overtime request submitted for VP approval due to exceeding monthly threshold'
-        : 'Overtime hours submitted successfully';
+        ? 'VP Approval Required - Exceeds threshold'
+        : 'Overtime submitted successfully';
       
       toast.success(message);
       return true;

@@ -61,7 +61,9 @@ export function useSubmissionHandlers(
       )
       // Check if VP approval is required based on dynamic threshold
       const requiresVpApproval = totalMonthlyHours > threshold;
-      const requestStatus = requiresVpApproval ? 'pending_vp_approval' : 'pending'
+      const requestStatus = user.role === 'super_admin' ? 'approved' : 
+                           (user.role === 'superintendent' ? 
+                             (requiresVpApproval ? 'pending_vp_approval' : 'pending_dh_approval') : 'pending')
       const formattedDate = date ? formatDate(new Date(date), 'yyyy-MM-dd') : formatDate(new Date(), 'yyyy-MM-dd');
       const { startTime, endTime, justification } = requestData;
       const newRequest: OvertimeRequest = {
