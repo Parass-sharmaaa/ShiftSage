@@ -14,6 +14,8 @@
 - **🚀 SDK UPGRADE**: Replaced manual Edge Function URL building with Supabase SDK's functions.invoke() method
 - **🔧 BOOLEAN FIX**: Fixed isFormValid logic to return proper boolean instead of truthy values
 - **🛡️ TYPE SAFETY**: Improved error object type checking in Edge Function error handling
+- **🐛 CRITICAL**: Fixed "Could not determine Supabase project ID" error by replacing manual URL construction with SDK in profile fetching
+- **🔗 REDIRECT FIX**: Updated magic link redirect URLs to use production URL (https://shift.metasage.ai/) instead of dynamic detection
 
 ## [2025-08-31] - Production Cleanup & Lint Fixes
 
