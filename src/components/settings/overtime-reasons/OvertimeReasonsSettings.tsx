@@ -20,8 +20,8 @@ export function OvertimeReasonsSettings() {
     isLoading,
     error,
     addReason,
-    updateReason,
-    deleteReason
+    updateReason
+    // deleteReason
   } = useOvertimeReasons();
   
   const openEditDialog = (reason: OvertimeReason) => {

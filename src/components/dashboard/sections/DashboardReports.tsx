@@ -5,6 +5,8 @@ import DepartmentAllocationReport from "@/components/reports/DepartmentAllocatio
 import DepartmentTrendlineChart from "@/components/analytics/DepartmentTrendlineChart"
 import { useOvertime } from "@/contexts/overtime/useOvertime"
 import DailyOvertimeDepartmentTable from "@/components/reports/DailyOvertimeDepartmentTable"
+import OvertimeReasonsBarChart from "@/components/analytics/OvertimeReasonsBarChart"
+import OvertimeReasonsLeaderboard from "@/components/analytics/OvertimeReasonsLeaderboard"
 import { DatePicker } from 'antd';
 import 'antd/dist/reset.css';
 import dayjs from 'dayjs';
@@ -87,6 +89,9 @@ const DashboardReports = () => {
                     </TabsTrigger>
                     <TabsTrigger value="department-allocation" className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-none">
                       Department Allocation
+                    </TabsTrigger>
+                    <TabsTrigger value="overtime-reasons" className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-none">
+                      Overtime Reasons
                     </TabsTrigger>
                   </TabsList>
                 </Tabs>
@@ -203,6 +208,21 @@ const DashboardReports = () => {
                       startDate={startDate}
                       endDate={endDate}
                     />
+                  </TabsContent>
+                  <TabsContent value="overtime-reasons" className="m-0">
+                    <div className="space-y-6">
+                      {/* Overtime Reasons Analytics Row */}
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <OvertimeReasonsBarChart 
+                          startDate={startDate?.toISOString().split('T')[0]}
+                          endDate={endDate?.toISOString().split('T')[0]}
+                        />
+                        <OvertimeReasonsLeaderboard 
+                          startDate={startDate?.toISOString().split('T')[0]}
+                          endDate={endDate?.toISOString().split('T')[0]}
+                        />
+                      </div>
+                    </div>
                   </TabsContent>
                 </div>
               </Tabs>

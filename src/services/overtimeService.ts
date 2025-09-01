@@ -67,7 +67,7 @@ export const fetchOvertimeRequests = async () => {
     }
     
     return []
-  } catch (error) {
+  } catch {
     toast.error('Failed to load overtime requests', {
       description: 'Please try again or contact support',
     })

@@ -12,6 +12,11 @@ export const supabase = createClient<Database>(
     {
       db: {
         schema: 'ShiftSage'
+      },
+      auth: {
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: true
       }
     }
   );

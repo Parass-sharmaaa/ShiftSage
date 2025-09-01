@@ -53,7 +53,7 @@ export function OvertimeReasonsTable({ overtimeReasons, onEdit }: OvertimeReason
           </TableRow>
         </TableHeader>
         <TableBody>
-          {groupedReasons.map((group, groupIndex) => (
+          {groupedReasons.map((group) => (
             group.reasons.map((reason, reasonIndex) => (
               <TableRow key={reason.id} className={reasonIndex === 0 ? 'border-t-2 border-border' : ''}>
                 <TableCell className="font-medium">

@@ -73,8 +73,9 @@ export const TableSchemas = {
     main_title: "text (NOT NULL, DEFAULT 'Others'::text)",
     reason: "text (NULL)",
     date_created: "timestamp with time zone (NOT NULL, DEFAULT now())",
-    company_id: "uuid (NULL, FK → companies.id)",
+    company_id: "uuid (FOREIGN KEY, NULL, FK → companies.id)",
     is_active: "boolean (NULL, DEFAULT true)",
+    // Constraints: overtime_reasons_pkey (PRIMARY KEY), overtime_reasons_code_key (UNIQUE), overtime_reasons_company_id_fkey (FOREIGN KEY)
   },
   overtime_requests: {
     id: "uuid (PRIMARY KEY, NOT NULL, DEFAULT gen_random_uuid())",

@@ -36,7 +36,8 @@ interface AssignRoleModalProps {
  * 
  * FLOW:
  * 1. Department Head triggers invite-superintendent (this modal)
- * 2. New Superintendent's first login triggers ensure-profile (AuthContext)
+ * 2. Supabase sends invite email automatically
+ * 3. New Superintendent's first login triggers ensure-profile (AuthContext)
  */
 export function AssignRoleModal({
   open,
@@ -83,26 +84,23 @@ export function AssignRoleModal({
   /**
    * Call the invite-superintendent Supabase Edge Function
    * This function:
-   * 1. Sends invitation email to the new superintendent
-   * 2. Creates profile immediately with proper company_id and department
-   * 3. Returns success with user_id
+   * 1. Creates user in auth.users with metadata
+   * 2. Sends magic link email that goes directly to dashboard
+   * 3. Database trigger automatically creates profile
    */
-  const callInviteSuperintendent = async (): Promise<{ success: boolean; user_id?: string; error?: string }> => {
+  const callInviteSuperintendent = async (): Promise<{ success: boolean; error?: string; data?: any }> => {
     try {
-      // Get current session to extract JWT token
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-      
       if (sessionError || !session?.access_token) {
         throw new Error('No valid session found. Please log in again.');
       }
 
-      // Get the Supabase function URL from environment
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-      if (!supabaseUrl) {
-        throw new Error('Supabase URL not configured');
+      const supabaseUrl = (globalThis as any).import?.meta?.env?.VITE_SUPABASE_URL;
+      const supabaseAnonKey = (globalThis as any).import?.meta?.env?.VITE_SUPABASE_ANON_KEY;
+      if (!supabaseUrl || !supabaseAnonKey) {
+        throw new Error('Supabase configuration not found');
       }
 
-      // Extract project ID from URL (e.g., https://dgffmitjlhvgwgesohmh.supabase.co)
       const projectId = supabaseUrl.match(/https:\/\/([^.]+)\.supabase\.co/)?.[1];
       if (!projectId) {
         throw new Error('Invalid Supabase URL format');
@@ -110,41 +108,76 @@ export function AssignRoleModal({
 
       const functionUrl = `https://${projectId}.functions.supabase.co/invite-superintendent`;
 
-      // Prepare payload for invite-superintendent function
+      // Enhanced payload preparation with validation
+      const department = Array.isArray(selectedEmployee?.department) 
+        ? selectedEmployee.department[0] || null
+        : selectedEmployee?.department || null;
+
+      if (!department) {
+        throw new Error('Employee must have a department assigned');
+      }
+
       const payload = {
-        email: email.trim(),
-        employee_id: selectedEmployee?.employee_id || null,
-        employee_name: selectedEmployee?.name || '',
-        first_name: selectedEmployee?.firstName || null,
-        last_name: selectedEmployee?.lastName || null,
-        department: Array.isArray(selectedEmployee?.department) 
-          ? selectedEmployee.department[0] || null
-          : selectedEmployee?.department || null
+        email: email.trim().toLowerCase(),
+        employee_name: selectedEmployee?.name?.trim() || selectedEmployee?.firstName || "",
+        first_name: selectedEmployee?.firstName?.trim() || null,
+        last_name: selectedEmployee?.lastName?.trim() || null,
+        department: department
       };
 
-      // Call the Edge Function
+      // Final validation before sending
+      if (!payload.employee_name) {
+        throw new Error('Employee name is required. Please select a valid employee.');
+      }
+
+      // Payload logging removed for production
+
       const response = await fetch(functionUrl, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${session.access_token}`,
+          'apikey': supabaseAnonKey,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(payload)
       });
 
-      const responseData = await response.json();
-
-      if (!response.ok) {
-        throw new Error(responseData.error || `HTTP ${response.status}: ${response.statusText}`);
+      let responseData;
+      try {
+        responseData = await response.json();
+      } catch (parseError) {
+        console.error('Failed to parse response JSON:', parseError);
+        throw new Error(`Server returned invalid response (Status: ${response.status})`);
       }
 
-      return { success: true, user_id: responseData.user_id };
+      if (!response.ok) {
+        console.error('Edge function error:', { 
+          status: response.status, 
+          statusText: response.statusText, 
+          data: responseData 
+        });
+        
+        const errorMessage = responseData?.error || responseData?.message || `HTTP ${response.status}: ${response.statusText}`;
+        const details = responseData?.details;
+        
+        if (response.status === 409) {
+          throw new Error('A user with this email already exists. Please use a different email address.');
+        } else if (response.status === 403) {
+          throw new Error('You do not have permission to invite superintendents. Please contact your administrator.');
+        } else if (response.status === 400) {
+          throw new Error(details ? `${errorMessage}: ${details}` : errorMessage);
+        } else {
+          throw new Error(errorMessage);
+        }
+      }
+
+      // Success logging removed for production
+      return { success: true, data: responseData };
+      
     } catch (error) {
       console.error('Error calling invite-superintendent:', error);
-      return { 
-        success: false, 
-        error: error instanceof Error ? error.message : 'Unknown error occurred' 
-      };
+      const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred';
+      return { success: false, error: errorMessage };
     }
   };
 
@@ -160,15 +193,27 @@ export function AssignRoleModal({
       const result = await callInviteSuperintendent();
       
       if (result.success) {
-        // Show success toast with department information
         const departmentName = Array.isArray(selectedEmployee?.department) 
           ? selectedEmployee?.department[0] || 'Unknown Department'
           : selectedEmployee?.department || 'Unknown Department';
         
+        const responseData = result.data;
+        const invitedEmail = responseData?.email || email.trim();
+        const companyName = responseData?.company || 'your company';
+        
+        // Show detailed success message
         toast.success(
-          `${selectedEmployee?.name} has been invited as superintendent of ${departmentName} department. Check their email for the invitation.`,
-          { duration: 5000 }
+          `✅ ${selectedEmployee?.name} has been successfully invited as superintendent of ${departmentName} department!`,
+          { duration: 6000 }
         );
+        
+        // Show email confirmation
+        toast.success(
+          `📧 Invitation email sent to ${invitedEmail}! They can now sign in directly and access the dashboard.`,
+          { duration: 8000 }
+        );
+
+        // Success metrics logging removed for production
         
         // Update local state to reflect new superintendent if callback provided
         if (onRoleAssign && selectedEmployee && companyId) {
@@ -177,14 +222,13 @@ export function AssignRoleModal({
               employeeId: selectedEmployee.id,
               employeeName: selectedEmployee.name,
               employeeEmail: selectedEmployee.email,
-              newEmail: email.trim(),
-              department: Array.isArray(selectedEmployee.department) 
-                ? selectedEmployee.department[0] || ''
-                : selectedEmployee.department || '',
+              newEmail: invitedEmail,
+              department: departmentName,
               companyId
             });
+            // Local state update logging removed for production
           } catch (error) {
-            console.warn('Failed to update local state:', error);
+            console.warn('Failed to update local state (non-critical):', error);
             // Don't block the success flow if state update fails
           }
         }
@@ -192,8 +236,48 @@ export function AssignRoleModal({
         // Close modal on success
         handleOpenChange(false);
       } else {
-        // Show error toast
-        toast.error(`Failed to invite superintendent: ${result.error}`, { duration: 5000 });
+        // Enhanced error handling
+        const errorMessage = result.error || 'An unexpected error occurred';
+        
+        console.error('Superintendent invitation failed:', {
+          error: errorMessage,
+          employee: selectedEmployee?.name,
+          email: email.trim(),
+          department: selectedEmployee?.department
+        });
+        
+        // Provide specific error messages based on error content
+        if (errorMessage.includes('already exists')) {
+          toast.error(
+            `❌ Email ${email.trim()} is already registered. Please use a different email address.`,
+            { duration: 6000 }
+          );
+        } else if (errorMessage.includes('permission') || errorMessage.includes('privileges')) {
+          toast.error(
+            `❌ You don't have permission to invite superintendents. Please contact your administrator.`,
+            { duration: 6000 }
+          );
+        } else if (errorMessage.includes('department')) {
+          toast.error(
+            `❌ Department assignment issue: ${errorMessage}`,
+            { duration: 6000 }
+          );
+        } else if (errorMessage.includes('company')) {
+          toast.error(
+            `❌ Company validation failed. Please contact support.`,
+            { duration: 6000 }
+          );
+        } else if (errorMessage.includes('configuration') || errorMessage.includes('Database')) {
+          toast.error(
+            `❌ System configuration error. Please contact support.`,
+            { duration: 8000 }
+          );
+        } else {
+          toast.error(
+            `❌ Failed to send invitation: ${errorMessage}`,
+            { duration: 6000 }
+          );
+        }
       }
     } catch (error) {
       console.error('Error assigning role:', error);
@@ -249,7 +333,7 @@ export function AssignRoleModal({
             {selectedEmployee && (
               <div className="flex items-center gap-2 text-xs text-green-600 dark:text-green-400 mt-1">
                 <CheckCircle className="h-3 w-3" />
-                Selected: {selectedEmployee.employee_id} - {selectedEmployee.name}
+                Selected: {selectedEmployee.name}
               </div>
             )}
             {errors.employee && (

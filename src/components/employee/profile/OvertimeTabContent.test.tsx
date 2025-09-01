@@ -1,9 +1,9 @@
 import React from 'react';
 import { render, screen, act } from '@testing-library/react';
 import { OvertimeTabContent } from './OvertimeTabContent';
-import { useOvertimeRequests } from '@/hooks/useQueryHooks';
-import { OvertimeRequest } from '@/types';
-import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
+// import { useOvertimeRequests } from '@/hooks/useQueryHooks';
+// import { OvertimeRequest } from '@/types';
+// import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
 
 // Mock supabase client - must be done before importing
 jest.mock('@/integrations/supabase/client', () => ({

@@ -266,7 +266,7 @@ export function useShiftManagement() {
       setSelectedDepartments(new Set());
       closeModal();
 
-    } catch (error) {
+    } catch {
       // ✅ NEW: Rollback local state on error
       setCurrentAssignments(originalAssignments);
       toast.error(SHIFT_LABELS.SHIFT_UPDATE_GENERAL_ERROR);

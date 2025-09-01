@@ -12,57 +12,15 @@ import { toast } from "sonner"
 const isTestEnvironment = () => process.env.NODE_ENV === 'test';
 
 /**
- * Call the ensure-profile Supabase Edge Function to ensure user profile exists
- * This function is called automatically after user login to sync auth.users with ShiftSage.profiles
+ * ensure-profile function is now ONLY called from CompleteInvitePage.tsx
+ * when invited users complete their password setup.
  * 
  * FLOW:
  * 1. Department Head triggers invite-superintendent (AssignRoleModal)
- * 2. New Superintendent's first login triggers ensure-profile (this function)
+ * 2. New Superintendent clicks invite link → CompleteInvitePage
+ * 3. User sets password → ensure-profile called → Profile created
+ * 4. User redirected to dashboard
  */
-const callEnsureProfile = async (accessToken?: string): Promise<void> => {
-  if (!accessToken) {
-    console.warn('No access token available for ensure-profile call');
-    return;
-  }
-
-  try {
-    // Get the Supabase function URL from environment
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-    if (!supabaseUrl) {
-      console.warn('Supabase URL not configured for ensure-profile call');
-      return;
-    }
-
-    // Extract project ID from URL (e.g., https://dgffmitjlhvgwgesohmh.supabase.co)
-    const projectId = supabaseUrl.match(/https:\/\/([^.]+)\.supabase\.co/)?.[1];
-    if (!projectId) {
-      console.warn('Invalid Supabase URL format for ensure-profile call');
-      return;
-    }
-
-    const functionUrl = `https://${projectId}.functions.supabase.co/ensure-profile`;
-
-    // Call the Edge Function silently (no user notification needed)
-    const response = await fetch(functionUrl, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({}) // Empty body - function extracts user data from JWT
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      console.warn('ensure-profile call failed:', response.status, errorData.error || 'Unknown error');
-    } else {
-      console.log('ensure-profile called successfully');
-    }
-  } catch (error) {
-    // Log error but don't block user experience
-    console.warn('Error calling ensure-profile:', error);
-  }
-};
 
 // Utility function to safely update state in tests - keeping for potential future use
 // const safeStateUpdate = (callback: () => void) => {
@@ -172,7 +130,8 @@ export const useAuthState = (): [
                   const notifications = await fetchNotifications(userId);
                   setNotifications(notifications);
                   
-                  // Don't call ensure-profile here - wait for auth completion
+                  // Don't call ensure-profile here - it's only for invited users completing setup
+                  // Regular users should already have profiles, invited users get them via CompleteInvitePage
                 }
               } catch (error) {
                 // Only log out if error is an auth/session error
@@ -185,9 +144,7 @@ export const useAuthState = (): [
               } finally {
                 setIsLoadingAuth(false);
                 
-                // Call ensure-profile after auth is complete
                 if (!isInitialAuthCheck && event === 'SIGNED_IN') {
-                  await callEnsureProfile(sessionData.access_token);
                   toast.success('Logged in successfully', {
                     id: 'login-success'
                   });
@@ -238,7 +195,8 @@ export const useAuthState = (): [
                 const notifications = await fetchNotifications(userId);
                 setNotifications(notifications);
                 
-                // Don't call ensure-profile here - wait for auth completion
+                // Don't call ensure-profile here - it's only for invited users completing setup
+                // Regular users should already have profiles, invited users get them via CompleteInvitePage
               }
             } catch (error) {
               if (error?.status === 401 || (typeof error?.message === 'string' && error?.message?.includes('auth'))) {
@@ -250,9 +208,6 @@ export const useAuthState = (): [
             } finally {
               setIsLoadingAuth(false);
               setFetchingProfileForId(null);
-              
-              // Call ensure-profile after initial auth is complete
-              await callEnsureProfile(initialSession.access_token);
             }
           };
           

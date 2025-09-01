@@ -1,10 +1,10 @@
 
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import DashboardTabs from "@/components/dashboard/DashboardTabs"
-import EmployeeView from "./EmployeeView"
-import DashboardOverview from "./DashboardOverview"
-import DashboardAnalytics from "./DashboardAnalytics"
-import DashboardReports from "./DashboardReports"
+import EmployeeView from "@/components/dashboard/sections/EmployeeView"
+import DashboardOverview from "@/components/dashboard/sections/DashboardOverview"
+import DashboardAnalytics from "@/components/dashboard/sections/DashboardAnalytics"
+import DashboardReports from "@/components/dashboard/sections/DashboardReports"
 import { useState } from "react"
 import { User, DashboardStats, OvertimeByDepartment, OvertimeTrend, OvertimeRequest, ProductivityMetric, DepartmentComparison, ShiftOvertimeTrend, ResidencyData } from "@/types"
 

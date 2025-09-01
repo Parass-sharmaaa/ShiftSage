@@ -57,7 +57,7 @@ export function EmployeesProvider({ children }: { children: React.ReactNode }) {
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc'); // Default sort direction
   
   // Only fetch when auth is done loading AND user has appropriate role
-  const shouldFetch = !authLoading && !!user && ['plant_manager', 'hr', 'super_admin', 'department_head'].includes(user.role);
+  const shouldFetch = !authLoading && !!user && ['plant_manager', 'hr', 'super_admin', 'department_head', 'superintendent'].includes(user.role);
   
   // Remove pagination for analytics/lookup use cases
   const shouldFetchAll = true; // Always fetch all employees for analytics tables
@@ -72,7 +72,7 @@ export function EmployeesProvider({ children }: { children: React.ReactNode }) {
     pageSize: shouldFetchAll ? 10000 : pageSize, // Large page size to fetch all
     sortField,
     sortDirection,
-    department: user?.role === 'department_head' ? user.department : undefined, // Filter by department for dept heads
+    department: (user?.role === 'department_head' || user?.role === 'superintendent') ? user.department : undefined, // Filter by department for dept heads and superintendents
     enabled: shouldFetch,
   });
   

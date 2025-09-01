@@ -26,16 +26,39 @@ export function useOvertimeDataRetrieval(
     
     if (user.role === 'super_admin') {
       return overtimeRequests.filter(request => 
-        request.status === 'pending_vp_approval' || request.vp_approval_required
+        request.status === 'pending_vp_approval'
       )
     }
     
     // For roles like department_head or plant_manager who might have multiple departments
     if ((user.role === 'department_head' || user.role === 'plant_manager') && user.department && user.department.length > 0) {
-      return overtimeRequests.filter(request => 
-        request.status === 'pending' && 
-        user.department!.includes(request.department) // request.department is string
-      );
+      if (user.role === 'department_head') {
+        // Department heads see ONLY superintendent requests with pending_dh_approval status
+        return overtimeRequests.filter(request => 
+          user.department!.includes(request.department) && 
+          request.created_by_role?.toLowerCase() === 'superintendent' && 
+          request.status === 'pending_dh_approval'
+        );
+      }
+      if (user.role === 'plant_manager') {
+        // Plant managers see pending_pm_approval (superintendent workflow) and legacy pending requests
+        return overtimeRequests.filter(request => 
+          user.department!.includes(request.department) && ( // request.department is string
+            // 1. Superintendent requests approved by DH, needing PM approval
+            (request.created_by_role?.toLowerCase() === 'superintendent' && 
+             request.status === 'pending_pm_approval') ||
+            // 2. Legacy department head requests not requiring VP approval
+            (request.created_by_role?.toLowerCase() === 'department_head' && 
+             request.status === 'pending' && 
+             !request.vp_approval_required)
+          )
+        );
+      }
+    }
+    
+    // Superintendents don't approve requests - they only create them
+    if (user.role === 'superintendent') {
+      return [];
     }
     
     // Fallback for other users with a department, or if the above roles only have one/no department (though covered by length check)

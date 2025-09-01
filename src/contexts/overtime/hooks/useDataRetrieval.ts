@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+// import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { User, OvertimeRequest } from '@/types';
 import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
@@ -20,8 +20,8 @@ export const useDataRetrieval = (
       return [];
     }
     const userRole = user.role?.toLowerCase();
-    // For department_head and plant_manager, show all requests created by their role
-    if (userRole === 'department_head' || userRole === 'plant_manager') {
+    // For department_head, superintendent, and plant_manager, show all requests created by their role
+    if (userRole === 'department_head' || userRole === 'superintendent' || userRole === 'plant_manager') {
       return overtimeRequests.filter(request =>
         (request.created_by_role?.toLowerCase() === userRole) ||
         request.employee_id === user.id ||
@@ -37,44 +37,43 @@ export const useDataRetrieval = (
     );
   };
   
-  const getPendingRequests = (maxOvertime?: number) => {
+  const getPendingRequests = () => {
     if (!user) return [];
 
     if (user?.role === 'super_admin') {
-      // Super admin should see ALL pending requests regardless of who created them
+      // Super admin should see pending_vp_approval requests (threshold exceeded)
       return overtimeRequests.filter(request =>
-        request.status === 'pending' || request.status === 'pending_vp_approval'
+        request.status === 'pending_vp_approval'
       );
     }
 
     if (user?.role === 'plant_manager') {
-      // Plant manager can only approve requests where the employee is below the threshold for the month
-      // maxOvertime is provided from context/cache, fallback to 104 if not present
-      const threshold = typeof maxOvertime === 'number' ? maxOvertime : 104;
-      const now = new Date();
-      const currentMonth = now.getMonth();
-      const currentYear = now.getFullYear();
-      return overtimeRequests.filter(request => {
-        if (request.status?.toLowerCase() !== 'pending' || request.vpApprovalRequired) return false;
-        // Calculate this employee's approved hours for the current month
-        const empApprovedHours = overtimeRequests.filter(r =>
-          r.employee_id === request.employee_id &&
-          r.status === 'approved' &&
-          (() => {
-            const d = new Date(r.date);
-            return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
-          })()
-        ).reduce((sum, r) => sum + (r.hours || 0), 0);
-        return empApprovedHours < threshold;
-      });
+      // Plant manager sees pending_pm_approval requests (superintendent workflow) 
+      // and legacy pending requests that don't require VP approval
+      // BUT ONLY from their assigned departments
+      if (!user.department || user.department.length === 0) return []; // No departments, no requests
+      
+      return overtimeRequests.filter(request =>
+        user.department.includes(request.department) && (
+          (request.status?.toLowerCase() === 'pending_pm_approval') ||
+          (request.status?.toLowerCase() === 'pending' && !request.vpApprovalRequired)
+        )
+      );
     }
 
     if (user?.role === 'department_head') {
-      // Department head sees pending requests from any of their departments
+      // Department head sees pending_dh_approval requests (superintendent workflow) 
+      // and legacy pending requests from their departments
       return overtimeRequests.filter(request =>
-        request.status?.toLowerCase() === 'pending' &&
-        user.department?.includes(request.department) // request.department is string
+        user.department?.includes(request.department) && // request.department is string
+        (request.status?.toLowerCase() === 'pending_dh_approval' ||
+         request.status?.toLowerCase() === 'pending')
       );
+    }
+
+    if (user?.role === 'superintendent') {
+      // Superintendents don't approve requests - they only create them
+      return [];
     }
 
     return [];

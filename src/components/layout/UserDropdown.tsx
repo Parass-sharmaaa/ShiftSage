@@ -9,10 +9,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useAuth } from "@/contexts/auth"
 import { useNavigate } from "react-router-dom"
 import { UserRole } from "@/types"
+import { useState } from "react"
+import { ChangePasswordModal } from "@/components/auth/ChangePasswordModal"
 
 export function UserDropdown() {
   const { user, logout, switchRole } = useAuth()
   const navigate = useNavigate()
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false)
 
   const handleLogout = async () => {
     await logout()
@@ -64,10 +67,18 @@ export function UserDropdown() {
             <DropdownMenuSeparator />
           </>
         )}
+        <DropdownMenuItem onClick={() => setIsChangePasswordOpen(true)}>
+          Change Password
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={() => navigate("/settings")}>Settings</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>
       </DropdownMenuContent>
+      
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+      />
     </DropdownMenu>
   )
 }

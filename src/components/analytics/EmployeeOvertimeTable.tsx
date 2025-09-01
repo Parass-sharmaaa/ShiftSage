@@ -194,7 +194,7 @@ export function EmployeeOvertimeTable({
       header: 'Hours Worked',
       sortable: true,
       searchable: false,
-      render: (value, row) => {
+      render: (value) => {
         const hours = Number(value);
         const colorScheme = getOvertimeColorScheme(hours);
         

@@ -64,14 +64,11 @@ describe('useOvertimeFormHandlers', () => {
       user: createMockUserProfile('department_head'),
       selectedEmployeeId: '',
       setSelectedEmployeeId: jest.fn(),
-      selectedEmployeeName: '',
       setSelectedEmployeeName: jest.fn(),
-      selectedShift: '',
       setSelectedShift: jest.fn(),
       date: '',
       setDate: jest.fn(),
       hours: '',
-      setHours: jest.fn(),
       startTime: '09:00',
       setStartTime: jest.fn(),
       endTime: '17:00',
@@ -81,9 +78,7 @@ describe('useOvertimeFormHandlers', () => {
       setIsLoading: jest.fn(),
       shifts: [],
       onRequestSubmitted: undefined,
-      resetForm: jest.fn(),
-      setCustomReasonData: jest.fn(),
-      setIsCustomReason: jest.fn()
+      resetForm: jest.fn()
     }));
     
     // Verify all handler functions are present
@@ -92,8 +87,7 @@ describe('useOvertimeFormHandlers', () => {
     expect(result.current.handleDateChange).toBeDefined();
     expect(result.current.handleTimeChange).toBeDefined();
     expect(result.current.handleJustificationChange).toBeDefined();
-    expect(result.current.handleCustomReasonData).toBeDefined();
-    expect(result.current.handleReasonModeChange).toBeDefined();
+    // handleCustomReasonData and handleReasonModeChange are not part of this hook
     expect(result.current.handleSubmit).toBeDefined();
     expect(result.current.handleCancel).toBeDefined();
   });

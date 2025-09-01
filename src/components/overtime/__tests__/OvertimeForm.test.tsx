@@ -17,7 +17,7 @@ jest.mock('../hooks/useOvertimeForm', () => ({
 
 // Mock the JustificationInput component to avoid React Query issues
 jest.mock('../form/JustificationInput', () => ({
-  JustificationInput: ({ onJustificationChange, onCustomReasonData, onReasonModeChange }: any) => (
+  JustificationInput: ({ onJustificationChange }: { onJustificationChange?: (value: string) => void; onCustomReasonData?: unknown; onReasonModeChange?: unknown }) => (
     <div data-testid="justification-input">
       <input
         type="text"

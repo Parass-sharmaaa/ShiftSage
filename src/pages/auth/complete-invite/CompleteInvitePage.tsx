@@ -1,170 +1,330 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertCircle, CheckCircle, Loader2 } from "lucide-react";
+import { Loader2, AlertCircle, Eye, EyeOff, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
 
 /**
- * Complete Invite Page for invited superintendents
- * 
- * FLOW:
- * 1. Exchange the code from the magic link for a session
- * 2. Prompt user to set a new password
- * 3. After success → call ensure-profile → route to dashboard
+ * Complete invitation page for invited users
+ * - Processes invite links and establishes session
+ * - Allows users to set their password
+ * - Creates profile via ensure-profile edge function
+ * - Redirects to dashboard on success
  */
 export default function CompleteInvitePage() {
-  const navigate = useNavigate();
-  const [isExchanging, setIsExchanging] = useState(true);
-  const [isSettingPassword, setIsSettingPassword] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [needsPassword, setNeedsPassword] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSettingPassword, setIsSettingPassword] = useState(false);
+  const [userEmail, setUserEmail] = useState<string>("");
+
+  const ensureProfileAndRedirect = async (email: string) => {
+    try {
+      console.log("🔄 Ensuring profile exists...");
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (session?.access_token) {
+        // Try to get the Supabase URL for the edge function
+        const supabaseUrl = (globalThis as any).import?.meta?.env?.VITE_SUPABASE_URL;
+        const projectId = supabaseUrl?.match(/https:\/\/([^.]+)\.supabase\.co/)?.[1];
+        
+        if (projectId) {
+          const functionUrl = `https://${projectId}.functions.supabase.co/ensure-profile`;
+          
+          const response = await fetch(functionUrl, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${session.access_token}`,
+              'Content-Type': 'application/json'
+            }
+          });
+          
+          if (response.ok) {
+            console.log("✅ Profile ensured, redirecting to dashboard...");
+            toast.success("Welcome! You've been successfully added as a superintendent.");
+            setTimeout(() => {
+              window.location.replace("/");
+            }, 1000);
+          } else {
+            console.error("❌ Profile creation failed");
+            setError("Profile setup failed. Please contact support.");
+          }
+        } else {
+          console.error("Could not determine Supabase project ID");
+          setError("Configuration error. Please contact support.");
+        }
+      }
+    } catch (error) {
+      console.error("❌ Error ensuring profile:", error);
+      setError("Profile setup failed. Please contact support.");
+    }
+  };
 
   useEffect(() => {
-    const run = async () => {
+    const processInvite = async () => {
       try {
-        console.log('🔍 [CompleteInvitePage] Starting invite completion process...');
+        console.log("🚀 Processing invite link...");
         
-        // 1) Exchange the code from the magic link (present in current URL)
-        const { data, error } = await supabase.auth.exchangeCodeForSession(window.location.href);
+        // Check if user is already logged in and has password set
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (session?.user && !sessionError) {
+          console.log("✅ User already authenticated, checking if password needed...");
+          // Check if user already has password set (for returning users)
+          const { data: user } = await supabase.auth.getUser();
+          if (user?.user && user.user.email_confirmed_at) {
+            console.log("✅ User already confirmed, redirecting to dashboard...");
+            await ensureProfileAndRedirect(user.user.email || "");
+            return;
+          }
+        }
         
-        if (error) {
-          console.error('❌ [CompleteInvitePage] Code exchange failed:', error);
-          throw error;
+        // First try PKCE code exchange
+        const url = new URL(window.location.href);
+        const code = url.searchParams.get("code");
+        
+        if (code) {
+          console.log("✅ Found PKCE code, exchanging for session...");
+          const { data, error: codeErr } = await supabase.auth.exchangeCodeForSession(window.location.href);
+          
+          if (!codeErr && data.session) {
+            console.log("✅ PKCE session established");
+            const user = data.user;
+            if (user?.email) {
+              setUserEmail(user.email);
+              // For invited users, they need to set password
+              console.log("🔑 User needs to set password");
+              setNeedsPassword(true);
+              setIsProcessing(false);
+            return;
+            }
+          }
+          
+          console.warn("⚠️ PKCE exchange failed:", codeErr);
         }
 
-        console.log('✅ [CompleteInvitePage] Code exchanged successfully, session established');
+        // Fallback: Try hash-based tokens
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+        const accessToken = hashParams.get("access_token");
+        const refreshToken = hashParams.get("refresh_token");
         
-        // 2) Session is now set; render password form
-        setIsExchanging(false);
+        if (accessToken) {
+          console.log("✅ Found hash tokens, setting session...");
+          const { data, error: sessionErr } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken ?? "",
+          });
+          
+          if (!sessionErr && data.session && data.user?.email) {
+            console.log("✅ Hash session established");
+            setUserEmail(data.user.email);
+            // For invited users, they typically need to set password
+            setNeedsPassword(true);
+            setIsProcessing(false);
+            return;
+          }
+          
+          console.warn("⚠️ Hash session failed:", sessionErr);
+        }
+
+        // If we get here, no valid auth method was found
+        console.error("❌ No valid authentication method found");
+        setError("Invalid or expired invite link. Please contact your administrator.");
         
       } catch (e: any) {
-        console.error('❌ [CompleteInvitePage] Error during code exchange:', e);
-        setError(e.message || "Failed to complete invite");
-        setIsExchanging(false);
+        console.error("❌ Error processing invite:", e);
+        setError("Failed to process invite link. Please try again.");
+      } finally {
+        setIsProcessing(false);
       }
     };
     
-    run();
+
+    
+    processInvite();
   }, []);
 
-  const onSetPassword = async (e: React.FormEvent) => {
+  const handleTryAgain = () => {
+    setIsProcessing(true);
+    setError(null);
+    window.location.reload();
+  };
+
+  const handleSetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validate passwords
-    if (!password || password.length < 8) {
-      setError("Password must be at least 8 characters");
+    if (!password) {
+      toast.error("Please enter a password");
+      return;
+    }
+    
+    if (password.length < 6) {
+      toast.error("Password must be at least 6 characters");
       return;
     }
     
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
+      toast.error("Passwords do not match");
       return;
     }
-
+    
     setIsSettingPassword(true);
-    setError(null);
     
     try {
-      console.log('🔍 [CompleteInvitePage] Setting password for invited user...');
+      console.log("🔑 Setting user password...");
       
-      // 3) Set password on the logged-in invited user
-      const { error } = await supabase.auth.updateUser({ password });
-      if (error) {
-        console.error('❌ [CompleteInvitePage] Password update failed:', error);
-        throw error;
+      // Update the user's password
+      const { error: updateError } = await supabase.auth.updateUser({
+        password: password,
+      });
+      
+      if (updateError) {
+        console.error("❌ Password update failed:", updateError);
+        toast.error("Failed to set password. Please try again.");
+        return;
       }
-
-      console.log('✅ [CompleteInvitePage] Password set successfully');
-
-      // 4) Ensure profile exists (with the current user's token)
-      console.log('🔍 [CompleteInvitePage] Calling ensure-profile...');
-      const { data: { session } } = await supabase.auth.getSession();
       
-      if (session) {
-        try {
-          // Get the Supabase function URL from environment
-          const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-          if (supabaseUrl) {
-            const projectId = supabaseUrl.match(/https:\/\/([^.]+)\.supabase\.co/)?.[1];
-            if (projectId) {
-              const functionUrl = `https://${projectId}.functions.supabase.co/ensure-profile`;
-              
-              const response = await fetch(functionUrl, {
-                method: "POST",
-                headers: { 
-                  Authorization: `Bearer ${session.access_token}`,
-                  'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({})
-              });
-
-              if (response.ok) {
-                console.log('✅ [CompleteInvitePage] ensure-profile called successfully');
-              } else {
-                console.warn('⚠️ [CompleteInvitePage] ensure-profile call failed:', response.status);
-              }
-            }
-          }
-        } catch (profileError) {
-          console.warn('⚠️ [CompleteInvitePage] ensure-profile error (non-blocking):', profileError);
-        }
-      }
-
-      // 5) Show success and go to dashboard
-      toast.success('Password created successfully! Welcome to ShiftSage.', { duration: 5000 });
-      navigate("/dashboard");
+      console.log("✅ Password set successfully");
+      toast.success("Password set successfully! Completing setup...");
       
-    } catch (e: any) {
-      console.error('❌ [CompleteInvitePage] Error setting password:', e);
-      setError(e.message || "Failed to set password");
+      // Small delay to ensure password is updated
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Now complete the profile setup and redirect
+      await ensureProfileAndRedirect(userEmail);
+      
+    } catch (error) {
+      console.error("❌ Error setting password:", error);
+      toast.error("Failed to set password. Please try again.");
     } finally {
       setIsSettingPassword(false);
     }
   };
 
-  if (isExchanging) {
+  if (isProcessing) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 p-4">
         <Card className="w-full max-w-md">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-center space-x-2">
-              <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
-              <span className="text-lg">Completing your invitation...</span>
-            </div>
+          <CardContent className="p-6 text-center">
+            <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-blue-600" />
+            <p className="text-lg font-medium">Processing your invitation…</p>
+            <p className="text-sm text-muted-foreground mt-2">Please wait while we verify your invite link</p>
           </CardContent>
         </Card>
       </div>
     );
   }
 
-  if (error && !isExchanging) {
+  if (needsPassword) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 p-4">
         <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle className="text-red-600 flex items-center gap-2">
-              <AlertCircle className="h-5 w-5" />
-              Invitation Error
-            </CardTitle>
+          <CardHeader className="text-center">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/20">
+              <CheckCircle className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+            </div>
+            <CardTitle className="text-xl">Complete Your Setup</CardTitle>
             <CardDescription>
-              There was a problem completing your invitation
+              Welcome! Please set a password to complete your account setup.
+              {userEmail && (
+                <span className="block text-sm font-medium text-blue-600 dark:text-blue-400 mt-2">
+                  {userEmail}
+                </span>
+              )}
             </CardDescription>
           </CardHeader>
-          <CardContent className="p-6">
-            <div className="bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-md p-4 mb-4">
-              <p className="text-red-800 dark:text-red-200 text-sm">{error}</p>
+          <CardContent>
+            <form onSubmit={handleSetPassword} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="pr-10"
+                    disabled={isSettingPassword}
+                    required
+                    minLength={6}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3"
+                    onClick={() => setShowPassword(!showPassword)}
+                    disabled={isSettingPassword}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Password must be at least 6 characters long
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  placeholder="Confirm your password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  disabled={isSettingPassword}
+                  required
+                  minLength={6}
+                />
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={isSettingPassword || !password || !confirmPassword}
+              >
+                {isSettingPassword ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    Setting Password...
+                  </>
+                ) : (
+                  "Complete Setup"
+                )}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/20">
+              <AlertCircle className="h-6 w-6 text-red-600 dark:text-red-400" />
             </div>
-            <Button 
-              onClick={() => window.location.href = "/"} 
-              className="w-full"
-              variant="outline"
-            >
-              Return to Home
+            <CardTitle className="text-xl text-red-900 dark:text-red-100">Sign In Failed</CardTitle>
+            <CardDescription className="text-red-700 dark:text-red-300">
+              {error}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="text-center">
+            <Button onClick={handleTryAgain} variant="outline" className="w-full">
+              Try Again
             </Button>
           </CardContent>
         </Card>
@@ -172,68 +332,5 @@ export default function CompleteInvitePage() {
     );
   }
 
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/20">
-            <CheckCircle className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-          </div>
-          <CardTitle className="text-2xl">Complete Your Invitation</CardTitle>
-          <CardDescription>
-            Welcome to ShiftSage! Please create a password to complete your account setup.
-          </CardDescription>
-        </CardHeader>
-        
-        <CardContent className="p-6">
-          <form className="space-y-4" onSubmit={onSetPassword}>
-            <div className="space-y-2">
-              <Label htmlFor="password">New Password</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="Enter your new password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="h-11"
-                required
-                minLength={8}
-              />
-              <p className="text-xs text-muted-foreground">
-                Password must be at least 8 characters long
-              </p>
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm Password</Label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                placeholder="Confirm your new password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="h-11"
-                required
-              />
-            </div>
-
-            <Button 
-              type="submit" 
-              className="w-full h-11 bg-blue-600 hover:bg-blue-700"
-              disabled={isSettingPassword}
-            >
-              {isSettingPassword ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Creating Account...
-                </>
-              ) : (
-                'Create Password & Continue'
-              )}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  return null;
 }

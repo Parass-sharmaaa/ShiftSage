@@ -618,7 +618,7 @@ const AppNav = () => {
   const navigationItems = [
     {
       title: "Home",
-      href: "/dashboard",
+      href: "/",
       icon: Home,
       roles: ['super_admin', 'hr', 'plant_manager', 'department_head', 'superintendent']
     },
@@ -628,12 +628,8 @@ const AppNav = () => {
       icon: FileText,
       roles: ['super_admin', 'hr', 'plant_manager', 'department_head', 'superintendent']
     },
-    {
-      title: "Create OT",
-      href: "/overtime",
-      icon: Plus,
-      roles: ['super_admin', 'department_head', 'superintendent'] // Added superintendent
-    },
+    // Note: Overtime creation is now handled via NewOvertimeRequestModal component
+    // rather than a dedicated /overtime page
     // ... other navigation items
   ];
 
@@ -835,9 +831,7 @@ const AppNav = () => {
   const navigationItems = [
     // ... existing items
     {
-      title: "Create OT",
-      href: "/overtime",
-      icon: Plus,
+      // Note: Overtime creation now uses NewOvertimeRequestModal instead of dedicated page
       roles: ['super_admin', 'department_head'],
       // Only show to superintendent if feature is enabled
       conditionalRoles: superintendentEnabled ? ['superintendent'] : []

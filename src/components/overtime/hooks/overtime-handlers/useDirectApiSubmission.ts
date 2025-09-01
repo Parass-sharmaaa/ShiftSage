@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client'
 import { NotificationService } from '@/services/notificationService'
 import { OvertimeRequest } from '@/types'
 import { toast } from "sonner";
+import { useAuth } from '@/contexts/auth';
 
 import { calculateMonthlyOvertimeHours, getCompanyOvertimeThreshold } from '@/utils/overtimeUtils'
 
@@ -65,7 +66,9 @@ export async function submitDirectOvertimeHours({
         created_by_id_param: user?.id || null,
         created_by_name_param: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
         created_by_role_param: user?.role || null,
-        status_param: user?.role === 'super_admin' ? 'approved' : 'pending',
+        status_param: user?.role === 'super_admin' ? 'approved' : 
+                      (user?.role === 'superintendent' ? 
+                        (vpApprovalRequired ? 'pending_vp_approval' : 'pending_dh_approval') : 'pending'),
         justification_param: justification, // Always use predefined reason ID
         other_reason_main_title_param: null,
         other_reason_text_param: null,
@@ -75,8 +78,8 @@ export async function submitDirectOvertimeHours({
     
       if (!error) {
         const message = vpApprovalRequired 
-          ? 'Overtime request submitted for VP approval due to exceeding monthly threshold'
-          : 'Overtime hours submitted successfully';
+          ? 'VP Approval Required - Exceeds threshold'
+          : 'Overtime submitted successfully';
         
         toast.success(message);
         return { success: true };
@@ -103,7 +106,9 @@ export async function submitDirectOvertimeHours({
       start_time: startTime,
       end_time: endTime,
       justification: justification, // Use the ID here
-      status: user?.role === 'super_admin' ? 'approved' : 'pending',
+      status: user?.role === 'super_admin' ? 'approved' : 
+              (user?.role === 'superintendent' ? 
+                (vpApprovalRequired ? 'pending_vp_approval' : 'pending_dh_approval') : 'pending'),
       submitted_at: new Date().toISOString(),
       vp_approval_required: vpApprovalRequired,
       created_by_id: user?.id || null,
@@ -122,8 +127,8 @@ export async function submitDirectOvertimeHours({
     }
     
     const message = vpApprovalRequired 
-      ? 'Overtime request submitted for VP approval due to exceeding monthly threshold'
-      : 'Overtime hours submitted successfully';
+      ? 'VP Approval Required - Exceeds threshold'
+      : 'Overtime submitted successfully';
     
     toast.success(message);
     return { success: true };
@@ -137,6 +142,7 @@ export async function submitDirectOvertimeHours({
 }
 
 export function useDirectApiSubmission() {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -146,7 +152,12 @@ export function useDirectApiSubmission() {
 
     try {
       let vpApprovalRequired = false;
-      let requestStatus = 'pending';
+      let requestStatus = 'pending'; // Default for non-superintendent roles
+      
+      // Superintendent routing logic
+      if (user.role === 'superintendent') {
+        requestStatus = 'pending_dh_approval'; // Will be updated if VP approval required
+      }
       
       try {
         // Get employee's company ID
@@ -172,7 +183,11 @@ export function useDirectApiSubmission() {
           vpApprovalRequired = currentMonthlyHours > companyThreshold;
           
           if (vpApprovalRequired) {
+            // Over threshold: Direct to VP approval (skip DH/PM)
             requestStatus = 'pending_vp_approval';
+          } else if (user.role === 'superintendent') {
+            // Under threshold: Superintendent → DH → PM workflow
+            requestStatus = 'pending_dh_approval';
           }
         }
       } catch { /* no-op */ }
@@ -232,8 +247,8 @@ export function useDirectApiSubmission() {
       }
       
       const message = vpApprovalRequired 
-        ? 'Overtime request submitted for VP approval due to exceeding monthly threshold'
-        : 'Overtime hours submitted successfully';
+        ? 'VP Approval Required - Exceeds threshold'
+        : 'Overtime submitted successfully';
       
       toast.success(message);
       return true;

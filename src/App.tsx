@@ -6,18 +6,19 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import AppLayout from "./components/layouts/AppLayout";
 
 // Page components
-import Dashboard from "./pages/Dashboard";
+
 import EmployeeManagement from "./pages/EmployeeManagement";
 import DepartmentHeadEmployeesPage from "./pages/employee/DepartmentHeadEmployeesPage";
 import UpdateShiftsPage from "./pages/UpdateShiftsPage";
 import OvertimeRequests from "./pages/OvertimeRequests";
 import MyRequests from "./pages/MyRequests"; 
 import Audit from "./pages/Audit";
+import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
 import Companies from "./pages/Companies";
 import ImpersonateUsers from "./pages/ImpersonateUsers";
 import RequestDetails from "./pages/RequestDetails"; 
-import Overtime from "./pages/Overtime";
+
 import PendingRequests from "./pages/PendingRequests"; 
 import ApproveRequest from "./pages/ApproveRequest";
 import RejectRequest from "./pages/RejectRequest";
@@ -25,7 +26,7 @@ import RejectRequest from "./pages/RejectRequest";
 import Index from "./pages/Index";
 // Department import removed
 import UserManagement from "./pages/UserManagement";
-import DashboardReports from "./components/dashboard/sections/DashboardReports";
+
 
 // Auth components
 import Login from "./pages/auth/Login";
@@ -72,12 +73,8 @@ function App() {
             </AuthGuard>
           } />
           
-          {/* Complete invite route for invited superintendents */}
-          <Route path="/auth/complete-invite" element={
-            <AuthGuard requireAuth={false}>
-              <CompleteInvitePage />
-            </AuthGuard>
-          } />
+          {/* Complete invite route for invited users - auto-login and redirect to dashboard */}
+          <Route path="/auth/complete-invite" element={<CompleteInvitePage />} />
 
           {/* Register route removed as registration functionality is disabled */}
           
@@ -95,17 +92,21 @@ function App() {
             }
           >
             <Route index element={<Index />} />
-            <Route path="dashboard" element={<Dashboard />} />
+
             <Route path="request/:requestId" element={<RequestDetails />} />
-            <Route path="approve/:requestId" element={<ApproveRequest />} />
-            <Route path="reject/:requestId" element={<RejectRequest />} />
-            <Route path="overtime" element={
-              <AuthGuard allowedRoles={['plant_manager', 'department_head', 'super_admin']}>
-                <Overtime />
+            <Route path="approve/:requestId" element={
+              <AuthGuard allowedRoles={['department_head', 'plant_manager', 'hr', 'super_admin']}>
+                <ApproveRequest />
               </AuthGuard>
             } />
+            <Route path="reject/:requestId" element={
+              <AuthGuard allowedRoles={['department_head', 'plant_manager', 'hr', 'super_admin']}>
+                <RejectRequest />
+              </AuthGuard>
+            } />
+
             <Route path="my-requests" element={
-              <AuthGuard allowedRoles={['employee', 'department_head', 'plant_manager', 'hr']}>
+              <AuthGuard allowedRoles={['employee', 'department_head', 'superintendent', 'plant_manager', 'hr']}>
                 <MyRequests />
               </AuthGuard>
             } />
@@ -119,7 +120,7 @@ function App() {
               </AuthGuard>
             } />
             <Route path="department-employees" element={
-              <AuthGuard allowedRoles={['department_head']}>
+              <AuthGuard allowedRoles={['department_head', 'superintendent']}>
                 <DepartmentHeadEmployeesPage />
               </AuthGuard>
             } />
@@ -130,6 +131,11 @@ function App() {
             } />
             <Route path="overtime-requests" element={<OvertimeRequests />} />
             <Route path="audit" element={<Audit />} />
+            <Route path="reports" element={
+              <AuthGuard allowedRoles={['hr', 'super_admin']}>
+                <Reports />
+              </AuthGuard>
+            } />
             <Route path="settings" element={<Settings />} />
             
             {/* App owner specific routes */}
@@ -148,11 +154,7 @@ function App() {
                 <UserManagement />
               </AuthGuard>
             } />
-            <Route path="reports" element={
-              <AuthGuard allowedRoles={['hr', 'super_admin']}>
-                <DashboardReports />
-              </AuthGuard>
-            } />
+
           </Route>
           
           {/* Catch-all route for 404 handling */}

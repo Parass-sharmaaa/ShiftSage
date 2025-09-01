@@ -37,9 +37,9 @@ export function EmployeesSection({
   isNewUserDialogOpen,
   setIsNewUserDialogOpen,
   addEmployee,
-  departments,
+  // departments,
   isLoadingDepartments,
-  acceptedDomains,
+  // acceptedDomains,
   // ✅ NEW: Use centralized state props
   employees,
   isLoadingEmployees,

@@ -622,7 +622,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
       const shiftAssignmentId = employeeShiftData?.id || null;
       
       // Prepare justification ID
-      let justificationId = justification;
+      const justificationId = justification;
       
       // ✅ NEW: Create new request object for instant state update
       newRequest = {
@@ -637,7 +637,9 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
         start_time: startTime,
         end_time: endTime,
         justification: justificationId,
-        status: user?.role === 'super_admin' ? 'approved' : 'pending',
+        status: user?.role === 'super_admin' ? 'approved' : 
+                (user?.role === 'superintendent' ? 
+                  (overMax ? 'pending_vp_approval' : 'pending_dh_approval') : 'pending'),
         submitted_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         vp_approval_required: overMax,
@@ -666,7 +668,9 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
         created_by_id_param: user?.id || null,
         created_by_name_param: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
         created_by_role_param: user?.role || null,
-        status_param: user?.role === 'super_admin' ? 'approved' : 'pending',
+        status_param: overMax ? 'pending_vp_approval' :
+                      (user?.role === 'super_admin' ? 'approved' : 
+                       user?.role === 'superintendent' ? 'pending_dh_approval' : 'pending'),
         approver_id_param: user?.role === 'super_admin' ? user?.id : null,
         approver_name_param: user?.role === 'super_admin' ? (user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim()) : null,
         approver_comment_param: user?.role === 'super_admin' ? 'Approved' : null,
@@ -721,11 +725,11 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
 
         // Warning for threshold exceeded
         if (overMax) {
-          sonnerToast(`Overtime Threshold Exceeded: This request exceeds the company's overtime threshold of ${companyThreshold} hours. ${
+          sonnerToast(
               user?.role !== 'super_admin' 
-                ? 'It will require Super Admin approval.' 
-                : 'As a Super Admin, your request will be auto-approved.'
-          }`);
+                ? 'VP Approval Required - Exceeds threshold' 
+                : 'Auto-approved (Super Admin)'
+          );
         }
         
         // Reset form after success callback to prevent state conflicts
@@ -745,7 +749,6 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
     }
   }, [
     totalHours,
-    companyThreshold, 
     justification, 
     dailyOvertimeError, 
     fromDate, 

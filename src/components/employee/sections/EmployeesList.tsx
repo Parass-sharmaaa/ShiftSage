@@ -63,7 +63,7 @@ export function EmployeesList({
             mode="add"
             open={isNewUserDialogOpen}
             onOpenChange={setIsNewUserDialogOpen}
-            onSave={(employeeData) => addEmployee?.(employeeData as any)}
+            onSave={(employeeData) => addEmployee?.(employeeData as Partial<Omit<User, 'id'>> & { email: string; name: string; role: string })}
           />
         )}
       </div>

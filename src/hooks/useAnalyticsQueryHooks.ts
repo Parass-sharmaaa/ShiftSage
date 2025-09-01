@@ -18,15 +18,15 @@ export const useAnalyticsData = (opts?: { startDate?: string; endDate?: string }
   const isAllTime = !opts?.startDate && !opts?.endDate;
   
   // Use the optimized query hooks for employees and overtime requests
-  // For department_head role, we filter data to only show their department(s) AND company
+  // For department_head, superintendent, and plant_manager roles, we filter data to only show their department(s) AND company
   const { data: employeesData, isLoading: isEmployeesLoading } = useEmployees({
     pageSize: 1000, // Use a large page size for analytics
-    department: role === 'department_head' ? department : undefined, // Pass full array or undefined
+    department: (role === 'department_head' || role === 'superintendent' || role === 'plant_manager') ? department : undefined, // Pass full array or undefined
   } as { department?: string | string[]; page?: number; pageSize?: number; enabled?: boolean });
   
   const { data: requestsData, isLoading: isRequestsLoading } = useOvertimeRequests({
     pageSize: isAllTime ? 10000 : 1000, // Use much larger page size for "all time" to ensure all historical data is fetched
-    department: role === 'department_head' ? department : undefined, // Pass full array or undefined
+    department: (role === 'department_head' || role === 'superintendent' || role === 'plant_manager') ? department : undefined, // Pass full array or undefined
     companyId: companyId, // Pass companyId here
     startDate: opts?.startDate,
     endDate: opts?.endDate,
@@ -136,12 +136,13 @@ export const useAnalyticsSummary = (dateRange?: { start: string; end: string }) 
       try {
         // Filter requests based on user context
         const filteredRequests = overtimeRequests.filter(req => {
-          // For department heads, only show their department and company
-          if (user?.role === 'department_head') {
+          // For department heads, superintendents, and plant managers, only show their department and company
+          if (user?.role === 'department_head' || user?.role === 'superintendent' || user?.role === 'plant_manager') {
             const userDepartments = user.department || []; // Handles undefined and ensures it's string[]
             const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
             const empDepartments = employee && Array.isArray(employee.department) ? employee.department : employee && employee.department ? [employee.department] : [];
             return employee &&
+              employee.status === 'active' && // Only show active employees
               empDepartments.some(dep => userDepartments.includes(dep)) &&
               employee.companyId === user.companyId;
           }
@@ -251,6 +252,17 @@ export const useMonthlyOvertimeData = (year: number = new Date().getFullYear()) 
           
           if (!isCorrectYear) return false;
           
+          // Filter by role and company/department
+          if (user?.role === 'department_head' || user?.role === 'superintendent' || user?.role === 'plant_manager') {
+            const userDepartments = user.department || [];
+            const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
+            const empDepartments = employee && Array.isArray(employee.department) ? employee.department : employee && employee.department ? [employee.department] : [];
+            return employee &&
+              employee.status === 'active' && // Only show active employees
+              empDepartments.some(dep => userDepartments.includes(dep)) &&
+              employee.companyId === user.companyId;
+          }
+          
           if (user?.role === 'super_admin' && user?.companyId) {
             const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
             return employee && employee.companyId === user.companyId;
@@ -281,12 +293,28 @@ export const useOvertimeTrendsData = () => {
     queryFn: () => {
       try {
         // Filter requests based on user context first
-        const filteredRequests = user?.role === 'super_admin' && user?.companyId
-          ? overtimeRequests.filter(req => {
+        const filteredRequests = (() => {
+          if (user?.role === 'department_head' || user?.role === 'superintendent' || user?.role === 'plant_manager') {
+            const userDepartments = user.department || [];
+            return overtimeRequests.filter(req => {
+              const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
+              const empDepartments = employee && Array.isArray(employee.department) ? employee.department : employee && employee.department ? [employee.department] : [];
+              return employee &&
+                employee.status === 'active' && // Only show active employees
+                empDepartments.some(dep => userDepartments.includes(dep)) &&
+                employee.companyId === user.companyId;
+            });
+          }
+          
+          if (user?.role === 'super_admin' && user?.companyId) {
+            return overtimeRequests.filter(req => {
               const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
               return employee && employee.companyId === user.companyId;
-            })
-          : overtimeRequests;
+            });
+          }
+          
+          return overtimeRequests;
+        })();
 
         // Only use approved requests
         const approvedRequests = filteredRequests.filter(req => req.status === 'approved');
@@ -361,12 +389,28 @@ export const useProductivityMetricsData = () => {
     queryFn: () => {
       try {
         // Filter requests based on user context first
-        const filteredRequests = user?.role === 'super_admin' && user?.companyId
-          ? overtimeRequests.filter(req => {
+        const filteredRequests = (() => {
+          if (user?.role === 'department_head' || user?.role === 'superintendent' || user?.role === 'plant_manager') {
+            const userDepartments = user.department || [];
+            return overtimeRequests.filter(req => {
+              const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
+              const empDepartments = employee && Array.isArray(employee.department) ? employee.department : employee && employee.department ? [employee.department] : [];
+              return employee &&
+                employee.status === 'active' && // Only show active employees
+                empDepartments.some(dep => userDepartments.includes(dep)) &&
+                employee.companyId === user.companyId;
+            });
+          }
+          
+          if (user?.role === 'super_admin' && user?.companyId) {
+            return overtimeRequests.filter(req => {
               const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
               return employee && employee.companyId === user.companyId;
-            })
-          : overtimeRequests;
+            });
+          }
+          
+          return overtimeRequests;
+        })();
 
         // Group by month
         const monthlyData: Record<string, { approved: number, rejected: number }> = {};
@@ -436,12 +480,28 @@ export const useApprovalStatusData = (dateRange?: { start: string; end: string }
     queryFn: () => {
       try {
         // Filter requests based on user context
-        const filteredRequests = user?.role === 'super_admin' && user?.companyId
-          ? overtimeRequests.filter(req => {
+        const filteredRequests = (() => {
+          if (user?.role === 'department_head' || user?.role === 'superintendent' || user?.role === 'plant_manager') {
+            const userDepartments = user.department || [];
+            return overtimeRequests.filter(req => {
+              const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
+              const empDepartments = employee && Array.isArray(employee.department) ? employee.department : employee && employee.department ? [employee.department] : [];
+              return employee &&
+                employee.status === 'active' && // Only show active employees
+                empDepartments.some(dep => userDepartments.includes(dep)) &&
+                employee.companyId === user.companyId;
+            });
+          }
+          
+          if (user?.role === 'super_admin' && user?.companyId) {
+            return overtimeRequests.filter(req => {
               const employee = employees.find(emp => emp.id === req.employeeId || emp.id === req.employee_id);
               return employee && employee.companyId === user.companyId;
-            })
-          : overtimeRequests;
+            });
+          }
+          
+          return overtimeRequests;
+        })();
         
         // If we have no data, create sample data for better UX
         if (filteredRequests.length === 0) {
