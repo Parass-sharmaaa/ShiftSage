@@ -14,11 +14,12 @@ const corsHeaders = {
 };
 
 function siteUrlFrom(req: Request) {
+  // ✅ Use production URL for magic links
   const envUrl = Deno.env.get("SITE_URL");
   if (envUrl) return envUrl.replace(/\/+$/, "");
-  const proto = (req.headers.get("x-forwarded-proto") || "https").split(",")[0].trim();
-  const host = (req.headers.get("x-forwarded-host") || req.headers.get("host") || "").split(",")[0].trim();
-  return host ? `${proto}://${host}` : "http://127.0.0.1:8080";
+  
+  // ✅ Use your configured production URL
+  return "https://shift.metasage.ai";
 }
 
 Deno.serve(async (req) => {
@@ -144,7 +145,8 @@ Deno.serve(async (req) => {
       last_name: last_name || "",
     };
 
-    const redirectTo = `${siteUrlFrom(req)}/auth/complete-invite`;
+    // ✅ Redirect to the complete-invite page for proper auth flow
+    const redirectTo = "https://shift.metasage.ai/auth/complete-invite";
 
     // Send invitation
     const { data: invite, error: inviteErr } = await admin.auth.admin.inviteUserByEmail(email, {
