@@ -25,6 +25,8 @@ export interface User {
   companyId?: string | null; 
   companyName?: string | null;
   employee_id?: string; // Added to match employees table and support dropdown display
+  // Add index signature for DataTable compatibility
+  [key: string]: unknown;
 }
 
 export interface Company {
