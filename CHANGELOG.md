@@ -11,6 +11,9 @@
 - **✨ SIMPLIFICATION**: Simplified day conversion logic in RequestDetailsModal by removing unnecessary ternary operator
 - **🐛 CRITICAL**: Restored error logging in ErrorBoundary componentDidCatch method for production debugging
 - **🔧 TYPE FIX**: Fixed type conversion error in EmployeesList onSave callback by properly transforming EmployeeFormData
+- **🚀 SDK UPGRADE**: Replaced manual Edge Function URL building with Supabase SDK's functions.invoke() method
+- **🔧 BOOLEAN FIX**: Fixed isFormValid logic to return proper boolean instead of truthy values
+- **🛡️ TYPE SAFETY**: Improved error object type checking in Edge Function error handling
 
 ## [2025-08-31] - Production Cleanup & Lint Fixes
 
