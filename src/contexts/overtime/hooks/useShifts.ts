@@ -2,16 +2,16 @@ import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/auth'
 
+// Import the full Shift interface to get day_time_deduction
+import { Shift } from '@/types'
+
 // Define the shift interface based on the actual database schema
-interface ShiftData {
-  id: string
-  name: string
+interface ShiftData extends Shift {
   start_time: string | null
   end_time: string | null
   startTime: string | null // Add the camelCase aliases
   endTime: string | null   // Add the camelCase aliases
   applicable_days: number[] | null
-  company_id: string | null
 }
 
 /**
@@ -43,12 +43,23 @@ export const useShifts = (defaultShifts: ShiftData[] = []) => {
         const formattedShifts: ShiftData[] = data.map(shift => ({
           id: shift.id,
           name: shift.name,
+          code: shift.code,
+          valid_from: shift.valid_from,
+          valid_to: shift.valid_to,
+          day_time_deduction: shift.day_time_deduction || [], // Include the detailed timing data
+          is_active: shift.is_active,
+          is_del: shift.is_del,
+          created_by: shift.created_by,
+          created_at: shift.created_at,
+          updated_by: shift.updated_by,
+          updated_at: shift.updated_at,
+          company_id: shift.company_id,
+          in_working_hours: shift.in_working_hours,
           start_time: shift.start_time,
           end_time: shift.end_time,
           startTime: shift.start_time, // Add the camelCase aliases
           endTime: shift.end_time,     // Add the camelCase aliases
-          applicable_days: shift.applicable_days,
-          company_id: shift.company_id
+          applicable_days: shift.applicable_days
         }))
         setDbShifts(formattedShifts)
       }

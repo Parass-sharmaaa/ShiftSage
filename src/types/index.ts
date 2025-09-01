@@ -4,6 +4,7 @@ export type UserRole =
   | "super_admin" 
   | "app_owner" 
   | "department_head" 
+  | "superintendent"
   | "plant_manager";
 
 export interface User {
@@ -103,7 +104,7 @@ export interface OvertimeReason {
   date_created?: string;
 }
 
-export type OvertimeStatus = "pending" | "approved" | "rejected" | "pending_vp_approval";
+export type OvertimeStatus = "pending" | "approved" | "rejected" | "pending_vp_approval" | "pending_dh_approval" | "pending_pm_approval";
 
 // Day types for new shift structure  
 export type DayNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7; // 1=Sun, 2=Mon, ..., 7=Sat

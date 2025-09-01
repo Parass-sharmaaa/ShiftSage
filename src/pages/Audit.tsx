@@ -51,10 +51,10 @@ const Audit = () => {
     return Array.isArray(userAuthDept) ? userAuthDept : [];
   }, [userAuthDept]);
   
-  // Only pass department if department_head and userDept has entries
+  // Only pass department if department_head, superintendent, or plant_manager and userDept has entries
   const { data: overtimeRecordsResponse, isLoading, error, refetch } = useDailyOvertimeRecords({ 
     companyId: companyId || '', // Empty string if undefined
-    department: userRole === 'department_head' && userDept.length > 0 ? userDept : undefined,
+    department: (userRole === 'department_head' || userRole === 'superintendent' || userRole === 'plant_manager') && userDept.length > 0 ? userDept : undefined,
     enabled: !!companyId // Only run query if companyId exists
   });
   
@@ -140,9 +140,9 @@ const Audit = () => {
           return false;
         }
       })
-      // Add department filtering for department_head
+      // Add department filtering for department_head and superintendent
       .filter((rec) => {
-        if (userRole === 'department_head' && userDept && userDept.length > 0) {
+        if ((userRole === 'department_head' || userRole === 'superintendent') && userDept && userDept.length > 0) {
           return userDept.includes(rec.department);
         }
         return true;

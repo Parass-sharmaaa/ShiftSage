@@ -71,7 +71,7 @@ export async function addOvertimeHours(record: OvertimeHourRecord) {
     if (error) throw error;
     
     return { success: true, data };
-  } catch {
+  } catch (error) {
     return { success: false, error };
   }
 }
@@ -81,7 +81,7 @@ export async function approveOvertimeHours(id: string, approverId?: string, appr
     const { data, error } = await supabase
       .from('overtime_requests')
       .update({
-        status: 'Approved',
+        status: 'approved',
         updated_at: new Date().toISOString(),
         approver_id: approverId,
         approver_name: approverName
@@ -92,7 +92,7 @@ export async function approveOvertimeHours(id: string, approverId?: string, appr
     if (error) throw error;
     
     return { success: true, data };
-  } catch {
+  } catch (error) {
     return { success: false, error };
   }
 }
@@ -102,7 +102,7 @@ export async function rejectOvertimeHours(id: string, approverId?: string, appro
     const { data, error } = await supabase
       .from('overtime_requests')
       .update({
-        status: 'Rejected',
+        status: 'rejected',
         updated_at: new Date().toISOString(),
         approver_id: approverId,
         approver_name: approverName,

@@ -71,9 +71,8 @@ export function useDailyOvertimeRecords({
         throw new Error('Company ID is required');
       }
       
-      try {
-        let query = supabase
-          .from('overtime_requests')
+      let query = supabase
+        .from('overtime_requests')
           .select(`
             id, 
             date, 
@@ -158,10 +157,6 @@ export function useDailyOvertimeRecords({
         });
         
         return { data: dailyRecords };
-      } catch (error) {
-        // Re-throw the error
-        throw error;
-      }
     },
     enabled: enabled && !!companyId,
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -209,9 +204,8 @@ export function useEmployees({
     queryFn: async () => {
       
       
-      try {
-        let query = supabase
-          .from('employees')
+      let query = supabase
+        .from('employees')
           .select('*', { count: 'exact' });
 
         // Apply server-side sorting
@@ -290,10 +284,6 @@ export function useEmployees({
           pageSize,
           totalPages: count ? Math.ceil(count / pageSize) : 0
         };
-      } catch (error) {
-        // Re-throw the error
-        throw error;
-      }
     },
     enabled,
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -324,9 +314,8 @@ export function useAllEmployees({
         throw new Error('Company ID is required');
       }
       
-      try {
-        let query = supabase
-          .from('employees')
+      let query = supabase
+        .from('employees')
           .select('*')
           .eq('company_id', companyId);
         
@@ -367,10 +356,6 @@ export function useAllEmployees({
           employee_id: emp.employee_id || ''
         }));
         return employees;
-      } catch (error) {
-        // Re-throw the error
-        throw error;
-      }
     },
     enabled: enabled && !!companyId,
     staleTime: 5 * 60 * 1000, // 5 minutes

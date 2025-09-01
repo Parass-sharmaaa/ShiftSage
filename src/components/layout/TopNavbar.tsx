@@ -21,6 +21,7 @@ export function TopNavbar({ pageTitle }: { pageTitle: string }) {
           {/* + New Overtime button for authorized roles */}
           {user && [
             'department_head',
+            'superintendent',
             'plant_manager',
             'super_admin',
             'app_owner',

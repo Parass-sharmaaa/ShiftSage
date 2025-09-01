@@ -3,9 +3,10 @@ import { render, screen, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import Analytics from '@/pages/Analytics';
-import { useAnalyticsData } from '@/contexts/overtime/hooks/useAnalyticsData';
-import { createMockUserProfile, createMockAuthContext } from '@/tests/helpers/testUtils';
-import { EmployeeStatus, ResidencyType, WorkerType } from '@/contexts/employees/EmployeesContext';
+// Unused imports removed to fix linting warnings
+// import { useAnalyticsData } from '@/contexts/overtime/hooks/useAnalyticsData';
+// import { createMockUserProfile, createMockAuthContext } from '@/tests/helpers/testUtils';
+// import { EmployeeStatus, ResidencyType, WorkerType } from '@/contexts/employees/EmployeesContext';
 
 // Create a test query client
 const createTestQueryClient = () => new QueryClient({

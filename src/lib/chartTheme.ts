@@ -166,7 +166,7 @@ export function getSemanticColor(type: 'success' | 'warning' | 'error' | 'info',
 /**
  * Get status color
  */
-export function getStatusColor(status: 'approved' | 'rejected' | 'pending', mode: ChartThemeMode = 'light'): string {
+export function getStatusColor(status: 'approved' | 'rejected' | 'pending' | 'pending_vp_approval' | 'pending_dh_approval' | 'pending_pm_approval', mode: ChartThemeMode = 'light'): string {
   const theme = getChartTheme(mode);
   return theme[status];
 }

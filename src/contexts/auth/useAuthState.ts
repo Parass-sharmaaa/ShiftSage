@@ -11,6 +11,17 @@ import { toast } from "sonner"
 // Check if we're in a test environment - function to allow dynamic checking
 const isTestEnvironment = () => process.env.NODE_ENV === 'test';
 
+/**
+ * ensure-profile function is now ONLY called from CompleteInvitePage.tsx
+ * when invited users complete their password setup.
+ * 
+ * FLOW:
+ * 1. Department Head triggers invite-superintendent (AssignRoleModal)
+ * 2. New Superintendent clicks invite link → CompleteInvitePage
+ * 3. User sets password → ensure-profile called → Profile created
+ * 4. User redirected to dashboard
+ */
+
 // Utility function to safely update state in tests - keeping for potential future use
 // const safeStateUpdate = (callback: () => void) => {
 //   if (isTestEnvironment()) {
@@ -118,6 +129,9 @@ export const useAuthState = (): [
                   }
                   const notifications = await fetchNotifications(userId);
                   setNotifications(notifications);
+                  
+                  // Don't call ensure-profile here - it's only for invited users completing setup
+                  // Regular users should already have profiles, invited users get them via CompleteInvitePage
                 }
               } catch (error) {
                 // Only log out if error is an auth/session error
@@ -129,6 +143,7 @@ export const useAuthState = (): [
                 }
               } finally {
                 setIsLoadingAuth(false);
+                
                 if (!isInitialAuthCheck && event === 'SIGNED_IN') {
                   toast.success('Logged in successfully', {
                     id: 'login-success'
@@ -179,6 +194,9 @@ export const useAuthState = (): [
                 }
                 const notifications = await fetchNotifications(userId);
                 setNotifications(notifications);
+                
+                // Don't call ensure-profile here - it's only for invited users completing setup
+                // Regular users should already have profiles, invited users get them via CompleteInvitePage
               }
             } catch (error) {
               if (error?.status === 401 || (typeof error?.message === 'string' && error?.message?.includes('auth'))) {

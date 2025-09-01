@@ -21,7 +21,7 @@ const ManagementPage = () => {
     employees,
     activeEmployees,
     inactiveEmployees,
-    employeesByDepartment,
+    // employeesByDepartment,
     isLoadingEmployees,
     employeesError,
     
@@ -56,11 +56,11 @@ const ManagementPage = () => {
   } = useEmployeeManagement();
 
   // ✅ NEW: Wrapper functions to handle the reason parameter expected by EmployeeDialogs
-  const handleDepartmentChangeWithReason = (userId: string, newDepartment: string, reason: string) => {
+  const handleDepartmentChangeWithReason = (userId: string, newDepartment: string) => {
     saveDepartmentChange(userId, newDepartment);
   };
 
-  const handleStatusChangeWithReason = (userId: string, newStatus: string, reason: string) => {
+  const handleStatusChangeWithReason = (userId: string, newStatus: string) => {
     saveStatusChange(userId, newStatus);
   };
 

@@ -6,7 +6,7 @@ import { FileQuestion } from "lucide-react";
 import { EmployeeModal } from "../EmployeeModal";
 
 interface EmployeesListProps {
-  users: User[];
+  users: Record<string, unknown>[];
   isLoading: boolean;
   canCreateUsers?: boolean;
   isNewUserDialogOpen?: boolean;
@@ -17,10 +17,10 @@ interface EmployeesListProps {
     toDate?: string;
   }) => Promise<void>;
   handleDepartmentChange: (userId: string, newDepartment: string) => void;
-  onViewProfile: (employee: User) => void;
-  onEdit: (employee: User) => void;
-  onViewOvertimeHistory: (employee: User) => void;
-  onChangeStatus: (employee: User) => void;
+  onViewProfile: (employee: Record<string, unknown>) => void;
+  onEdit: (employee: Record<string, unknown>) => void;
+  onViewOvertimeHistory: (employee: Record<string, unknown>) => void;
+  onChangeStatus: (employee: Record<string, unknown>) => void;
 }
 
 export function EmployeesList({
@@ -63,7 +63,7 @@ export function EmployeesList({
             mode="add"
             open={isNewUserDialogOpen}
             onOpenChange={setIsNewUserDialogOpen}
-            onSave={addEmployee}
+            onSave={(employeeData) => addEmployee?.(employeeData as Partial<Omit<User, 'id'>> & { email: string; name: string; role: string })}
           />
         )}
       </div>
@@ -80,6 +80,8 @@ export function EmployeesList({
       handleEditUser={onEdit}
       viewOvertimeHistory={onViewOvertimeHistory}
       openChangeStatusDialog={onChangeStatus}
+      // Pass read-only flag to hide action buttons
+      isReadOnly={!canCreateUsers}
     />
   );
 }

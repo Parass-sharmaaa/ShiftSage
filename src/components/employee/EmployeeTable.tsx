@@ -4,18 +4,19 @@ import { Button } from "@/components/ui/button";
 import { Badge, BadgeProps } from "@/components/ui/badge";
 import { Edit, MoreHorizontal, Clock, ToggleRight, User as UserIcon } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { User } from "@/types";
+
 import { DataTable, DataTableColumn } from "@/components/ui/DataTable";
 
 interface EmployeeTableProps {
   // ✅ NEW: Add data and loading props
-  data: User[];
+  data: Record<string, unknown>[];
   isLoading: boolean;
   handleDepartmentChange: (employeeId: string, newDepartment: string) => void;
-  viewEmployeeProfile: (employee: User) => void;
-  handleEditUser: (employee: User) => void;
-  viewOvertimeHistory: (employee: User) => void;
-  openChangeStatusDialog: (employee: User) => void;
+  viewEmployeeProfile: (employee: Record<string, unknown>) => void;
+  handleEditUser: (employee: Record<string, unknown>) => void;
+  viewOvertimeHistory: (employee: Record<string, unknown>) => void;
+  openChangeStatusDialog: (employee: Record<string, unknown>) => void;
+  isReadOnly?: boolean; // Hide action buttons when true
 }
 
 export const EmployeeTable = React.memo(function EmployeeTable({
@@ -25,7 +26,8 @@ export const EmployeeTable = React.memo(function EmployeeTable({
   viewEmployeeProfile,
   handleEditUser,
   viewOvertimeHistory,
-  openChangeStatusDialog
+  openChangeStatusDialog,
+  isReadOnly = false
 }: EmployeeTableProps) {
   // ✅ REMOVED: useAllEmployees hook - now using props
   // const { data: employees = [], isLoading, refetch } = useAllEmployees({ enabled: true });
@@ -50,7 +52,7 @@ export const EmployeeTable = React.memo(function EmployeeTable({
     }
   }, []);
 
-  const columns: DataTableColumn<User>[] = useMemo(() => [
+  const columns: DataTableColumn<Record<string, unknown>>[] = useMemo(() => [
     {
       key: 'name',
       header: 'Employee',
@@ -69,7 +71,7 @@ export const EmployeeTable = React.memo(function EmployeeTable({
               {String(value)}
             </span>
             <span className="text-sm text-muted-foreground truncate">
-              ID: {row.employee_id || `EMP-${row.id.slice(0, 8)}`}
+              ID: {String(row.employee_id) || `EMP-${String(row.id).slice(0, 8)}`}
             </span>
           </div>
         </div>
@@ -81,7 +83,7 @@ export const EmployeeTable = React.memo(function EmployeeTable({
       sortable: true,
       searchable: true,
       hidden: true, // Hide column from UI but keep it searchable
-      render: (value, row) => row.employee_id || `EMP-${row.id.slice(0, 8)}`
+      render: (value, row) => String(row.employee_id) || `EMP-${String(row.id).slice(0, 8)}`
     },
     {
       key: 'department',
@@ -123,7 +125,8 @@ export const EmployeeTable = React.memo(function EmployeeTable({
         );
       }
     },
-    {
+    // Only show Actions column if not in read-only mode
+    ...(isReadOnly ? [] : [{
       key: 'id',
       header: 'Actions',
       sortable: false,
@@ -158,8 +161,8 @@ export const EmployeeTable = React.memo(function EmployeeTable({
           </DropdownMenu>
         </div>
       )
-    }
-  ], [getInitials, getStatusBadge, viewEmployeeProfile, handleEditUser, viewOvertimeHistory, openChangeStatusDialog]);
+    }])
+  ], [getInitials, getStatusBadge, viewEmployeeProfile, handleEditUser, viewOvertimeHistory, openChangeStatusDialog, isReadOnly]);
 
   return (
     <div className="rounded-lg border bg-card">

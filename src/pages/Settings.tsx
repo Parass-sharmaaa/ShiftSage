@@ -6,6 +6,7 @@ import { CompanySettings } from "@/components/settings/CompanySettings"
 import { ShiftSettings } from "@/components/settings/ShiftSettings"
 import { DepartmentSettings } from "@/components/settings/departments/DepartmentSettings"
 import { HolidaySettings } from "@/components/settings/holidays/HolidaySettings"
+import { OvertimeReasonsSettings } from "@/components/settings/overtime-reasons"
 import UserManagementPage from "@/pages/UserManagement"
 
 const Settings = () => {
@@ -43,28 +44,34 @@ const Settings = () => {
         onValueChange={setActiveTab}
         className="w-full"
       >
-        <TabsList className="grid w-full max-w-md grid-cols-4 bg-background border border-border shadow-sm">
+        <TabsList className="grid w-full max-w-4xl grid-cols-5 bg-background border border-border shadow-sm gap-1 p-1">
           <TabsTrigger 
             value="organization" 
-            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm transition-all duration-200"
+            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm transition-all duration-200 text-sm px-3 py-2"
           >
             Organization
           </TabsTrigger>
           <TabsTrigger 
             value="departments" 
-            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm transition-all duration-200"
+            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm transition-all duration-200 text-sm px-3 py-2"
           >
             Departments
           </TabsTrigger>
           <TabsTrigger 
             value="holidays" 
-            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm transition-all duration-200"
+            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm transition-all duration-200 text-sm px-3 py-2"
           >
             Holidays
           </TabsTrigger>
           <TabsTrigger 
+            value="ot-reasons" 
+            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm transition-all duration-200 text-sm px-3 py-2"
+          >
+            OT Reasons
+          </TabsTrigger>
+          <TabsTrigger 
             value="access-control" 
-            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm transition-all duration-200"
+            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm transition-all duration-200 text-sm px-3 py-2"
           >
             Access Control
           </TabsTrigger>
@@ -83,6 +90,10 @@ const Settings = () => {
 
           <TabsContent value="holidays" className="space-y-6 mt-0">
             <HolidaySettings />
+          </TabsContent>
+
+          <TabsContent value="ot-reasons" className="space-y-6 mt-0">
+            <OvertimeReasonsSettings />
           </TabsContent>
 
           <TabsContent value="access-control" className="mt-0">

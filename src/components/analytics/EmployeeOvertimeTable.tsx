@@ -59,8 +59,8 @@ export function EmployeeOvertimeTable({
       // Find employee data using primary key match
       const employee = employees.find(e => e.id === req.employee_id);
       
-      // Use employee_id from request data as primary source
-      const businessEmployeeId = req.employee_id || 'Unknown';
+      // Use human-readable employee_id from employees table, fallback to UUID if not available
+      const businessEmployeeId = employee?.employee_id || req.employee_id || 'Unknown';
       
       // Use employee name from database if available, fallback to request data
       const employeeName = employee?.name || req.employee_name || 'Unknown';
@@ -194,7 +194,7 @@ export function EmployeeOvertimeTable({
       header: 'Hours Worked',
       sortable: true,
       searchable: false,
-      render: (value, row) => {
+      render: (value) => {
         const hours = Number(value);
         const colorScheme = getOvertimeColorScheme(hours);
         
@@ -248,7 +248,7 @@ export function EmployeeOvertimeTable({
       <DataTable
         data={employeeTableData}
         columns={columns}
-        title="Employee Overtime Data"
+        title="Employee Overtime Department"
         isLoading={isLoading}
         className={className}
         config={{

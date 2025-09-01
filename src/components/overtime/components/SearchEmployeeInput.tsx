@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, User2 } from "lucide-react";
@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { User, UserRole } from '@/types';
 import { useDebounce } from '@/hooks/useDebounce';
 import { EmployeeStatus, ResidencyType, WorkerType } from '@/contexts/employees/EmployeesContext';
+import { useAuth } from '@/contexts/auth';
 
 interface SearchEmployeeInputProps {
   value: string;
@@ -25,6 +26,7 @@ export function SearchEmployeeInput({
   disabled = false,
   hideLabel = false
 }: SearchEmployeeInputProps) {
+  const { user } = useAuth();
   const [search, setSearch] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -46,17 +48,24 @@ export function SearchEmployeeInput({
   };
 
   // Search employees when criteria met
-  const { data: employees, isLoading } = useQuery({
-    queryKey: ['employee-search-simple', debouncedSearch, userRole, userDepartment],
-    queryFn: async () => {
+  const { data: employees, isLoading } = useQuery<User[]>({
+    queryKey: ['employee-search-simple', debouncedSearch, userRole, userDepartment, user?.companyId, EmployeeStatus.ACTIVE],
+    queryFn: async (): Promise<User[]> => {
       let query = supabase
         .from('employees')
         .select('id, first_name, last_name, email, department, employee_id, position, company_id, status, shift, residency, worker_type')
-        .eq('status', EmployeeStatus.ACTIVE)
         .limit(15); // Keep it small for performance
 
+      // Company filtering - enforce for all roles
+      if (user?.companyId) {
+        query = query.eq('company_id', user.companyId);
+      }
+
+      // Status filtering - only show active employees
+      query = query.eq('status', EmployeeStatus.ACTIVE);
+
       // Department filtering
-      if (userRole === "department_head" && userDepartment?.length) {
+      if ((userRole === "department_head" || userRole === "superintendent" || userRole === "plant_manager") && userDepartment?.length) {
         query = query.in('department', userDepartment);
       }
 
@@ -93,7 +102,8 @@ export function SearchEmployeeInput({
       }));
     },
     enabled: shouldSearch(debouncedSearch),
-    staleTime: 5 * 60 * 1000
+    staleTime: 0, // No cache to ensure fresh data
+    gcTime: 0 // Don't cache results (renamed from cacheTime in newer React Query)
   });
 
   // Show dropdown only when focused and we have a searchable query, and not immediately after a selection
