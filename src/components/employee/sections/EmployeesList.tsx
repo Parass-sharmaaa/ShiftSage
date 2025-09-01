@@ -6,7 +6,7 @@ import { FileQuestion } from "lucide-react";
 import { EmployeeModal } from "../EmployeeModal";
 
 interface EmployeesListProps {
-  users: Record<string, unknown>[];
+  users: User[];
   isLoading: boolean;
   canCreateUsers?: boolean;
   isNewUserDialogOpen?: boolean;
@@ -17,10 +17,10 @@ interface EmployeesListProps {
     toDate?: string;
   }) => Promise<void>;
   handleDepartmentChange: (userId: string, newDepartment: string) => void;
-  onViewProfile: (employee: Record<string, unknown>) => void;
-  onEdit: (employee: Record<string, unknown>) => void;
-  onViewOvertimeHistory: (employee: Record<string, unknown>) => void;
-  onChangeStatus: (employee: Record<string, unknown>) => void;
+  onViewProfile: (employee: User) => void;
+  onEdit: (employee: User) => void;
+  onViewOvertimeHistory: (employee: User) => void;
+  onChangeStatus: (employee: User) => void;
 }
 
 export function EmployeesList({
@@ -63,7 +63,20 @@ export function EmployeesList({
             mode="add"
             open={isNewUserDialogOpen}
             onOpenChange={setIsNewUserDialogOpen}
-            onSave={(employeeData) => addEmployee?.(employeeData as Partial<Omit<User, 'id'>> & { email: string; name: string; role: string })}
+            onSave={(employeeData, shiftAssignment) => {
+              // Transform EmployeeFormData to the expected addEmployee format
+              const transformedData = {
+                name: employeeData.name,
+                email: employeeData.email,
+                department: employeeData.department,
+                position: employeeData.position,
+                residency: employeeData.residency,
+                workerType: employeeData.workerType,
+                employee_id: employeeData.employee_id,
+                role: 'employee' as const // Default role for new employees
+              };
+              return addEmployee?.(transformedData, shiftAssignment);
+            }}
           />
         )}
       </div>

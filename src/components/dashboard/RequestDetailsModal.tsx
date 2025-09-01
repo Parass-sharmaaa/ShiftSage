@@ -64,7 +64,8 @@ export function RequestDetailsModal({
     if (!requestDate) return dayTimeDeduction[0];
     
     const requestDay = new Date(requestDate).getDay();
-    const dayFormat = requestDay === 0 ? 1 : requestDay + 1; // Convert JS day to our format
+    // Convert JS day (0=Sunday, 1=Monday, ..., 6=Saturday) to our format (1=Sunday, 2=Monday, ..., 7=Saturday)
+    const dayFormat = requestDay + 1;
     
     return dayTimeDeduction.find(block => {
       return Array.isArray(block.day) 

@@ -5,6 +5,7 @@
  */
 import { useAuth } from "@/contexts/auth";
 import { useEmployees } from "@/hooks/useQueryHooks";
+import { User } from "@/types";
 import { Users, UserCheck, UserX } from "lucide-react";
 import { EmployeesList } from "@/components/employee/sections/EmployeesList";
 import { AssignRoleModal } from "@/components/employee/AssignRoleModal";
@@ -29,7 +30,7 @@ export default function DepartmentHeadEmployeesPage() {
   });
   
   // Transform data to match User interface for compatibility
-  const employees: Record<string, unknown>[] = (employeesData?.employees || []).map(emp => ({
+  const employees: User[] = (employeesData?.employees || []).map(emp => ({
     id: emp.id,
     name: emp.name || 'Unknown',
     email: emp.email || '',
