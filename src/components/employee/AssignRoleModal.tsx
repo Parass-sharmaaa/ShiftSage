@@ -95,20 +95,7 @@ export function AssignRoleModal({
         throw new Error('No valid session found. Please log in again.');
       }
 
-      const supabaseUrl = (globalThis as any).import?.meta?.env?.VITE_SUPABASE_URL;
-      const supabaseAnonKey = (globalThis as any).import?.meta?.env?.VITE_SUPABASE_ANON_KEY;
-      if (!supabaseUrl || !supabaseAnonKey) {
-        throw new Error('Supabase configuration not found');
-      }
-
-      const projectId = supabaseUrl.match(/https:\/\/([^.]+)\.supabase\.co/)?.[1];
-      if (!projectId) {
-        throw new Error('Invalid Supabase URL format');
-      }
-
-      const functionUrl = `https://${projectId}.functions.supabase.co/invite-superintendent`;
-
-      // Enhanced payload preparation with validation
+      // Build payload (same as before)
       const department = Array.isArray(selectedEmployee?.department) 
         ? selectedEmployee.department[0] || null
         : selectedEmployee?.department || null;
@@ -119,63 +106,46 @@ export function AssignRoleModal({
 
       const payload = {
         email: email.trim().toLowerCase(),
-        employee_name: selectedEmployee?.name?.trim() || selectedEmployee?.firstName || "",
-        first_name: selectedEmployee?.firstName?.trim() || null,
-        last_name: selectedEmployee?.lastName?.trim() || null,
-        department: department
+        employee_name: selectedEmployee?.name?.trim() || '',
+        first_name: selectedEmployee?.firstName?.trim() || "",
+        last_name: selectedEmployee?.lastName?.trim() || "",
+        department
       };
 
-      // Final validation before sending
       if (!payload.employee_name) {
-        throw new Error('Employee name is required. Please select a valid employee.');
+        throw new Error('Employee name is required');
       }
 
-      // Payload logging removed for production
+      // ✅ Use the Supabase client to call the Edge Function
+      const { data: responseData, error: invokeError } = await supabase.functions.invoke(
+        'invite-superintendent',
+        {
+          body: payload,
+          headers: {
+            // Supabase client will include the apikey internally; we add the bearer for your auth check
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        }
+      );
 
-      const response = await fetch(functionUrl, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${session.access_token}`,
-          'apikey': supabaseAnonKey,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload)
-      });
-
-      let responseData;
-      try {
-        responseData = await response.json();
-      } catch (parseError) {
-        console.error('Failed to parse response JSON:', parseError);
-        throw new Error(`Server returned invalid response (Status: ${response.status})`);
-      }
-
-      if (!response.ok) {
-        console.error('Edge function error:', { 
-          status: response.status, 
-          statusText: response.statusText, 
-          data: responseData 
-        });
+      if (invokeError) {
+        // normalize error with type safety
+        const status = (invokeError && 'status' in invokeError) ? invokeError.status as number : 500;
+        const message = (invokeError && 'message' in invokeError) ? invokeError.message as string : 'Failed to call function';
         
-        const errorMessage = responseData?.error || responseData?.message || `HTTP ${response.status}: ${response.statusText}`;
-        const details = responseData?.details;
-        
-        if (response.status === 409) {
+        if (status === 409) {
           throw new Error('A user with this email already exists. Please use a different email address.');
-        } else if (response.status === 403) {
+        } else if (status === 403) {
           throw new Error('You do not have permission to invite superintendents. Please contact your administrator.');
-        } else if (response.status === 400) {
-          throw new Error(details ? `${errorMessage}: ${details}` : errorMessage);
+        } else if (status === 400) {
+          throw new Error(message);
         } else {
-          throw new Error(errorMessage);
+          throw new Error(message);
         }
       }
 
-      // Success logging removed for production
       return { success: true, data: responseData };
-      
     } catch (error) {
-      console.error('Error calling invite-superintendent:', error);
       const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred';
       return { success: false, error: errorMessage };
     }
@@ -310,7 +280,7 @@ export function AssignRoleModal({
     }
   };
 
-  const isFormValid = selectedEmployee && email.trim() && Object.keys(errors).length === 0;
+  const isFormValid = !!selectedEmployee && !!email.trim() && Object.keys(errors).length === 0;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
