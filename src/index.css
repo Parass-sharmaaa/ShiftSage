@@ -60,6 +60,14 @@
     --chart-10: 204 70% 53%; /* Light blue */
     --chart-11: 210 14% 53%; /* Gray */
     --chart-12: 282 44% 47%; /* Dark purple */
+    --chart-13: 158 64% 52%; /* Green */
+    --chart-14: 32 95% 44%;  /* Orange */
+    --chart-15: 0 84% 60%;   /* Red */
+    --chart-16: 213 93% 68%; /* Blue */
+    --chart-17: 283 39% 53%; /* Purple */
+    --chart-18: 28 79% 52%;  /* Orange */
+    --chart-19: 210 22% 30%; /* Dark gray */
+    --chart-20: 168 76% 42%; /* Turquoise */
     
     /* Semantic chart colors for light mode */
     --chart-success: 158 64% 52%;    /* Green */
@@ -126,7 +134,15 @@
     --chart-9: 24 95% 64%;    /* Orange variant */
     --chart-10: 238 84% 77%;  /* Indigo */
     --chart-11: 173 80% 56%;  /* Teal */
-    --chart-12: 262 83% 70%;  /* Violet */
+    --chart-12: 212 80% 60%;  /* Vibrant blue */
+    --chart-13: 38 92% 50%;   /* Bright orange */
+    --chart-14: 142 71% 73%;  /* Bright green */
+    --chart-15: 300 90% 80%;  /* Bright pink/purple */
+    --chart-16: 188 100% 43%; /* Cyan/teal */
+    --chart-17: 258 90% 76%;  /* Purple */
+    --chart-18: 0 84% 70%;    /* Red */
+    --chart-19: 84 81% 56%;   /* Lime */
+    --chart-20: 24 95% 64%;   /* Orange variant */
     
     /* Semantic chart colors for dark mode */
     --chart-success: 142 71% 73%;    /* Green - vibrant */

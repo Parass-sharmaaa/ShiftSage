@@ -63,18 +63,22 @@ const OvertimeReasonDonutChart = forwardRef<OvertimeReasonDonutChartHandle, Over
     ref
   ) {
 
-  // Process overtime reason data from justification field
+  // Process overtime reason data from justification field (only approved requests)
   const reasonData = useMemo(() => {
     if (!requests?.length) return [];
 
-    const reasonCounts = requests.reduce((acc, request) => {
+    // Only process approved requests
+    const approvedRequests = requests.filter(req => req.status === 'approved');
+    if (!approvedRequests.length) return [];
+
+    const reasonCounts = approvedRequests.reduce((acc, request) => {
       const reason = categorizeReason(request.justification || 'Other');
       acc[reason] = (acc[reason] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
 
     // Calculate totals for percentages
-    const total = requests.length;
+    const total = approvedRequests.length;
     
     return Object.entries(reasonCounts)
       .filter(([, count]) => count > 0)
@@ -113,9 +117,9 @@ const OvertimeReasonDonutChart = forwardRef<OvertimeReasonDonutChartHandle, Over
     return config;
   }, [reasonData]);
 
-  // Calculate total requests for center label
-  const totalRequests = useMemo(() => {
-    return requests?.length || 0;
+  // Calculate approved requests for center label
+  const approvedRequests = useMemo(() => {
+    return requests?.filter(req => req.status === 'approved').length || 0;
   }, [requests]);
 
   // Handle CSV download
@@ -158,8 +162,8 @@ const OvertimeReasonDonutChart = forwardRef<OvertimeReasonDonutChartHandle, Over
           isLoading={isLoading}
           showLegend={true}
           showCenterLabel={true}
-          centerLabelValue={totalRequests.toString()}
-          centerLabelSubtext="Total Requests"
+          centerLabelValue={approvedRequests.toString()}
+          centerLabelSubtext="Approved Request"
           formatValue={(value) => `${value} requests`}
           height={288}
           className="flex items-center justify-center"
@@ -213,8 +217,8 @@ const OvertimeReasonDonutChart = forwardRef<OvertimeReasonDonutChartHandle, Over
               isLoading={isLoading}
               showLegend={true}
               showCenterLabel={true}
-              centerLabelValue={totalRequests.toString()}
-              centerLabelSubtext="Total Requests"
+              centerLabelValue={approvedRequests.toString()}
+              centerLabelSubtext="Approved Requests"
               formatValue={(value) => `${value} requests`}
               height={288}
               className="flex items-center justify-center"

@@ -192,6 +192,11 @@ const DashboardReports = () => {
                         requests={overtimeRequests || []}
                         title="Department Overtime Distribution"
                         isLoading={loading}
+                        filters={{
+                          timeRange: "30d",
+                          departments: [],
+                          statuses: []
+                        }}
                       />
                     </div>
                     <div className="mt-8">

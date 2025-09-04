@@ -195,6 +195,7 @@ export interface DashboardStats {
   rejectedRequests: number;
   totalHours: number;
   approvedHours: number;
+  weekOnWeekTrend?: number | null;
   totalHoursTrend?: number;
   approvalRateTrend?: number;
   pendingTrend?: number;

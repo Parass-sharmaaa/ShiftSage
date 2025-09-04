@@ -84,6 +84,11 @@ export function useDailyOvertimeRecords({
             approver_name,
             created_by_name,
             submitted_at,
+            justification,
+            overtime_reasons!justification(
+              main_title,
+              reason
+            ),
             employees!overtime_requests_employee_id_fkey(
               company_id,
               employee_id
@@ -123,6 +128,9 @@ export function useDailyOvertimeRecords({
           created_by_name: string;
           submitted_at: string | null;
           employee_display_id?: string; // Human-readable employee ID from employees table
+          justification: string | null;
+          reason_category: string | null;
+          reason: string | null;
         }
 
         const dailyRecords: { [date: string]: DailyOvertimeRecordEntry[] } = {};
@@ -142,6 +150,21 @@ export function useDailyOvertimeRecords({
             employeeDisplayId = employeeData.employee_id || 'Unknown';
           }
           
+          // Extract reason information from overtime_reasons relation
+          let reasonCategory = null;
+          let reason = null;
+          if (record.overtime_reasons) {
+            if (Array.isArray(record.overtime_reasons) && record.overtime_reasons.length > 0) {
+              // Handle array format (inner join)
+              reasonCategory = record.overtime_reasons[0].main_title || null;
+              reason = record.overtime_reasons[0].reason || null;
+            } else if (typeof record.overtime_reasons === 'object' && record.overtime_reasons !== null) {
+              // Handle object format (regular join)
+              reasonCategory = record.overtime_reasons.main_title || null;
+              reason = record.overtime_reasons.reason || null;
+            }
+          }
+          
           dailyRecords[date].push({
             date: record.date,
             employee_id: record.employee_id,
@@ -152,7 +175,10 @@ export function useDailyOvertimeRecords({
             approver_name: record.approver_name || '',
             created_by_name: record.created_by_name || '',
             submitted_at: record.submitted_at || null,
-            employee_display_id: employeeDisplayId
+            employee_display_id: employeeDisplayId,
+            justification: record.justification || null,
+            reason_category: reasonCategory,
+            reason: reason
           });
         });
         
