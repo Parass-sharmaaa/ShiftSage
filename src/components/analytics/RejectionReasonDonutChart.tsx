@@ -175,7 +175,7 @@ const RejectionReasonDonutChart = forwardRef<RejectionReasonDonutChartHandle, Re
           showLegend={true}
           showCenterLabel={true}
           centerLabelValue={totalRejections.toString()}
-          centerLabelSubtext="Total Rejections"
+          centerLabelSubtext="Rejected Request"
           formatValue={(value) => `${value} rejections`}
           height={288}
           className="flex items-center justify-center"
@@ -230,7 +230,7 @@ const RejectionReasonDonutChart = forwardRef<RejectionReasonDonutChartHandle, Re
               showLegend={true}
               showCenterLabel={true}
               centerLabelValue={totalRejections.toString()}
-              centerLabelSubtext="Total Rejections"
+              centerLabelSubtext="Rejected Requests"
               formatValue={(value) => `${value} rejections`}
               height={288}
               className="flex items-center justify-center"

@@ -87,78 +87,7 @@ export const useDataRetrieval = (
     );
   };
   
-  const getDashboardStats = () => {
-    if (!user) {
-      return null;
-    }
-
-    // Always calculate stats for current month, regardless of filters
-    const today = new Date();
-    const currentMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-    const currentMonthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59, 999);
-    
-    // Filter requests for current month only
-    const currentMonthRequests = overtimeRequests.filter(req => {
-      if (!req.date) return false;
-      const reqDate = new Date(req.date);
-      return reqDate >= currentMonthStart && reqDate <= currentMonthEnd;
-    });
-
-    // Determine which requests to show based on role
-    let relevantRequests = currentMonthRequests;
-    
-    if (user.role?.toLowerCase() === 'department_head' && user.department && user.department.length > 0) {
-      // Department head should only see requests from their department(s)
-      relevantRequests = currentMonthRequests.filter(req => 
-        user.department?.includes(req.department) // req.department is string
-      );
-    } else if (!['super_admin', 'hr'].includes(user.role?.toLowerCase() || '')) {
-      // Other roles see only their own requests
-      relevantRequests = currentMonthRequests.filter(req => req.employee_id === user.id);
-    }
-    // super_admin and hr will see all current month requests (relevantRequests remains unfiltered)
-    
-    // If there are no requests yet, return zeros without mock/sample data
-    if (relevantRequests.length === 0) {
-      return {
-        totalRequests: 0,
-        pendingRequests: 0,
-        approvedRequests: 0,
-        rejectedRequests: 0,
-        totalHours: 0,
-        approvedHours: 0
-      };
-    }
-    
-    // Calculate actual stats from real data
-    const totalRequests = relevantRequests.length;
-    const pendingRequests = relevantRequests.filter(req => 
-      req.status === 'pending' || req.status === 'pending_vp_approval'
-    ).length;
-    const approvedRequests = relevantRequests.filter(req => 
-      req.status === 'approved'
-    ).length;
-    const rejectedRequests = relevantRequests.filter(req => 
-      req.status === 'rejected'
-    ).length;
-    
-    // Calculate hours (only from approved requests)
-    const approvedHours = relevantRequests
-      .filter(req => req.status === 'approved')
-      .reduce((sum, req) => sum + (req.hours || 0), 0);
-    const totalHours = approvedHours; // Total hours shows only approved hours
-    
-    const result = {
-      totalRequests,
-      pendingRequests,
-      approvedRequests,
-      rejectedRequests,
-      totalHours,
-      approvedHours
-    };
-    
-    return result;
-  };
+  // ✅ REMOVED: getDashboardStats - now handled by consolidated analytics utils
   
   const getDepartmentEmployees = async (departmentId: string): Promise<User[]> => {
     try {
@@ -236,7 +165,6 @@ export const useDataRetrieval = (
     getUserRequests,
     getPendingRequests,
     getDepartmentRequests,
-    getDashboardStats,
     getDepartmentEmployees,
     getAllEmployees
   };

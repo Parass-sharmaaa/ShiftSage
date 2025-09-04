@@ -73,13 +73,9 @@ const PendingRequests = () => {
         // For HR, no department constraint - they can see all requests
         if (user?.role === 'hr') {
           return (
-            // 1. Department Head requests: status 'pending' and not requiring VP approval
-            (req.created_by_role?.toLowerCase() === 'department_head' && 
-             hasStatusOf(req.status, ['pending']) &&
-             !req.vp_approval_required) ||
-            // 2. Superintendent requests: status 'pending_pm_approval' (approved by DH, needs PM approval)
+            // HR now only sees Superintendent requests with 'pending_dh_approval' status
             (req.created_by_role?.toLowerCase() === 'superintendent' && 
-             hasStatusOf(req.status, ['pending_pm_approval']))
+             hasStatusOf(req.status, ['pending_dh_approval']))
           );
         }
         

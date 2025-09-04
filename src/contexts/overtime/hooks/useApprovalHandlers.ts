@@ -103,8 +103,8 @@ export function useApprovalHandlers(
           toast.error("You don't have permission to approve this request");
           return false;
         }
-      } else if (user.role === 'plant_manager' || user.role === 'hr') {
-        // Plant manager and HR can approve pending_pm_approval (from superintendent workflow)
+      } else if (user.role === 'plant_manager') {
+        // Plant manager can approve pending_pm_approval (from superintendent workflow)
         // or legacy pending requests from department heads
         const canApprove = (request.status === 'pending_pm_approval') ||
                           (request.created_by_role === 'department_head' && 
@@ -116,6 +116,17 @@ export function useApprovalHandlers(
           return false;
         }
         nextStatus = 'approved';
+      } else if (user.role === 'hr') {
+        // HR can only approve superintendent requests with pending_dh_approval status
+        // and changes status to pending_pm_approval (takes over Department Head role)
+        const canApprove = (request.status === 'pending_dh_approval' && 
+                           request.created_by_role?.toLowerCase() === 'superintendent');
+        
+        if (!canApprove) {
+          toast.error("You don't have permission to approve this request");
+          return false;
+        }
+        nextStatus = 'pending_pm_approval';
       } else if (user.role === 'super_admin') {
         // Super admin can approve:
         // 1. pending_vp_approval requests (VP threshold exceeded)
@@ -154,7 +165,11 @@ export function useApprovalHandlers(
       
       // Show success message based on next status
       if (nextStatus === 'pending_pm_approval') {
-        toast.success("Request approved. Sent to Plant Manager for final approval.");
+        if (user.role === 'hr') {
+          toast.success("Request approved by HR. Sent to Plant Manager for final approval.");
+        } else {
+          toast.success("Request approved. Sent to Plant Manager for final approval.");
+        }
       } else if (nextStatus === 'approved') {
         toast.success("Request approved successfully");
       } else {

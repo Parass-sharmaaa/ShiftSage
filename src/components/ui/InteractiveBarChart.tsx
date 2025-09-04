@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { BarChart, Bar, XAxis, YAxis } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, TooltipProps } from 'recharts';
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import {
@@ -36,6 +36,9 @@ export interface InteractiveBarChartProps {
   isLoading?: boolean;
   dateFormatter?: (value: string) => string;
   tooltipLabelFormatter?: (value: string) => string;
+  tooltipFormatter?: (value: any, name: string, entry: any) => [string, string] | null;
+  customTooltip?: React.ReactElement;
+  customLegend?: React.ReactElement;
   stacked?: boolean;
   hideLabel?: boolean;
 }
@@ -79,6 +82,9 @@ export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = ({
   isLoading = false,
   dateFormatter = defaultDateFormatter,
   tooltipLabelFormatter = defaultTooltipLabelFormatter,
+  tooltipFormatter,
+  customTooltip,
+  customLegend,
   stacked = true,
   hideLabel = false,
 }) => {
@@ -133,31 +139,38 @@ export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = ({
               tickFormatter={(value) => `${value}`}
             />
             <ChartTooltip 
-              content={
+              content={customTooltip ? customTooltip : (
                 <ChartTooltipContent 
                   hideLabel={hideLabel}
                   labelFormatter={tooltipLabelFormatter}
+                  formatter={tooltipFormatter}
                 />
-              } 
+              )} 
             />
-            {showLegend && <ChartLegend content={<ChartLegendContent />} />}
-            {dataKeys.map((key, index) => (
-              <Bar
-                key={key}
-                dataKey={key}
-                stackId={stacked ? "a" : undefined}
-                fill={`var(--color-${key})`}
-                radius={
-                  stacked 
-                    ? index === 0 
-                      ? [0, 0, 4, 4] 
-                      : index === dataKeys.length - 1 
-                        ? [4, 4, 0, 0] 
-                        : [0, 0, 0, 0]
-                    : [4, 4, 0, 0]
-                }
-              />
-            ))}
+            {showLegend && <ChartLegend content={customLegend ? customLegend : <ChartLegendContent />} />}
+            {dataKeys.map((key, index) => {
+              // Get color from chart config, fallback to CSS custom property
+              const colorFromConfig = config[key]?.color;
+              const fillColor = colorFromConfig || `var(--color-${key})`;
+              
+              return (
+                <Bar
+                  key={key}
+                  dataKey={key}
+                  stackId={stacked ? "a" : undefined}
+                  fill={fillColor}
+                  radius={
+                    stacked 
+                      ? index === 0 
+                        ? [0, 0, 4, 4] 
+                        : index === dataKeys.length - 1 
+                          ? [4, 4, 0, 0] 
+                          : [0, 0, 0, 0]
+                      : [4, 4, 0, 0]
+                  }
+                />
+              );
+            })}
           </BarChart>
         </ChartContainer>
       )}

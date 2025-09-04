@@ -1,4 +1,5 @@
-import React, { useMemo, forwardRef, useImperativeHandle } from 'react';
+import * as React from 'react';
+import { useMemo, forwardRef, useImperativeHandle } from 'react';
 import { OvertimeRequest } from "@/types";
 import { TrendingUp } from "lucide-react";
 ;

@@ -18,39 +18,61 @@ export const useRequestsFetching = (
   // Function to fetch requests directly from the database
   const fetchRequestsFromDB = async () => {
     try {
-      const { data, error } = await supabase
+      // Use pagination to fetch all data, not just 1000 rows
+      const baseQuery = supabase
         .from('overtime_requests')
         .select(`
           *,
-          overtime_reasons!justification(
-            main_title,
-            reason
-          )
+          employees!overtime_requests_employee_id_fkey(first_name, last_name, department, company_id),
+          overtime_reasons!justification(main_title, reason)
         `)
-        .order('submitted_at', { ascending: false })
+        .order('date', { ascending: false });
       
-      if (error) {
-        return
+      // Fetch all data in chunks to bypass 1000 row limit
+      const allData: any[] = [];
+      let offset = 0;
+      const chunkSize = 1000;
+      
+      while (true) {
+        const { data: chunkData, error: chunkError } = await baseQuery.range(offset, offset + chunkSize - 1);
+        
+        if (chunkError) {
+          return;
+        }
+        
+        if (!chunkData || chunkData.length === 0) {
+          break; // No more data to fetch
+        }
+        
+        allData.push(...chunkData);
+        
+        if (chunkData.length < chunkSize) {
+          break; // Last chunk, we've got all data
+        }
+        
+        offset += chunkSize;
       }
+      
+      const data = allData;
       
       if (data) {
         // Transform data to include justification_text
         const transformedData = data.map(request => ({
           ...request,
-          justification_text: (() => {
-            // Extract justification text - prioritize reason column
-            if (request.overtime_reasons) {
-              if (Array.isArray(request.overtime_reasons) && request.overtime_reasons.length > 0) {
-                // Handle array format (inner join)
-                return request.overtime_reasons[0].reason || request.overtime_reasons[0].main_title || 'Unknown reason';
-              } else if (typeof request.overtime_reasons === 'object' && request.overtime_reasons !== null) {
-                // Handle object format (regular join)
-                const reasonObj = request.overtime_reasons as OvertimeReason;
-                return reasonObj.reason || reasonObj.main_title || 'Unknown reason';
-              }
+                  justification_text: (() => {
+          // Extract justification text - prioritize main_title column
+          if (request.overtime_reasons) {
+            if (Array.isArray(request.overtime_reasons) && request.overtime_reasons.length > 0) {
+              // Handle array format (inner join)
+              return request.overtime_reasons[0].main_title || request.overtime_reasons[0].reason || 'Unknown reason';
+            } else if (typeof request.overtime_reasons === 'object' && request.overtime_reasons !== null) {
+              // Handle object format (regular join)
+              const reasonObj = request.overtime_reasons as OvertimeReason;
+              return reasonObj.main_title || reasonObj.reason || 'Unknown reason';
             }
-            return 'Unknown reason';
-          })()
+          }
+          return 'Unknown reason';
+        })()
         }))
         setOvertimeRequests(transformedData)
       }

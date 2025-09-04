@@ -1,4 +1,4 @@
-import React, { useState, useMemo, forwardRef, useImperativeHandle } from 'react';
+import React, { useMemo, forwardRef, useImperativeHandle } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { OvertimeRequest } from "@/types";
 import { TrendingUp } from "lucide-react";
@@ -7,15 +7,8 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import ExportButton from "@/components/ui/ExportButton";
 import InteractiveBarChart from "@/components/ui/InteractiveBarChart";
-import { TimeRangeOption } from "@/lib/chartTheme";
 import { ChartConfig } from "@/components/ui/chart";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { TooltipProps } from "recharts";
 
 interface DashboardFilters {
   timeRange: string;
@@ -28,22 +21,101 @@ interface DepartmentTrendlineChartProps {
   title?: string;
   isLoading?: boolean;
   standalone?: boolean;
-  filters?: DashboardFilters;
+  filters: DashboardFilters; // Make filters required
 }
 
 interface DepartmentTrendlineChartHandle {
   download: () => void;
 }
 
-const timeRangeOptions: TimeRangeOption[] = [
-  { value: "7d", label: "Last 7 days", days: 7 },
-  { value: "30d", label: "Last 30 days", days: 30 },
-  { value: "90d", label: "Last 3 months", days: 90 },
-  { value: "365d", label: "Last year", days: 365 },
-  { value: "calendar_month", label: "Current Month", days: 30 },
-  { value: "last_calendar_month", label: "Last Month", days: 30 },
-  { value: "all", label: "All Time", days: 0 },
-];
+// Custom legend component for department trend chart
+const CustomDepartmentLegend = ({ payload }: { payload?: any[] }) => {
+  if (!payload?.length) {
+    return null;
+  }
+
+  // Sort by value (count) and take top 10
+  const sortedPayload = payload
+    .filter(item => typeof item.value === 'number' && item.value > 0)
+    .sort((a, b) => (b.value as number) - (a.value as number));
+  
+  const top10 = sortedPayload.slice(0, 10);
+  const remainingCount = sortedPayload.length - 10;
+
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-1 px-1 py-1 max-w-full">
+      {top10.map((item) => {
+        return (
+          <div
+            key={item.value}
+            className="flex items-center gap-1 text-[10px]"
+          >
+            <div
+              className="h-1.5 w-1.5 shrink-0 rounded-[1px]"
+              style={{ backgroundColor: item.color }}
+            />
+            <span className="text-muted-foreground truncate max-w-[60px]" title={item.value}>
+              {String(item.value).length > 8 ? String(item.value).substring(0, 8) + '...' : item.value}
+            </span>
+          </div>
+        );
+      })}
+      {remainingCount > 0 && (
+        <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+          <div className="h-1.5 w-1.5 shrink-0 rounded-[1px] bg-muted-foreground/30" />
+          <span>+{remainingCount}</span>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Custom tooltip component for department trend chart
+const CustomDepartmentTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
+  if (!active || !payload || payload.length === 0) {
+    return null;
+  }
+
+  // Filter out departments with value <= 0 and sort by value (descending)
+  const validPayloads = payload
+    .filter(item => typeof item.value === 'number' && item.value > 0)
+    .sort((a, b) => (b.value as number) - (a.value as number));
+
+  if (validPayloads.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="rounded-lg border border-border bg-background p-3 shadow-lg z-[60] min-w-[200px]">
+      <div className="font-semibold text-sm mb-2 text-center border-b pb-1">
+        {label}
+      </div>
+      <div className="space-y-1">
+        {validPayloads.map((item, index) => {
+          // Get color from the item's payload or use a fallback
+          const color = item.payload?.fill || item.color || `hsl(var(--chart-${(index % 20) + 1}))`;
+          return (
+            <div key={item.dataKey} className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <div 
+                  className="w-3 h-3 rounded-full flex-shrink-0 border border-border/20" 
+                  style={{ backgroundColor: color }}
+                />
+                <span className="text-sm text-left truncate font-medium">
+                  {item.name}
+                </span>
+              </div>
+              <span className="text-sm font-mono font-semibold text-right flex-shrink-0 text-foreground">
+                {typeof item.value === 'number' ? item.value.toLocaleString() : '0'}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 
 const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, DepartmentTrendlineChartProps>(
   function DepartmentTrendlineChart(
@@ -56,10 +128,8 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
     },
     ref
   ) {
-  const [timeRange, setTimeRange] = useState("30d");
-  
-  // Use filters.timeRange when available (dashboard mode), otherwise use internal state (standalone mode)
-  const effectiveTimeRange = filters?.timeRange || timeRange;
+  // Always use the passed filters (no internal state)
+  const effectiveTimeRange = filters?.timeRange || '30d';
 
   // Process data for the chart
   const { chartData, departments, chartConfig, hasData } = useMemo(() => {
@@ -97,7 +167,7 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
       },
     };
 
-    // Add departments to config with colors
+    // Add departments to config with colors - ensure no repetition
     const chartColors = [
       "hsl(var(--chart-1))",
       "hsl(var(--chart-2))", 
@@ -106,9 +176,25 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
       "hsl(var(--chart-5))",
       "hsl(var(--chart-6))",
       "hsl(var(--chart-7))",
+      "hsl(var(--chart-8))",
+      "hsl(var(--chart-9))",
+      "hsl(var(--chart-10))",
+      "hsl(var(--chart-11))",
+      "hsl(var(--chart-12))",
+      "hsl(var(--chart-13))",
+      "hsl(var(--chart-14))",
+      "hsl(var(--chart-15))",
+      "hsl(var(--chart-16))",
+      "hsl(var(--chart-17))",
+      "hsl(var(--chart-18))",
+      "hsl(var(--chart-19))",
+      "hsl(var(--chart-20))",
     ];
 
-    uniqueDepartments.forEach((dept, index) => {
+    // Sort departments alphabetically for consistent color assignment
+    const sortedDepartments = [...uniqueDepartments].sort();
+    
+    sortedDepartments.forEach((dept, index) => {
       config[dept] = {
         label: dept,
         color: chartColors[index % chartColors.length],
@@ -141,7 +227,13 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
         startDate.setFullYear(today.getFullYear() - 1, 0, 1); // 1 year ago
       }
     } else if (effectiveTimeRange === "365d") {
-      startDate.setDate(startDate.getDate() - 365 + 1);
+      // Last year - January 1st of last year to December 31st of last year
+      startDate.setFullYear(today.getFullYear() - 1, 0, 1);
+      endDate.setFullYear(today.getFullYear() - 1, 11, 31);
+    } else if (effectiveTimeRange === "1y") {
+      // Last year - January 1st of last year to December 31st of last year
+      startDate.setFullYear(today.getFullYear() - 1, 0, 1);
+      endDate.setFullYear(today.getFullYear() - 1, 11, 31);
     } else if (effectiveTimeRange === "calendar_month") {
       // Current calendar month (1st to last day)
       startDate.setDate(1);
@@ -149,11 +241,12 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
     } else if (effectiveTimeRange === "last_calendar_month") {
       // Previous calendar month - Set start to 1st day and end to last day of previous month
       startDate.setMonth(startDate.getMonth() - 1, 1);
-      endDate.setDate(0); // This correctly sets to last day of previous month
+      endDate.setMonth(endDate.getMonth(), 0); // Set to last day of previous month
     } else {
-      const selectedOption = timeRangeOptions.find(opt => opt.value === effectiveTimeRange);
-      if (selectedOption) {
-        startDate.setDate(startDate.getDate() - selectedOption.days + 1);
+      // Handle numeric time ranges (7d, 30d, 90d)
+      const days = parseInt(effectiveTimeRange.replace('d', ''));
+      if (!isNaN(days)) {
+        startDate.setDate(startDate.getDate() - days + 1);
       } else {
         startDate.setDate(startDate.getDate() - 90); // Default to 90 days
       }
@@ -193,12 +286,13 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
       
       return date >= startDate && date <= endDate;
     });
+
     
     // Process filtered requests
     filteredRequests.forEach(req => {
       const date = new Date(req.date);
-      // For very long ranges (all, 365d), aggregate monthly to keep dataset small
-      const isLongRange = effectiveTimeRange === 'all' || effectiveTimeRange === '365d';
+      // For very long ranges (all, 365d, 1y), aggregate monthly to keep dataset small
+      const isLongRange = effectiveTimeRange === 'all' || effectiveTimeRange === '365d' || effectiveTimeRange === '1y';
       const dateKey = isLongRange
         ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
         : date.toISOString().split('T')[0];
@@ -217,7 +311,7 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
 
     // Generate complete range with all dates/months - ONLY within the selected range
     const completeData: Array<Record<string, string | number>> = [];
-    const isLongRange = effectiveTimeRange === 'all' || effectiveTimeRange === '365d';
+    const isLongRange = effectiveTimeRange === 'all' || effectiveTimeRange === '365d' || effectiveTimeRange === '1y';
     const isCalendarMonth = effectiveTimeRange === 'calendar_month' || effectiveTimeRange === 'last_calendar_month';
     
     if (isLongRange) {
@@ -343,9 +437,9 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
         config={chartConfig}
         dataKeys={departments}
         dateKey="date"
-        timeRangeOptions={timeRangeOptions}
+        timeRangeOptions={[]}
         defaultTimeRange="90d"
-        onTimeRangeChange={setTimeRange}
+        onTimeRangeChange={() => {}}
         height={320}
         showTimeRangeSelector={false} // We'll handle this in the header
         showLegend={true}
@@ -354,13 +448,34 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
         emptyStateSubMessage="Submit and approve overtime requests to see department trends"
         stacked={true}
         hideLabel={false}
+        customTooltip={<CustomDepartmentTooltip />}
+        customLegend={<CustomDepartmentLegend />}
       />
     </div>
   );
 
   // Render with or without Card container based on standalone prop
   if (standalone) {
-    return chartContent;
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-row items-center justify-between gap-4">
+          <h3 className="text-xl font-bold text-left">{title}</h3>
+          <ExportButton onClick={handleDownload} disabled={!hasData || isLoading} />
+        </div>
+        {chartContent}
+        {topDepartment && topDepartment.growth > 0 && (
+          <div className="flex-col items-start gap-2 text-sm">
+            <div className="flex gap-2 font-medium leading-none">
+              {topDepartment.department} shows highest growth trend
+              <TrendingUp className="h-4 w-4" />
+            </div>
+            <div className="leading-none text-muted-foreground">
+              Showing overtime trends across {departments.length} departments for {effectiveTimeRange}
+            </div>
+          </div>
+        )}
+      </div>
+    );
   }
 
   return (
@@ -370,23 +485,6 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
           {title}
         </CardTitle>
         <div className="flex items-center gap-2 ml-auto">
-          {!standalone && !filters && (
-            <Select value={timeRange} onValueChange={setTimeRange}>
-              <SelectTrigger
-                className="w-[160px] rounded-lg"
-                aria-label="Select time range"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl">
-                {timeRangeOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value} className="rounded-lg">
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
           <ExportButton onClick={handleDownload} disabled={!hasData || isLoading} />
         </div>
       </CardHeader>
