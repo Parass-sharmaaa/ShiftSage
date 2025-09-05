@@ -1,6 +1,12 @@
 # CHANGELOG
 
-## [2025-01-27] - Chart Color Fix and Dashboard Performance Optimization
+## [2025-09-05] - Trend Calculation Bug Fix and Chart Color Fix
+
+### Fixed
+- **🐛 TRENDS**: Fixed critical bug where trend calculations (month-over-month percentages) were not respecting department filtering
+- **📊 ROLE-BASED FILTERING**: Department heads, superintendents, and plant managers now see trends only for their assigned departments instead of all departments
+- **🎯 ACCURACY**: Total requests card "vs last month" percentage now correctly reflects department-specific data for role-based users
+- **🎨 CHARTS**: Fixed overtime reasons chart to display colors for different reasons by updating InteractiveBarChart to properly use colors from chart configuration
 
 ### Fixed
 - **🎨 CHARTS**: Fixed overtime reasons chart to display colors for different reasons by updating InteractiveBarChart to properly use colors from chart configuration

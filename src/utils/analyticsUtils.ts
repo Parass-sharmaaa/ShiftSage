@@ -127,8 +127,8 @@ export const filterOvertimeRequests = (
       return false;
     }
 
-    // User role filtering
-    if (user?.role === 'department_head' && user.department?.length) {
+    // User role filtering - Only HR and super_admin see all departments
+    if ((user?.role === 'department_head' || user?.role === 'superintendent' || user?.role === 'plant_manager') && user.department?.length) {
       return user.department.includes(req.department || '');
     }
 
@@ -153,7 +153,7 @@ export const filterCurrentMonthRequests = (
     
     const isCurrentMonth = reqDate >= start && reqDate <= end;
     
-    if (user?.role === 'department_head' && user.department?.length) {
+    if ((user?.role === 'department_head' || user?.role === 'superintendent' || user?.role === 'plant_manager') && user.department?.length) {
       return isCurrentMonth && user.department.includes(req.department || '');
     }
     
@@ -436,7 +436,7 @@ export const processAnalyticsData = (
   const currentMonthRequests = filterCurrentMonthRequests(requests, user);
   const dashboardStats = calculateDashboardStats(requests, user);
   const departmentData = processDepartmentData(filteredRequests, employees);
-  const trends = calculateTrends(requests);
+  const trends = calculateTrends(filteredRequests);
 
   // Add week-on-week trend to dashboard stats
   if (dashboardStats) {
