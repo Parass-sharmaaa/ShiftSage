@@ -11,13 +11,14 @@ import RejectionReasonDonutChart from "@/components/analytics/RejectionReasonDon
 import EmployeeOvertimeTable from "@/components/analytics/EmployeeOvertimeTable";
 import DashboardFilters, { DashboardFilters as FilterType } from "@/components/dashboard/DashboardFilters";
 import { useConsolidatedAnalytics } from "@/hooks/useConsolidatedAnalytics";
+import { TimeRange } from "@/types/enums";
 import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const Index = () => {
   // Filter state
   const [currentFilters, setCurrentFilters] = useState<FilterType>({
-    timeRange: "30d",
+    timeRange: TimeRange.THIRTY_DAYS,
     departments: [],
     statuses: []
   });
@@ -56,7 +57,7 @@ const Index = () => {
   // Simple filters check
   const hasActiveFilters = currentFilters.departments.length > 0 || 
                           currentFilters.statuses.length > 0 ||
-                          currentFilters.timeRange !== "30d";
+                          currentFilters.timeRange !== TimeRange.THIRTY_DAYS;
 
   // Extract data from consolidated analytics
   const totalRequestsMonth = dashboardStats?.totalRequests ?? null;

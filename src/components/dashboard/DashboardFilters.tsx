@@ -25,6 +25,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { ChevronDown, RefreshCw } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useDebounce } from "@/hooks/useDebounce"
+import { TimeRange, OvertimeStatus, UserRole } from "@/types/enums"
 
 export interface DashboardFiltersProps {
   onFiltersChange: (filters: DashboardFilters) => void
@@ -41,9 +42,9 @@ export interface DashboardFilters {
 
 const statusOptions = [
   { value: "all", label: "All Statuses" },
-  { value: "approved", label: "Approved" },
-  { value: "rejected", label: "Rejected" },
-  { value: "pending", label: "Pending" },
+  { value: OvertimeStatus.APPROVED, label: "Approved" },
+  { value: OvertimeStatus.REJECTED, label: "Rejected" },
+  { value: OvertimeStatus.PENDING, label: "Pending" },
 ]
 
 export default function DashboardFilters({ 
@@ -54,7 +55,7 @@ export default function DashboardFilters({
 }: DashboardFiltersProps) {
   // Single state for filters that apply immediately
   const [filters, setFilters] = useState<DashboardFilters>({
-    timeRange: "30d",
+    timeRange: TimeRange.THIRTY_DAYS,
     departments: [],
     statuses: []
   })
@@ -103,7 +104,7 @@ export default function DashboardFilters({
 
   const handleReset = () => {
     setFilters({
-      timeRange: "30d",
+      timeRange: TimeRange.THIRTY_DAYS,
       departments: [],
       statuses: []
     })
@@ -113,7 +114,7 @@ export default function DashboardFilters({
     return (
       filters.departments.length > 0 || 
       filters.statuses.length > 0 ||
-      filters.timeRange !== "30d"
+      filters.timeRange !== TimeRange.THIRTY_DAYS
     )
   }
 
@@ -151,13 +152,13 @@ export default function DashboardFilters({
                 <SelectValue placeholder="Select range" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="calendar_month">Calendar Month</SelectItem>
-                <SelectItem value="last_calendar_month">Last Calendar Month</SelectItem>
-                <SelectItem value="7d">Last 7 days</SelectItem>
-                <SelectItem value="30d">Last 30 days</SelectItem>
-                <SelectItem value="90d">Last 3 months</SelectItem>
-                <SelectItem value="365d">Last year</SelectItem>
-                <SelectItem value="all">All time</SelectItem>
+                <SelectItem value={TimeRange.CALENDAR_MONTH}>Calendar Month</SelectItem>
+                <SelectItem value={TimeRange.LAST_CALENDAR_MONTH}>Last Calendar Month</SelectItem>
+                <SelectItem value={TimeRange.SEVEN_DAYS}>Last 7 days</SelectItem>
+                <SelectItem value={TimeRange.THIRTY_DAYS}>Last 30 days</SelectItem>
+                <SelectItem value={TimeRange.NINETY_DAYS}>Last 3 months</SelectItem>
+                <SelectItem value={TimeRange.THREE_SIXTY_FIVE_DAYS}>Last year</SelectItem>
+                <SelectItem value={TimeRange.ALL}>All time</SelectItem>
               </SelectContent>
             </Select>
           </div>

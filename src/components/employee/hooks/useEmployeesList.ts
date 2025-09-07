@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react"
 import { toast } from "sonner";
 import { UserRole, User } from "@/types";
+import { UserRole as UserRoleEnum } from "@/types/enums";
 import { useAuth } from "@/contexts/auth"
 import { EmployeeStatus, ResidencyType, WorkerType } from '@/contexts/employees/EmployeesContext';
 
@@ -32,9 +33,9 @@ export function useEmployeesList() {
   // Use department filter based on user role
   // If HR user has multiple departments, this will use the first one for filtering.
   // If all departments for an HR user should be considered, this logic or the underlying useEmployees hook would need changes.
-  const departmentFilter = user?.role === "hr" && Array.isArray(user.department) && user.department.length > 0 
+  const departmentFilter = user?.role === UserRoleEnum.HR && Array.isArray(user.department) && user.department.length > 0 
     ? user.department[0] 
-    : (user?.role === "hr" && typeof user.department === 'string' ? user.department : undefined);
+    : (user?.role === UserRoleEnum.HR && typeof user.department === 'string' ? user.department : undefined);
   
   // Use React Query hook for efficient, cached data fetching
   const { 
@@ -61,7 +62,7 @@ export function useEmployeesList() {
     };
   }) || [];
 
-  const canCreateEmployees = user && ["app_owner", "super_admin", "hr"].includes(user.role);
+  const canCreateEmployees = user && [UserRoleEnum.APP_OWNER, UserRoleEnum.SUPER_ADMIN, UserRoleEnum.HR].includes(user.role);
 
   const handleDepartmentChange = useCallback(async (userId: string, newDepartment: string) => {
     try {

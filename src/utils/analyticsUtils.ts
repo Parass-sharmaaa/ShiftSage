@@ -1,4 +1,5 @@
 import { OvertimeRequest, User, DashboardStats } from '@/types';
+import { OvertimeStatus, UserRole } from '@/types/enums';
 
 /**
  * Centralized analytics utilities to eliminate redundant calculations
@@ -188,27 +189,29 @@ export const calculateDashboardStats = (
   
   // Role-specific pending requests calculation
   let pendingRequests = 0;
-  if (user?.role === 'hr') {
-    // HR only sees superintendent requests with pending_dh_approval status
-    pendingRequests = currentMonthRequests.filter(req => 
-      req.status === 'pending_dh_approval' && 
-      req.created_by_role?.toLowerCase() === 'superintendent'
-    ).length;
-  } else {
-    // Other roles see all pending requests
-    pendingRequests = currentMonthRequests.filter(req => 
-      req.status === 'pending' || req.status === 'pending_vp_approval' || req.status === 'pending_dh_approval'
-    ).length;
-  }
+      if (user?.role === UserRole.HR) {
+      // HR only sees superintendent requests with pending_dh_approval status
+      pendingRequests = currentMonthRequests.filter(req => 
+        req.status === OvertimeStatus.PENDING_DH_APPROVAL && 
+        req.created_by_role?.toLowerCase() === UserRole.SUPERINTENDENT
+      ).length;
+    } else {
+      // Other roles see all pending requests
+      pendingRequests = currentMonthRequests.filter(req => 
+        req.status === OvertimeStatus.PENDING || 
+        req.status === OvertimeStatus.PENDING_VP_APPROVAL || 
+        req.status === OvertimeStatus.PENDING_DH_APPROVAL
+      ).length;
+    }
   const approvedRequests = currentMonthRequests.filter(req => 
-    req.status === 'approved'
+    req.status === OvertimeStatus.APPROVED
   ).length;
   const rejectedRequests = currentMonthRequests.filter(req => 
-    req.status === 'rejected'
+    req.status === OvertimeStatus.REJECTED
   ).length;
   
   const totalHours = currentMonthRequests
-    .filter(req => req.status === 'approved')
+    .filter(req => req.status === OvertimeStatus.APPROVED)
     .reduce((sum, req) => sum + (req.hours || 0), 0);
 
   return {

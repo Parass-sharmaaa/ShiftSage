@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Area, AreaChart, XAxis, YAxis } from 'recharts';
 import { motion } from "framer-motion";
+import { TimeRange } from "@/types/enums";
 import { cn } from "@/lib/utils";
 import {
   ChartConfig,
@@ -39,9 +40,9 @@ export interface InteractiveAreaChartProps {
 }
 
 const defaultTimeRangeOptions: TimeRangeOption[] = [
-  { value: "7d", label: "Last 7 days", days: 7 },
-  { value: "30d", label: "Last 30 days", days: 30 },
-  { value: "90d", label: "Last 3 months", days: 90 },
+  { value: TimeRange.SEVEN_DAYS, label: "Last 7 days", days: 7 },
+  { value: TimeRange.THIRTY_DAYS, label: "Last 30 days", days: 30 },
+  { value: TimeRange.NINETY_DAYS, label: "Last 3 months", days: 90 },
 ];
 
 const defaultDateFormatter = (value: string) => {
@@ -66,7 +67,7 @@ export const InteractiveAreaChart: React.FC<InteractiveAreaChartProps> = ({
   dataKeys,
   dateKey = "date",
   timeRangeOptions = defaultTimeRangeOptions,
-  defaultTimeRange = "90d",
+  defaultTimeRange = TimeRange.NINETY_DAYS,
   onTimeRangeChange,
   height = 320,
   showTimeRangeSelector = true,

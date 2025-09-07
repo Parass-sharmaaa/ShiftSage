@@ -8,6 +8,7 @@ import DailyOvertimeDepartmentTable from "@/components/reports/DailyOvertimeDepa
 import OvertimeReasonsBarChart from "@/components/analytics/OvertimeReasonsBarChart"
 import OvertimeReasonsLeaderboard from "@/components/analytics/OvertimeReasonsLeaderboard"
 import { DatePicker } from 'antd';
+import { TimeRange } from "@/types/enums";
 import 'antd/dist/reset.css';
 import dayjs from 'dayjs';
 import {
@@ -193,7 +194,7 @@ const DashboardReports = () => {
                         title="Department Overtime Distribution"
                         isLoading={loading}
                         filters={{
-                          timeRange: "30d",
+                          timeRange: TimeRange.THIRTY_DAYS,
                           departments: [],
                           statuses: []
                         }}

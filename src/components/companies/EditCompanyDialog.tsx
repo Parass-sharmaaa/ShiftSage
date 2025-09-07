@@ -12,6 +12,7 @@ import { Company } from "@/types";
 import { CompanyForm, CompanyFormData } from "./CompanyForm"
 ;
 import { UserRole } from "@/types";
+import { UserRole as UserRoleEnum } from "@/types/enums";
 
 interface EditCompanyDialogProps {
   company: Company | null;
@@ -35,7 +36,7 @@ export const EditCompanyDialog = ({
         name: company.name,
         contact_person: company.contact_person || "",
         contact_email: company.contact_email || "",
-        contact_role: (company.contact_role || "app_owner") as UserRole,
+        contact_role: (company.contact_role || UserRoleEnum.APP_OWNER) as UserRole,
         domains: company.domains || [],
       });
     }

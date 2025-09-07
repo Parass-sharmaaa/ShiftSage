@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/tabs"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAuth } from "@/contexts/auth"
+import { OvertimeStatus, TimeRange, UserRole as UserRoleEnum } from "@/types/enums"
 
 const MyRequests = () => {
   const { user } = useAuth()
@@ -17,10 +18,10 @@ const MyRequests = () => {
   const { getUserRequests, loading } = useOvertime()
   
   const allRequests = getUserRequests()
-  const pendingRequests = allRequests.filter(request => request.status === 'pending')
-  const approvedRequests = allRequests.filter(request => request.status === 'approved')
-  const rejectedRequests = allRequests.filter(request => request.status === 'rejected')
-  const pendingVpRequests = allRequests.filter(request => request.status === 'pending_vp_approval')
+  const pendingRequests = allRequests.filter(request => request.status === OvertimeStatus.PENDING)
+  const approvedRequests = allRequests.filter(request => request.status === OvertimeStatus.APPROVED)
+  const rejectedRequests = allRequests.filter(request => request.status === OvertimeStatus.REJECTED)
+  const pendingVpRequests = allRequests.filter(request => request.status === OvertimeStatus.PENDING_VP_APPROVAL)
   
   return (
     <div className="space-y-6">
@@ -46,13 +47,13 @@ const MyRequests = () => {
                   {allRequests.length}
                 </span>
               </TabsTrigger>
-              <TabsTrigger value="pending">
+              <TabsTrigger value={OvertimeStatus.PENDING}>
                 Pending
                 <span className="ml-2 rounded-full bg-status-pending/10 text-status-pending px-2 py-0.5 text-xs">
                   {pendingRequests.length}
                 </span>
               </TabsTrigger>
-              {user?.role === 'department_head' && (
+              {user?.role === UserRoleEnum.DEPARTMENT_HEAD && (
                 <TabsTrigger value="pending_vp">
                   Pending by VP
                   <span className="ml-2 rounded-full bg-purple-100 text-purple-700 px-2 py-0.5 text-xs">
@@ -60,13 +61,13 @@ const MyRequests = () => {
                   </span>
                 </TabsTrigger>
               )}
-              <TabsTrigger value="approved">
+              <TabsTrigger value={OvertimeStatus.APPROVED}>
                 Approved
                 <span className="ml-2 rounded-full bg-status-approved/10 text-status-approved px-2 py-0.5 text-xs">
                   {approvedRequests.length}
                 </span>
               </TabsTrigger>
-              <TabsTrigger value="rejected">
+              <TabsTrigger value={OvertimeStatus.REJECTED}>
                 Rejected
                 <span className="ml-2 rounded-full bg-status-rejected/10 text-status-rejected px-2 py-0.5 text-xs">
                   {rejectedRequests.length}
@@ -82,7 +83,7 @@ const MyRequests = () => {
                 isLoading={loading} 
               />
             </TabsContent>
-            <TabsContent value="pending">
+            <TabsContent value={OvertimeStatus.PENDING}>
               <RequestTable 
                 requests={pendingRequests} 
                 title="My Pending Requests" 
@@ -100,7 +101,7 @@ const MyRequests = () => {
                 />
               </TabsContent>
             )}
-            <TabsContent value="approved">
+            <TabsContent value={OvertimeStatus.APPROVED}>
               <RequestTable 
                 requests={approvedRequests} 
                 title="My Approved Requests" 
@@ -108,7 +109,7 @@ const MyRequests = () => {
                 isLoading={loading} 
               />
             </TabsContent>
-            <TabsContent value="rejected">
+            <TabsContent value={OvertimeStatus.REJECTED}>
               <RequestTable 
                 requests={rejectedRequests} 
                 title="My Rejected Requests" 

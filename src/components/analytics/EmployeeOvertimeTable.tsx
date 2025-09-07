@@ -8,6 +8,7 @@ import { useEmployees } from '@/contexts/employees/EmployeesContext'
 import { getOvertimeColorScheme, getBadgeClasses, getRowColor } from '@/utils/overtimeColorCoding'
 import { OvertimeColorLegend } from '@/components/ui/OvertimeColorLegend'
 import { useTheme } from "next-themes"
+import { Theme } from "@/types/enums"
 
 export interface EmployeeOvertimeRow extends Record<string, unknown> {
   employeeName: string
@@ -31,7 +32,7 @@ export function EmployeeOvertimeTable({
 }: EmployeeOvertimeTableProps) {
   const { employees } = useEmployees()
   const { resolvedTheme } = useTheme()
-  const isDarkMode = resolvedTheme === "dark"
+  const isDarkMode = resolvedTheme === Theme.DARK
 
   // Group by employee and month
   const employeeTableData = useMemo<EmployeeOvertimeRow[]>(() => {

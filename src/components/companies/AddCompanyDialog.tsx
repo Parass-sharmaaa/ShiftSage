@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Building, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Company } from "@/types";
+import { UserRole as UserRoleEnum } from "@/types/enums";
 import { CompanyForm, CompanyFormData } from "./CompanyForm";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 ;
@@ -24,7 +25,7 @@ const DEFAULT_COMPANY_DATA: CompanyFormData = {
   name: "",
   contact_person: "",
   contact_email: "",
-  contact_role: "app_owner",
+  contact_role: UserRoleEnum.APP_OWNER,
   contact_phone: "",
   address: "",
   domains: [],

@@ -1,4 +1,6 @@
 
+import { OvertimeStatus } from "@/types/enums";
+
 // Mock data for employee overtime history
 export const overtimeHistory = [
   {
@@ -6,7 +8,7 @@ export const overtimeHistory = [
     date: "2025-03-29",
     hours: 4.5,
     reason: "Production deadline",
-    status: "approved",
+    status: OvertimeStatus.APPROVED,
     approvedBy: "Sarah Williams",
     approvedDate: "2025-03-28",
   },
@@ -15,7 +17,7 @@ export const overtimeHistory = [
     date: "2025-03-22",
     hours: 3,
     reason: "Inventory count",
-    status: "approved",
+    status: OvertimeStatus.APPROVED,
     approvedBy: "Sarah Williams",
     approvedDate: "2025-03-21",
   },
@@ -24,7 +26,7 @@ export const overtimeHistory = [
     date: "2025-03-15",
     hours: 2.5,
     reason: "Equipment maintenance",
-    status: "approved",
+    status: OvertimeStatus.APPROVED,
     approvedBy: "Sarah Williams",
     approvedDate: "2025-03-14",
   },
@@ -33,7 +35,7 @@ export const overtimeHistory = [
     date: "2025-03-08",
     hours: 5,
     reason: "Special order processing",
-    status: "approved",
+    status: OvertimeStatus.APPROVED,
     approvedBy: "Sarah Williams",
     approvedDate: "2025-03-07",
   },
@@ -42,7 +44,7 @@ export const overtimeHistory = [
     date: "2025-03-01",
     hours: 3.5,
     reason: "Month-end reporting",
-    status: "approved",
+    status: OvertimeStatus.APPROVED,
     approvedBy: "Sarah Williams",
     approvedDate: "2025-02-28",
   },
@@ -51,7 +53,7 @@ export const overtimeHistory = [
     date: "2025-02-22",
     hours: 2,
     reason: "Training new employees",
-    status: "approved",
+    status: OvertimeStatus.APPROVED,
     approvedBy: "Sarah Williams",
     approvedDate: "2025-02-21",
   },
@@ -60,7 +62,7 @@ export const overtimeHistory = [
     date: "2025-02-15",
     hours: 4,
     reason: "System upgrade",
-    status: "approved",
+    status: OvertimeStatus.APPROVED,
     approvedBy: "Sarah Williams",
     approvedDate: "2025-02-14",
   },

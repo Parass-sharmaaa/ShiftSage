@@ -35,6 +35,7 @@ import CompleteInvitePage from "./pages/auth/complete-invite/CompleteInvitePage"
 // Register import removed as registration functionality is disabled
 import { AuthProvider } from "./contexts/auth"; 
 import { AuthGuard } from "./components/auth/AuthGuard";
+import { UserRole as UserRoleEnum } from "./types/enums";
 
 // Error components
 import NotFound from "./components/common/NotFound";
@@ -95,18 +96,18 @@ function App() {
 
             <Route path="request/:requestId" element={<RequestDetails />} />
             <Route path="approve/:requestId" element={
-              <AuthGuard allowedRoles={['department_head', 'plant_manager', 'hr', 'super_admin']}>
+              <AuthGuard allowedRoles={[UserRoleEnum.DEPARTMENT_HEAD, UserRoleEnum.PLANT_MANAGER, UserRoleEnum.HR, UserRoleEnum.SUPER_ADMIN]}>
                 <ApproveRequest />
               </AuthGuard>
             } />
             <Route path="reject/:requestId" element={
-              <AuthGuard allowedRoles={['department_head', 'plant_manager', 'hr', 'super_admin']}>
+              <AuthGuard allowedRoles={[UserRoleEnum.DEPARTMENT_HEAD, UserRoleEnum.PLANT_MANAGER, UserRoleEnum.HR, UserRoleEnum.SUPER_ADMIN]}>
                 <RejectRequest />
               </AuthGuard>
             } />
 
             <Route path="my-requests" element={
-              <AuthGuard allowedRoles={['employee', 'department_head', 'superintendent', 'plant_manager', 'hr']}>
+              <AuthGuard allowedRoles={[UserRoleEnum.EMPLOYEE, UserRoleEnum.DEPARTMENT_HEAD, UserRoleEnum.SUPERINTENDENT, UserRoleEnum.PLANT_MANAGER, UserRoleEnum.HR]}>
                 <MyRequests />
               </AuthGuard>
             } />
@@ -115,24 +116,24 @@ function App() {
             
             {/* Routes requiring specific roles */}
             <Route path="employees" element={
-              <AuthGuard allowedRoles={['hr', 'super_admin', 'app_owner']}>
+              <AuthGuard allowedRoles={[UserRoleEnum.HR, UserRoleEnum.SUPER_ADMIN, UserRoleEnum.APP_OWNER]}>
                 <EmployeeManagement />
               </AuthGuard>
             } />
             <Route path="department-employees" element={
-              <AuthGuard allowedRoles={['department_head', 'superintendent']}>
+              <AuthGuard allowedRoles={[UserRoleEnum.DEPARTMENT_HEAD, UserRoleEnum.SUPERINTENDENT]}>
                 <DepartmentHeadEmployeesPage />
               </AuthGuard>
             } />
             <Route path="update-shifts" element={
-              <AuthGuard allowedRoles={['hr', 'super_admin']}>
+              <AuthGuard allowedRoles={[UserRoleEnum.HR, UserRoleEnum.SUPER_ADMIN]}>
                 <UpdateShiftsPage />
               </AuthGuard>
             } />
             <Route path="overtime-requests" element={<OvertimeRequests />} />
             <Route path="audit" element={<Audit />} />
             <Route path="reports" element={
-              <AuthGuard allowedRoles={['hr', 'super_admin']}>
+              <AuthGuard allowedRoles={[UserRoleEnum.HR, UserRoleEnum.SUPER_ADMIN]}>
                 <Reports />
               </AuthGuard>
             } />
@@ -140,17 +141,17 @@ function App() {
             
             {/* App owner specific routes */}
             <Route path="companies" element={
-              <AuthGuard allowedRoles={['app_owner']}>
+              <AuthGuard allowedRoles={[UserRoleEnum.APP_OWNER]}>
                 <Companies />
               </AuthGuard>
             } />
             <Route path="impersonate" element={
-              <AuthGuard allowedRoles={['app_owner']}>
+              <AuthGuard allowedRoles={[UserRoleEnum.APP_OWNER]}>
                 <ImpersonateUsers />
               </AuthGuard>
             } />
             <Route path="users" element={
-              <AuthGuard allowedRoles={['super_admin']}>
+              <AuthGuard allowedRoles={[UserRoleEnum.SUPER_ADMIN]}>
                 <UserManagement />
               </AuthGuard>
             } />

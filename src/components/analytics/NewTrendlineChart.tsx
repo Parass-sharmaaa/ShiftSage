@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import ExportButton from "@/components/ui/ExportButton";
 import InteractiveBarChart from "@/components/ui/InteractiveBarChart";
 import { ChartConfig } from "@/components/ui/chart";
+import { TimeRange } from "@/types/enums";
 import { TooltipProps } from "recharts";
 
 interface DashboardFilters {
@@ -220,7 +221,7 @@ const OvertimeReasonsChart = forwardRef<OvertimeReasonsChartHandle, OvertimeReas
     let endDate = new Date(today);
     
     // Handle dashboard filter values or component's own time range
-    if (effectiveTimeRange === "all") {
+    if (effectiveTimeRange === TimeRange.ALL) {
       // For "all", dynamically find the earliest date from actual data
       if (approvedRequests.length > 0) {
         // Filter out requests with invalid dates before calculating minimum
@@ -239,19 +240,19 @@ const OvertimeReasonsChart = forwardRef<OvertimeReasonsChartHandle, OvertimeReas
         // Fallback to a reasonable default if no data
         startDate.setFullYear(today.getFullYear() - 1, 0, 1); // 1 year ago
       }
-    } else if (effectiveTimeRange === "365d") {
+    } else if (effectiveTimeRange === TimeRange.THREE_SIXTY_FIVE_DAYS) {
       // Last year - January 1st of last year to December 31st of last year
       startDate.setFullYear(today.getFullYear() - 1, 0, 1);
       endDate.setFullYear(today.getFullYear() - 1, 11, 31);
-    } else if (effectiveTimeRange === "1y") {
+    } else if (effectiveTimeRange === TimeRange.ONE_YEAR) {
       // Last year - January 1st of last year to December 31st of last year
       startDate.setFullYear(today.getFullYear() - 1, 0, 1);
       endDate.setFullYear(today.getFullYear() - 1, 11, 31);
-    } else if (effectiveTimeRange === "calendar_month") {
+    } else if (effectiveTimeRange === TimeRange.CALENDAR_MONTH) {
       // Current calendar month (1st to last day)
       startDate.setDate(1);
       endDate.setDate(endDate.getDate()); // Keep end date as today
-    } else if (effectiveTimeRange === "last_calendar_month") {
+    } else if (effectiveTimeRange === TimeRange.LAST_CALENDAR_MONTH) {
       // Previous calendar month - Set start to 1st day and end to last day of previous month
       startDate.setMonth(startDate.getMonth() - 1, 1);
       endDate.setMonth(endDate.getMonth(), 0); // Set to last day of previous month
@@ -453,7 +454,7 @@ const OvertimeReasonsChart = forwardRef<OvertimeReasonsChartHandle, OvertimeReas
         dataKeys={dataKeys}
         dateKey="date"
         timeRangeOptions={[]}
-        defaultTimeRange="90d"
+        defaultTimeRange={TimeRange.NINETY_DAYS}
         onTimeRangeChange={() => {}}
         height={320}
         showTimeRangeSelector={false} // We'll handle this in the header
