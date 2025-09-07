@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button"
+import { OvertimeStatus } from "@/types/enums"
 
 interface OvertimeFilterTabsProps {
   activeTab: string;
@@ -16,22 +17,22 @@ export function OvertimeFilterTabs({ activeTab, setActiveTab }: OvertimeFilterTa
         All Requests
       </Button>
       <Button 
-        variant={activeTab === "pending" ? "default" : "ghost"}
-        onClick={() => setActiveTab("pending")}
+        variant={activeTab === OvertimeStatus.PENDING ? "default" : "ghost"}
+        onClick={() => setActiveTab(OvertimeStatus.PENDING)}
         className="rounded-md flex-1"
       >
         Pending
       </Button>
       <Button 
-        variant={activeTab === "approved" ? "default" : "ghost"}
-        onClick={() => setActiveTab("approved")}
+        variant={activeTab === OvertimeStatus.APPROVED ? "default" : "ghost"}
+        onClick={() => setActiveTab(OvertimeStatus.APPROVED)}
         className="rounded-md flex-1"
       >
         Approved
       </Button>
       <Button 
-        variant={activeTab === "rejected" ? "default" : "ghost"}
-        onClick={() => setActiveTab("rejected")}
+        variant={activeTab === OvertimeStatus.REJECTED ? "default" : "ghost"}
+        onClick={() => setActiveTab(OvertimeStatus.REJECTED)}
         className="rounded-md flex-1"
       >
         Rejected

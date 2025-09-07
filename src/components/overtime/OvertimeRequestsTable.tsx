@@ -18,6 +18,7 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu"
 import { UserRole, User } from "@/types"
+import { OvertimeStatus, UserRole as UserRoleEnum } from "@/types/enums"
 import { ExtendedOvertimeRequest } from "@/types/supabase-types"
 import { Link } from "react-router-dom"
 
@@ -90,11 +91,11 @@ const RequestRow = memo(({
         <div className="flex justify-center">
           <Badge 
             variant={
-              request.status === "approved" ? "default" : 
-              request.status === "rejected" ? "destructive" : 
+              request.status === OvertimeStatus.APPROVED ? "default" : 
+              request.status === OvertimeStatus.REJECTED ? "destructive" : 
               "outline"
             }
-            className={request.status === "approved" ? "bg-green-500 hover:bg-green-600" : ""}
+            className={request.status === OvertimeStatus.APPROVED ? "bg-green-500 hover:bg-green-600" : ""}
           >
             {formatStatus(request.status)}
           </Badge>

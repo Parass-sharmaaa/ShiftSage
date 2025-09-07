@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react"
 import { useAuth } from "@/contexts/auth"
 import { OvertimeRequest, User } from "@/types"
+import { UserRole as UserRoleEnum } from "@/types/enums"
 import { supabase } from "@/integrations/supabase/client"
 
 import { toast } from "sonner"
@@ -145,7 +146,7 @@ export const useOvertimeBase = () => {
         firstName: emp.first_name,
         lastName: emp.last_name,
         department: emp.department,
-        role: emp.role || "employee",
+        role: emp.role || UserRoleEnum.EMPLOYEE,
         position: emp.position,
         workerType: emp.worker_type,
         shift: emp.shift,
@@ -199,7 +200,7 @@ export const useOvertimeBase = () => {
         firstName: emp.first_name,
         lastName: emp.last_name,
         department: emp.department,
-        role: emp.role || "employee",
+        role: emp.role || UserRoleEnum.EMPLOYEE,
         position: emp.position,
         workerType: emp.worker_type,
         shift: emp.shift,
@@ -244,7 +245,7 @@ export const useOvertimeBase = () => {
         firstName: emp.first_name,
         lastName: emp.last_name,
         department: emp.department,
-        role: emp.role || "employee",
+        role: emp.role || UserRoleEnum.EMPLOYEE,
         position: emp.position,
         workerType: emp.worker_type,
         shift: emp.shift,

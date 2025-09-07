@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/auth';
 import { toast } from 'sonner';
 import { UserRole } from '@/types';
+import { UserRole as UserRoleEnum } from '@/types/enums';
 import { adminPasswordResetService } from '@/services/adminPasswordResetService';
 import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
 
@@ -51,7 +52,7 @@ export function useUserManagement() {
       
       const transformedUsers: SystemUser[] = (data || []).map(profile => {
         // Only department heads should have specific departments assigned
-        const isDepartmentHead = profile.role === "department_head";
+        const isDepartmentHead = profile.role === UserRoleEnum.DEPARTMENT_HEAD;
         const userDepartment = isDepartmentHead 
           ? (Array.isArray(profile.department) ? profile.department.join(', ') : (profile.department || ''))
           : '';

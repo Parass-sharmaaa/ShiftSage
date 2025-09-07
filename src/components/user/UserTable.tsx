@@ -11,6 +11,7 @@ import {
 import { Badge, BadgeProps } from "@/components/ui/badge";
 import { Edit, MoreHorizontal, ToggleRight, User as UserIcon, Key, Crown, Shield, Settings } from "lucide-react";
 import { SystemUser } from "@/pages/user/hooks/useUserManagement";
+import { UserRole as UserRoleEnum } from "@/types/enums";
 import { DataTable, DataTableColumn } from "@/components/ui/DataTable";
 
 interface UserTableProps {
@@ -54,31 +55,31 @@ export const UserTable = React.memo(function UserTable({
   // Enhanced role formatting with icons
   const getRoleDisplay = (role: string): { label: string; icon: React.ReactNode; color: string } => {
     switch (role) {
-      case "department_head":
+      case UserRoleEnum.DEPARTMENT_HEAD:
         return { 
           label: "Department Head", 
           icon: <Crown className="h-3 w-3" />, 
           color: "text-blue-600" 
         };
-      case "plant_manager":
+      case UserRoleEnum.PLANT_MANAGER:
         return { 
           label: "Plant Manager", 
           icon: <Shield className="h-3 w-3" />, 
           color: "text-purple-600" 
         };
-      case "hr":
+      case UserRoleEnum.HR:
         return { 
           label: "HR", 
           icon: <UserIcon className="h-3 w-3" />, 
           color: "text-green-600" 
         };
-      case "super_admin":
+      case UserRoleEnum.SUPER_ADMIN:
         return { 
           label: "Super Admin", 
           icon: <Settings className="h-3 w-3" />, 
           color: "text-orange-600" 
         };
-      case "app_owner":
+      case UserRoleEnum.APP_OWNER:
         return { 
           label: "App Owner", 
           icon: <Crown className="h-3 w-3" />, 

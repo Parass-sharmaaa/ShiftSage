@@ -1,11 +1,9 @@
-export type UserRole = 
-  | "employee" 
-  | "hr" 
-  | "super_admin" 
-  | "app_owner" 
-  | "department_head" 
-  | "superintendent"
-  | "plant_manager";
+// Import the enums from enums file
+import { UserRole as UserRoleEnum, OvertimeStatus as OvertimeStatusEnum } from './enums';
+
+// Keep the type aliases for backward compatibility
+export type UserRole = UserRoleEnum;
+export type OvertimeStatus = OvertimeStatusEnum;
 
 export interface User {
   id: string;
@@ -106,7 +104,6 @@ export interface OvertimeReason {
   date_created?: string;
 }
 
-export type OvertimeStatus = "pending" | "approved" | "rejected" | "pending_vp_approval" | "pending_dh_approval" | "pending_pm_approval";
 
 // Day types for new shift structure  
 export type DayNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7; // 1=Sun, 2=Mon, ..., 7=Sat

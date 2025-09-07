@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TimeRangeOption, filterChartDataByDateRange } from "@/lib/chartTheme";
+import { TimeRange } from "@/types/enums";
 
 export interface InteractiveBarChartProps {
   data: Array<Record<string, string | number>>;
@@ -44,9 +45,9 @@ export interface InteractiveBarChartProps {
 }
 
 const defaultTimeRangeOptions: TimeRangeOption[] = [
-  { value: "7d", label: "Last 7 days", days: 7 },
-  { value: "30d", label: "Last 30 days", days: 30 },
-  { value: "90d", label: "Last 3 months", days: 90 },
+  { value: TimeRange.SEVEN_DAYS, label: "Last 7 days", days: 7 },
+  { value: TimeRange.THIRTY_DAYS, label: "Last 30 days", days: 30 },
+  { value: TimeRange.NINETY_DAYS, label: "Last 3 months", days: 90 },
 ];
 
 const defaultDateFormatter = (value: string) => {
@@ -71,7 +72,7 @@ export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = ({
   dataKeys,
   dateKey = "date",
   timeRangeOptions = defaultTimeRangeOptions,
-  defaultTimeRange = "90d",
+  defaultTimeRange = TimeRange.NINETY_DAYS,
   onTimeRangeChange,
   height = 320,
   showTimeRangeSelector = true,

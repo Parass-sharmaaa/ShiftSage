@@ -8,6 +8,7 @@ import {
 import { PieChart } from "lucide-react"
 import { DepartmentComparison } from "@/types"
 import { useAuth } from "@/contexts/auth"
+import { UserRole as UserRoleEnum } from "@/types/enums"
 import ExportButton from "@/components/ui/ExportButton"
 import DonutChart, { DonutChartData } from "@/components/ui/DonutChart"
 
@@ -42,7 +43,7 @@ const DepartmentComparisonChart = forwardRef<DepartmentComparisonChartHandle, De
 
     // Filter departments based on user role
     let filteredData = data;
-    if (user?.role === "department_head" && user.department && Array.isArray(user.department)) {
+    if (user?.role === UserRoleEnum.DEPARTMENT_HEAD && user.department && Array.isArray(user.department)) {
       filteredData = data.filter(dept => user.department.includes(dept.department));
     }
 
