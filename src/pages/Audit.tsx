@@ -10,6 +10,7 @@ import { DataTable, DataTableColumn } from "@/components/ui/DataTable";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { UserRole, TimeRange } from "@/types/enums";
 
 // Types for overtime data
 type DayWiseData = {
@@ -57,7 +58,7 @@ const Audit = () => {
   // Only pass department if department_head, superintendent, or plant_manager and userDept has entries
   const { data: overtimeRecordsResponse, isLoading, error, refetch } = useDailyOvertimeRecords({ 
     companyId: companyId || '', // Empty string if undefined
-    department: (userRole === 'department_head' || userRole === 'superintendent' || userRole === 'plant_manager') && userDept.length > 0 ? userDept : undefined,
+    department: (userRole === UserRole.DEPARTMENT_HEAD || userRole === UserRole.SUPERINTENDENT || userRole === UserRole.PLANT_MANAGER) && userDept.length > 0 ? userDept : undefined,
     enabled: !!companyId // Only run query if companyId exists
   });
   
@@ -67,10 +68,10 @@ const Audit = () => {
   };
 
   // Filter state
-  const [selectedMonth, setSelectedMonth] = useState<string>('all');
+  const [selectedMonth, setSelectedMonth] = useState<string>(TimeRange.ALL);
 
   const monthOptions = [
-    { value: 'all', label: 'All Months' },
+    { value: TimeRange.ALL, label: 'All Months' },
     { value: '0', label: 'January' },
     { value: '1', label: 'February' },
     { value: '2', label: 'March' },
@@ -134,7 +135,7 @@ const Audit = () => {
         return 'status' in rec && typeof (rec as { status?: string }).status === 'string';
       })
       .filter((rec) => {
-        if (selectedMonth === 'all') return true;
+        if (selectedMonth === TimeRange.ALL) return true;
         try {
           const month = new Date(rec.date).getMonth();
           return month === parseInt(selectedMonth);
@@ -145,7 +146,7 @@ const Audit = () => {
       })
       // Add department filtering for department_head and superintendent
       .filter((rec) => {
-        if ((userRole === 'department_head' || userRole === 'superintendent') && userDept && userDept.length > 0) {
+        if ((userRole === UserRole.DEPARTMENT_HEAD || userRole === UserRole.SUPERINTENDENT) && userDept && userDept.length > 0) {
           return userDept.includes(rec.department);
         }
         return true;

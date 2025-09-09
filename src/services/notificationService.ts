@@ -1,6 +1,7 @@
 import { supabase } from '@/integrations/supabase/client'
 import type { Database } from '@/types/supabase-types'
 import { NotificationConfiguration, NotificationRecipient } from '@/integrations/supabase/types'
+import { UserRole, NotificationType } from '@/types/enums'
 
 // Type for basic notification from database
 type Notification = Database['ShiftSage']['Tables']['notifications']['Row']
@@ -9,6 +10,7 @@ type NotificationInsert = Database['ShiftSage']['Tables']['notifications']['Inse
 // Extended type that includes metadata
 interface NotificationWithMetadata extends Omit<NotificationInsert, 'id'> {
   metadata?: Record<string, unknown>
+  type?: NotificationType
 }
 
 /**
@@ -21,7 +23,7 @@ export class NotificationService {
   static async createNotification(notification: NotificationWithMetadata): Promise<Notification | null> {
     const { error, data } = await supabase
       .from('notifications')
-      .insert(notification)
+      .insert(notification as any)
       .select()
       .single()
 
@@ -36,7 +38,7 @@ export class NotificationService {
    * Marks a notification as read
    */
   static async markAsRead(notificationId: string): Promise<boolean> {
-    const { error } = await supabase
+    const { error } = await (supabase as any)
       .from('notifications')
       .update({ read: true })
       .eq('id', notificationId)
@@ -52,7 +54,7 @@ export class NotificationService {
    * Deletes a notification by ID
    */
   static async deleteNotification(notificationId: string): Promise<boolean> {
-    const { error } = await supabase
+    const { error } = await (supabase as any)
       .from('notifications')
       .delete()
       .eq('id', notificationId)
@@ -68,7 +70,7 @@ export class NotificationService {
    * Gets unread notifications for a user
    */
   static async getUnreadNotifications(userId: string): Promise<Notification[]> {
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from('notifications')
       .select('*')
       .eq('user_id', userId)
@@ -86,7 +88,7 @@ export class NotificationService {
    * Gets all notifications for a user
    */
   static async getAllNotifications(userId: string): Promise<Notification[]> {
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from('notifications')
       .select('*')
       .eq('user_id', userId)
@@ -103,7 +105,7 @@ export class NotificationService {
    * Gets notification configuration for a company
    */
   static async getNotificationConfig(companyId: string): Promise<NotificationConfiguration | null> {
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from('notification_configurations')
       .select('*')
       .eq('company_id', companyId)
@@ -121,7 +123,7 @@ export class NotificationService {
    * Gets notification recipients for a configuration
    */
   static async getNotificationRecipients(configId: string): Promise<NotificationRecipient[]> {
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from('notification_recipients')
       .select('*')
       .eq('configuration_id', configId)
@@ -160,7 +162,7 @@ export class NotificationService {
 
     // Prepare metadata
     const metadataObj = {
-      type: 'threshold_exceeded',
+      type: NotificationType.SYSTEM_UPDATE,
       employee_id: employeeId,
       approver_id: approverId,
       month,
@@ -175,15 +177,16 @@ export class NotificationService {
         title: 'Overtime Threshold Exceeded',
         message,
         metadata: metadataObj,
-        read: false
+        read: false,
+        type: NotificationType.SYSTEM_UPDATE
       })
     }
 
     // Always send to super admin
-    const { data: profile, error: profileError } = await supabase
+    const { data: profile, error: profileError } = await (supabase as any)
       .from('profiles')
       .select('id, email, role')
-      .eq('role', 'super-admin')
+      .eq('role', UserRole.SUPER_ADMIN)
       .single();
 
     if (profileError) {
@@ -192,11 +195,12 @@ export class NotificationService {
 
     if (profile) {
       await this.createNotification({
-        user_id: profile.id,
+        user_id: (profile as any).id,
         title: 'Overtime Threshold Exceeded',
         message,
         metadata: metadataObj,
-        read: false
+        read: false,
+        type: NotificationType.SYSTEM_UPDATE
       })
     }
   }

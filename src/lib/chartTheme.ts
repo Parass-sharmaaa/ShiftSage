@@ -3,7 +3,9 @@
  * Based on user-provided theme examples with exact color extraction
  */
 
-export type ChartThemeMode = 'light' | 'dark';
+import { OvertimeStatus, Theme } from '@/types/enums'
+
+export type ChartThemeMode = Theme;
 
 export interface ChartThemeColors {
   // Primary chart colors (main data series)
@@ -143,14 +145,14 @@ export const CHART_THEME: ChartTheme = {
 /**
  * Get theme colors for current mode
  */
-export function getChartTheme(mode: ChartThemeMode = 'light'): ChartThemeColors {
+export function getChartTheme(mode: ChartThemeMode = Theme.LIGHT): ChartThemeColors {
   return CHART_THEME[mode];
 }
 
 /**
  * Get color from palette by index (with cycling)
  */
-export function getChartColor(index: number, mode: ChartThemeMode = 'light'): string {
+export function getChartColor(index: number, mode: ChartThemeMode = Theme.LIGHT): string {
   const theme = getChartTheme(mode);
   return theme.palette[index % theme.palette.length];
 }
@@ -158,7 +160,7 @@ export function getChartColor(index: number, mode: ChartThemeMode = 'light'): st
 /**
  * Get semantic color
  */
-export function getSemanticColor(type: 'success' | 'warning' | 'error' | 'info', mode: ChartThemeMode = 'light'): string {
+export function getSemanticColor(type: 'success' | 'warning' | 'error' | 'info', mode: ChartThemeMode = Theme.LIGHT): string {
   const theme = getChartTheme(mode);
   return theme[type];
 }
@@ -166,7 +168,7 @@ export function getSemanticColor(type: 'success' | 'warning' | 'error' | 'info',
 /**
  * Get status color
  */
-export function getStatusColor(status: 'approved' | 'rejected' | 'pending' | 'pending_vp_approval' | 'pending_dh_approval' | 'pending_pm_approval', mode: ChartThemeMode = 'light'): string {
+export function getStatusColor(status: OvertimeStatus, mode: ChartThemeMode = Theme.LIGHT): string {
   const theme = getChartTheme(mode);
   return theme[status];
 }

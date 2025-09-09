@@ -2,6 +2,7 @@ import { useAuth } from "@/contexts/auth";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { UserRole } from "@/types/enums";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -102,10 +103,10 @@ export function Header() {
         <div className="flex items-center gap-2 md:gap-6">
           <nav className="hidden lg:flex gap-2">
             <NavItem icon={Home} label="Dashboard" href="/" />
-            {user?.role === 'app_owner' && (
+            {user?.role === UserRole.APP_OWNER && (
               <NavItem icon={Users} label="Users" href="/configure-users" />
             )}
-            {user?.role === 'app_owner' && (
+            {user?.role === UserRole.APP_OWNER && (
               <NavItem icon={FileText} label="Companies" href="/companies" />
             )}
             <NavItem icon={CreditCard} label="Analytics" href="/analytics" />
@@ -219,13 +220,13 @@ function UserDropdown({ onLogout }: UserDropdownProps) {
           <Home className="mr-2 h-4 w-4" />
           <span>Dashboard</span>
         </DropdownMenuItem>
-        {user?.role === 'app_owner' && (
+        {user?.role === UserRole.APP_OWNER && (
           <DropdownMenuItem onClick={() => navigate('/configure-users')} className="rounded-md cursor-pointer">
             <UserIcon className="mr-2 h-4 w-4" />
             <span>Users</span>
           </DropdownMenuItem>
         )}
-        {user?.role === 'app_owner' && (
+        {user?.role === UserRole.APP_OWNER && (
           <DropdownMenuItem onClick={() => navigate('/companies')} className="rounded-md cursor-pointer">
             <Building2 className="mr-2 h-4 w-4" />
             <span>Companies</span>

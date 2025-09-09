@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/select"
 import { useOvertimeReasonsAnalytics } from "@/hooks/useOvertimeReasonsAnalytics"
 import ExportButton from "@/components/ui/ExportButton"
+import { TimeRange } from "@/types/enums"
 
 interface OvertimeReasonsBarChartProps {
   className?: string
@@ -39,7 +40,7 @@ interface OvertimeReasonsBarChartHandle {
 
 const OvertimeReasonsBarChart = forwardRef<OvertimeReasonsBarChartHandle, OvertimeReasonsBarChartProps>(
   function OvertimeReasonsBarChart({ className, startDate, endDate }, ref) {
-    const [selectedMainTitle, setSelectedMainTitle] = useState<string>("all");
+    const [selectedMainTitle, setSelectedMainTitle] = useState<string>(TimeRange.ALL);
     const { reasonsAnalytics, isLoading } = useOvertimeReasonsAnalytics({ 
       startDate, 
       endDate 
@@ -64,7 +65,7 @@ const OvertimeReasonsBarChart = forwardRef<OvertimeReasonsBarChartHandle, Overti
       let filteredReasons = reasonsAnalytics;
       
       // Filter by selected main title
-      if (selectedMainTitle !== "all") {
+      if (selectedMainTitle !== TimeRange.ALL) {
         filteredReasons = reasonsAnalytics.filter(
           reason => reason.category === selectedMainTitle
         );
@@ -127,7 +128,7 @@ const OvertimeReasonsBarChart = forwardRef<OvertimeReasonsBarChartHandle, Overti
       const csvData = chartData.map(item => [
         item.fullReason,
         item.count.toString(),
-        selectedMainTitle === "all" ? "All Categories" : selectedMainTitle
+        selectedMainTitle === TimeRange.ALL ? "All Categories" : selectedMainTitle
       ]);
 
       const csvContent = [
@@ -178,7 +179,7 @@ const OvertimeReasonsBarChart = forwardRef<OvertimeReasonsBarChartHandle, Overti
                 <SelectValue placeholder="Select category..." />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
+                <SelectItem value={TimeRange.ALL}>All Categories</SelectItem>
                 {mainTitles.map((title) => (
                   <SelectItem key={title} value={title}>
                     {title}
@@ -198,7 +199,7 @@ const OvertimeReasonsBarChart = forwardRef<OvertimeReasonsBarChartHandle, Overti
               <TrendingUp className="w-12 h-12 mb-4 opacity-50" />
               <p className="text-lg font-medium mb-2">No reasons data available</p>
               <p className="text-sm max-w-xs">
-                {selectedMainTitle === "all" 
+                {selectedMainTitle === TimeRange.ALL 
                   ? "No overtime reasons have been configured yet"
                   : "No reasons found for the selected category"
                 }
@@ -243,7 +244,7 @@ const OvertimeReasonsBarChart = forwardRef<OvertimeReasonsBarChartHandle, Overti
             </div>
             <div className="text-muted-foreground leading-none">
               Showing top {chartData.length} overtime reasons
-              {selectedMainTitle !== "all" && ` in ${selectedMainTitle} category`}
+              {selectedMainTitle !== TimeRange.ALL && ` in ${selectedMainTitle} category`}
             </div>
           </CardFooter>
         )}

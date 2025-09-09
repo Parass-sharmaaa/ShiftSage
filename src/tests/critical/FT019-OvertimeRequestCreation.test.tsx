@@ -1,3 +1,5 @@
+import { UserRole, OvertimeStatus } from '@/types/enums';
+
 // Mock must be before all imports
 jest.mock('@/integrations/supabase/client', () => {
   const mockSubscription = {
@@ -10,7 +12,7 @@ jest.mock('@/integrations/supabase/client', () => {
   // Mock database responses
   const mockData = {
     overtime_requests: {
-      data: [{ id: 'new-request-id', status: 'pending' }],
+      data: [{ id: 'new-request-id', status: OvertimeStatus.PENDING }],
       error: null
     },
     users: {
@@ -76,7 +78,7 @@ jest.mock('@/integrations/supabase/client', () => {
           data: [{
             id: 'test-user-id',
             email: 'test@example.com',
-            role: 'employee'
+            role: UserRole.EMPLOYEE
           }],
           error: null
         });
@@ -210,7 +212,7 @@ describe('FT-019: Overtime Request Creation with Valid Data', () => {
   const insertMock = jest.fn().mockReturnValue({
     then: jest.fn().mockImplementation((callback) => {
       callback({
-        data: [{ id: 'new-request-id', status: 'pending' }],
+        data: [{ id: 'new-request-id', status: OvertimeStatus.PENDING }],
         error: null
       });
       return { catch: jest.fn() };

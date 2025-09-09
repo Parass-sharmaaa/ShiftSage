@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/card"
 import { PieChart } from "lucide-react"
 import { OvertimeRequest } from "@/types"
+import { OvertimeStatus } from "@/types/enums"
 import ExportButton from "@/components/ui/ExportButton"
 import DonutChart, { DonutChartData } from "@/components/ui/DonutChart"
 
@@ -39,8 +40,8 @@ const ApprovalStatusDonutChart = forwardRef<ApprovalStatusDonutChartHandle, Appr
     if (!requests?.length) return [];
 
     const statusCounts = requests.reduce((acc, request) => {
-      const status = request.status === 'approved' ? 'Approved' : 
-                   request.status === 'rejected' ? 'Rejected' : 'Pending';
+      const status = request.status === OvertimeStatus.APPROVED ? 'Approved' : 
+                   request.status === OvertimeStatus.REJECTED ? 'Rejected' : 'Pending';
       acc[status] = (acc[status] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
@@ -102,7 +103,7 @@ const ApprovalStatusDonutChart = forwardRef<ApprovalStatusDonutChartHandle, Appr
   // Calculate approval rate for center label
   const approvalRate = useMemo(() => {
     if (!requests?.length) return 0;
-    const approvedCount = requests.filter(req => req.status === 'approved').length;
+    const approvedCount = requests.filter(req => req.status === OvertimeStatus.APPROVED).length;
     return ((approvedCount / requests.length) * 100).toFixed(1);
   }, [requests]);
 

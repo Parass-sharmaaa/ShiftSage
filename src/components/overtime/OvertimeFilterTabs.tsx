@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button"
-import { OvertimeStatus } from "@/types/enums"
+import { OvertimeStatus, TimeRange } from "@/types/enums"
 
 interface OvertimeFilterTabsProps {
   activeTab: string;
@@ -10,8 +10,8 @@ export function OvertimeFilterTabs({ activeTab, setActiveTab }: OvertimeFilterTa
   return (
     <div className="flex space-x-2 mb-6 bg-background rounded-lg p-1 border">
       <Button 
-        variant={activeTab === "all" ? "default" : "ghost"}
-        onClick={() => setActiveTab("all")}
+        variant={activeTab === TimeRange.ALL ? "default" : "ghost"}
+        onClick={() => setActiveTab(TimeRange.ALL)}
         className="rounded-md flex-1"
       >
         All Requests

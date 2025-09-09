@@ -1,4 +1,5 @@
-import { OvertimeRequest, OvertimeStatus, User } from '@/types'
+import { OvertimeRequest, User } from '@/types'
+import { OvertimeStatus, UserRole } from '@/types/enums'
 import { toast } from "sonner"
 import { checkEmployeeOvertimeEligibility } from './eligibilityUtils'
 
@@ -18,7 +19,7 @@ export const handleSubmitOvertimeRequest = async (
       id: `${Date.now()}`,
       employeeId: user.id,
       employeeName: user.name,
-      status: 'pending',
+      status: OvertimeStatus.PENDING,
       submittedAt: new Date().toISOString(),
       ...request
     } as unknown as OvertimeRequest
@@ -66,7 +67,7 @@ export const handleUpdateRequestStatus = async (
       )
     )
     
-    const action = status === 'approved' ? 'approved' : 'rejected'
+    const action = status === OvertimeStatus.APPROVED ? OvertimeStatus.APPROVED : OvertimeStatus.REJECTED
     
     toast.success(`Request ${action}`, {
       description: `The overtime request has been ${action} successfully`
@@ -113,7 +114,7 @@ export const submitDepartmentOvertimeRequest = async (
           return null
         }
         
-        const status = eligibility.requiresVPApproval ? 'pending_vp_approval' : 'pending'
+        const status = eligibility.requiresVPApproval ? OvertimeStatus.PENDING_VP_APPROVAL : OvertimeStatus.PENDING
         
         // Get worker type safely
         const workerTypeValue = (employee?.workerType || 'local')
@@ -167,7 +168,7 @@ export const approveOvertimeRequestAsVP = async (
       return false
     }
     
-    if (user.role !== 'super_admin') {
+    if (user.role !== UserRole.SUPER_ADMIN) {
       toast.error("Unauthorized", {
         description: "Only Super Admin users can approve these requests"
       })
@@ -179,7 +180,7 @@ export const approveOvertimeRequestAsVP = async (
         req.id === requestId
           ? {
               ...req,
-              status: 'approved',
+              status: OvertimeStatus.APPROVED,
               updatedAt: new Date().toISOString(),
               vpApproverId: user.id,
               vpApproverName: user.name,

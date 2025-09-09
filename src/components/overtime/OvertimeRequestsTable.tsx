@@ -54,13 +54,13 @@ const RequestRow = memo(({
   employees,
   hideSubmittedByColumn
 }: RequestRowProps) => {
-  const showActions = userRole !== 'hr';
+  const showActions = userRole !== UserRoleEnum.HR;
 
   // Helper: Is this a threshold-exceeding request?
-  const exceedsThreshold = request.vp_approval_required === true || request.status === 'pending_vp_approval';
+  const exceedsThreshold = request.vp_approval_required === true || request.status === OvertimeStatus.PENDING_VP_APPROVAL;
   // Helper: Infer creator's role from employees list
   (employees ?? []).find(emp => emp.id === request.submittedById);
-  const isPlantManagerRequest = (employees ?? []).some(emp => emp.id === request.submittedById && emp.role === 'plant_manager');
+  const isPlantManagerRequest = (employees ?? []).some(emp => emp.id === request.submittedById && emp.role === UserRoleEnum.PLANT_MANAGER);
 
   return (
     <TableRow key={request.id}>
@@ -123,9 +123,9 @@ const RequestRow = memo(({
                 </DropdownMenuItem>
 
                 {/* Plant Manager: Approve/reject only if request creator is a department head */}
-                {userRole === 'plant_manager' &&
-                  request.status === 'pending' &&
-                  request.created_by_role?.toLowerCase() === 'department_head' && (
+                {userRole === UserRoleEnum.PLANT_MANAGER &&
+                  request.status === OvertimeStatus.PENDING &&
+                  request.created_by_role?.toLowerCase() === UserRoleEnum.DEPARTMENT_HEAD && (
                     <>
                       <DropdownMenuItem asChild className="cursor-pointer text-green-600">
                         <Link to={`/approve/${request.id}`}>
@@ -143,9 +143,9 @@ const RequestRow = memo(({
                   )}
 
                 {/* Super Admin: Approve all plant manager requests and all threshold-exceeding requests */}
-                {userRole === 'super_admin' &&
+                {userRole === UserRoleEnum.SUPER_ADMIN &&
                   (isPlantManagerRequest || exceedsThreshold) &&
-                  (request.status === 'pending' || request.status === 'pending_vp_approval') && (
+                  (request.status === OvertimeStatus.PENDING || request.status === OvertimeStatus.PENDING_VP_APPROVAL) && (
                     <>
                       <DropdownMenuItem asChild className="cursor-pointer text-green-600">
                         <Link to={`/approve/${request.id}`}>
@@ -163,7 +163,7 @@ const RequestRow = memo(({
                   )}
 
                 {/* Other roles: unchanged logic */}
-                {userRole !== 'super_admin' && userRole !== 'plant_manager' && userRole !== 'department_head' && request.status === 'pending' && (
+                {userRole !== UserRoleEnum.SUPER_ADMIN && userRole !== UserRoleEnum.PLANT_MANAGER && userRole !== UserRoleEnum.DEPARTMENT_HEAD && request.status === OvertimeStatus.PENDING && (
                   <>
                     <DropdownMenuItem asChild className="cursor-pointer text-green-600">
                       <Link to={`/approve/${request.id}`}>
@@ -204,7 +204,7 @@ export const OvertimeRequestsTable = memo(function OvertimeRequestsTable({
   const isAllSelected = filteredRequests.length > 0 && 
     selectedRequests.length === filteredRequests.length
 
-  const showActionsColumn = userRole !== 'hr';
+  const showActionsColumn = userRole !== UserRoleEnum.HR;
   const colSpan = 8 + (hideSubmittedByColumn ? 0 : 1) + (showActionsColumn ? 1 : 0);
   
   return (

@@ -1,6 +1,7 @@
 import { Clock, BarChart, MousePointerClick, CheckCircle, AlertTriangle } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
+import { StatIcon } from "@/types/enums"
 
 interface StatMetricCardProps {
   title: React.ReactNode
@@ -10,7 +11,7 @@ interface StatMetricCardProps {
     label: string
     isPositive?: boolean
   }
-  icon: 'hours' | 'productivity' | 'approval' | 'check' | 'alert'
+  icon: StatIcon
   className?: string
   onClick?: () => void
 }
@@ -18,15 +19,15 @@ interface StatMetricCardProps {
 const StatMetricCard = ({ title, value, trend, icon, className, onClick }: StatMetricCardProps) => {
   const getIcon = () => {
     switch (icon) {
-      case 'hours':
+      case StatIcon.HOURS:
         return <Clock className="h-5 w-5 text-muted-foreground" />
-      case 'productivity':
+      case StatIcon.PRODUCTIVITY:
         return <BarChart className="h-5 w-5 text-muted-foreground" />
-      case 'approval':
+      case StatIcon.APPROVAL:
         return <MousePointerClick className="h-5 w-5 text-muted-foreground" />
-      case 'check':
+      case StatIcon.CHECK:
         return <CheckCircle className="h-5 w-5 text-muted-foreground" />
-      case 'alert':
+      case StatIcon.ALERT:
         return <AlertTriangle className="h-5 w-5 text-muted-foreground" />
       default:
         return null

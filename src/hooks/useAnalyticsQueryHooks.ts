@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useOvertime } from '@/contexts/overtime/useOvertime';
+import { OvertimeStatus } from '@/types/enums';
 
 // Mock analytics summary hook
 export const useAnalyticsSummary = () => {
@@ -18,14 +19,14 @@ export const useAnalyticsSummary = () => {
     }
 
     const totalRequests = overtimeRequests.length;
-    const approvedRequests = overtimeRequests.filter(req => req.status === 'approved').length;
-    const rejectedRequests = overtimeRequests.filter(req => req.status === 'rejected').length;
+    const approvedRequests = overtimeRequests.filter(req => req.status === OvertimeStatus.APPROVED).length;
+    const rejectedRequests = overtimeRequests.filter(req => req.status === OvertimeStatus.REJECTED).length;
     const pendingRequests = overtimeRequests.filter(req => 
-      req.status === 'pending' || req.status === 'pending_vp_approval' || req.status === 'pending_dh_approval'
+      req.status === OvertimeStatus.PENDING || req.status === OvertimeStatus.PENDING_VP_APPROVAL || req.status === OvertimeStatus.PENDING_DH_APPROVAL
     ).length;
     
     const totalHours = overtimeRequests
-      .filter(req => req.status === 'approved')
+      .filter(req => req.status === OvertimeStatus.APPROVED)
       .reduce((sum, req) => sum + (req.hours || 0), 0);
 
     return {
@@ -57,7 +58,7 @@ export const useDepartmentComparison = () => {
     }, {} as Record<string, any>);
 
     overtimeRequests
-      .filter(req => req.status === 'approved')
+      .filter(req => req.status === OvertimeStatus.APPROVED)
       .forEach(req => {
         const dept = req.department || 'Unassigned';
         if (departmentData[dept]) {
@@ -83,7 +84,7 @@ export const useMonthlyOvertimeData = () => {
     }
 
     const monthlyData = overtimeRequests
-      .filter(req => req.status === 'approved')
+      .filter(req => req.status === OvertimeStatus.APPROVED)
       .reduce((acc, req) => {
         const date = new Date(req.date || req.submittedAt || req.submitted_at);
         const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
@@ -115,8 +116,8 @@ export const useApprovalStatusData = () => {
     }
 
     const statusCounts = overtimeRequests.reduce((acc, req) => {
-      const status = req.status === 'approved' ? 'Approved' : 
-                   req.status === 'rejected' ? 'Rejected' : 'Pending';
+      const status = req.status === OvertimeStatus.APPROVED ? 'Approved' : 
+                   req.status === OvertimeStatus.REJECTED ? 'Rejected' : 'Pending';
       acc[status] = (acc[status] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);

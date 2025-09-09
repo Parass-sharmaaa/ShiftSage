@@ -56,7 +56,7 @@ export function AddEditReasonModal({
       }
       
       // Get unique main titles
-      const uniqueTitles = [...new Set(data?.map(item => item.main_title) || [])];
+      const uniqueTitles = [...new Set(data?.map((item: any) => item.main_title) || [])];
       return uniqueTitles;
     },
     staleTime: 10 * 60 * 1000, // 10 minutes
@@ -123,13 +123,6 @@ export function AddEditReasonModal({
       // Form will be reset by the parent component
     }
   };
-
-  // Remove the old generateCode function - no longer needed
-  // const generateCode = (mainTitle: string, reason: string): string => {
-  //   const mainCode = mainTitle.substring(0, 3).toUpperCase();
-  //   const reasonCode = reason.substring(0, 3).toUpperCase();
-  //   return `${mainCode}-${reasonCode}`;
-  // };
 
   const handleClose = () => {
     if (!isSubmitting) {

@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { OvertimeRequest } from "@/types"
 import { formatDate, formatHours } from "@/lib/utils"
+import { OvertimeStatus, UserRole } from "@/types/enums"
 import { Button } from "@/components/ui/button"
 import { Badge, BadgeProps } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -24,37 +25,37 @@ import {
 function StatusBadge({ status }: { status: OvertimeRequest['status'] }) {
   const getStatusConfig = (status: string): { variant: BadgeProps['variant']; className: string; icon?: React.ReactNode } => {
   switch (status.toLowerCase()) {
-    case 'approved':
+    case OvertimeStatus.APPROVED:
         return { 
           variant: "default", 
           className: "bg-green-100 text-green-800 hover:bg-green-200 border-green-300",
           icon: <CheckIcon className="h-3 w-3" />
         };
-    case 'rejected':
+    case OvertimeStatus.REJECTED:
         return { 
           variant: "destructive", 
           className: "bg-red-100 text-red-800 hover:bg-red-200 border-red-300",
           icon: <XIcon className="h-3 w-3" />
         };
-    case 'pending':
+    case OvertimeStatus.PENDING:
         return { 
           variant: "outline", 
           className: "bg-yellow-50 text-yellow-700 border-yellow-300",
           icon: <Clock className="h-3 w-3" />
         };
-    case 'pending_vp_approval':
+    case OvertimeStatus.PENDING_VP_APPROVAL:
         return { 
           variant: "outline", 
           className: "bg-purple-50 text-purple-700 border-purple-300",
           icon: <ShieldAlert className="h-3 w-3" />
         };
-    case 'pending_dh_approval':
+    case OvertimeStatus.PENDING_DH_APPROVAL:
         return { 
           variant: "outline", 
           className: "bg-blue-50 text-blue-700 border-blue-300",
           icon: <Clock className="h-3 w-3" />
         };
-    case 'pending_pm_approval':
+    case OvertimeStatus.PENDING_PM_APPROVAL:
         return { 
           variant: "outline", 
           className: "bg-indigo-50 text-indigo-700 border-indigo-300",
@@ -70,9 +71,9 @@ function StatusBadge({ status }: { status: OvertimeRequest['status'] }) {
   };
 
   const config = getStatusConfig(status);
-  const displayText = status === 'pending_vp_approval' ? 'Pending VP' : 
-                     status === 'pending_dh_approval' ? 'Pending DH' :
-                     status === 'pending_pm_approval' ? 'Pending PM' :
+  const displayText = status === OvertimeStatus.PENDING_VP_APPROVAL ? 'Pending VP' : 
+                     status === OvertimeStatus.PENDING_DH_APPROVAL ? 'Pending DH' :
+                     status === OvertimeStatus.PENDING_PM_APPROVAL ? 'Pending PM' :
                      status.charAt(0).toUpperCase() + status.slice(1);
   
   return (
@@ -120,7 +121,7 @@ export function RequestTable({
 }: RequestTableProps) {
   const { user } = useAuth();
   const { approveOvertimeRequest, rejectOvertimeRequest, refreshRequests } = useOvertime();
-  const isSuperAdmin = user?.role === 'super_admin';
+  const isSuperAdmin = user?.role === UserRole.SUPER_ADMIN;
   const [selectedRequest, setSelectedRequest] = useState<OvertimeRequest | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
@@ -251,7 +252,7 @@ export function RequestTable({
   ];
 
   // Conditionally add Submitted By column
-  if (!hideSubmittedByColumn && (user?.role === 'plant_manager' || user?.role === 'super_admin')) {
+  if (!hideSubmittedByColumn && (user?.role === UserRole.PLANT_MANAGER || user?.role === UserRole.SUPER_ADMIN)) {
     columns.push({
       key: 'created_by_name',
       header: 'Submitted By',
@@ -288,7 +289,7 @@ export function RequestTable({
       searchable: false,
       render: (value, request) => (
         <div className="text-center">
-                        {(request.vpApprovalRequired || request.status === 'pending_vp_approval') && 
+                        {(request.vpApprovalRequired || request.status === OvertimeStatus.PENDING_VP_APPROVAL) && 
             <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300">
               <span className="flex items-center gap-1">
                 <ShieldAlert className="h-3 w-3" />
@@ -298,7 +299,7 @@ export function RequestTable({
                         }
         </div>
       ),
-      exportRender: (value, request) => (request.vpApprovalRequired || request.status === 'pending_vp_approval') ? 'Required' : ''
+      exportRender: (value, request) => (request.vpApprovalRequired || request.status === OvertimeStatus.PENDING_VP_APPROVAL) ? 'Required' : ''
     });
   }
 
@@ -312,7 +313,7 @@ export function RequestTable({
       render: (value, request) => (
         <div className="text-center">
           <div className="flex items-center justify-center gap-2">
-                          {(request.status === 'pending' || request.status === 'pending_vp_approval' || request.status === 'pending_pm_approval' || request.status === 'pending_dh_approval') && (
+                          {(request.status === OvertimeStatus.PENDING || request.status === OvertimeStatus.PENDING_VP_APPROVAL || request.status === OvertimeStatus.PENDING_PM_APPROVAL || request.status === OvertimeStatus.PENDING_DH_APPROVAL) && (
                             <>
                               <TooltipProvider>
                                 <Tooltip>

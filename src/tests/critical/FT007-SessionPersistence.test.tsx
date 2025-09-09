@@ -3,12 +3,13 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '@/contexts/auth';
-import { OvertimeProvider } from '@/contexts/overtime/OvertimeContext';
+import { OvertimeProvider } from '@/contexts/OvertimeContext';
 import { EmployeesProvider } from '@/contexts/employees/EmployeesContext';
 import App from '@/App';
 import { supabase } from '@/integrations/supabase/client';
 import { User } from '@supabase/supabase-js';
 import { UserProfile } from '@/types';
+import { UserRole } from '@/types/enums';
 
 // Mock problematic components that use React.memo
 jest.mock('@/components/analytics/ShiftOvertimeChart', () => ({
@@ -73,7 +74,7 @@ jest.mock('@/integrations/supabase/client', () => {
             data: [{
               id: 'test-user-id',
               email: 'test@shiftsage.com',
-              role: 'department_head'
+              role: UserRole.DEPARTMENT_HEAD
             }],
             error: null
           });

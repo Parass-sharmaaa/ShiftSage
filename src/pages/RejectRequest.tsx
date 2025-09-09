@@ -5,6 +5,7 @@ import ApprovalForm from "@/components/overtime/ApprovalForm"
 import { Button } from "@/components/ui/button"
 import { ArrowLeft } from "lucide-react"
 import { Skeleton } from "@/components/ui/skeleton"
+import { OvertimeStatus } from "@/types/enums"
 
 const RejectRequest = () => {
   const { requestId } = useParams<{ requestId: string }>()
@@ -67,7 +68,7 @@ const RejectRequest = () => {
     )
   }
   
-  if (request.status !== 'pending' && request.status !== 'pending_vp_approval') {
+  if (request.status !== OvertimeStatus.PENDING && request.status !== OvertimeStatus.PENDING_VP_APPROVAL) {
     return (
       <div className="space-y-6">
         <div>

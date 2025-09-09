@@ -5,6 +5,7 @@ import { useNavigationHandlers } from "./overtime-handlers/useNavigationHandlers
 import { useOvertime } from "@/contexts/overtime/useOvertime";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom"
+import { UserRole } from "@/types/enums";
 
 interface UseOvertimeFormHandlersProps {
   user: User | null;
@@ -122,7 +123,7 @@ export function useOvertimeFormHandlers({
       }
       const success = await submitOvertimeRequest(selectedEmployeeId, requestData);
       if (success) {
-        if (user?.role === 'plant_manager' || user?.role === 'department_head') {
+        if (user?.role === UserRole.PLANT_MANAGER || user?.role === UserRole.DEPARTMENT_HEAD) {
           resetForm();
           navigate(-1);
         }

@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/auth';
 import { useEmployees } from '@/contexts/employees/EmployeesContext';
 import { toast } from 'sonner';
-import { UserRole } from '@/types';
+import { UserRole, DepartmentMetric } from '@/types/enums';
 import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
 
 // Type definition for Employee - matches User interface exactly
@@ -36,7 +36,7 @@ export function useEmployeeManagement() {
   const [employeesError, setEmployeesError] = useState<string | null>(null);
 
   // State management
-  const [activeTab, setActiveTab] = useState("employees");
+  const [activeTab, setActiveTab] = useState<string>(DepartmentMetric.EMPLOYEES);
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isOvertimeDialogOpen, setIsOvertimeDialogOpen] = useState(false);
@@ -94,11 +94,11 @@ export function useEmployeeManagement() {
         if (error) throw error;
         
         // Transform data to Employee interface
-        const transformedEmployees: Employee[] = (data || []).map(emp => ({
+        const transformedEmployees: Employee[] = (data || []).map((emp: any) => ({
           id: emp.id,
           name: `${emp.first_name || ''} ${emp.last_name || ''}`.trim() || 'Unknown',
           email: emp.email || '',
-          role: emp.role || 'employee',
+          role: emp.role || UserRole.EMPLOYEE,
           department: emp.department || '',
           position: emp.position || '',
           status: emp.status || EmployeeStatus.ACTIVE,
@@ -149,7 +149,7 @@ export function useEmployeeManagement() {
           console.warn('Could not fetch company domains:', companyError);
           setAcceptedDomains([]);
         } else {
-          setAcceptedDomains(companyData?.domains || []);
+          setAcceptedDomains((companyData as any)?.domains || []);
         }
       } catch (error) {
         console.error('Error fetching departments:', error);
@@ -296,16 +296,17 @@ export function useEmployeeManagement() {
         p_assigned_from: shiftAssignment?.fromDate || new Date().toISOString().split('T')[0]
       };
       
-      const { data, error } = await supabase.rpc('add_employee_with_shift', rpcParams);
+      // @ts-expect-error - Supabase type inference issue
+      const { data, error } = await (supabase.rpc('add_employee_with_shift', rpcParams as any) as any);
 
       if (error) throw error;
 
       // ✅ NEW: Create new employee object and add to state immediately
       const newEmployee: Employee = {
-        id: data.id,
+        id: (data as any).id,
         name: employeeData.name,
         email: employeeData.email || '',
-        role: 'employee',
+        role: UserRole.EMPLOYEE,
         department: employeeData.department,
         position: employeeData.position || '',
         status: EmployeeStatus.ACTIVE,
@@ -357,6 +358,7 @@ export function useEmployeeManagement() {
       const lastName = nameParts.slice(1).join(' ');
 
       // Call the database function
+      // @ts-expect-error - Supabase type inference issue
       const { error } = await supabase.rpc('edit_employee', {
         p_employee_id: updatedEmployee.id,
         p_first_name: firstName,
@@ -367,7 +369,7 @@ export function useEmployeeManagement() {
         p_residency: updatedEmployee.residency || null,
         p_worker_type: updatedEmployee.workerType || null,
         p_employee_code: updatedEmployee.employee_id || null
-      });
+      } as any) as any;
 
       if (error) throw error;
 
@@ -399,9 +401,11 @@ export function useEmployeeManagement() {
       // Handle the display message appropriately based on department value
       const displayDepartment = newDepartment === "" ? "Unassigned" : newDepartment;
       
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('employees')
-        .update({ department: newDepartment })
+        .update({ 
+          department: newDepartment
+        })
         .eq('id', userId);
         
       if (error) throw error;
@@ -430,9 +434,11 @@ export function useEmployeeManagement() {
       // ✅ NEW: Update local state immediately (optimistic update)
       updateEmployeeFieldInState(userId, 'status', newStatus);
 
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('employees')
-        .update({ status: newStatus })
+        .update({ 
+          status: newStatus
+        })
         .eq('id', userId);
       if (error) throw error;
       

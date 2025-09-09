@@ -6,6 +6,7 @@ import { useSubmissionHandlers } from '../overtime-handlers/useSubmissionHandler
 import { toast } from 'sonner';
 import { EmployeeStatus, ResidencyType, WorkerType } from '@/contexts/employees/EmployeesContext';
 import { supabase } from '@/integrations/supabase/client';
+import { UserRole } from '@/types/enums';
 
 // Mock sonner toast
 jest.mock('sonner', () => ({
@@ -53,7 +54,7 @@ describe('useSubmissionHandlers - Edge Cases', () => {
       name: 'Test User',
       firstName: 'Test',
       lastName: 'User',
-      role: 'employee' as const,
+      role: UserRole.EMPLOYEE,
       department: 'Engineering',
       position: 'Developer',
       shift: 'A',

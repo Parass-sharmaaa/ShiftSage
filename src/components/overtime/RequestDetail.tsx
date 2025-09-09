@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { OvertimeRequest, OvertimeStatus } from "@/types";
 import { getStatusColor } from "@/lib/utils";
+import { OvertimeStatus as OvertimeStatusEnum } from "@/types/enums";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 // Extended type for requests with joined reason text
@@ -54,8 +55,8 @@ export function RequestDetail({ request }: RequestDetailProps) {
   };
 
   // Check if this is a VP approval request that's still pending
-  const isPendingVpApproval = request.vp_approval_required && request.status === 'pending';
-  const displayStatus = isPendingVpApproval ? 'pending_vp_approval' : request.status;
+  const isPendingVpApproval = request.vp_approval_required && request.status === OvertimeStatusEnum.PENDING;
+  const displayStatus = isPendingVpApproval ? OvertimeStatusEnum.PENDING_VP_APPROVAL : request.status;
 
   return (
     <Card>

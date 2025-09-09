@@ -1,5 +1,6 @@
 import { memo } from "react"
 import type { User } from "@/types";
+import { UserRole } from "@/types/enums";
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { AlertCircle, Clock } from "lucide-react"
 import { EmployeeSelect } from "./EmployeeSelect"
@@ -105,7 +106,7 @@ export const FormContent = memo(function FormContent({
         selectedShift={selectedShift}
         onShiftSelect={onShiftSelect}
         onEmployeeSelect={onEmployeeSelect}
-        isManager={user?.role === 'department_head'}
+        isManager={user?.role === UserRole.DEPARTMENT_HEAD}
       />
       
       {selectedEmployeeId && (

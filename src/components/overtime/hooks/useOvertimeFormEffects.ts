@@ -3,7 +3,7 @@ import { User, Shift } from "@/types"
 import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { useEmployees } from "@/contexts/employees"
 import { toast } from "sonner"
-;
+import { UserRole } from "@/types/enums";
 
 
 interface UseOvertimeFormEffectsProps {
@@ -75,11 +75,11 @@ export function useOvertimeFormEffects({
         // Get employees from the centralized context based on user role
         let employeesToUse: User[] = [];
         
-        if (user.role === 'department_head' && user.department && user.department.length > 0) {
+        if (user.role === UserRole.DEPARTMENT_HEAD && user.department && user.department.length > 0) {
           const primaryDepartment = user.department[0];
           employeesToUse = getEmployeesByDepartment(primaryDepartment);
           
-        } else if (['plant_manager', 'hr', 'super_admin'].includes(user.role)) {
+        } else if ([UserRole.PLANT_MANAGER, UserRole.HR, UserRole.SUPER_ADMIN].includes(user.role as UserRole)) {
           employeesToUse = contextEmployees;
           
         } else {

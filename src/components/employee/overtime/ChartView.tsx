@@ -5,6 +5,7 @@ import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, Legend } f
 import { format, parseISO } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OvertimeRequest } from "@/types/supabase-types"
+import { OvertimeStatus } from "@/types/enums"
 
 
 // Define props for ChartView
@@ -53,7 +54,7 @@ export function ChartView({ employeeId, startDate, endDate, searchQuery }: Chart
               reason
             )
           `)
-          .eq('status', 'approved'); // Only consider approved hours
+          .eq('status', OvertimeStatus.APPROVED); // Only consider approved hours
           
         // Filter by employee if provided
         if (employeeId) {

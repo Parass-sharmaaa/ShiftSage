@@ -88,7 +88,7 @@ export function SearchEmployeeInput({
       return (data || []).map(emp => ({
         id: emp.id,
         email: emp.email || '',
-        role: 'employee' as UserRole,
+        role: UserRoleEnum.EMPLOYEE as UserRole,
         firstName: emp.first_name || '',
         lastName: emp.last_name || '',
         name: `${emp.first_name || ''} ${emp.last_name || ''}`.trim(),

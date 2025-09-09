@@ -1,5 +1,180 @@
 # CHANGELOG
 
+## [2025-09-09] - Overtime Request Fix - COMPLETED
+
+### Bug Fixes
+- ✅ **Fixed OT Request for Assigned Shifts**: Corrected validation logic that was incorrectly blocking employees with assigned shifts from creating overtime requests
+- ✅ **Shift Validation Logic**: Updated validation to properly check for assigned shifts vs dropdown selection
+- ✅ **Silent Failure Resolution**: Resolved issue where OT requests for employees with assigned shifts would fail silently without any error messages
+
+### Technical Details
+- **Root Cause**: Validation logic was checking `selectedShiftData === null` and blocking submission, but for employees with assigned shifts, `selectedShiftData` should be `null` (no dropdown needed)
+- **Solution**: Changed validation to check `!hasAssignedShift && !hasDropdownShift` instead of just `selectedShiftData === null`
+- **Impact**: Employees with assigned shifts can now successfully create overtime requests using their assigned shift data
+
+## [2025-09-09] - Code Quality Improvements - COMPLETED
+
+### Code Refactoring
+- ✅ **Residency Utils**: Created `src/utils/residencyUtils.ts` for consistent residency checking
+- ✅ **Leaderboard Utils**: Created `src/utils/leaderboardUtils.ts` for rank-based styling
+- ✅ **EmployeeOvertimeTable**: Refactored residency checking to use utility function
+- ✅ **OvertimeReasonsLeaderboard**: Refactored rank styling to use utility functions
+
+### Technical Improvements
+- ✅ **DRY Principle**: Eliminated code duplication in residency and rank checking
+- ✅ **Maintainability**: Centralized styling logic for easier updates
+- ✅ **Type Safety**: Added proper TypeScript types for utility functions
+- ✅ **Consistency**: Standardized residency display values across components
+
+### Files Created/Modified
+- `src/utils/residencyUtils.ts` (new) - Residency checking utilities
+- `src/utils/leaderboardUtils.ts` (new) - Leaderboard styling utilities
+- `src/components/analytics/EmployeeOvertimeTable.tsx` - Uses residency utils
+- `src/components/analytics/OvertimeReasonsLeaderboard.tsx` - Uses leaderboard utils
+
+### Benefits
+- **Maintainability**: Single source of truth for residency and styling logic
+- **Scalability**: Easy to add new rank levels or residency types
+- **Consistency**: Uniform behavior across all components
+- **Code Quality**: Reduced duplication and improved readability
+
+## [2025-09-09] - Centralized API Client Implementation - COMPLETED
+
+### Bug Fixes
+- ✅ **Type Safety**: Fixed TypeScript type errors in API client and profile service
+- ✅ **Header Type Issues**: Resolved HeadersInit type conflicts with proper Record<string, string> typing
+- ✅ **Array Type Guards**: Added proper type guards for Supabase RPC function responses
+- ✅ **Type Assertions**: Improved type safety with proper type assertions for data arrays
+
+### Technical Improvements
+- ✅ **API Client**: Enhanced type safety with consistent Record<string, string> for headers
+- ✅ **Profile Service**: Added proper type guards and assertions for array data handling
+- ✅ **Error Handling**: Maintained robust error handling while fixing type issues
+- ✅ **Compilation**: All TypeScript compilation errors resolved
+
+### API Consistency Implementation
+- ✅ **Password Service**: Created centralized `passwordService.ts` for all password operations
+- ✅ **Invite Service**: Created centralized `inviteService.ts` for invitation operations
+- ✅ **ChangePasswordModal**: Refactored to use centralized password service
+- ✅ **AssignRoleModal**: Updated to use centralized invite service
+- ✅ **adminPasswordResetService**: Refactored to use centralized password service
+- ✅ **Complete Migration**: All edge function calls now use centralized API client pattern
+
+### Service Architecture
+- ✅ **Centralized Pattern**: All edge function calls now go through `apiClient.ts`
+- ✅ **Service Layer**: Created dedicated services for different domains (profile, password, invite)
+- ✅ **Consistent Error Handling**: Uniform error handling across all services
+- ✅ **Type Safety**: Full TypeScript support with proper error handling
+- ✅ **Maintainability**: Single source of truth for API calls and authentication
+
+## [2025-01-27] - Centralized API Client Implementation - COMPLETED
+
+### New Features
+- ✅ **Centralized API Client**: Created `src/services/apiClient.ts` with singleton pattern for consistent API calls
+- ✅ **Profile Service**: Added `src/services/profileService.ts` for profile-related operations
+- ✅ **Edge Function Abstraction**: Unified edge function calls with proper error handling and authentication
+- ✅ **Service Pattern**: Refactored existing services to use centralized API client
+
+### Code Improvements
+- ✅ **CompleteInvitePage**: Refactored to use profile service instead of inline fetch calls
+- ✅ **AssignRoleModal**: Updated to use centralized API client for invite-superintendent function
+- ✅ **useProfileFetching**: Migrated to use profile service for ensure-profile function
+- ✅ **adminPasswordResetService**: Updated to use centralized API client
+- ✅ **Error Handling**: Consistent error handling across all API calls
+- ✅ **Authentication**: Centralized authentication header management
+
+### Technical Details
+- **API Client Features**:
+  - Singleton pattern for consistent instance management
+  - Automatic authentication header injection
+  - Support for both Supabase client and direct fetch methods
+  - Comprehensive error handling with user-friendly messages
+  - Project ID extraction from environment variables
+- **Profile Service Features**:
+  - `ensureProfile()` method with fallback support
+  - `ensureProfileWithFallback()` for maximum reliability
+  - `getProfileById()` for profile retrieval
+  - Consistent error handling and logging
+
+### Files Modified
+- `src/services/apiClient.ts` (new)
+- `src/services/profileService.ts` (new)
+- `src/pages/auth/complete-invite/CompleteInvitePage.tsx`
+- `src/services/adminPasswordResetService.ts`
+- `src/components/employee/AssignRoleModal.tsx`
+- `src/contexts/auth/useProfileFetching.ts`
+- `src/services/__tests__/apiClient.test.ts` (new)
+
+### Benefits
+- **Maintainability**: Centralized API logic makes updates easier
+- **Consistency**: Uniform error handling and authentication across all API calls
+- **Reusability**: API client can be used for future edge functions
+- **Testing**: Easier to mock and test API calls
+- **Code Quality**: Reduced duplication and improved separation of concerns
+
+## [2025-09-08] - Lint Error Fixes - COMPLETED
+
+### Fixed Lint Errors
+- ✅ **Type Safety**: Fixed TypeScript errors in 13 files related to property access on 'never' types
+- ✅ **Database Queries**: Added proper type assertions for Supabase query results
+- ✅ **Test Files**: Fixed Jest import issues and missing function references
+- ✅ **Context Providers**: Corrected import paths for OvertimeProvider
+- ✅ **Enum Usage**: Ensured proper UserRole enum usage in EmployeesContext
+
+### Files Fixed
+- `src/components/dashboard/sections/ManagerView.tsx` - Fixed max_overtime_hours property access
+- `src/utils/overtimeUtils.ts` - Added type assertions for database query results
+- `src/contexts/overtime/utils/eligibilityUtils.ts` - Fixed property access on query results
+- `src/contexts/overtime/hooks/useEligibilityCheck.ts` - Fixed property access on query results
+- `src/components/reports/ReportGenerator.tsx` - Added proper typing for database query results
+- `src/components/reports/DepartmentAllocationReport.tsx` - Fixed property access on query results
+- `src/contexts/employees/EmployeesContext.tsx` - Fixed UserRole enum usage
+- `src/contexts/auth/actions/roleActions.ts` - Added type assertions for profile data
+- `src/components/overtime/hooks/overtime-handlers/useSubmissionHandlers.ts` - Fixed employee data access
+- `src/components/user/EditUserForm.tsx` - Fixed department data access
+- `src/tests/critical/FT007-SessionPersistence.test.tsx` - Fixed OvertimeProvider import
+- `src/tests/critical/FT031-SuperintendentWorkflow.test.tsx` - Fixed Jest imports
+- `src/tests/critical/FT100-OvertimeBreakDeductionAndCap.test.tsx` - Added mock function for legacy tests
+- `src/pages/user/hooks/useUserManagement.ts` - Fixed Supabase update method type issues
+
+### Technical Details
+- Used `(data as any)` type assertions for Supabase query results where TypeScript couldn't infer proper types
+- Added proper type guards with `'property' in object` checks before accessing properties
+- Fixed Jest import issues by using correct import paths and adding @ts-ignore where needed
+- Ensured all enum references use proper UserRole enum values instead of string literals
+
+## [2025-09-08] - Comprehensive Enum Standardization Refactoring - COMPLETED
+
+### Status
+- ✅ **OvertimeStatus**: All literals (pending, approved, rejected, pending_vp_approval, pending_dh_approval, pending_pm_approval) replaced with enum references
+- ✅ **UserRole**: All literals (super_admin, plant_manager, department_head, hr, employee, superintendent, app_owner) replaced with enum references  
+- ✅ **TimeRange**: Key literals ('30d', '90d', '1y', 'all') replaced with enum references
+- ✅ **Type Safety**: All changes compile without TypeScript errors
+- ✅ **Code Quality**: ESLint issues resolved (1 error fixed, warnings are pre-existing)
+
+## [2025-09-08] - Comprehensive Enum Standardization Refactoring
+
+### Improved
+- **🏗️ ENUM STANDARDIZATION**: Performed comprehensive mechanical refactor to standardize enum usage across the entire codebase
+- **🔧 TYPE SAFETY**: Replaced all raw string literals with proper `EnumName.KEY` notation for OvertimeStatus, UserRole, and other enums
+- **📝 MAINTAINABILITY**: Updated 20+ files to use centralized enum imports from `@/types/enums`
+- **🎯 CONSISTENCY**: Ensured all status comparisons, role checks, and enum-based logic use standardized enum references
+- **⚡ PERFORMANCE**: Improved code readability and maintainability by eliminating magic strings throughout the application
+
+### Files Updated
+- **Components**: RecentActivity.tsx, RequestDetailsModal.tsx, RequestTable.tsx, OvertimeRequestsTable.tsx, ApprovalForm.tsx, RequestDetail.tsx, EmployeeOvertimeHistory.tsx
+- **Pages**: PendingRequests.tsx, ApproveRequest.tsx, RejectRequest.tsx, DashboardPage.tsx
+- **Services**: overtimeService.ts, employeeOvertimeService.ts
+- **Hooks**: useAnalyticsQueryHooks.ts, useDepartmentQueryHooks.ts, useQueryHooks.ts, useOvertimeRequests.ts, useApprovals.ts, useAnalytics.ts, useOvertimeDataRetrieval.ts, useOvertimeRequestForm.ts
+- **Utils**: analyticsUtils.ts, statusUtils.tsx, lib/utils.ts
+- **Contexts**: requestHandlers.ts, filterUtils.ts, useDataRetrieval.ts
+
+### Technical Details
+- **Scope**: Limited to `.ts` and `.tsx` files, excluding tests, configs, and documentation
+- **Safety**: No logic or functionality changes - only mechanical string literal replacements
+- **Imports**: Added proper `import { EnumName } from '@/types/enums'` statements where needed
+- **Idempotent**: Refactoring is safe to run repeatedly without side effects
+
 ## [2025-09-05] - Trend Calculation Bug Fix, Chart Color Fix, and Code Quality Improvements
 
 ### Fixed

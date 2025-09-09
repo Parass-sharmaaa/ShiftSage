@@ -3,6 +3,7 @@ import { useOvertimeFormHandlers } from '../useOvertimeFormHandlers';
 import { useOvertime } from '@/contexts/overtime/useOvertime';
 import { useNavigate } from 'react-router-dom';
 import { createMockUserProfile } from '@/tests/helpers/testUtils';
+import { UserRole } from '@/types/enums';
 
 // Mock the useOvertime hook and useNavigate
 jest.mock('@/contexts/overtime/useOvertime', () => ({
@@ -61,7 +62,7 @@ describe('useOvertimeFormHandlers', () => {
   
   test('useOvertimeFormHandlers returns all handler functions', () => {
     const { result } = renderHook(() => useOvertimeFormHandlers({
-      user: createMockUserProfile('department_head'),
+      user: createMockUserProfile(UserRole.DEPARTMENT_HEAD),
       selectedEmployeeId: '',
       setSelectedEmployeeId: jest.fn(),
       setSelectedEmployeeName: jest.fn(),

@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useOvertime } from "@/contexts/overtime/useOvertime";
 import { TrendingUp, Calendar } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { OvertimeStatus } from "@/types/enums";
 
 interface EmployeeOvertimeHistoryProps {
   employeeId: string;
@@ -24,7 +25,7 @@ export function EmployeeOvertimeHistory({ employeeId }: EmployeeOvertimeHistoryP
   sixtyDaysAgo.setDate(now.getDate() - 60);
 
   // Filter for approved overtime requests for this employee
-  const employeeRequests = overtimeRequests.filter(req => req.employeeId === employeeId && req.status === 'approved');
+  const employeeRequests = overtimeRequests.filter(req => req.employeeId === employeeId && req.status === OvertimeStatus.APPROVED);
 
   // Calculate hours in the last 30 days
   const last30Days = employeeRequests.filter(req => {

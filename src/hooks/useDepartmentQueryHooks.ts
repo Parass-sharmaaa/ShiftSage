@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/auth';
 import { OvertimeRequest } from '@/types';
 import { useEmployees, useOvertimeRequests } from './useQueryHooks';
+import { OvertimeStatus } from '@/types/enums';
 ;
 
 type DateRangeFilter = {
@@ -59,9 +60,9 @@ export const useDepartmentData = (dateRange?: DateRangeFilter) => {
         : departmentRequests;
       
       // Calculate department metrics
-      const approvedRequests = filteredRequests.filter(req => req.status === 'approved');
-      const pendingRequests = filteredRequests.filter(req => req.status === 'pending');
-      const rejectedRequests = filteredRequests.filter(req => req.status === 'rejected');
+      const approvedRequests = filteredRequests.filter(req => req.status === OvertimeStatus.APPROVED);
+      const pendingRequests = filteredRequests.filter(req => req.status === OvertimeStatus.PENDING);
+      const rejectedRequests = filteredRequests.filter(req => req.status === OvertimeStatus.REJECTED);
       
       const totalHours = approvedRequests.reduce((sum, req) => sum + (req.hours || 0), 0);
       
@@ -132,7 +133,7 @@ export const useDepartmentOvertimeTrend = (dateRange?: DateRangeFilter) => {
       const monthlyData: Record<string, number> = {};
       
       requests.forEach(req => {
-        if (req.status !== 'approved') return;
+        if (req.status !== OvertimeStatus.APPROVED) return;
         
         const date = new Date(req.date || req.submittedAt || req.submitted_at || '');
         if (isNaN(date.getTime())) return;
@@ -171,7 +172,7 @@ export const useDepartmentEmployeeAnalysis = (dateRange?: DateRangeFilter) => {
     queryKey: ['departmentEmployeeAnalysis', department, dateRange],
     queryFn: () => {
       const requests = departmentData?.departmentRequests || [];
-      const approvedRequests = requests.filter(req => req.status === 'approved');
+      const approvedRequests = requests.filter(req => req.status === OvertimeStatus.APPROVED);
       
       // Group by employee
       const employeeData: Record<string, {

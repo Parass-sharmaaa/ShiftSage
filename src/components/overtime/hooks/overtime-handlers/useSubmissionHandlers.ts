@@ -6,8 +6,8 @@ import { useNavigationHandlers } from "./useNavigationHandlers";
 
 import { supabase } from "@/integrations/supabase/client";
 
-import { User } from '@/types'
-;
+import { User } from '@/types';
+import { UserRole } from '@/types/enums';
 
 interface SubmissionHandlersProps {
   user: User | null;
@@ -126,7 +126,7 @@ export function useSubmissionHandlers({
       let success = false;
       
       // Use different submission method based on user role
-      if (user?.role === 'department_head') {
+      if (user?.role === UserRole.DEPARTMENT_HEAD) {
         
         try {
           
@@ -159,11 +159,11 @@ export function useSubmissionHandlers({
               .eq('id', selectedEmployeeId)
               .single();
             if (employeeData) {
-              employeeName = employeeData.name;
+              employeeName = (employeeData as any).name;
               const submissionProps: DirectSubmissionProps = {
                 employeeId: selectedEmployeeId,
-                employeeName: employeeData.name,
-                department: employeeData.department || (user.department && user.department.length > 0 ? user.department[0] : '') || '',
+                employeeName: (employeeData as any).name,
+                department: (employeeData as any).department || (user.department && user.department.length > 0 ? user.department[0] : '') || '',
                 date,
                 hours,
                 justification,
@@ -197,7 +197,7 @@ export function useSubmissionHandlers({
                 .eq('id', selectedEmployeeId)
                 .single();
               if (employeeData) {
-                employeeName = employeeData.name;
+                employeeName = (employeeData as any).name;
               }
             } catch {
               // "SubmissionHandlers", , "Could not fetch employee name, continuing with blank");

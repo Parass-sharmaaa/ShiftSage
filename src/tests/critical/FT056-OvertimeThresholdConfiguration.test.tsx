@@ -1,3 +1,5 @@
+import { OvertimeStatus } from '@/types/enums';
+
 describe('FT-056: Overtime Threshold Configuration', () => {
   
   describe('Phase 1: Access Threshold Settings', () => {
@@ -94,13 +96,13 @@ describe('FT-056: Overtime Threshold Configuration', () => {
         id: 'req-123',
         employee_id: 'emp-456',
         hours: 120, // Exceeds threshold
-        status: 'pending_super_admin_approval',
+        status: OvertimeStatus.PENDING_VP_APPROVAL,
         created_at: new Date().toISOString()
       };
 
       // Verify request exceeds threshold
       expect(overtimeRequest.hours).toBeGreaterThan(thresholdConfig.overtime_threshold_hours);
-      expect(overtimeRequest.status).toBe('pending_super_admin_approval');
+      expect(overtimeRequest.status).toBe(OvertimeStatus.PENDING_VP_APPROVAL);
     });
 
     test('should verify super admin approval required', () => {
@@ -112,7 +114,7 @@ describe('FT-056: Overtime Threshold Configuration', () => {
         id: 'req-123',
         employee_id: 'emp-456',
         hours: 120, // Exceeds threshold
-        status: 'pending_super_admin_approval'
+        status: OvertimeStatus.PENDING_VP_APPROVAL
       };
 
       const approvalWorkflow = {
@@ -132,14 +134,14 @@ describe('FT-056: Overtime Threshold Configuration', () => {
         {
           id: 'req-001',
           hours: 10,
-          status: 'approved',
+          status: OvertimeStatus.APPROVED,
           created_at: '2024-06-01T10:00:00Z',
           approval_workflow: 'single_level' // Based on old threshold of 8
         },
         {
           id: 'req-002',
           hours: 50,
-          status: 'pending_super_admin_approval',
+          status: OvertimeStatus.PENDING_VP_APPROVAL,
           created_at: '2024-06-01T11:00:00Z',
           approval_workflow: 'multi_level' // Based on old threshold of 8
         }

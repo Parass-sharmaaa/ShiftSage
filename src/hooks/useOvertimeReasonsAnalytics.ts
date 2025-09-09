@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth";
+import { TimeRange } from "@/types/enums";
 
 interface OvertimeRequestWithReason {
   id: string;
@@ -73,7 +74,7 @@ export function useOvertimeReasonsAnalytics(props?: UseOvertimeReasonsAnalyticsP
             .eq('is_active', true);
 
           if (companyReasons && companyReasons.length > 0) {
-            const reasonIds = companyReasons.map(r => r.id);
+            const reasonIds = companyReasons.map((r: any) => r.id);
             query = query.in('justification', reasonIds);
           } else {
             // No reasons for this company, return empty
@@ -127,7 +128,7 @@ export function useOvertimeReasonsAnalytics(props?: UseOvertimeReasonsAnalyticsP
 
     // Filter by department if selected
     let filteredRequests = requests;
-    if (selectedDepartment && selectedDepartment !== "all") {
+    if (selectedDepartment && selectedDepartment !== TimeRange.ALL) {
       filteredRequests = requests.filter(req => req.department === selectedDepartment);
     }
 

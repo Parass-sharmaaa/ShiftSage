@@ -50,7 +50,7 @@ export function useOvertimeReasons() {
       }
 
       // Don't pass code - let SQL function generate it
-      const { data: result, error } = await supabase.rpc('upsert_overtime_reason', {
+      const { data: result, error } = await (supabase as any).rpc('upsert_overtime_reason', {
         p_main_title: data.main_title,
         p_reason: data.reason,
         p_company_id: user.companyId,
@@ -125,7 +125,7 @@ export function useOvertimeReasons() {
     mutationFn: async (id: string): Promise<boolean> => {
       if (!user?.companyId) return false;
 
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('overtime_reasons')
         .update({ is_active: false })
         .eq('id', id)
@@ -176,13 +176,6 @@ export function useOvertimeReasons() {
   const deleteReason = async (id: string): Promise<boolean> => {
     return deleteReasonMutation.mutateAsync(id);
   };
-
-  // Remove the unused generateCode function
-  // const generateCode = (mainTitle: string, reason: string): string => {
-  //   const mainCode = mainTitle.substring(0, 3).toUpperCase();
-  //   const reasonCode = reason.substring(0, 3).toUpperCase();
-  //   return `${mainCode}-${reasonCode}`;
-  // };
 
   return {
     overtimeReasons,

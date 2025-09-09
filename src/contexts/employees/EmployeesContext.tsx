@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, createContext, useContext, useCall
 import { useAuth } from '@/contexts/auth';
 import { useEmployees as useEmployeesQuery } from '@/hooks/useQueryHooks';
 import { User, UserRole } from '@/types';
+import { UserRole as UserRoleEnum } from '@/types/enums';
 
 /* eslint-disable react-refresh/only-export-components */
 
@@ -57,7 +58,7 @@ export function EmployeesProvider({ children }: { children: React.ReactNode }) {
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc'); // Default sort direction
   
   // Only fetch when auth is done loading AND user has appropriate role
-  const shouldFetch = !authLoading && !!user && ['plant_manager', 'hr', 'super_admin', 'department_head', 'superintendent'].includes(user.role);
+  const shouldFetch = !authLoading && !!user && [UserRoleEnum.PLANT_MANAGER, UserRoleEnum.HR, UserRoleEnum.SUPER_ADMIN, UserRoleEnum.DEPARTMENT_HEAD, UserRoleEnum.SUPERINTENDENT].includes(user.role as UserRoleEnum);
   
   // Remove pagination for analytics/lookup use cases
   const shouldFetchAll = true; // Always fetch all employees for analytics tables
@@ -72,7 +73,7 @@ export function EmployeesProvider({ children }: { children: React.ReactNode }) {
     pageSize: shouldFetchAll ? 10000 : pageSize, // Large page size to fetch all
     sortField,
     sortDirection,
-    department: (user?.role === 'department_head' || user?.role === 'superintendent') ? user.department : undefined, // Filter by department for dept heads and superintendents
+    department: (user?.role === UserRoleEnum.DEPARTMENT_HEAD || user?.role === UserRoleEnum.SUPERINTENDENT) ? user.department : undefined, // Filter by department for dept heads and superintendents
     enabled: shouldFetch,
   });
   
@@ -84,10 +85,10 @@ export function EmployeesProvider({ children }: { children: React.ReactNode }) {
     if (!data?.employees) return [];
     
     // Process employees data directly
-    return data.employees.map(emp => ({
+    return data.employees.map((emp: any) => ({
       id: emp.id,
       email: emp.email || '',
-      role: emp.role as UserRole || 'employee',
+      role: (emp.role as UserRole) || UserRoleEnum.EMPLOYEE,
       name: emp.name || '',
       department: typeof emp.department === 'string' ? emp.department : '',
       position: emp.position || '',

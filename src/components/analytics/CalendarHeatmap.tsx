@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { OvertimeRequest } from "@/types"
+import { OvertimeStatus } from "@/types/enums"
 import { cn } from "@/lib/utils"
 
 interface CalendarHeatmapProps {
@@ -31,7 +32,7 @@ const CalendarHeatmap = ({ data, isLoading, selectedEmployee }: CalendarHeatmapP
   
   // Build map of overtime hours by date
   const overtimeByDate = filteredData.reduce((acc, request) => {
-    if (request.status === 'approved') {
+    if (request.status === OvertimeStatus.APPROVED) {
       if (acc[request.date]) {
         acc[request.date] += request.hours
       } else {

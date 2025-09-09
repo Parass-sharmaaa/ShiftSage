@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useMemo, forwardRef, useImperativeHandle } from 'react';
 import { OvertimeRequest } from "@/types";
+import { OvertimeStatus } from "@/types/enums";
 import { TrendingUp } from "lucide-react";
 ;
 import { cn } from "@/lib/utils";
@@ -80,10 +81,10 @@ const ApprovalStatusBarChart = forwardRef<ApprovalStatusBarChartHandle, Approval
         if (!dateMap[dateStr]) return;
         
         // Only count requests with valid status
-        if (request.status === 'approved') {
+        if (request.status === OvertimeStatus.APPROVED) {
           dateMap[dateStr].approved += 1;
           totalApproved += 1;
-        } else if (request.status === 'rejected') {
+        } else if (request.status === OvertimeStatus.REJECTED) {
           dateMap[dateStr].rejected += 1;
           totalRejected += 1;
         }
