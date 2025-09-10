@@ -544,9 +544,11 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
         return;
       }
       
-      // If no shift assignment found and user needs to select a shift
-      if (selectedShiftData === null && options?.shiftDataLoaded === true) {
-        // This means employee has no assigned shift and shift selection is required
+      // FIXED: Only require shift selection if employee has NO assigned shift
+      const hasAssignedShift = !!employeeShiftData?.id;
+      const hasDropdownShift = !!selectedShiftData?.id;
+
+      if (!hasAssignedShift && !hasDropdownShift && options?.shiftDataLoaded === true) {
         setError("Please select a shift from the dropdowns above");
         return;
       }
