@@ -137,7 +137,7 @@ export const useOvertimeBase = () => {
       }
       
       // Format employee data for the dropdown
-      const formattedEmployees = data.map((emp) => ({
+      const formattedEmployees = data.map((emp: any) => ({
         id: emp.id,
         value: emp.id,
         label: formatEmployeeName(emp),
@@ -191,7 +191,7 @@ export const useOvertimeBase = () => {
       
       
       // Format employee data for the dropdown
-      const formattedEmployees = data?.map((emp) => ({
+      const formattedEmployees = data?.map((emp: any) => ({
         id: emp.id,
         value: emp.id,
         label: formatEmployeeName(emp),
@@ -236,7 +236,7 @@ export const useOvertimeBase = () => {
 
       
       // Format employee data for the dropdown
-      const formattedEmployees = data?.map((emp) => ({
+      const formattedEmployees = data?.map((emp: any) => ({
         id: emp.id,
         value: emp.id,
         label: formatEmployeeName(emp),

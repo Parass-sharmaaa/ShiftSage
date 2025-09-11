@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [2025-09-11]
+- Extended overtime request date selection to allow up to 3 days in the past (previously limited to yesterday only)
+- Updated HTML5 date input min attributes across all overtime forms to use getLast3DaysDate()
+- Modified JavaScript validation logic to accept dates from 3 days ago to today
+- Updated getFormattedDateISO function to enforce 3-day minimum date constraint
+- Users can now create overtime requests for dates up to 3 days in the past
+- Fixed date picker icon visibility issue in light theme on Mac by replacing native icon with custom SVG
+
 ## [2025-09-09]
 - Fixed OT request validation for employees with assigned shifts
 - Created residency and leaderboard utility functions for code reusability
