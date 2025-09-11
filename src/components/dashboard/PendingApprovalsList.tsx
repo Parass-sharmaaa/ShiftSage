@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { ChevronRight, RotateCw } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { OvertimeRequest } from "@/types"
+import { getStatusColor } from "@/utils/statusUtils"
 
 interface PendingApprovalsListProps {
   requests: OvertimeRequest[]
@@ -56,7 +57,7 @@ const PendingApprovalsList = ({ requests, loading }: PendingApprovalsListProps) 
                 <div className="flex items-center space-x-2">
                   <span className="font-medium">{request.employee_name || request.employeeName}</span>
                   {(request.vp_approval_required || request.vpApprovalRequired) && (
-                    <Badge variant="secondary" className="text-xs bg-amber-100 text-amber-800 border-amber-200">VP Approval</Badge>
+                    <Badge variant="secondary" className={`text-xs ${getStatusColor('warning', 'light')}`}>VP Approval</Badge>
                   )}
                 </div>
                 <div className="text-sm text-muted-foreground">

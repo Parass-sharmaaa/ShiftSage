@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOvertime } from "@/contexts/overtime/useOvertime";
-;
+import { getStatusColor } from "@/utils/statusUtils";
 
 interface Employee {
   id: string;
@@ -162,7 +162,7 @@ const DepartmentScheduleTabComponent = ({ department }: DepartmentScheduleTabPro
                               <div className="flex flex-col items-center gap-1">
                                 <span>{employee.shift || 'Regular'}</span>
                                 {isToday(date) && (
-                                  <Badge variant="outline" className="bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100">
+                                  <Badge variant="outline" className={getStatusColor('info', 'light')}>
                                     Today
                                   </Badge>
                                 )}

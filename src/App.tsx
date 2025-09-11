@@ -150,11 +150,6 @@ function App() {
                 <ImpersonateUsers />
               </AuthGuard>
             } />
-            <Route path="users" element={
-              <AuthGuard allowedRoles={[UserRoleEnum.SUPER_ADMIN]}>
-                <UserManagement />
-              </AuthGuard>
-            } />
 
           </Route>
           

@@ -4,6 +4,7 @@ import { useOvertime } from "@/contexts/overtime/useOvertime";
 import { TrendingUp, Calendar } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { OvertimeStatus } from "@/types/enums";
+import { getStatusColor } from "@/utils/statusUtils";
 
 interface EmployeeOvertimeHistoryProps {
   employeeId: string;
@@ -73,7 +74,7 @@ export function EmployeeOvertimeHistory({ employeeId }: EmployeeOvertimeHistoryP
                 <p className="text-sm text-muted-foreground">Total Overtime (30 days)</p>
                 <p className="text-3xl font-bold">{hours30Days.toFixed(1)} hrs</p>
               </div>
-              <div className={`px-2 py-1 rounded-md text-xs font-medium flex items-center ${Value >= 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+              <div className={`px-2 py-1 rounded-md text-xs font-medium flex items-center ${Value >= 0 ? getStatusColor('positive', 'light') : getStatusColor('negative', 'light')}`}>
                 <TrendingUp className={`h-3 w-3 mr-1 ${Value >= 0 ? '' : 'transform rotate-180'}`} />
                 {Value >= 0 ? `+${Value}%` : `${Value}%`}
               </div>

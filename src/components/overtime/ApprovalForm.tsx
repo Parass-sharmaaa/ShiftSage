@@ -18,6 +18,7 @@ import { toast } from "sonner"
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert"
 import { ShieldAlert, UserX } from "lucide-react"
 import { useAuth } from "@/contexts/auth"
+import { getStatusColor } from "@/utils/statusUtils"
 import { Badge } from "@/components/ui/badge"
 
 // Extended type for requests with joined reason text
@@ -146,7 +147,7 @@ export function ApprovalForm({ request, type }: ApprovalFormProps) {
                 <div className="flex items-center gap-2">
                   <p className="text-base">{formatHours(request.hours)}</p>
                   {requiresVPApproval && (
-                    <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300">
+                    <Badge variant="outline" className={getStatusColor('warning', 'light')}>
                       <ShieldAlert className="h-3 w-3 mr-1" />
                       <span>Exceeds Threshold</span>
                     </Badge>

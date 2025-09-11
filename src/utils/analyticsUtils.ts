@@ -124,8 +124,19 @@ export const filterOvertimeRequests = (
     }
 
     // Status filtering
-    if (filters.statuses?.length && !filters.statuses.includes(req.status || '')) {
-      return false;
+    if (filters.statuses?.length) {
+      const requestStatus = req.status || '';
+      const isPendingStatus = requestStatus === OvertimeStatus.PENDING || 
+                             requestStatus === OvertimeStatus.PENDING_VP_APPROVAL ||
+                             requestStatus === OvertimeStatus.PENDING_DH_APPROVAL ||
+                             requestStatus === OvertimeStatus.PENDING_PM_APPROVAL;
+      
+      // If OvertimeStatus.PENDING is in filters, include all pending-related statuses
+      if (filters.statuses.includes(OvertimeStatus.PENDING) && isPendingStatus) {
+        // Include this request
+      } else if (!filters.statuses.includes(requestStatus)) {
+        return false;
+      }
     }
 
     // User role filtering - Only HR and super_admin see all departments
@@ -437,7 +448,10 @@ export const processAnalyticsData = (
 ): ProcessedOvertimeData => {
   const filteredRequests = filterOvertimeRequests(requests, filters, user);
   const currentMonthRequests = filterCurrentMonthRequests(requests, user);
-  const dashboardStats = calculateDashboardStats(requests, user);
+  // Fix: Use filtered requests for dashboard stats when filters are applied
+  const dashboardStats = filters.statuses?.length || filters.departments?.length 
+    ? calculateDashboardStats(filteredRequests, user)
+    : calculateDashboardStats(requests, user);
   const departmentData = processDepartmentData(filteredRequests, employees);
   const trends = calculateTrends(filteredRequests);
 

@@ -16,6 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
+import { getStatusColor, StatusBadge } from '@/utils/statusUtils';
 
 /**
  * Main page for updating shift assignments
@@ -190,7 +191,7 @@ export const UpdateShiftPage = () => {
       searchable: true,
       render: (value) => (
         <div className="text-center">
-          <Badge variant="outline" className="bg-gray-50 text-gray-600 border-gray-200 whitespace-normal">
+          <Badge variant="outline" className={`whitespace-normal ${getStatusColor('neutral', 'light')}`}>
             <Building2 className="h-3 w-3 mr-1" />
             {String(value)}
           </Badge>
@@ -205,7 +206,7 @@ export const UpdateShiftPage = () => {
       searchable: true,
       render: (value) => (
         <div className="text-center">
-          <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200 whitespace-normal">
+          <Badge variant="outline" className={`whitespace-normal ${getStatusColor('info', 'light')}`}>
             <User className="h-3 w-3 mr-1" />
             {String(value)}
           </Badge>
@@ -220,17 +221,10 @@ export const UpdateShiftPage = () => {
       searchable: true,
       render: (value) => (
         <div className="text-center">
-          <Badge 
-            variant="outline" 
-            className={cn(
-              "whitespace-normal",
-              value === EmployeeStatus.ACTIVE 
-                ? "bg-green-50 text-green-700 border-green-200" 
-                : "bg-red-50 text-red-700 border-red-200"
-            )}
-          >
-            {String(value)}
-          </Badge>
+          <StatusBadge 
+            status={String(value)}
+            className="whitespace-normal"
+          />
         </div>
       ),
       exportRender: (value) => String(value)
@@ -242,7 +236,7 @@ export const UpdateShiftPage = () => {
       searchable: true,
       render: (value, row) => (
         <div className="text-center">
-          <Badge variant="secondary" className="px-3 py-1.5 bg-blue-50 text-blue-700 border-blue-200 font-semibold">
+          <Badge variant="secondary" className={`px-3 py-1.5 font-semibold ${getStatusColor('info', 'light')}`}>
             <Clock className="h-3 w-3 mr-1" />
             {String(value) || 'No Shift'}
           </Badge>

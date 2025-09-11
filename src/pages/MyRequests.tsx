@@ -10,6 +10,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAuth } from "@/contexts/auth"
 import { OvertimeStatus, TimeRange, UserRole as UserRoleEnum } from "@/types/enums"
+import { getStatusColor } from "@/utils/statusUtils"
 
 const MyRequests = () => {
   const { user } = useAuth()
@@ -49,27 +50,27 @@ const MyRequests = () => {
               </TabsTrigger>
               <TabsTrigger value={OvertimeStatus.PENDING}>
                 Pending
-                <span className="ml-2 rounded-full bg-status-pending/10 text-status-pending px-2 py-0.5 text-xs">
+                <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${getStatusColor(OvertimeStatus.PENDING, 'light')}`}>
                   {pendingRequests.length}
                 </span>
               </TabsTrigger>
               {user?.role === UserRoleEnum.DEPARTMENT_HEAD && (
                 <TabsTrigger value="pending_vp">
                   Pending by VP
-                  <span className="ml-2 rounded-full bg-purple-100 text-purple-700 px-2 py-0.5 text-xs">
+                  <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${getStatusColor(OvertimeStatus.PENDING_VP_APPROVAL, 'light')}`}>
                     {pendingVpRequests.length}
                   </span>
                 </TabsTrigger>
               )}
               <TabsTrigger value={OvertimeStatus.APPROVED}>
                 Approved
-                <span className="ml-2 rounded-full bg-status-approved/10 text-status-approved px-2 py-0.5 text-xs">
+                <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${getStatusColor(OvertimeStatus.APPROVED, 'light')}`}>
                   {approvedRequests.length}
                 </span>
               </TabsTrigger>
               <TabsTrigger value={OvertimeStatus.REJECTED}>
                 Rejected
-                <span className="ml-2 rounded-full bg-status-rejected/10 text-status-rejected px-2 py-0.5 text-xs">
+                <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${getStatusColor(OvertimeStatus.REJECTED, 'light')}`}>
                   {rejectedRequests.length}
                 </span>
               </TabsTrigger>

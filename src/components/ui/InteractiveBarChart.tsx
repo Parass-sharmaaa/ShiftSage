@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, TooltipProps } from 'recharts';
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -10,27 +10,11 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { TimeRangeOption, filterChartDataByDateRange } from "@/lib/chartTheme";
-import { TimeRange } from "@/types/enums";
 
 export interface InteractiveBarChartProps {
   data: Array<Record<string, string | number>>;
   config: ChartConfig;
   dataKeys: string[];
-  dateKey?: string;
-  timeRangeOptions?: TimeRangeOption[];
-  defaultTimeRange?: string;
-  onTimeRangeChange?: (timeRange: string) => void;
-  height?: number;
-  showTimeRangeSelector?: boolean;
-  showLegend?: boolean;
   className?: string;
   emptyStateMessage?: string;
   emptyStateSubMessage?: string;
@@ -43,12 +27,6 @@ export interface InteractiveBarChartProps {
   stacked?: boolean;
   hideLabel?: boolean;
 }
-
-const defaultTimeRangeOptions: TimeRangeOption[] = [
-  { value: TimeRange.SEVEN_DAYS, label: "Last 7 days", days: 7 },
-  { value: TimeRange.THIRTY_DAYS, label: "Last 30 days", days: 30 },
-  { value: TimeRange.NINETY_DAYS, label: "Last 3 months", days: 90 },
-];
 
 const defaultDateFormatter = (value: string) => {
   const date = new Date(value);
@@ -70,13 +48,6 @@ export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = ({
   data,
   config,
   dataKeys,
-  dateKey = "date",
-  timeRangeOptions = defaultTimeRangeOptions,
-  defaultTimeRange = TimeRange.NINETY_DAYS,
-  onTimeRangeChange,
-  height = 320,
-  showTimeRangeSelector = true,
-  showLegend = true,
   className,
   emptyStateMessage = "No data available",
   emptyStateSubMessage = "Data will appear here once available",
@@ -89,26 +60,7 @@ export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = ({
   stacked = true,
   hideLabel = false,
 }) => {
-  const [selectedTimeRange, setSelectedTimeRange] = useState(defaultTimeRange);
-
-  const handleTimeRangeChange = (value: string) => {
-    setSelectedTimeRange(value);
-    onTimeRangeChange?.(value);
-  };
-
-  // Use shared date filtering logic
-  const filteredData = useMemo(() => {
-    return filterChartDataByDateRange({
-      data,
-      selectedTimeRange,
-      timeRangeOptions,
-      dateKey,
-      dataKeys,
-      showTimeRangeSelector
-    });
-  }, [data, selectedTimeRange, timeRangeOptions, dateKey, showTimeRangeSelector, dataKeys]);
-
-  const hasData = filteredData && filteredData.length > 0;
+  const hasData = data && data.length > 0;
 
   const renderChart = () => (
     <motion.div
@@ -124,10 +76,10 @@ export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = ({
           <p className="text-xs mt-2 text-muted-foreground">{emptyStateSubMessage}</p>
         </div>
       ) : (
-        <ChartContainer config={config} className={cn("aspect-auto w-full", `h-[${height}px]`)}>
-          <BarChart accessibilityLayer data={filteredData}>
+        <ChartContainer config={config} className="aspect-auto w-full h-[320px]">
+          <BarChart accessibilityLayer data={data}>
             <XAxis
-              dataKey={dateKey}
+              dataKey="date"
               tickLine={false}
               tickMargin={10}
               axisLine={true}
@@ -148,7 +100,7 @@ export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = ({
                 />
               )} 
             />
-            {showLegend && <ChartLegend content={customLegend ? customLegend : <ChartLegendContent />} />}
+            <ChartLegend content={customLegend ? customLegend : <ChartLegendContent />} />
             {dataKeys.map((key, index) => {
               // Get color from chart config, fallback to CSS custom property
               const colorFromConfig = config[key]?.color;
@@ -187,29 +139,8 @@ export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = ({
   }
 
   return (
-    <div className={cn("space-y-4", className)}>
-      {showTimeRangeSelector && (
-        <div className="flex justify-end">
-          <Select value={selectedTimeRange} onValueChange={handleTimeRangeChange}>
-            <SelectTrigger
-              className="w-[160px] rounded-lg"
-              aria-label="Select time range"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl">
-              {timeRangeOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value} className="rounded-lg">
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
-      <div className={cn(`h-[${height}px]`)}>
-        {renderChart()}
-      </div>
+    <div className={cn("h-[320px]", className)}>
+      {renderChart()}
     </div>
   );
 };

@@ -447,13 +447,6 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
         data={chartData}
         config={chartConfig}
         dataKeys={departments}
-        dateKey="date"
-        timeRangeOptions={[]}
-        defaultTimeRange={TimeRange.NINETY_DAYS}
-        onTimeRangeChange={() => {}}
-        height={320}
-        showTimeRangeSelector={false} // We'll handle this in the header
-        showLegend={true}
         isLoading={isLoading}
         emptyStateMessage="No overtime trend data available"
         emptyStateSubMessage="Submit and approve overtime requests to see department trends"

@@ -16,6 +16,7 @@ import {
 import { useState } from "react"
 import { formatDayGroupsForDisplay } from "@/utils/shiftFormUtils"
 import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
+import { getStatusColor, StatusBadge } from "@/utils/statusUtils";
 
 type ShiftRow = Database['ShiftSage']['Tables']['shifts']['Row']
 
@@ -84,13 +85,10 @@ export function ShiftsList({ shifts, onEditShift, onRemoveShift, onDeleteShift }
                 </div>
               </TableCell>
               <TableCell>
-                <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                  shift.is_active 
-                    ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' 
-                    : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'
-                }`}>
-                  {shift.is_active ? EmployeeStatus.ACTIVE : EmployeeStatus.INACTIVE}
-                </span>
+                <StatusBadge 
+                  status={shift.is_active ? EmployeeStatus.ACTIVE : EmployeeStatus.INACTIVE}
+                  className="text-xs font-medium"
+                />
               </TableCell>
               <TableCell className="text-right">
                 <div className="flex gap-2 justify-end">

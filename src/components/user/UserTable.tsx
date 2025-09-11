@@ -13,44 +13,22 @@ import { Edit, MoreHorizontal, ToggleRight, User as UserIcon, Key, Crown, Shield
 import { SystemUser } from "@/pages/user/hooks/useUserManagement";
 import { UserRole as UserRoleEnum } from "@/types/enums";
 import { DataTable, DataTableColumn } from "@/components/ui/DataTable";
+import { getStatusBadge, StatusBadge, getStatusColor } from "@/utils/statusUtils";
 
 interface UserTableProps {
   users: SystemUser[];
   viewUserProfile: (user: SystemUser) => void;
+  onEditUser: (user: SystemUser) => void;
   onResetPassword: (user: SystemUser) => void;
 }
 
 export const UserTable = React.memo(function UserTable({
   users,
   viewUserProfile,
+  onEditUser,
   onResetPassword
 }: UserTableProps) {
 
-  // Enhanced status badge styling
-  const getStatusBadge = (status: string): { variant: BadgeProps['variant']; className: string } => {
-    switch (status?.toLowerCase()) {
-      case "active":
-        return { 
-          variant: "default", 
-          className: "bg-green-100 text-green-800 hover:bg-green-200 border-green-300" 
-        };
-      case "inactive":
-        return { 
-          variant: "outline", 
-          className: "bg-gray-100 text-gray-600 hover:bg-gray-200 border-gray-300" 
-        };
-      case "suspended":
-        return { 
-          variant: "destructive", 
-          className: "bg-red-100 text-red-800 hover:bg-red-200 border-red-300" 
-        };
-      default:
-        return { 
-          variant: "secondary", 
-          className: "bg-gray-100 text-gray-600" 
-        };
-    }
-  };
 
   // Enhanced role formatting with icons
   const getRoleDisplay = (role: string): { label: string; icon: React.ReactNode; color: string } => {
@@ -131,17 +109,24 @@ export const UserTable = React.memo(function UserTable({
       sortable: true,
       searchable: true,
       render: (value, user) => {
-        const safeDepartment = user.department || "All Departments";
+        const departmentDisplay = Array.isArray(user.department) 
+          ? (user.department.length > 0 ? user.department.join(', ') : "All Departments")
+          : (user.department || "All Departments");
         
         return (
           <div className="text-center break-words whitespace-normal">
-            <Badge variant="outline" className="bg-gray-50 text-gray-600 border-gray-200 whitespace-normal">
-              {safeDepartment}
+            <Badge variant="outline" className={`whitespace-normal ${getStatusColor('neutral', 'light')}`}>
+              {departmentDisplay}
             </Badge>
           </div>
         );
       },
-      exportRender: (value, user) => user.department || 'All Departments'
+      exportRender: (value, user) => {
+        if (Array.isArray(user.department)) {
+          return user.department.length > 0 ? user.department.join(', ') : 'All Departments';
+        }
+        return user.department || 'All Departments';
+      }
     },
     {
       key: 'role',
@@ -170,15 +155,12 @@ export const UserTable = React.memo(function UserTable({
       searchable: true,
       render: (value) => {
         const status = String(value);
-        const statusConfig = getStatusBadge(status);
         return (
           <div className="text-center">
-            <Badge 
-              variant={statusConfig.variant}
-              className={`px-3 py-1.5 font-medium ${statusConfig.className}`}
-            >
-              {status}
-            </Badge>
+            <StatusBadge 
+              status={status}
+              className="px-3 py-1.5 font-medium"
+            />
           </div>
         );
       },

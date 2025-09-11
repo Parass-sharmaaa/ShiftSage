@@ -10,6 +10,8 @@ import { getOvertimeColorScheme, getBadgeClasses, getRowColor } from '@/utils/ov
 import { OvertimeColorLegend } from '@/components/ui/OvertimeColorLegend'
 import { useTheme } from "next-themes"
 import { isResident, getResidencyDisplayValue } from '@/utils/residencyUtils'
+import { getStatusColor } from "@/utils/statusUtils"
+import { getMonthAbbreviation } from "@/constants/months"
 
 export interface EmployeeOvertimeRow extends Record<string, unknown> {
   employeeName: string
@@ -44,7 +46,7 @@ export function EmployeeOvertimeTable({
       const months = new Set<string>();
       data.forEach(req => {
         const dateObj = new Date(req.date);
-        const month = dateObj.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        const month = `${getMonthAbbreviation(dateObj.getMonth())} ${dateObj.getFullYear()}`;
         months.add(month);
       });
       return Array.from(months);
@@ -231,7 +233,7 @@ export function EmployeeOvertimeTable({
       searchable: true,
       render: (value) => (
         <div className="text-center">
-          <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 whitespace-normal">
+          <Badge variant="outline" className={`whitespace-normal ${getStatusColor('positive', 'light')}`}>
             {String(value)}
           </Badge>
         </div>

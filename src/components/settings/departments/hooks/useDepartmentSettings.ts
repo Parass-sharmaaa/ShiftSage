@@ -156,12 +156,11 @@ export function useDepartmentSettings() {
         return false;
       }
       
-      // Proceed with deletion
+      // Proceed with soft deletion
       const { error } = await (supabase as any)
         .from('departments')
-        .update({ is_del: 'Y' } as any) // @ts-ignore
-        // @ts-ignore - Supabase type inference issue
-        .eq('id', id) as any;
+        .update({ is_del: 'Y' })
+        .eq('id', id);
       
       if (error) {
         toast.error(error.message || 'Failed to delete department');

@@ -4,7 +4,7 @@ import { AlertCircle, Clock, FileText, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { OvertimeRequest, OvertimeStatus } from "@/types";
-import { getStatusColor } from "@/lib/utils";
+import { getStatusColor } from "@/utils/statusUtils";
 import { OvertimeStatus as OvertimeStatusEnum } from "@/types/enums";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
@@ -102,7 +102,7 @@ export function RequestDetail({ request }: RequestDetailProps) {
         </div>
         <div className="space-y-1">
           <p className="text-sm font-medium leading-none">Status</p>
-          <Badge className={getStatusColor(displayStatus as OvertimeStatus)}>
+          <Badge className={getStatusColor(displayStatus as OvertimeStatus, 'solid')}>
             {isPendingVpApproval ? 'Pending VP Approval' : request.status}
           </Badge>
         </div>

@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { CheckIcon, XIcon, Clock, CalendarIcon, Building2, User, FileText, ShieldAlert } from 'lucide-react';
 import { useOvertime } from '@/contexts/overtime/useOvertime';
 import { toast } from 'sonner';
+import { StatusBadge } from '@/utils/statusUtils';
 
 interface RequestDetailsModalProps {
   request: ExtendedOvertimeRequest | null;
@@ -124,20 +125,6 @@ export function RequestDetailsModal({
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status.toLowerCase()) {
-      case OvertimeStatus.APPROVED:
-        return <Badge className="bg-green-100 text-green-800 border-green-300">Approved</Badge>;
-      case OvertimeStatus.REJECTED:
-        return <Badge className="bg-red-100 text-red-800 border-red-300">Rejected</Badge>;
-      case OvertimeStatus.PENDING:
-        return <Badge className="bg-yellow-100 text-yellow-800 border-yellow-300">Pending</Badge>;
-      case OvertimeStatus.PENDING_VP_APPROVAL:
-        return <Badge className="bg-purple-100 text-purple-800 border-purple-300">Pending VP</Badge>;
-      default:
-        return <Badge variant="outline">{status}</Badge>;
-    }
-  };
 
   if (!request) return null;
 
@@ -211,7 +198,7 @@ export function RequestDetailsModal({
               Status
             </div>
             <div className="col-span-3">
-              {getStatusBadge(request.status)}
+              <StatusBadge status={request.status} />
             </div>
           </div>
 

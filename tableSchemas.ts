@@ -19,6 +19,7 @@ export const TableSchemas = {
     description: "text",
     company_id: "uuid (FOREIGN KEY, NOT NULL, FK → companies.id)",
     created_at: "timestamp with time zone (NOT NULL, DEFAULT now())",
+    is_del: "text (NOT NULL, DEFAULT 'N'::text)",
   },
   employee_shifts: {
     id: "uuid (PRIMARY KEY, NOT NULL, DEFAULT gen_random_uuid())",
