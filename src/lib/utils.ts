@@ -109,3 +109,17 @@ export function getYesterdayDate(): string {
   yesterday.setDate(today.getDate() - 1);
   return yesterday.toISOString().split('T')[0];
 }
+
+/**
+ * Returns ISO string (YYYY-MM-DD) for 3 days ago
+ * Useful for date input min attribute to allow selecting up to 3 days in the past
+ * Handles timezone issues by setting time to noon
+ */
+export function getLast3DaysDate(): string {
+  const today = new Date();
+  // Set to noon to avoid timezone issues
+  today.setHours(12, 0, 0, 0);
+  const threeDaysAgo = new Date(today);
+  threeDaysAgo.setDate(today.getDate() - 3);
+  return threeDaysAgo.toISOString().split('T')[0];
+}

@@ -22,7 +22,9 @@ interface DepartmentTrendlineChartProps {
   title?: string;
   isLoading?: boolean;
   standalone?: boolean;
-  filters: DashboardFilters; // Make filters required
+  filters?: DashboardFilters; // Make filters optional
+  startDate?: Date; // Optional override for date range
+  endDate?: Date; // Optional override for date range
 }
 
 interface DepartmentTrendlineChartHandle {
@@ -125,7 +127,9 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
       title = "Department Overtime Distribution",
       isLoading = false,
       standalone = false,
-      filters
+      filters,
+      startDate: propStartDate,
+      endDate: propEndDate
     },
     ref
   ) {
@@ -202,13 +206,18 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
       };
     });
 
-    // Calculate date range based on effectiveTimeRange filter
+    // Calculate date range based on effectiveTimeRange filter or use provided dates
     const today = new Date();
     let startDate = new Date(today);
     let endDate = new Date(today);
     
-    // Handle dashboard filter values or component's own time range
-    if (effectiveTimeRange === TimeRange.ALL) {
+    // If startDate and endDate props are provided, use them instead of calculating from timeRange
+    if (propStartDate && propEndDate) {
+      startDate = new Date(propStartDate);
+      endDate = new Date(propEndDate);
+    } else {
+      // Handle dashboard filter values or component's own time range
+      if (effectiveTimeRange === TimeRange.ALL) {
       // For "all", dynamically find the earliest date from actual data
       if (approvedRequests.length > 0) {
         // Filter out requests with invalid dates before calculating minimum
@@ -251,6 +260,7 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
       } else {
         startDate.setDate(startDate.getDate() - 90); // Default to 90 days
       }
+    }
     }
     
     // Ensure dates are properly bounded and valid
@@ -379,7 +389,7 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
       chartConfig: config,
       hasData: filteredRequests.length > 0
     };
-  }, [requests, effectiveTimeRange]);
+  }, [requests, effectiveTimeRange, propStartDate, propEndDate]);
 
   const handleDownload = () => {
     try {

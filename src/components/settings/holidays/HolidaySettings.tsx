@@ -47,7 +47,7 @@ export function HolidaySettings() {
       const endDate = new Date();
       endDate.setFullYear(endDate.getFullYear() + 1); // 1 year into future
       
-      const { data: rpcData, error: rpcError } = await supabase
+      const { data: rpcData, error: rpcError } = await (supabase as any)
         .rpc('get_company_holidays', { 
           company_id_param: user.companyId,
           start_date: format(startDate, 'yyyy-MM-dd'),
@@ -139,13 +139,13 @@ export function HolidaySettings() {
 
       let response;
       if (isEditing && currentHoliday.id) {
-        response = await supabase
+        response = await (supabase as any)
           .from('holidays')
           .update(holidayData)
           .eq('id', currentHoliday.id)
           .select();
       } else {
-        response = await supabase
+        response = await (supabase as any)
           .from('holidays')
           .insert(holidayData)
           .select();

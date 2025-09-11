@@ -409,26 +409,26 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
     const [year, month, day] = date.split('-').map(Number);
     const dateObj = new Date(year, month - 1, day);
     
-    // Calculate today and yesterday once for reuse
+    // Calculate today and 3 days ago once for reuse
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     
-    // Calculate yesterday once and reuse
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
+    // Calculate 3 days ago once and reuse
+    const threeDaysAgo = new Date(today);
+    threeDaysAgo.setDate(today.getDate() - 3);
     
     // Ensure the date components match what was parsed (validates actual date)
     if (
       dateObj.getFullYear() === year &&
       dateObj.getMonth() === month - 1 &&
       dateObj.getDate() === day &&
-      (dateObj >= yesterday) // Allow yesterday or today or future dates
+      (dateObj >= threeDaysAgo) // Allow 3 days ago or today or future dates
     ) {
       return date; // Valid ISO format YYYY-MM-DD
     }
     
     // If we get here, the date was invalid or too far in the past
-    return yesterday.toISOString().split('T')[0]; // Default to yesterday as minimum
+    return threeDaysAgo.toISOString().split('T')[0]; // Default to 3 days ago as minimum
   }, []);
 
   // Real-time daily overtime validation (simplified - remove conflicting shift validation)
@@ -595,8 +595,8 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       
-      const yesterday = new Date(today);
-      yesterday.setDate(yesterday.getDate() - 1);
+      const threeDaysAgo = new Date(today);
+      threeDaysAgo.setDate(today.getDate() - 3);
       
       // Today validation - ensure start time hasn't passed
       if (selectedDate.getTime() === today.getTime()) {
@@ -607,10 +607,10 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
           setError("Cannot create overtime request for a time that has already passed");
           return;
         }
-      } else if (selectedDate.getTime() === yesterday.getTime()) {
-        // Yesterday is acceptable
-      } else if (selectedDate < yesterday) {
-        setError("Cannot create overtime request for dates more than 1 day in the past");
+      } else if (selectedDate >= threeDaysAgo && selectedDate < today) {
+        // Past 3 days are acceptable
+      } else if (selectedDate < threeDaysAgo) {
+        setError("Cannot create overtime request for dates more than 3 days in the past");
         return;
       }
 
