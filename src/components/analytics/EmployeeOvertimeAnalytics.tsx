@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { exportSecureCSV, type CsvExportConfig } from "@/utils/csvSecurity";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { OvertimeStatus, UserRole, TimeRange } from "@/types/enums";
+import { MONTH_OPTIONS, getMonthAbbreviation } from "@/constants/months";
 
 // Types for overtime data
 type DayWiseData = {
@@ -60,21 +61,8 @@ const EmployeeOvertimeAnalytics = () => {
   const [sortField, setSortField] = useState<SortField>('date');
   const [selectedMonth, setSelectedMonth] = useState<string>(TimeRange.ALL);
 
-  const monthOptions = [
-    { value: TimeRange.ALL, label: 'All Months' },
-    { value: '0', label: 'January' },
-    { value: '1', label: 'February' },
-    { value: '2', label: 'March' },
-    { value: '3', label: 'April' },
-    { value: '4', label: 'May' },
-    { value: '5', label: 'June' },
-    { value: '6', label: 'July' },
-    { value: '7', label: 'August' },
-    { value: '8', label: 'September' },
-    { value: '9', label: 'October' },
-    { value: '10', label: 'November' },
-    { value: '11', label: 'December' }
-  ];
+  // Use shared month options constant
+  const monthOptions = MONTH_OPTIONS;
 
   // Process the data from the response
   const overtimeRecords = useMemo(() => {
@@ -162,7 +150,7 @@ const EmployeeOvertimeAnalytics = () => {
     const map: Record<string, EmployeeMonthlyData> = {};
     dayWiseData.forEach((row) => {
       const dateObj = new Date(row.date);
-      const month = dateObj.toLocaleString('default', { month: 'short' });
+      const month = getMonthAbbreviation(dateObj.getMonth());
       if (!map[row.employeeId]) {
         map[row.employeeId] = {
           employeeId: row.employeeId,

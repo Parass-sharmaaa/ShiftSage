@@ -13,7 +13,7 @@ export interface SystemUser extends Record<string, unknown> {
   name: string;
   email: string;
   role: UserRole;
-  department: string;
+  department: string | string[];
   position: string;
   status: string;
   company_id?: string;
@@ -51,11 +51,10 @@ export function useUserManagement() {
       if (error) throw error;
       
       const transformedUsers: SystemUser[] = (data || []).map((profile: any) => {
-        // Only department heads should have specific departments assigned
-        const isDepartmentHead = profile.role === UserRoleEnum.DEPARTMENT_HEAD;
-        const userDepartment = isDepartmentHead 
-          ? (Array.isArray(profile.department) ? profile.department.join(', ') : (profile.department || ''))
-          : '';
+        // Keep department as array for multi-select compatibility
+        const userDepartment = Array.isArray(profile.department) 
+          ? profile.department 
+          : (profile.department ? [profile.department] : []);
 
         return {
           id: profile.id,
@@ -123,15 +122,16 @@ export function useUserManagement() {
   const saveEditedUser = async (updatedUser: SystemUser) => {
     try {
       
-      // Only assign department if the user is a department head
-      const isDepartmentHead = updatedUser.role === UserRoleEnum.DEPARTMENT_HEAD;
-      const assignedDepartment = isDepartmentHead ? updatedUser.department : '';
+      // Handle department array for database storage
+      const departmentArray = Array.isArray(updatedUser.department) 
+        ? updatedUser.department 
+        : (updatedUser.department ? [updatedUser.department] : []);
       
       const updateData = {
         name: updatedUser.name,
         email: updatedUser.email,
         role: updatedUser.role,
-        department: assignedDepartment,
+        department: departmentArray,
         position: updatedUser.position,
         status: updatedUser.status,
         updated_at: new Date().toISOString()

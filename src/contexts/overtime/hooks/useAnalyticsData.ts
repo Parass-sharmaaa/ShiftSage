@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/auth';
 import { UserRole } from '@/types/enums';
 // import { useEmployees } from '@/contexts/employees/EmployeesContext';
 import { ResidencyType } from '@/contexts/employees/EmployeesContext';
+import { getMonthAbbreviation } from '@/constants/months';
 
 /**
  * Hook for overtime analytics functionality
@@ -77,7 +78,7 @@ export const useAnalyticsData = (
               if (request.date.includes('-')) {
                 const dateObj = new Date(request.date);
                 if (!isNaN(dateObj.getTime())) {
-                  month = dateObj.toLocaleString('default', { month: 'short' });
+                  month = getMonthAbbreviation(dateObj.getMonth());
                 } else {
                   // Fallback for invalid dates
                   month = request.date.substring(0, 3); // Take first 3 chars as month abbr
@@ -89,7 +90,7 @@ export const useAnalyticsData = (
             } else if (request.date && typeof request.date === 'object' && 'getMonth' in request.date) {
               // Safely check if it's a Date object by looking for Date methods
               const dateObj = request.date as Date; // Explicit type cast for TypeScript
-              month = dateObj.toLocaleString('default', { month: 'short' });
+              month = getMonthAbbreviation(dateObj.getMonth());
             } else {
               // Fallback for unknown type
               month = 'Unknown';
@@ -194,7 +195,7 @@ export const useAnalyticsData = (
         : overtimeRequests;
 
       // Create a map for months to ensure consistent data format
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const months = Array.from({ length: 12 }, (_, i) => getMonthAbbreviation(i));
       const shiftMonthData: Record<string, { morningShift: number, afternoonShift: number, nightShift: number }> = {};
       
       // Initialize data structure with all months
@@ -221,7 +222,7 @@ export const useAnalyticsData = (
               // It's a full date string
               const dateObj = new Date(req.date);
               if (!isNaN(dateObj.getTime())) {
-                month = dateObj.toLocaleString('default', { month: 'short' });
+                month = getMonthAbbreviation(dateObj.getMonth());
               } else {
                 month = req.date.substring(0, 3);
               }
@@ -232,7 +233,7 @@ export const useAnalyticsData = (
           } else if (req.date && typeof req.date === 'object' && 'getMonth' in req.date) {
             // Safely check if it's a Date object by looking for Date methods
             const dateObj = req.date as Date; // Explicit type cast for TypeScript
-            month = dateObj.toLocaleString('default', { month: 'short' });
+                month = getMonthAbbreviation(dateObj.getMonth());
           } else {
             month = 'Unknown';
           }

@@ -47,6 +47,17 @@ const statusOptions = [
   { value: OvertimeStatus.PENDING, label: "Pending" },
 ]
 
+// Time range configuration - maps enum values to display labels
+const timeRangeOptions = [
+  { value: TimeRange.CALENDAR_MONTH, label: "Calendar Month" },
+  { value: TimeRange.LAST_CALENDAR_MONTH, label: "Last Calendar Month" },
+  { value: TimeRange.SEVEN_DAYS, label: "Last 7 days" },
+  { value: TimeRange.THIRTY_DAYS, label: "Last 30 days" },
+  { value: TimeRange.NINETY_DAYS, label: "Last 3 months" },
+  { value: TimeRange.THREE_SIXTY_FIVE_DAYS, label: "Last year" },
+  { value: TimeRange.ALL, label: "All time" },
+]
+
 export default function DashboardFilters({ 
   onFiltersChange, 
   departments = [], 
@@ -152,13 +163,11 @@ export default function DashboardFilters({
                 <SelectValue placeholder="Select range" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={TimeRange.CALENDAR_MONTH}>Calendar Month</SelectItem>
-                <SelectItem value={TimeRange.LAST_CALENDAR_MONTH}>Last Calendar Month</SelectItem>
-                <SelectItem value={TimeRange.SEVEN_DAYS}>Last 7 days</SelectItem>
-                <SelectItem value={TimeRange.THIRTY_DAYS}>Last 30 days</SelectItem>
-                <SelectItem value={TimeRange.NINETY_DAYS}>Last 3 months</SelectItem>
-                <SelectItem value={TimeRange.THREE_SIXTY_FIVE_DAYS}>Last year</SelectItem>
-                <SelectItem value={TimeRange.ALL}>All time</SelectItem>
+                {timeRangeOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

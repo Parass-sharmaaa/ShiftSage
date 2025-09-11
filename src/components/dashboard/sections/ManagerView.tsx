@@ -9,6 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { ShieldAlert } from "lucide-react"
 import { useEffect, useState } from "react"
 import { supabase } from "@/integrations/supabase/client"
+import { getStatusColor } from "@/utils/statusUtils"
 
 
 interface ManagerViewProps {
@@ -64,7 +65,7 @@ const ManagerView = ({ loading, pendingRequests, trendData }: ManagerViewProps) 
             <Button 
               variant="outline" 
               size="sm" 
-              className="mt-2 bg-amber-100 dark:bg-amber-900/50 border-amber-400 dark:border-amber-700 hover:bg-amber-200 dark:hover:bg-amber-800/70 text-amber-800 dark:text-amber-300"
+              className={`mt-2 ${getStatusColor('warning', 'light')} hover:bg-amber-200 dark:hover:bg-amber-800/70`}
               onClick={() => navigate("/pending-requests")}
             >
               Review Requests

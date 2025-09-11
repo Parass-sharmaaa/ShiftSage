@@ -183,7 +183,7 @@ const OvertimeReasonDonutChart = forwardRef<OvertimeReasonDonutChartHandle, Over
   }
 
   return (
-    <Card className="shadow-md hover:shadow-lg transition-shadow duration-200 h-[400px] flex flex-col">
+    <Card className="shadow-md hover:shadow-lg transition-shadow duration-200 h-[450px] flex flex-col">
       <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0 border-b py-3 px-6">
         <CardTitle className="text-lg font-semibold text-left flex items-center">
           <FileText className="w-4 h-4 mr-2 text-primary" />
@@ -222,6 +222,8 @@ const OvertimeReasonDonutChart = forwardRef<OvertimeReasonDonutChartHandle, Over
               centerLabelSubtext="Approved Requests"
               formatValue={(value) => `${value} requests`}
               height={288}
+              innerRadius={80}
+              outerRadius={120}
               className="flex items-center justify-center"
             />
           )}

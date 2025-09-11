@@ -5,6 +5,7 @@ import { Avatar } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { formatDistanceToNow } from "date-fns"
 import { OvertimeStatus } from "@/types/enums"
+import { StatusBadge } from "@/utils/statusUtils"
 
 interface RecentActivityProps {
   requests: OvertimeRequest[]
@@ -64,20 +65,5 @@ const RecentActivity = ({ requests }: RecentActivityProps) => {
   )
 }
 
-const StatusBadge = ({ status }: { status: OvertimeRequest['status'] }) => {
-  if (status === OvertimeStatus.PENDING) {
-    return <Badge variant="outline" className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100">pending</Badge>
-  }
-  if (status === OvertimeStatus.PENDING_VP_APPROVAL) {
-    return <Badge variant="outline" className="bg-purple-100 text-purple-800 hover:bg-purple-100">pending VP</Badge>
-  }
-  if (status === OvertimeStatus.APPROVED) {
-    return <Badge variant="outline" className="bg-green-100 text-green-800 hover:bg-green-100">approved</Badge>
-  }
-  if (status === OvertimeStatus.REJECTED) {
-    return <Badge variant="outline" className="bg-red-100 text-red-800 hover:bg-red-100">rejected</Badge>
-  }
-  return null
-}
 
 export default RecentActivity

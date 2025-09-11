@@ -452,13 +452,6 @@ const OvertimeReasonsChart = forwardRef<OvertimeReasonsChartHandle, OvertimeReas
         data={chartData}
         config={chartConfig}
         dataKeys={dataKeys}
-        dateKey="date"
-        timeRangeOptions={[]}
-        defaultTimeRange={TimeRange.NINETY_DAYS}
-        onTimeRangeChange={() => {}}
-        height={320}
-        showTimeRangeSelector={false} // We'll handle this in the header
-        showLegend={true}
         isLoading={isLoading}
         emptyStateMessage="No overtime reasons data available"
         emptyStateSubMessage="Submit and approve overtime requests to see reason trends"

@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { UserRole, TimeRange } from "@/types/enums";
+import { getStatusColor } from "@/utils/statusUtils";
+import { MONTH_OPTIONS } from "@/constants/months";
 
 // Types for overtime data
 type DayWiseData = {
@@ -70,21 +72,8 @@ const Audit = () => {
   // Filter state
   const [selectedMonth, setSelectedMonth] = useState<string>(TimeRange.ALL);
 
-  const monthOptions = [
-    { value: TimeRange.ALL, label: 'All Months' },
-    { value: '0', label: 'January' },
-    { value: '1', label: 'February' },
-    { value: '2', label: 'March' },
-    { value: '3', label: 'April' },
-    { value: '4', label: 'May' },
-    { value: '5', label: 'June' },
-    { value: '6', label: 'July' },
-    { value: '7', label: 'August' },
-    { value: '8', label: 'September' },
-    { value: '9', label: 'October' },
-    { value: '10', label: 'November' },
-    { value: '11', label: 'December' }
-  ];
+  // Use shared month options constant
+  const monthOptions = MONTH_OPTIONS;
 
   // Process the data from the response
   const overtimeRecords = useMemo(() => {
@@ -333,7 +322,7 @@ const Audit = () => {
       className: 'min-w-[80px] max-w-[100px]',
       render: (value) => (
         <div className="text-center">
-          <Badge variant="secondary" className="px-2 py-1 bg-blue-50 text-blue-700 border-blue-200 font-semibold text-xs whitespace-normal break-words">
+          <Badge variant="secondary" className={`px-2 py-1 font-semibold text-xs whitespace-normal break-words ${getStatusColor('info', 'light')}`}>
             <Clock className="h-3 w-3 mr-1 flex-shrink-0" />
             <span className="whitespace-normal break-words">{Number(value)}h</span>
           </Badge>
@@ -381,7 +370,7 @@ const Audit = () => {
       className: 'min-w-[120px] max-w-[150px]',
       render: (value) => (
         <div className="text-center">
-          <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 whitespace-normal break-words text-xs">
+          <Badge variant="outline" className={`whitespace-normal break-words text-xs ${getStatusColor('info', 'light')}`}>
             {String(value || '-')}
           </Badge>
         </div>

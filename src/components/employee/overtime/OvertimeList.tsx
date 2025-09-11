@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { OvertimeRequest } from "@/types/supabase-types";
 import { OvertimeStatus } from "@/types/enums";
+import { getStatusColor } from "@/utils/statusUtils";
 
 
 interface OvertimeRecord {
@@ -148,19 +149,6 @@ function OvertimeListComponent({ employeeId, startDate, endDate, searchQuery }: 
     return format(new Date(dateString), 'MMM d, yyyy');
   }, []);
 
-  // Memoize the status color function
-  const getStatusColor = useCallback((status: string) => {
-    switch (status) {
-      case OvertimeStatus.APPROVED:
-        return 'bg-green-100 text-green-800';
-      case OvertimeStatus.REJECTED:
-        return 'bg-red-100 text-red-800';
-      case OvertimeStatus.PENDING:
-        return 'bg-yellow-100 text-yellow-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  }, []);
 
   if (isLoading) {
     return <div>Loading overtime history...</div>;
@@ -186,7 +174,7 @@ function OvertimeListComponent({ employeeId, startDate, endDate, searchQuery }: 
               <TableCell>{record.hours}</TableCell>
               <TableCell>{record.justification}</TableCell>
               <TableCell>
-                <Badge className={getStatusColor(record.status)}>
+                <Badge className={getStatusColor(record.status, 'light')}>
                   {record.status}
                 </Badge>
               </TableCell>

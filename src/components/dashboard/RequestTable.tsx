@@ -21,75 +21,8 @@ import {
   DropdownMenuTrigger,
   DropdownMenuCheckboxItem
 } from "@/components/ui/dropdown-menu"
+import { StatusBadge, getStatusColor } from "@/utils/statusUtils"
 
-function StatusBadge({ status }: { status: OvertimeRequest['status'] }) {
-  const getStatusConfig = (status: string): { variant: BadgeProps['variant']; className: string; icon?: React.ReactNode } => {
-  switch (status.toLowerCase()) {
-    case OvertimeStatus.APPROVED:
-        return { 
-          variant: "default", 
-          className: "bg-green-100 text-green-800 hover:bg-green-200 border-green-300",
-          icon: <CheckIcon className="h-3 w-3" />
-        };
-    case OvertimeStatus.REJECTED:
-        return { 
-          variant: "destructive", 
-          className: "bg-red-100 text-red-800 hover:bg-red-200 border-red-300",
-          icon: <XIcon className="h-3 w-3" />
-        };
-    case OvertimeStatus.PENDING:
-        return { 
-          variant: "outline", 
-          className: "bg-yellow-50 text-yellow-700 border-yellow-300",
-          icon: <Clock className="h-3 w-3" />
-        };
-    case OvertimeStatus.PENDING_VP_APPROVAL:
-        return { 
-          variant: "outline", 
-          className: "bg-purple-50 text-purple-700 border-purple-300",
-          icon: <ShieldAlert className="h-3 w-3" />
-        };
-    case OvertimeStatus.PENDING_DH_APPROVAL:
-        return { 
-          variant: "outline", 
-          className: "bg-blue-50 text-blue-700 border-blue-300",
-          icon: <Clock className="h-3 w-3" />
-        };
-    case OvertimeStatus.PENDING_PM_APPROVAL:
-        return { 
-          variant: "outline", 
-          className: "bg-indigo-50 text-indigo-700 border-indigo-300",
-          icon: <Clock className="h-3 w-3" />
-        };
-    default:
-        return { 
-          variant: "outline", 
-          className: "bg-gray-100 text-gray-600",
-          icon: <UserIcon className="h-3 w-3" />
-        };
-    }
-  };
-
-  const config = getStatusConfig(status);
-  const displayText = status === OvertimeStatus.PENDING_VP_APPROVAL ? 'Pending VP' : 
-                     status === OvertimeStatus.PENDING_DH_APPROVAL ? 'Pending DH' :
-                     status === OvertimeStatus.PENDING_PM_APPROVAL ? 'Pending PM' :
-                     status.charAt(0).toUpperCase() + status.slice(1);
-  
-  return (
-    <div className="text-center">
-      <Badge 
-        variant={config.variant}
-        className={`px-3 py-1.5 font-medium ${config.className}`}
-      >
-        <span className="flex items-center gap-1.5">
-          {config.icon}
-          {displayText}
-        </span>
-      </Badge>
-    </div>
-  );
-}
 
 interface RequestTableProps {
   requests: OvertimeRequest[]
@@ -211,7 +144,7 @@ export function RequestTable({
       searchable: true,
       render: (value) => (
         <div className="text-center">
-          <Badge variant="outline" className="bg-gray-50 text-gray-600 border-gray-200 whitespace-normal">
+          <Badge variant="outline" className={`whitespace-normal ${getStatusColor('neutral', 'light')}`}>
             <Building2 className="h-3 w-3 mr-1" />
             {String(value)}
           </Badge>
@@ -276,7 +209,11 @@ export function RequestTable({
     header: 'Status',
     sortable: true,
     searchable: true,
-    render: (value) => <StatusBadge status={String(value)} />,
+    render: (value) => (
+      <div className="text-center">
+        <StatusBadge status={String(value)} className="px-3 py-1.5 font-medium" />
+      </div>
+    ),
     exportRender: (value) => String(value)
   });
 
@@ -290,7 +227,7 @@ export function RequestTable({
       render: (value, request) => (
         <div className="text-center">
                         {(request.vpApprovalRequired || request.status === OvertimeStatus.PENDING_VP_APPROVAL) && 
-            <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300">
+            <Badge variant="outline" className={getStatusColor('warning', 'light')}>
               <span className="flex items-center gap-1">
                 <ShieldAlert className="h-3 w-3" />
                 Required

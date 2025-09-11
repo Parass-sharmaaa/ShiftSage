@@ -65,21 +65,6 @@ export function formatHours(hours?: number): string {
   return `${hours} ${hours === 1 ? 'hour' : StatIcon.HOURS}`;
 }
 
-// Status color utility
-export function getStatusColor(status: OvertimeStatus): string {
-  switch (status) {
-    case OvertimeStatus.APPROVED:
-      return 'bg-green-600 hover:bg-green-700';
-    case OvertimeStatus.REJECTED:
-      return 'bg-red-500 hover:bg-red-600';
-    case OvertimeStatus.PENDING:
-      return 'bg-orange-500 hover:bg-orange-600';
-    case OvertimeStatus.PENDING_VP_APPROVAL:
-      return 'bg-purple-500 hover:bg-purple-600';
-    default:
-      return 'bg-slate-500 hover:bg-slate-600';
-  }
-}
 
 // Permission functions
 export function canApproveOvertime(user: User): boolean {

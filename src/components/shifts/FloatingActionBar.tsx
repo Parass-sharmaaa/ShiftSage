@@ -3,6 +3,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { SHIFT_LABELS } from '@/constants/ui';
+import { getStatusColor } from '@/utils/statusUtils';
 
 interface FloatingActionBarProps {
   selectedCount: number;
@@ -32,7 +33,7 @@ export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
           <Button
             size="sm"
             variant="outline"
-            className="flex items-center gap-2 bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200"
+            className={`flex items-center gap-2 hover:bg-gray-100 ${getStatusColor('neutral', 'light')}`}
             onClick={onUpdateShift}
             disabled={selectedCount === 0 || isUpdating}
           >
