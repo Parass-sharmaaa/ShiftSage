@@ -1,6 +1,7 @@
 import { type ClassValue, clsx } from "clsx"
 import { twMerge } from "tailwind-merge"
-import { UserRole, OvertimeStatus, User, OvertimeRequest } from "@/types"
+import { User, OvertimeRequest } from "@/types"
+import { UserRole, OvertimeStatus, StatIcon } from "@/types/enums"
 import { format } from "date-fns"
 
 export function cn(...inputs: ClassValue[]) {
@@ -9,17 +10,17 @@ export function cn(...inputs: ClassValue[]) {
 
 export function getRoleLabel(role: UserRole): string {
   switch (role) {
-    case 'department_head':
+    case UserRole.DEPARTMENT_HEAD:
       return 'Department Head';
-    case 'plant_manager':
+    case UserRole.PLANT_MANAGER:
       return 'Plant Manager';
-    case 'hr':
+    case UserRole.HR:
       return 'HR';
-    case 'super_admin':
+    case UserRole.SUPER_ADMIN:
       return 'Super Admin';
-    case 'employee':
+    case UserRole.EMPLOYEE:
       return 'Employee';
-    case 'app_owner':
+    case UserRole.APP_OWNER:
       return 'App Owner';
     default:
       return String(role);
@@ -61,36 +62,21 @@ export function formatDatetime(datetimeString?: string): string {
 
 export function formatHours(hours?: number): string {
   if (hours === undefined || hours === null) return 'N/A';
-  return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  return `${hours} ${hours === 1 ? 'hour' : StatIcon.HOURS}`;
 }
 
-// Status color utility
-export function getStatusColor(status: OvertimeStatus): string {
-  switch (status) {
-    case 'approved':
-      return 'bg-green-600 hover:bg-green-700';
-    case 'rejected':
-      return 'bg-red-500 hover:bg-red-600';
-    case 'pending':
-      return 'bg-orange-500 hover:bg-orange-600';
-    case 'pending_vp_approval':
-      return 'bg-purple-500 hover:bg-purple-600';
-    default:
-      return 'bg-slate-500 hover:bg-slate-600';
-  }
-}
 
 // Permission functions
 export function canApproveOvertime(user: User): boolean {
-  const approvalRoles: UserRole[] = ['department_head', 'plant_manager', 'hr', 'super_admin', 'app_owner'];
+  const approvalRoles: UserRole[] = [UserRole.DEPARTMENT_HEAD, UserRole.PLANT_MANAGER, UserRole.HR, UserRole.SUPER_ADMIN, UserRole.APP_OWNER];
   return approvalRoles.includes(user.role as UserRole);
 }
 
 export function canEditRequest(user: User, request: OvertimeRequest): boolean {
   // Only request creator or admin can edit
   const isCreator = user.id === request.submittedById;
-  const isAdmin = user.role === 'super_admin' || user.role === 'app_owner';
-  const isPending = request.status === 'pending';
+  const isAdmin = user.role === UserRole.SUPER_ADMIN || user.role === UserRole.APP_OWNER;
+  const isPending = request.status === OvertimeStatus.PENDING;
   
   return (isCreator || isAdmin) && isPending;
 }
@@ -107,4 +93,18 @@ export function getYesterdayDate(): string {
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
   return yesterday.toISOString().split('T')[0];
+}
+
+/**
+ * Returns ISO string (YYYY-MM-DD) for 3 days ago
+ * Useful for date input min attribute to allow selecting up to 3 days in the past
+ * Handles timezone issues by setting time to noon
+ */
+export function getLast3DaysDate(): string {
+  const today = new Date();
+  // Set to noon to avoid timezone issues
+  today.setHours(12, 0, 0, 0);
+  const threeDaysAgo = new Date(today);
+  threeDaysAgo.setDate(today.getDate() - 3);
+  return threeDaysAgo.toISOString().split('T')[0];
 }

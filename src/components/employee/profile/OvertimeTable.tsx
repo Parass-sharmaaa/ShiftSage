@@ -8,6 +8,8 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
+import { OvertimeStatus } from "@/types/enums";
+import { StatusBadge } from "@/utils/statusUtils";
 
 interface OvertimeRecord {
   id: string;
@@ -33,19 +35,6 @@ export function OvertimeTable({ records }: OvertimeTableProps) {
     return format(new Date(dateString), 'MMM d, yyyy');
   };
 
-  // Get status badge
-  const getStatusBadge = (status: string) => {
-    switch (status.toLowerCase()) {
-      case 'approved':
-        return <Badge className="bg-green-100 text-green-800">Approved</Badge>;
-      case 'rejected':
-        return <Badge className="bg-red-100 text-red-800">Rejected</Badge>;
-      case 'pending':
-        return <Badge className="bg-yellow-100 text-yellow-800">Pending</Badge>;
-      default:
-        return <Badge className="bg-gray-100 text-gray-800">{status}</Badge>;
-    }
-  };
 
   return (
     <div className="rounded-md border">
@@ -68,7 +57,7 @@ export function OvertimeTable({ records }: OvertimeTableProps) {
               <TableCell className="text-center">{record.justification}</TableCell>
               <TableCell className="text-center">
                 <div className="flex justify-center">
-                  {getStatusBadge(record.status)}
+                  <StatusBadge status={record.status} />
                 </div>
               </TableCell>
               <TableCell className="text-center">{record.approverName || '-'}</TableCell>

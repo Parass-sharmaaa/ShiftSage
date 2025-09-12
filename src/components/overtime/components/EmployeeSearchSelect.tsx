@@ -6,6 +6,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { useSearchableInfiniteEmployees } from "@/hooks/useQueryHooks";
 import { usePrefetchEmployeeShifts } from "@/hooks/useEmployeeShiftData";
 import { User, UserRole } from "@/types";
+import { OvertimeStatus, UserRole as UserRoleEnum } from "@/types/enums";
 
 interface EmployeeSearchSelectProps {
   value: string;
@@ -76,7 +77,7 @@ export function EmployeeSearchSelect({
     refetch: refetchEmployees,
     isRefetching
   } = useSearchableInfiniteEmployees({
-    department: userRole === "department_head" ? userDepartment : undefined,
+    department: userRole === UserRoleEnum.DEPARTMENT_HEAD ? userDepartment : undefined,
     searchQuery: sanitizedSearch,
     pageSize: 50,
     enabled: open,
@@ -204,7 +205,7 @@ export function EmployeeSearchSelect({
             />
           </div>
 
-          {employeesStatus === "pending" || isRefetching ? (
+          {employeesStatus === OvertimeStatus.PENDING || isRefetching ? (
             <div className="flex items-center justify-center p-6">
               <Loader2 className="h-5 w-5 animate-spin text-primary" />
               <span className="ml-2 text-sm text-muted-foreground">Searching employees...</span>

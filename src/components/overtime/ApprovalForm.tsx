@@ -13,10 +13,12 @@ import {
 import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { OvertimeRequest } from "@/types"
 import { formatDate, formatHours } from "@/lib/utils"
+import { OvertimeStatus, UserRole } from "@/types/enums"
 import { toast } from "sonner"
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert"
 import { ShieldAlert, UserX } from "lucide-react"
 import { useAuth } from "@/contexts/auth"
+import { getStatusColor } from "@/utils/statusUtils"
 import { Badge } from "@/components/ui/badge"
 
 // Extended type for requests with joined reason text
@@ -37,9 +39,9 @@ export function ApprovalForm({ request, type }: ApprovalFormProps) {
   const { user } = useAuth()
 
   // Check if the request needs VP approval
-  const requiresVPApproval = request.vpApprovalRequired || request.status === 'pending_vp_approval'
-  const isSuperAdmin = user?.role === 'super_admin'
-  const isDepartmentHead = user?.role === 'department_head'
+  const requiresVPApproval = request.vpApprovalRequired || request.status === OvertimeStatus.PENDING_VP_APPROVAL
+  const isSuperAdmin = user?.role === UserRole.SUPER_ADMIN
+  const isDepartmentHead = user?.role === UserRole.DEPARTMENT_HEAD
   
   // Check if the current user is the submitter of the request
   const isRequestSubmitter = user?.id === request.submittedById || 
@@ -145,7 +147,7 @@ export function ApprovalForm({ request, type }: ApprovalFormProps) {
                 <div className="flex items-center gap-2">
                   <p className="text-base">{formatHours(request.hours)}</p>
                   {requiresVPApproval && (
-                    <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300">
+                    <Badge variant="outline" className={getStatusColor('warning', 'light')}>
                       <ShieldAlert className="h-3 w-3 mr-1" />
                       <span>Exceeds Threshold</span>
                     </Badge>

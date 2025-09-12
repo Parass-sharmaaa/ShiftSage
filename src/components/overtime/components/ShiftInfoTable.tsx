@@ -2,6 +2,7 @@ import React from 'react';
 import { Clock, Coffee } from 'lucide-react';
 import { ShiftInfoTableData } from '@/types/shifts';
 import { getShiftDetailsForDay } from '@/utils/shiftFormUtils';
+import { getStatusColor } from '@/utils/statusUtils';
 
 interface ShiftInfoTableProps {
   shiftData: ShiftInfoTableData;
@@ -118,7 +119,7 @@ export const ShiftInfoTable: React.FC<ShiftInfoTableProps> = ({
 
       {/* No Working Hours Message - Only show if requested */}
       {showNoWorkingHoursMessage && !shiftForDate && (
-        <div className="flex items-center gap-1.5 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+        <div className={`flex items-center gap-1.5 px-2 py-1 border rounded text-xs ${getStatusColor('info', 'light')}`}>
           <span>No working hours on this date - OT can be anytime</span>
         </div>
       )}

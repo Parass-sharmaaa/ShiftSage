@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client"
-import { OvertimeRequest, OvertimeStatus } from "@/types"
+import { OvertimeRequest } from "@/types"
+import { OvertimeStatus } from "@/types/enums"
 import { toast } from "sonner"
 ;
 
@@ -31,7 +32,7 @@ export const fetchOvertimeRequests = async () => {
     if (data) {
       
       // Transform and cache the data
-      const transformedData = data.map(item => ({
+      const transformedData = data.map((item: any) => ({
         id: item.id,
         employee_id: item.employeeId,
         employeeId: item.employeeId, // Camel case alias
@@ -109,11 +110,11 @@ export const fetchEmployeeActiveShiftTimes = async (employeeId: string, date?: D
       return { start_time: null, end_time: null };
     }
     
-    if (employeeShift && employeeShift.shifts) {
+    if (employeeShift && (employeeShift as any).shifts) {
       // Properly access the shift data from the nested object
-      const shiftData = Array.isArray(employeeShift.shifts) 
-        ? employeeShift.shifts[0] 
-        : employeeShift.shifts;
+      const shiftData = Array.isArray((employeeShift as any).shifts) 
+        ? (employeeShift as any).shifts[0] 
+        : (employeeShift as any).shifts;
         
       if (shiftData?.day_time_deduction) {
         const dayShift = getShiftDetailsForDay(shiftData.day_time_deduction, targetDate);
@@ -171,8 +172,8 @@ export const submitOvertimeRequest = async (
         start_time: start_time,
         end_time: end_time,
         justification: request.justification,
-        status: 'pending'
-      })
+        status: OvertimeStatus.PENDING
+      } as any)
       .select();
     
     if (error) {
@@ -203,7 +204,7 @@ export const updateRequestStatus = async (
   comment: string
 ) => {
   try {
-    const { error } = await supabase
+    const { error } = await (supabase as any)
       .from('overtime_requests')
       .update({
         status,

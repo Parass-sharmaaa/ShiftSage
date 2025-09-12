@@ -5,6 +5,7 @@ import { OvertimeTrend } from "@/types"
 import { Skeleton } from "@/components/ui/skeleton"
 import { eachMonthOfInterval, startOfMonth, endOfMonth, addMonths, format } from "date-fns"
 import { toast } from "sonner"
+import { getMonthAbbreviation } from "@/constants/months"
 
 
 interface OvertimeStatisticsProps {
@@ -80,7 +81,7 @@ const OvertimeStatistics = memo(function OvertimeStatistics({ data, isLoading = 
       
       // Create the chart data from the months array
       const formattedData = months.map(month => {
-        const monthStr = format(month, "MMM");
+        const monthStr = getMonthAbbreviation(month.getMonth());
         return {
           date: monthStr,
           hours: monthHoursMap[monthStr] || 0

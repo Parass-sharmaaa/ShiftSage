@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useAuth } from "@/contexts/auth"
 import { useNavigate } from "react-router-dom"
 import { UserRole } from "@/types"
+import { UserRole as UserRoleEnum } from "@/types/enums"
 import { useState } from "react"
 import { ChangePasswordModal } from "@/components/auth/ChangePasswordModal"
 
@@ -47,21 +48,21 @@ export function UserDropdown() {
           </div>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        {user.role === 'app_owner' && (
+        {user.role === UserRoleEnum.APP_OWNER && (
           <>
             <DropdownMenuItem onClick={() => navigate("/companies")}>
               Manage Companies
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => switchRole("super_admin" as UserRole)}>
+            <DropdownMenuItem onClick={() => switchRole(UserRoleEnum.SUPER_ADMIN as UserRole)}>
               Switch to Super Admin
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => switchRole("hr" as UserRole)}>
+            <DropdownMenuItem onClick={() => switchRole(UserRoleEnum.HR as UserRole)}>
               Switch to HR
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => switchRole("department_head" as UserRole)}>
+            <DropdownMenuItem onClick={() => switchRole(UserRoleEnum.DEPARTMENT_HEAD as UserRole)}>
               Switch to Department Head
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => switchRole("plant_manager" as UserRole)}>
+            <DropdownMenuItem onClick={() => switchRole(UserRoleEnum.PLANT_MANAGER as UserRole)}>
               Switch to Plant Manager
             </DropdownMenuItem>
             <DropdownMenuSeparator />

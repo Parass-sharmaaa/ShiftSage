@@ -7,6 +7,7 @@ import DepartmentTrendlineChart from "./DepartmentTrendlineChart"
 import EmployeeOvertimeAnalytics from "./EmployeeOvertimeAnalytics"
 import StatMetricCard from './StatMetricCard'
 import { CardSkeleton } from "@/components/ui/skeleton-list"
+import { OvertimeStatus, TimeRange, StatIcon } from "@/types/enums"
 import { 
   useAnalyticsSummary, 
   useDepartmentComparison, 
@@ -19,13 +20,13 @@ const EnhancedAnalyticsContainer = () => {
   const currentYear = new Date().getFullYear();
   
   // Use React Query hooks for data fetching with automatic caching and loading states
-  const { data: analyticsSummaryData, isLoading: isSummaryLoading } = useAnalyticsSummary(undefined);
-  const { data: departmentComparisonData, isLoading: isDeptComparisonLoading } = useDepartmentComparison(undefined);
-  const { data: monthlyData, isLoading: isMonthlyDataLoading } = useMonthlyOvertimeData(currentYear);
-  const { data: approvalStatusData, isLoading: isApprovalDataLoading } = useApprovalStatusData(undefined);
+  const analyticsSummaryData = useAnalyticsSummary();
+  const { data: departmentComparisonData, isLoading: isDeptComparisonLoading } = useDepartmentComparison();
+  const { data: monthlyData, isLoading: isMonthlyDataLoading } = useMonthlyOvertimeData();
+  const { data: approvalStatusData, isLoading: isApprovalDataLoading } = useApprovalStatusData();
   const { isLoading: isRequestsLoading } = useAnalyticsData();
   
-  const isLoading = isSummaryLoading || isDeptComparisonLoading || isMonthlyDataLoading || isApprovalDataLoading || isRequestsLoading;
+  const isLoading = isDeptComparisonLoading || isMonthlyDataLoading || isApprovalDataLoading || isRequestsLoading;
   
   // Use a more visually stable loading state with skeleton UI
   if (isLoading) {
@@ -62,23 +63,23 @@ const EnhancedAnalyticsContainer = () => {
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-6">
               <StatMetricCard
                 title="Avg. Hours Per Request"
-                value={analyticsSummaryData?.avgHoursPerRequest?.toFixed(1) || '0'}
+                value={analyticsSummaryData?.totalHours ? (analyticsSummaryData.totalHours / analyticsSummaryData.totalRequests).toFixed(1) : '0'}
                 trend={{
                   value: 0, // We don't have trend data in the new implementation yet
                   label: "from last month",
                   isPositive: true
                 }}
-                icon="hours"
+                icon={StatIcon.HOURS}
               />
               <StatMetricCard
                 title="Overtime Approval Rate"
-                value={`${(analyticsSummaryData?.approvalRate || 0).toFixed(1)}%`}
+                value={`${analyticsSummaryData?.totalRequests ? ((analyticsSummaryData.approvedRequests / analyticsSummaryData.totalRequests) * 100).toFixed(1) : '0'}%`}
                 trend={{
                   value: 0, // We don't have trend data in the new implementation yet
                   label: "since last month",
                   isPositive: true
                 }}
-                icon="approval"
+                icon={StatIcon.APPROVAL}
               />
               <StatMetricCard
                 title="Approved Requests"
@@ -88,7 +89,7 @@ const EnhancedAnalyticsContainer = () => {
                   label: "this month",
                   isPositive: true
                 }}
-                icon="check"
+                icon={StatIcon.CHECK}
               />
               <StatMetricCard
                 title="Total Overtime Hours"
@@ -98,7 +99,7 @@ const EnhancedAnalyticsContainer = () => {
                   label: "this month",
                   isPositive: false
                 }}
-                icon="alert"
+                icon={StatIcon.ALERT}
               />
             </div>
             
@@ -168,7 +169,7 @@ const EnhancedAnalyticsContainer = () => {
                   start_time: null,
                   end_time: null,
                   justification: '',
-                  status: 'approved',
+                  status: OvertimeStatus.APPROVED,
                   submitted_at: new Date().toISOString(),
                   updated_at: null,
                   approver_id: null,
@@ -176,6 +177,7 @@ const EnhancedAnalyticsContainer = () => {
                   approver_comment: null,
                   vp_approval_required: false
                 }))}
+                filters={{ timeRange: TimeRange.THIRTY_DAYS, departments: [], statuses: [] }}
                 isLoading={isDeptComparisonLoading}
               />
             </div>
@@ -225,7 +227,7 @@ const EnhancedAnalyticsContainer = () => {
                   start_time: null,
                   end_time: null,
                   justification: '',
-                  status: 'approved',
+                  status: OvertimeStatus.APPROVED,
                   submitted_at: new Date().toISOString(),
                   updated_at: null,
                   approver_id: null,
@@ -233,6 +235,7 @@ const EnhancedAnalyticsContainer = () => {
                   approver_comment: null,
                   vp_approval_required: false
                 }))}
+                filters={{ timeRange: TimeRange.THIRTY_DAYS, departments: [], statuses: [] }}
               />
             </div>
           </div>

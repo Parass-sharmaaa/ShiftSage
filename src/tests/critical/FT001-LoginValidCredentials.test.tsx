@@ -4,7 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Login from '@/pages/auth/Login';
 import { AuthProvider } from '@/contexts/auth';
-;
+import { UserRole } from '@/types/enums';
 import { supabase } from '@/integrations/supabase/client';
 
 // Mock react-router-dom
@@ -41,27 +41,27 @@ describe('FT-001: Login with Valid Credentials for All User Roles', () => {
     {
       email: 'dept.head@shiftsage.com',
       password: 'password123',
-      role: 'department_head',
+      role: UserRole.DEPARTMENT_HEAD,
     },
     {
       email: 'plant.manager@shiftsage.com', 
       password: 'password123',
-      role: 'plant_manager',
+      role: UserRole.PLANT_MANAGER,
     },
     {
       email: 'hr@shiftsage.com',
       password: 'password123', 
-      role: 'hr',
+      role: UserRole.HR,
     },
     {
       email: 'super.admin@shiftsage.com',
       password: 'password123',
-      role: 'super_admin', 
+      role: UserRole.SUPER_ADMIN, 
     },
     {
       email: 'app.owner@shiftsage.com',
       password: 'password123',
-      role: 'app_owner',
+      role: UserRole.APP_OWNER,
     }
   ];
 

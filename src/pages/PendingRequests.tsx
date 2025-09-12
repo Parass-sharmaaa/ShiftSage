@@ -8,6 +8,7 @@ import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { hasStatusOf } from "@/contexts/overtime/utils/filterUtils";
 import { useAllEmployees } from "@/hooks/useQueryHooks";
+import { OvertimeStatus, UserRole } from "@/types/enums";
 
 const PendingRequests = () => {
   const { overtimeRequests, refreshRequests } = useOvertime();
@@ -66,25 +67,21 @@ const PendingRequests = () => {
     const allRequests = overtimeRequests || [];
     let filtered = allRequests;
 
-    if (user?.role === 'plant_manager' || user?.role === 'hr') {
+    if (user?.role === UserRole.PLANT_MANAGER || user?.role === UserRole.HR) {
       // Plant Manager: Must filter by department if they have assigned departments
       // HR: Can see all requests across all departments
       filtered = filtered.filter(req => {
         // For HR, no department constraint - they can see all requests
-        if (user?.role === 'hr') {
+        if (user?.role === UserRole.HR) {
           return (
-            // 1. Department Head requests: status 'pending' and not requiring VP approval
-            (req.created_by_role?.toLowerCase() === 'department_head' && 
-             hasStatusOf(req.status, ['pending']) &&
-             !req.vp_approval_required) ||
-            // 2. Superintendent requests: status 'pending_pm_approval' (approved by DH, needs PM approval)
-            (req.created_by_role?.toLowerCase() === 'superintendent' && 
-             hasStatusOf(req.status, ['pending_pm_approval']))
+            // HR now only sees Superintendent requests with 'pending_dh_approval' status
+            (req.created_by_role?.toLowerCase() === UserRole.SUPERINTENDENT && 
+             hasStatusOf(req.status, [OvertimeStatus.PENDING_DH_APPROVAL]))
           );
         }
         
         // For Plant Manager, enforce department constraint
-        if (user?.role === 'plant_manager') {
+        if (user?.role === UserRole.PLANT_MANAGER) {
           // If Plant Manager has no departments assigned, they see nothing
           if (!user.department || user.department.length === 0) return false;
           
@@ -92,37 +89,37 @@ const PendingRequests = () => {
           const inTheirDepartment = user.department.includes(req.department);
           return inTheirDepartment && (
             // 1. Department Head requests: status 'pending' and not requiring VP approval
-            (req.created_by_role?.toLowerCase() === 'department_head' && 
-             hasStatusOf(req.status, ['pending']) &&
+            (req.created_by_role?.toLowerCase() === UserRole.DEPARTMENT_HEAD && 
+             hasStatusOf(req.status, [OvertimeStatus.PENDING]) &&
              !req.vp_approval_required) ||
             // 2. Superintendent requests: status 'pending_pm_approval' (approved by DH, needs PM approval)
-            (req.created_by_role?.toLowerCase() === 'superintendent' && 
-             hasStatusOf(req.status, ['pending_pm_approval']))
+            (req.created_by_role?.toLowerCase() === UserRole.SUPERINTENDENT && 
+             hasStatusOf(req.status, [OvertimeStatus.PENDING_PM_APPROVAL]))
           );
         }
         
         return false;
       });
-    } else if (user?.role === 'super_admin') {
+    } else if (user?.role === UserRole.SUPER_ADMIN) {
       filtered = filtered.filter(req => 
         // 1. status - pending or pending_vp_approval AND role - plant_manager
-        (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
-         req.created_by_role?.toLowerCase() === 'plant_manager') ||
+        (hasStatusOf(req.status, [OvertimeStatus.PENDING, OvertimeStatus.PENDING_VP_APPROVAL]) && 
+         req.created_by_role?.toLowerCase() === UserRole.PLANT_MANAGER) ||
         // 2. status - pending or pending_vp_approval AND role - department_head AND vp_approval_required = true
-        (hasStatusOf(req.status, ['pending', 'pending_vp_approval']) && 
-         req.created_by_role?.toLowerCase() === 'department_head' && 
+        (hasStatusOf(req.status, [OvertimeStatus.PENDING, OvertimeStatus.PENDING_VP_APPROVAL]) && 
+         req.created_by_role?.toLowerCase() === UserRole.DEPARTMENT_HEAD && 
          req.vp_approval_required === true) ||
         // 3. Over-threshold superintendent requests that go directly to VP
-        (hasStatusOf(req.status, ['pending_vp_approval']) && 
-         req.created_by_role?.toLowerCase() === 'superintendent')
+        (hasStatusOf(req.status, [OvertimeStatus.PENDING_VP_APPROVAL]) && 
+         req.created_by_role?.toLowerCase() === UserRole.SUPERINTENDENT)
       );
-    } else if (user?.role === 'department_head') {
+    } else if (user?.role === UserRole.DEPARTMENT_HEAD) {
       // Department Head should ONLY see superintendent requests with 'pending_dh_approval' status
       filtered = filtered.filter(req => 
         user.department && 
         user.department.includes(req.department) && 
-        req.created_by_role?.toLowerCase() === 'superintendent' && 
-        hasStatusOf(req.status, ['pending_dh_approval'])
+        req.created_by_role?.toLowerCase() === UserRole.SUPERINTENDENT && 
+        hasStatusOf(req.status, [OvertimeStatus.PENDING_DH_APPROVAL])
       );
     }
 
@@ -145,7 +142,7 @@ const PendingRequests = () => {
         </div>
       </div>
       
-      {(user?.role === 'plant_manager' || user?.role === 'hr' || user?.role === 'department_head') && (
+      {(user?.role === UserRole.PLANT_MANAGER || user?.role === UserRole.HR || user?.role === UserRole.DEPARTMENT_HEAD) && (
         <Alert variant="default" className="bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800">
           <InfoIcon className="h-4 w-4 text-blue-600 dark:text-blue-400" />
           <AlertTitle className="text-foreground">Overtime Approval Thresholds</AlertTitle>
@@ -159,7 +156,7 @@ const PendingRequests = () => {
       
 
       
-      {(user?.role === 'plant_manager' || user?.role === 'hr' || user?.role === 'super_admin' || user?.role === 'department_head') ? (
+      {(user?.role === UserRole.PLANT_MANAGER || user?.role === UserRole.HR || user?.role === UserRole.SUPER_ADMIN || user?.role === UserRole.DEPARTMENT_HEAD) ? (
         <RequestTable 
           requests={requestsWithDisplayId} 
           showActions={true} 

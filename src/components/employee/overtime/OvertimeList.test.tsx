@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen, act } from '@testing-library/react';
 import { OvertimeList } from './OvertimeList';
+import { OvertimeStatus } from '@/types/enums';
 
 // Mock supabase client - must be done before importing
 jest.mock('@/integrations/supabase/client', () => ({
@@ -21,7 +22,7 @@ describe('OvertimeList (realtime)', () => {
       date: '2025-04-01',
       hours: 4,
       justification: 'Release support',
-      status: 'pending',
+      status: OvertimeStatus.PENDING,
       start_time: '09:00',
       end_time: '13:00',
       approver_name: 'Lead',
@@ -70,7 +71,7 @@ describe('OvertimeList (realtime)', () => {
 
     // Wait for initial data load
     expect(await screen.findByText('Release support')).toBeInTheDocument();
-    expect(screen.getByText('pending')).toBeInTheDocument();
+    expect(screen.getByText(OvertimeStatus.PENDING)).toBeInTheDocument();
 
     // Simulate a realtime event
     await act(async () => {

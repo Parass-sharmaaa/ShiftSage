@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { SearchEmployeeInput } from "./components/SearchEmployeeInput";
 import { EmployeeShiftInfo } from "./components/EmployeeShiftInfo";
 import { JustificationInput } from "./form/JustificationInput";
-import { getYesterdayDate } from "@/lib/utils";
+import { getLast3DaysDate } from "@/lib/utils";
 import { useOvertimeRequestForm } from "./hooks/useOvertimeRequestForm";
 import { UserRole } from "@/types";
 import { useAuth } from "@/contexts/auth";
@@ -149,17 +149,8 @@ export function NewOvertimeRequestModal({
       if (!user?.companyId) return;
       try {
         const shiftsData = await fetchActiveShiftsForCompany(user.companyId);
-        // Transform the data to match our Shift interface
-        const transformedShifts: Shift[] = shiftsData.map((shift: Record<string, unknown>) => ({
-          id: shift.id,
-          name: shift.name,
-          code: shift.code,
-          day_time_deduction: shift.day_time_deduction || [],
-          is_active: shift.is_active ?? true,
-          is_del: shift.is_del ?? false,
-          in_working_hours: shift.in_working_hours ?? false
-        }));
-        setShifts(transformedShifts);
+        // Data is already properly typed from the service
+        setShifts(shiftsData);
       } catch {
         // Handle error silently
       }
@@ -238,10 +229,10 @@ export function NewOvertimeRequestModal({
       const otDateObj = new Date(fromDate);
       const dayNumber = getShiftDayNumber(otDateObj);
       
-      const shiftForDate = selectedShiftData.day_time_deduction.find((dayGroup: Record<string, unknown>) => {
+      const shiftForDate = selectedShiftData.day_time_deduction.find((dayGroup) => {
         if (!dayGroup || typeof dayGroup !== 'object') return false;
         if (Array.isArray(dayGroup.day)) {
-          return dayGroup.day.includes(dayNumber);
+          return dayGroup.day.includes(dayNumber as any);
         }
         return dayGroup.day === dayNumber;
       });
@@ -367,7 +358,7 @@ export function NewOvertimeRequestModal({
                   value={fromDate} 
                   onChange={(e) => setFromDate(e.target.value)}
                   className="h-8 date-input text-xs"
-                  min={getYesterdayDate()}
+                  min={getLast3DaysDate()}
                 />
               </div>
             </div>

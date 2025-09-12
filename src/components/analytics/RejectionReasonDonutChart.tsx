@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/card"
 import { XCircle, PieChart } from "lucide-react"
 import { OvertimeRequest } from "@/types"
+import { OvertimeStatus } from "@/types/enums"
 import ExportButton from "@/components/ui/ExportButton"
 import DonutChart, { DonutChartData } from "@/components/ui/DonutChart"
 
@@ -39,7 +40,7 @@ const RejectionReasonDonutChart = forwardRef<RejectionReasonDonutChartHandle, Re
     if (!requests?.length) return [];
 
     // Filter for rejected requests only
-    const rejectedRequests = requests.filter(request => request.status === 'rejected');
+    const rejectedRequests = requests.filter(request => request.status === OvertimeStatus.REJECTED);
     
     if (!rejectedRequests.length) return [];
 
@@ -125,7 +126,7 @@ const RejectionReasonDonutChart = forwardRef<RejectionReasonDonutChartHandle, Re
 
   // Calculate total rejections for center label
   const totalRejections = useMemo(() => {
-    return requests?.filter(req => req.status === 'rejected').length || 0;
+    return requests?.filter(req => req.status === OvertimeStatus.REJECTED).length || 0;
   }, [requests]);
 
   // Handle CSV download
@@ -175,7 +176,7 @@ const RejectionReasonDonutChart = forwardRef<RejectionReasonDonutChartHandle, Re
           showLegend={true}
           showCenterLabel={true}
           centerLabelValue={totalRejections.toString()}
-          centerLabelSubtext="Total Rejections"
+          centerLabelSubtext="Rejected Request"
           formatValue={(value) => `${value} rejections`}
           height={288}
           className="flex items-center justify-center"
@@ -194,7 +195,7 @@ const RejectionReasonDonutChart = forwardRef<RejectionReasonDonutChartHandle, Re
   }
 
   return (
-    <Card className="shadow-md hover:shadow-lg transition-shadow duration-200 h-[400px] flex flex-col">
+    <Card className="shadow-md hover:shadow-lg transition-shadow duration-200 h-[450px] flex flex-col">
       <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0 border-b py-3 px-6">
         <CardTitle className="text-lg font-semibold text-left flex items-center">
           <XCircle className="w-4 h-4 mr-2 text-primary" />
@@ -230,9 +231,11 @@ const RejectionReasonDonutChart = forwardRef<RejectionReasonDonutChartHandle, Re
               showLegend={true}
               showCenterLabel={true}
               centerLabelValue={totalRejections.toString()}
-              centerLabelSubtext="Total Rejections"
+              centerLabelSubtext="Rejected Requests"
               formatValue={(value) => `${value} rejections`}
               height={288}
+              innerRadius={80}
+              outerRadius={120}
               className="flex items-center justify-center"
             />
           )}

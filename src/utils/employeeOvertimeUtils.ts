@@ -1,4 +1,5 @@
 import { OvertimeRequest } from "@/types"
+import { OvertimeStatus } from "@/types/enums"
 
 export interface EmployeeOvertimeData {
   name: string
@@ -20,7 +21,7 @@ export const processEmployeeOvertimeData = (
   }
 
   const employeeOvertimeData = data.reduce((acc, request) => {
-    if (request.status === 'approved') {
+    if (request.status === OvertimeStatus.APPROVED) {
       const existingEmployee = acc.find(e => e.name === request.employeeName)
       if (existingEmployee) {
         existingEmployee.hours += request.hours

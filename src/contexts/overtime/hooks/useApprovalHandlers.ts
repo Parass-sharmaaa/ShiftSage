@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { User, OvertimeRequest, OvertimeStatus } from '@/types'
+import { OvertimeStatus as OvertimeStatusEnum, UserRole } from '@/types/enums'
 import { supabase } from '@/integrations/supabase/client'
-;
 
 type SetOvertimeRequestsAction = React.Dispatch<React.SetStateAction<OvertimeRequest[]>>
 
@@ -79,11 +79,11 @@ export function useApprovalHandlers(
       }
 
       // Handle super admin approvals
-      if (user.role === 'super_admin') {
+      if (user.role === UserRole.SUPER_ADMIN) {
         // Super admin can approve any request that requires VP approval or was created by plant manager
         const canApprove = request.vp_approval_required || 
-                          request.created_by_role === 'plant_manager' ||
-                          request.status === 'pending_vp_approval';
+                          request.created_by_role === UserRole.PLANT_MANAGER ||
+                          request.status === OvertimeStatusEnum.PENDING_VP_APPROVAL;
         
         if (!canApprove) {
           toast.error("This request doesn't require super admin approval");
@@ -92,42 +92,53 @@ export function useApprovalHandlers(
       }
 
       // Determine the next status based on current status and user role
-      let nextStatus: OvertimeStatus = 'approved';
+      let nextStatus: OvertimeStatus = OvertimeStatusEnum.APPROVED;
       
-      if (user.role === 'department_head') {
+      if (user.role === UserRole.DEPARTMENT_HEAD) {
         // Department Head can ONLY approve superintendent requests with pending_dh_approval
-        if (request.status === 'pending_dh_approval' && 
-            request.created_by_role?.toLowerCase() === 'superintendent') {
-          nextStatus = 'pending_pm_approval';
+        if (request.status === OvertimeStatusEnum.PENDING_DH_APPROVAL && 
+            request.created_by_role?.toLowerCase() === UserRole.SUPERINTENDENT) {
+          nextStatus = OvertimeStatusEnum.PENDING_PM_APPROVAL;
         } else {
           toast.error("You don't have permission to approve this request");
           return false;
         }
-      } else if (user.role === 'plant_manager' || user.role === 'hr') {
-        // Plant manager and HR can approve pending_pm_approval (from superintendent workflow)
+      } else if (user.role === UserRole.PLANT_MANAGER) {
+        // Plant manager can approve pending_pm_approval (from superintendent workflow)
         // or legacy pending requests from department heads
-        const canApprove = (request.status === 'pending_pm_approval') ||
-                          (request.created_by_role === 'department_head' && 
+        const canApprove = (request.status === OvertimeStatusEnum.PENDING_PM_APPROVAL) ||
+                          (request.created_by_role === UserRole.DEPARTMENT_HEAD && 
                            !request.vp_approval_required &&
-                           request.status === 'pending');
+                           request.status === OvertimeStatusEnum.PENDING);
         
         if (!canApprove) {
           toast.error("You don't have permission to approve this request");
           return false;
         }
-        nextStatus = 'approved';
-      } else if (user.role === 'super_admin') {
+        nextStatus = OvertimeStatusEnum.APPROVED;
+      } else if (user.role === UserRole.HR) {
+        // HR can only approve superintendent requests with pending_dh_approval status
+        // and changes status to pending_pm_approval (takes over Department Head role)
+        const canApprove = (request.status === OvertimeStatusEnum.PENDING_DH_APPROVAL && 
+                           request.created_by_role?.toLowerCase() === UserRole.SUPERINTENDENT);
+        
+        if (!canApprove) {
+          toast.error("You don't have permission to approve this request");
+          return false;
+        }
+        nextStatus = OvertimeStatusEnum.PENDING_PM_APPROVAL;
+      } else if (user.role === UserRole.SUPER_ADMIN) {
         // Super admin can approve:
         // 1. pending_vp_approval requests (VP threshold exceeded)
         // 2. pending requests created by plant_manager
-        const canApprove = (request.status === 'pending_vp_approval') ||
-                          (request.status === 'pending' && request.created_by_role === 'plant_manager');
+        const canApprove = (request.status === OvertimeStatusEnum.PENDING_VP_APPROVAL) ||
+                          (request.status === OvertimeStatusEnum.PENDING && request.created_by_role === UserRole.PLANT_MANAGER);
         
         if (!canApprove) {
           toast.error("You don't have permission to approve this request");
           return false;
         }
-        nextStatus = 'approved';
+        nextStatus = OvertimeStatusEnum.APPROVED;
       }
       
       const { error } = await supabase
@@ -153,9 +164,13 @@ export function useApprovalHandlers(
       updateLocalState(requestId, nextStatus, approvalComment);
       
       // Show success message based on next status
-      if (nextStatus === 'pending_pm_approval') {
-        toast.success("Request approved. Sent to Plant Manager for final approval.");
-      } else if (nextStatus === 'approved') {
+      if (nextStatus === OvertimeStatusEnum.PENDING_PM_APPROVAL) {
+        if (user.role === UserRole.HR) {
+          toast.success("Request approved by HR. Sent to Plant Manager for final approval.");
+        } else {
+          toast.success("Request approved. Sent to Plant Manager for final approval.");
+        }
+      } else if (nextStatus === OvertimeStatusEnum.APPROVED) {
         toast.success("Request approved successfully");
       } else {
         toast.success("Request processed successfully");
@@ -212,7 +227,7 @@ export function useApprovalHandlers(
         return false;
       }
 
-      if (request.status === 'rejected') {
+      if (request.status === OvertimeStatusEnum.REJECTED) {
         toast.error("This request has already been rejected");
         return false;
       }
@@ -221,7 +236,7 @@ export function useApprovalHandlers(
       const { error } = await supabase
         .from('overtime_requests')
         .update({
-          status: 'rejected',
+          status: OvertimeStatusEnum.REJECTED,
           updated_at: new Date().toISOString(),
           approver_id: user.id,
           approver_name: user.name,
@@ -238,7 +253,7 @@ export function useApprovalHandlers(
       }
       
       // Update local state immediately
-      updateLocalState(requestId, 'rejected', comment);
+      updateLocalState(requestId, OvertimeStatusEnum.REJECTED, comment);
       
       // Show success message
       toast.success("Request rejected successfully");
@@ -270,7 +285,7 @@ export function useApprovalHandlers(
     requestId: string,
     comment: string
   ): Promise<boolean> => {
-    if (!user || user.role !== 'super_admin') {
+    if (!user || user.role !== UserRole.SUPER_ADMIN) {
       toast.error("Only super admins can perform VP approvals");
       return false;
     }
@@ -294,7 +309,7 @@ export function useApprovalHandlers(
         return false;
       }
 
-      const needsVPApproval = request.vp_approval_required || request.status === 'pending_vp_approval';
+      const needsVPApproval = request.vp_approval_required || request.status === OvertimeStatusEnum.PENDING_VP_APPROVAL;
       if (!needsVPApproval) {
         toast.error("This request doesn't require VP approval");
         return false;
@@ -303,7 +318,7 @@ export function useApprovalHandlers(
       const { error } = await supabase
         .from('overtime_requests')
         .update({
-          status: 'approved',
+          status: OvertimeStatusEnum.APPROVED,
           approver_id: user.id,
           approver_name: user.name,
           approver_comment: comment,
@@ -320,7 +335,7 @@ export function useApprovalHandlers(
       }
 
       // Update local state immediately
-      updateLocalState(requestId, 'approved', comment);
+      updateLocalState(requestId, OvertimeStatusEnum.APPROVED, comment);
       
       // Show success message
       toast.success("Request approved successfully");

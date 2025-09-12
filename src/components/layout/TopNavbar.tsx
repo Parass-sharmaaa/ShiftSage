@@ -5,6 +5,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { RoleSwitch } from "@/components/auth/RoleSwitch";
 import React, { useState } from "react";
 import { NewOvertimeRequestModal } from "@/components/overtime/NewOvertimeRequestModal";
+import { UserRole } from "@/types/enums";
 
 export function TopNavbar({ pageTitle }: { pageTitle: string }) {
   const { user } = useAuth();
@@ -20,12 +21,12 @@ export function TopNavbar({ pageTitle }: { pageTitle: string }) {
           <RoleSwitch />
           {/* + New Overtime button for authorized roles */}
           {user && [
-            'department_head',
-            'superintendent',
-            'plant_manager',
-            'super_admin',
-            'app_owner',
-          ].includes(user.role) && (
+            UserRole.DEPARTMENT_HEAD,
+            UserRole.SUPERINTENDENT,
+            UserRole.PLANT_MANAGER,
+            UserRole.SUPER_ADMIN,
+            UserRole.APP_OWNER,
+          ].includes(user.role as UserRole) && (
             <>
               <button
                 type="button"

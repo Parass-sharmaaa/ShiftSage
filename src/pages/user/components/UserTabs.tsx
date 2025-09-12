@@ -5,11 +5,13 @@ import { SystemUser, useUserManagement } from "../hooks/useUserManagement";
 
 interface UserTabsProps {
   onViewProfile: (user: SystemUser) => void;
+  onEditUser: (user: SystemUser) => void;
   onResetPassword: (user: SystemUser) => void;
 }
 
 export function UserTabs({
   onViewProfile,
+  onEditUser,
   onResetPassword
 }: UserTabsProps) {
   const { users, isLoading } = useUserManagement();
@@ -51,6 +53,7 @@ export function UserTabs({
       <UserTable
         users={users}
         viewUserProfile={onViewProfile}
+        onEditUser={onEditUser}
         onResetPassword={onResetPassword}
       />
 

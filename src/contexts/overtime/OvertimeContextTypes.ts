@@ -26,7 +26,6 @@ export interface OvertimeContextType {
   getUserRequests: () => OvertimeRequest[]
   getPendingRequests: (maxOvertime?: number, useCachedMaxOvertimeForPlantManagers?: boolean) => OvertimeRequest[]
   getDepartmentRequests: () => OvertimeRequest[]
-  getDashboardStats: () => unknown
   getAllEmployees: () => Promise<User[]>
   getDepartmentEmployees: (departmentId: string) => Promise<User[]>
   getShifts: () => Shift[]

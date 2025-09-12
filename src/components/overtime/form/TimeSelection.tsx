@@ -52,9 +52,9 @@ export function TimeSelection({
           className="date-input"
           min={(() => {
             const today = new Date();
-            const yesterday = new Date(today);
-            yesterday.setDate(today.getDate() - 1);
-            return yesterday.toISOString().split('T')[0];
+            const threeDaysAgo = new Date(today);
+            threeDaysAgo.setDate(today.getDate() - 3);
+            return threeDaysAgo.toISOString().split('T')[0];
           })()}
           required
         />

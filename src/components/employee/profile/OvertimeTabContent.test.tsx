@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen, act } from '@testing-library/react';
 import { OvertimeTabContent } from './OvertimeTabContent';
+import { OvertimeStatus } from '@/types/enums';
 // import { useOvertimeRequests } from '@/hooks/useQueryHooks';
 // import { OvertimeRequest } from '@/types';
 // import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
@@ -24,7 +25,7 @@ describe('OvertimeTabContent (realtime)', () => {
       date: '2025-04-01',
       hours: 5,
       justification: 'Project delivery',
-      status: 'approved',
+      status: OvertimeStatus.APPROVED,
       start_time: '10:00',
       end_time: '15:00',
       approver_name: 'Manager',

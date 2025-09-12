@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EmployeeSearchSelect } from '../EmployeeSearchSelect';
 import { useSearchableInfiniteEmployees } from '@/hooks/useQueryHooks';
 import { User, UserRole } from '@/types';
+import { UserRole as UserRoleEnum } from '@/types/enums';
 import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
 
 // Mock the hooks
@@ -97,7 +98,7 @@ describe('EmployeeSearchSelect', () => {
       email: 'john@example.com', 
       employee_id: 'E001', 
       department: 'Engineering',
-      role: 'employee' as UserRole,
+      role: UserRoleEnum.EMPLOYEE,
       position: 'Engineer',
       shift: 'day',
       status: EmployeeStatus.ACTIVE,
@@ -111,7 +112,7 @@ describe('EmployeeSearchSelect', () => {
       email: 'jane@example.com', 
       employee_id: 'E002', 
       department: 'HR',
-      role: 'employee' as UserRole,
+      role: UserRoleEnum.EMPLOYEE,
       position: 'HR Manager',
       shift: 'day',
       status: EmployeeStatus.ACTIVE,

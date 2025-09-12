@@ -1,4 +1,5 @@
 import { DayGroup, DayTimeDeduction, DayNumber } from '@/types';
+import { DayNumber as DayNumberEnum } from '@/types/enums';
 
 /**
  * CENTRALIZED DAY MAPPING FUNCTION
@@ -14,7 +15,7 @@ export function getShiftDayNumber(date: Date | string): number {
   const jsDay = dateObj.getDay(); // 0=Sunday, 1=Monday, etc.
   
   // Convert to your format: 1=Sunday, 2=Monday, etc.
-  return jsDay === 0 ? 1 : jsDay + 1;
+  return jsDay === 0 ? DayNumberEnum.SUNDAY : jsDay + 1;
 }
 
 /**
@@ -23,7 +24,7 @@ export function getShiftDayNumber(date: Date | string): number {
  * @returns JavaScript day number (0=Sunday, 1=Monday, etc.)
  */
 export function getJsDayNumber(shiftDay: number): number {
-  return shiftDay === 1 ? 0 : shiftDay - 1;
+  return shiftDay === DayNumberEnum.SUNDAY ? 0 : shiftDay - 1;
 }
 
 /**
@@ -92,7 +93,7 @@ export function dayTimeDeductionToDayGroups(dayTimeDeduction: DayTimeDeduction[]
  */
 export function getDefaultDayGroup(): DayGroup {
   return {
-    days: [2, 3, 4, 5, 6], // Mon-Fri (1-based indexing)
+    days: [DayNumberEnum.MONDAY, DayNumberEnum.TUESDAY, DayNumberEnum.WEDNESDAY, DayNumberEnum.THURSDAY, DayNumberEnum.FRIDAY], // Mon-Fri (1-based indexing)
     start: '',
     end: '',
     breakHours: { hours: 0, minutes: 0 }
@@ -109,7 +110,7 @@ export function getAvailableDays(existingGroups: DayGroup[]): DayNumber[] {
     group.days.forEach(day => usedDays.add(day));
   });
   
-  const allDays: DayNumber[] = [1, 2, 3, 4, 5, 6, 7]; // Sun-Sat
+  const allDays: DayNumber[] = [DayNumberEnum.SUNDAY, DayNumberEnum.MONDAY, DayNumberEnum.TUESDAY, DayNumberEnum.WEDNESDAY, DayNumberEnum.THURSDAY, DayNumberEnum.FRIDAY, DayNumberEnum.SATURDAY]; // Sun-Sat
   return allDays.filter(day => !usedDays.has(day));
 }
 
@@ -171,13 +172,13 @@ export function validateDayGroups(groups: DayGroup[]): { isValid: boolean; error
  */
 export function getDayName(day: DayNumber): string {
   const dayNames = {
-    1: 'Sunday',
-    2: 'Monday', 
-    3: 'Tuesday',
-    4: 'Wednesday',
-    5: 'Thursday',
-    6: 'Friday',
-    7: 'Saturday'
+    [DayNumberEnum.SUNDAY]: 'Sunday',
+    [DayNumberEnum.MONDAY]: 'Monday', 
+    [DayNumberEnum.TUESDAY]: 'Tuesday',
+    [DayNumberEnum.WEDNESDAY]: 'Wednesday',
+    [DayNumberEnum.THURSDAY]: 'Thursday',
+    [DayNumberEnum.FRIDAY]: 'Friday',
+    [DayNumberEnum.SATURDAY]: 'Saturday'
   };
   return dayNames[day];
 }
@@ -187,13 +188,13 @@ export function getDayName(day: DayNumber): string {
  */
 export function getShortDayName(day: DayNumber): string {
   const dayNames = {
-    1: 'Sun',
-    2: 'Mon',
-    3: 'Tue', 
-    4: 'Wed',
-    5: 'Thu',
-    6: 'Fri',
-    7: 'Sat'
+    [DayNumberEnum.SUNDAY]: 'Sun',
+    [DayNumberEnum.MONDAY]: 'Mon',
+    [DayNumberEnum.TUESDAY]: 'Tue', 
+    [DayNumberEnum.WEDNESDAY]: 'Wed',
+    [DayNumberEnum.THURSDAY]: 'Thu',
+    [DayNumberEnum.FRIDAY]: 'Fri',
+    [DayNumberEnum.SATURDAY]: 'Sat'
   };
   return dayNames[day];
 }
@@ -384,10 +385,10 @@ export function validateShiftForDate(
   const targetDay = getShiftDayNumber(otDate);
   
   // Check if the shift supports this day
-        const shiftForDate = shift.day_time_deduction.find((dayGroup: Record<string, unknown>) => {
+  const shiftForDate = shift.day_time_deduction.find((dayGroup) => {
     if (!dayGroup || typeof dayGroup !== 'object') return false;
     if (Array.isArray(dayGroup.day)) {
-      return dayGroup.day.includes(targetDay);
+      return dayGroup.day.includes(targetDay as DayNumber);
     }
     return dayGroup.day === targetDay;
   });

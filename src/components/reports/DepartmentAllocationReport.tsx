@@ -7,6 +7,7 @@ import { exportReportAsPDF } from '@/utils/reportUtils';
 import { supabase } from '@/integrations/supabase/client';
 import { format as formatDate } from 'date-fns';
 import { useQuery } from '@tanstack/react-query';
+import { OvertimeStatus, TimeRange } from '@/types/enums';
 import DonutChart from '@/components/ui/DonutChart';
 import {
   Table,
@@ -56,7 +57,7 @@ const fetchDepartmentAllocationData = async (startDate?: Date, endDate?: Date, d
 
   // Count employees per department
   const empCountMap: Record<string, number> = {}
-  employees?.forEach(emp => {
+  employees?.forEach((emp: any) => {
     if (!emp.department) return
     empCountMap[emp.department] = (empCountMap[emp.department] || 0) + 1
   })
@@ -65,8 +66,8 @@ const fetchDepartmentAllocationData = async (startDate?: Date, endDate?: Date, d
   let query = supabase
     .from('overtime_requests')
     .select('department, hours')
-    .eq('status', 'approved') // Only show approved requests
-  if (department && department !== 'all') {
+    .eq('status', OvertimeStatus.APPROVED) // Only show approved requests
+  if (department && department !== TimeRange.ALL) {
     query = query.eq('department', department)
   }
   if (startDate) {
@@ -80,7 +81,7 @@ const fetchDepartmentAllocationData = async (startDate?: Date, endDate?: Date, d
 
   // Aggregate hours by department
   const deptHours: Record<string, number> = {}
-  overtimeRequests.forEach(req => {
+  overtimeRequests.forEach((req: any) => {
     if (!req.department) return
     deptHours[req.department] = (deptHours[req.department] || 0) + Number(req.hours || 0)
   })
@@ -90,7 +91,7 @@ const fetchDepartmentAllocationData = async (startDate?: Date, endDate?: Date, d
 
   // Prepare data for chart
   const chartData: DepartmentData[] = departments
-    .map(dept => {
+    .map((dept: any) => {
       const hours = deptHours[dept.name] || 0
       const empCount = empCountMap[dept.name] || 0
       return {

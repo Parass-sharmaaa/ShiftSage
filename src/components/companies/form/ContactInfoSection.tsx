@@ -2,6 +2,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { UserRole } from "@/types";
+import { UserRole as UserRoleEnum } from "@/types/enums";
 import { Textarea } from "@/components/ui/textarea";
 
 interface ContactInfoProps {
@@ -15,9 +16,9 @@ interface ContactInfoProps {
 }
 
 const ROLE_OPTIONS: { label: string; value: UserRole }[] = [
-  { label: "App Owner", value: "app_owner" },
-  { label: "Super Admin", value: "super_admin" },
-  { label: "HR", value: "hr" },
+  { label: "App Owner", value: UserRoleEnum.APP_OWNER },
+  { label: "Super Admin", value: UserRoleEnum.SUPER_ADMIN },
+  { label: "HR", value: UserRoleEnum.HR },
 ];
 
 export const ContactInfoSection = ({

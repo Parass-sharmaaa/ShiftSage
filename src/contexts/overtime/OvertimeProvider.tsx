@@ -2,6 +2,7 @@ import React, { ReactNode, useMemo, useCallback, useState, useEffect } from 'rea
 import type { OvertimeRequest } from '@/types/supabase-types'
 import { OvertimeContext } from './OvertimeContext'
 import { useAuth } from '@/contexts/auth'
+import { UserRole } from '@/types/enums'
 
 import { useOvertimeData } from './hooks/useOvertimeData'
 import { useApprovalHandlers } from './hooks/useApprovalHandlers'
@@ -32,7 +33,6 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
     getUserRequests,
     getPendingRequests,
     getDepartmentRequests,
-    getDashboardStats,
     getOvertimeByDepartment,
     getProductivityMetrics,
     getDepartmentComparison,
@@ -44,8 +44,8 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
   } = useOvertimeData()
   
   // Use our new hooks - cast the shifts to the expected type
-  const { shifts: shiftData, getShifts } = useShifts(defaultShifts as Record<string, unknown>[])
-  const shifts = shiftData as Record<string, unknown>[] // temporary type fix
+  const { shifts: shiftData, getShifts } = useShifts(defaultShifts as any[])
+  const shifts = shiftData as any[] // temporary type fix
   const { getAnalyticsSummary, getEmployeeMonthlyOvertimeHours, getOvertimeTrend } = useAnalytics(overtimeRequests, undefined)
 // TODO: Replace 'undefined' with the correct user if available
   const { checkEmployeeOvertimeEligibility } = useEligibilityCheck(overtimeRequests)
@@ -171,6 +171,113 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
           },
           staleTime: 30 * 60 * 1000,
         });
+        
+        // ✅ NEW: Prefetch essential dashboard data for immediate loading
+        // Prefetch employees data for dashboard
+        queryClient.prefetchQuery({
+          queryKey: ['employees', undefined, 0, 1000, 'name', 'asc'],
+          queryFn: async () => {
+            const { data, error } = await supabase
+              .from('employees')
+              .select('*', { count: 'exact' })
+              .eq('company_id', companyId)
+              .order('first_name', { ascending: true })
+              .order('last_name', { ascending: true })
+              .range(0, 999);
+            if (error) throw error;
+            
+            const employees = (data || []).map(emp => ({
+              id: emp.id,
+              email: emp.email || '',
+              role: emp.role || UserRole.EMPLOYEE,
+              firstName: emp.first_name || '',
+              lastName: emp.last_name || '',
+              name: `${emp.first_name || ''} ${emp.last_name || ''}`.trim(),
+              department: emp.department || '',
+              position: emp.position || '',
+              companyId: emp.company_id,
+              status: emp.status || 'active',
+              shift: emp.shift || '',
+              residency: emp.residency || 'resident',
+              workerType: emp.worker_type || 'full_time',
+              employee_id: emp.employee_id || ''
+            }));
+            
+            return {
+              employees,
+              totalCount: employees.length,
+              page: 0,
+              pageSize: 1000,
+              totalPages: 1
+            };
+          },
+          staleTime: 5 * 60 * 1000, // 5 minutes
+        });
+        
+        // Prefetch overtime requests data for dashboard
+        queryClient.prefetchQuery({
+          queryKey: ['overtimeRequests', undefined, undefined, undefined, companyId, undefined, undefined, 0, 10000],
+          queryFn: async () => {
+            // Use pagination to fetch all data, not just 10000 rows
+            const baseQuery = supabase
+              .from('overtime_requests')
+              .select(`
+                *, 
+                employees!overtime_requests_employee_id_fkey(first_name, last_name, department, company_id),
+                overtime_reasons!justification(main_title, reason)
+              `, { count: 'exact' })
+              .eq('employees.company_id', companyId)
+              .order('date', { ascending: false });
+            
+            // Fetch all data in chunks to bypass row limit
+            const allData: any[] = [];
+            let offset = 0;
+            const chunkSize = 1000;
+            
+            while (true) {
+              const { data: chunkData, error: chunkError } = await baseQuery.range(offset, offset + chunkSize - 1);
+              
+              if (chunkError) throw chunkError;
+              
+              if (!chunkData || chunkData.length === 0) {
+                break; // No more data to fetch
+              }
+              
+              allData.push(...chunkData);
+              
+              if (chunkData.length < chunkSize) {
+                break; // Last chunk, we've got all data
+              }
+              
+              offset += chunkSize;
+            }
+            
+            const data = allData;
+            
+            const transformedRequests = (data || []).map(request => ({
+              ...request,
+              justification_text: (() => {
+                if (request.overtime_reasons) {
+                  if (Array.isArray(request.overtime_reasons) && request.overtime_reasons.length > 0) {
+                    return request.overtime_reasons[0].reason || request.overtime_reasons[0].main_title || 'Unknown reason';
+                  } else if (typeof request.overtime_reasons === 'object' && request.overtime_reasons !== null) {
+                    return request.overtime_reasons.reason || request.overtime_reasons.main_title || 'Unknown reason';
+                  }
+                }
+                return 'Unknown reason';
+              })()
+            }));
+            
+            return {
+              requests: transformedRequests,
+              totalCount: transformedRequests.length,
+              page: 0,
+              pageSize: 10000,
+              totalPages: 1
+            };
+          },
+          staleTime: 30 * 1000, // 30 seconds - shorter for real-time data
+        });
       } catch {
         // ignore prefetch errors
       }
@@ -265,7 +372,6 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
       getUserRequests,
       getPendingRequests,
       getDepartmentRequests,
-      getDashboardStats,
       getOvertimeByDepartment,
       getOvertimeTrend,
       getProductivityMetrics,
@@ -277,7 +383,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
       getDepartmentEmployees,
       getAllEmployees,
       getAllRequests,
-      getShifts: () => shifts as Record<string, unknown>[],
+      getShifts: () => shifts as any[],
       checkEmployeeOvertimeEligibility,
       isPendingApproval,
       isLoading: loading,
@@ -298,7 +404,6 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
     getUserRequests,
     getPendingRequests,
     getDepartmentRequests,
-    getDashboardStats,
     getOvertimeByDepartment,
     getOvertimeTrend,
     getProductivityMetrics,

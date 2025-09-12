@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useTheme } from './use-theme';
+import { OvertimeStatus, Theme } from '@/types/enums';
 import { 
   ChartThemeMode, 
   ChartThemeColors, 
@@ -19,7 +20,7 @@ export function useChartTheme() {
   
   // Convert app theme to chart theme mode
   const chartThemeMode: ChartThemeMode = useMemo(() => {
-    return theme === 'dark' ? 'dark' : 'light';
+    return theme === Theme.DARK ? Theme.DARK : Theme.LIGHT;
   }, [theme]);
   
   // Get current theme colors
@@ -41,7 +42,7 @@ export function useChartTheme() {
     return getSemanticColor(type, chartThemeMode);
   };
   
-  const getStatus = (status: 'approved' | 'rejected' | 'pending'): string => {
+  const getStatus = (status: OvertimeStatus): string => {
     return getStatusColor(status, chartThemeMode);
   };
   

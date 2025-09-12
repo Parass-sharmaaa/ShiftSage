@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useMemo, forwardRef, useImperativeHandle } from 'react';
-import { Trophy, Medal, Award, Target, TrendingUp } from "lucide-react"
+import { TrendingUp, BarChart3, Filter } from "lucide-react"
 import { 
   Card, 
   CardContent, 
@@ -21,6 +21,8 @@ import {
 import { useOvertimeReasonsAnalytics } from "@/hooks/useOvertimeReasonsAnalytics"
 import ExportButton from "@/components/ui/ExportButton"
 import { cn } from "@/lib/utils"
+import { TimeRange } from "@/types/enums"
+import { getRankBadgeClasses, getProgressBarColor, getWinnerStyling, getRankHoverEffects } from "@/utils/leaderboardUtils"
 
 interface OvertimeReasonsLeaderboardProps {
   className?: string
@@ -36,7 +38,7 @@ interface OvertimeReasonsLeaderboardHandle {
 
 const OvertimeReasonsLeaderboard = forwardRef<OvertimeReasonsLeaderboardHandle, OvertimeReasonsLeaderboardProps>(
   function OvertimeReasonsLeaderboard({ className, startDate, endDate }, ref) {
-    const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
+    const [selectedDepartment, setSelectedDepartment] = useState<string>(TimeRange.ALL);
     const { reasonsAnalytics, departments, isLoading, error } = useOvertimeReasonsAnalytics({ 
       selectedDepartment, 
       startDate, 
@@ -55,31 +57,11 @@ const OvertimeReasonsLeaderboard = forwardRef<OvertimeReasonsLeaderboardHandle, 
           reason: item.reason,
           count: item.count,
           percentage: item.percentage,
-          color: getColorForRank(index + 1)
+          color: getRankBadgeClasses(index + 1)
         }));
     }, [reasonsAnalytics]);
 
-    // Get color based on rank
-    function getColorForRank(rank: number): string {
-      switch (rank) {
-        case 1: return "bg-gradient-to-r from-yellow-400 to-orange-500 text-white"; // Gold
-        case 2: return "bg-gradient-to-r from-gray-300 to-gray-500 text-white"; // Silver
-        case 3: return "bg-gradient-to-r from-orange-400 to-red-500 text-white"; // Bronze
-        case 4: return "bg-gradient-to-r from-blue-400 to-blue-600 text-white"; // Blue
-        case 5: return "bg-gradient-to-r from-green-400 to-green-600 text-white"; // Green
-        default: return "bg-gradient-to-r from-gray-400 to-gray-600 text-white";
-      }
-    }
-
-    // Get icon based on rank
-    function getRankIcon(rank: number) {
-      switch (rank) {
-        case 1: return <Trophy className="h-5 w-5" />;
-        case 2: return <Medal className="h-5 w-5" />;
-        case 3: return <Award className="h-5 w-5" />;
-        default: return <Target className="h-4 w-4" />;
-      }
-    }
+    // Note: Color functions moved to utility file for better maintainability
 
     // Calculate filtered total
     const filteredTotal = useMemo(() => {
@@ -97,7 +79,7 @@ const OvertimeReasonsLeaderboard = forwardRef<OvertimeReasonsLeaderboardHandle, 
         item.reason,
         item.count.toString(),
         `${item.percentage.toFixed(1)}%`,
-        selectedDepartment === "all" ? "All Departments" : selectedDepartment
+        selectedDepartment === TimeRange.ALL ? "All Departments" : selectedDepartment
       ]);
 
       const csvContent = [
@@ -120,35 +102,41 @@ const OvertimeReasonsLeaderboard = forwardRef<OvertimeReasonsLeaderboardHandle, 
     }));
 
     return (
-      <Card className={className}>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <div className="flex flex-col space-y-1">
-            <CardTitle className="text-lg font-semibold">Top Overtime Reasons</CardTitle>
-            <CardDescription>Most common reasons causing overtime</CardDescription>
-          </div>
-          <div className="flex items-center gap-2">
+      <Card className={cn("border-0 shadow-sm", className)}>
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 bg-slate-100 rounded-lg">
+                <BarChart3 className="h-4 w-4 text-slate-600" />
+              </div>
+              <div>
+                <CardTitle className="text-lg font-semibold text-slate-900">Overtime Analysis</CardTitle>
+                <CardDescription className="text-sm text-slate-600">Leading causes of overtime work</CardDescription>
+              </div>
+            </div>
             <ExportButton 
               onClick={handleDownload} 
               disabled={!leaderboardData.length || isLoading} 
             />
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-0">
           {/* Department Filter */}
           <div className="mb-4">
-            <label className="text-sm font-medium text-foreground mb-2 block">
-              Department Filter
-            </label>
+            <div className="flex items-center gap-2 mb-2">
+              <Filter className="h-3 w-3 text-slate-500" />
+              <label className="text-xs font-medium text-slate-700">Filter by Department</label>
+            </div>
             <Select
               value={selectedDepartment}
               onValueChange={setSelectedDepartment}
               disabled={isLoading || departments.length === 0}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="w-full h-8 text-xs border-slate-200 focus:border-slate-400 focus:ring-slate-400">
                 <SelectValue placeholder="Select department..." />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Departments</SelectItem>
+                <SelectItem value={TimeRange.ALL}>All Departments</SelectItem>
                 {departments.map((department) => (
                   <SelectItem key={department} value={department}>
                     {department}
@@ -159,95 +147,90 @@ const OvertimeReasonsLeaderboard = forwardRef<OvertimeReasonsLeaderboardHandle, 
           </div>
 
           {isLoading ? (
-            <div className="space-y-4">
+            <div className="space-y-2">
               {[...Array(5)].map((_, index) => (
                 <div key={index} className="animate-pulse">
-                  <div className="h-16 bg-muted rounded-lg" />
+                  <div className="h-12 bg-slate-100 rounded-lg" />
                 </div>
               ))}
             </div>
           ) : error ? (
-            <div className="h-72 flex flex-col items-center justify-center text-center text-muted-foreground">
-              <Target className="w-12 h-12 mb-4 opacity-50" />
-              <p className="text-lg font-medium mb-2">Error loading data</p>
-              <p className="text-sm max-w-xs">{error}</p>
+            <div className="h-48 flex flex-col items-center justify-center text-center">
+              <div className="p-2 bg-red-50 rounded-full mb-3">
+                <BarChart3 className="w-6 h-6 text-red-400" />
+              </div>
+              <p className="text-sm font-medium text-slate-900 mb-1">Unable to load data</p>
+              <p className="text-xs text-slate-600 max-w-xs">{error}</p>
             </div>
           ) : leaderboardData.length === 0 ? (
-            <div className="h-72 flex flex-col items-center justify-center text-center text-muted-foreground">
-              <Trophy className="w-12 h-12 mb-4 opacity-50" />
-              <p className="text-lg font-medium mb-2">No overtime reasons data</p>
-              <p className="text-sm max-w-xs">
-                {selectedDepartment === "all" 
+            <div className="h-48 flex flex-col items-center justify-center text-center">
+              <div className="p-2 bg-slate-100 rounded-full mb-3">
+                <BarChart3 className="w-6 h-6 text-slate-400" />
+              </div>
+              <p className="text-sm font-medium text-slate-900 mb-1">No data available</p>
+              <p className="text-xs text-slate-600 max-w-xs">
+                {selectedDepartment === TimeRange.ALL 
                   ? "No overtime requests with reasons found"
                   : `No overtime requests found for ${selectedDepartment} department`
                 }
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-1.5">
               {leaderboardData.map((item, index) => (
                 <div
                   key={`${item.category}-${item.reason}`}
                   className={cn(
-                    "relative p-4 rounded-lg border transition-all duration-200 hover:shadow-md",
-                    index === 0 && "ring-2 ring-yellow-400 ring-opacity-50",
-                    index === 1 && "ring-2 ring-gray-400 ring-opacity-50",
-                    index === 2 && "ring-2 ring-orange-400 ring-opacity-50"
+                    "group relative p-3 bg-white border border-slate-200 rounded-lg hover:border-slate-300",
+                    getRankHoverEffects(item.rank),
+                    getWinnerStyling(item.rank)
                   )}
                 >
                   <div className="flex items-center justify-between">
                     {/* Left side: Rank and content */}
-                    <div className="flex items-center space-x-4 flex-1">
-                      {/* Rank badge */}
+                    <div className="flex items-center space-x-3 flex-1">
+                      {/* Rank indicator */}
                       <div className={cn(
-                        "flex items-center justify-center w-12 h-12 rounded-full text-white font-bold text-lg shadow-lg",
+                        "flex items-center justify-center w-6 h-6 rounded-md font-semibold text-xs",
                         item.color
                       )}>
-                        <div className="flex items-center justify-center">
-                          {item.rank <= 3 ? getRankIcon(item.rank) : item.rank}
-                        </div>
+                        {item.rank}
                       </div>
 
                       {/* Content */}
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className="font-semibold text-foreground truncate">
-                            {item.reason.length > 30 ? `${item.reason.substring(0, 30)}...` : item.reason}
-                          </h3>
-                        </div>
+                        <h3 className="font-medium text-slate-900 text-xs leading-tight mb-0.5">
+                          {item.reason.length > 35 ? `${item.reason.substring(0, 35)}...` : item.reason}
+                        </h3>
                         <div className="flex items-center gap-2">
-                          <Badge variant="secondary" className="text-xs">
+                          <Badge variant="outline" className="text-xs px-1.5 py-0.5 border-slate-200 text-slate-600">
                             {item.category}
                           </Badge>
-                          <span className="text-sm text-muted-foreground">
-                            {item.percentage.toFixed(1)}% of all reasons
+                          <span className="text-xs text-slate-500">
+                            {item.percentage.toFixed(1)}%
                           </span>
                         </div>
                       </div>
                     </div>
 
                     {/* Right side: Count */}
-                    <div className="flex flex-col items-end">
-                      <div className="text-2xl font-bold text-foreground">
+                    <div className="text-right">
+                      <div className="text-sm font-semibold text-slate-900">
                         {item.count}
                       </div>
-                      <div className="text-xs text-muted-foreground">
-                        occurrences
+                      <div className="text-xs text-slate-500">
+                        cases
                       </div>
                     </div>
                   </div>
 
                   {/* Progress bar */}
-                  <div className="mt-3">
-                    <div className="w-full bg-muted rounded-full h-2">
+                  <div className="mt-2">
+                    <div className="w-full bg-slate-100 rounded-full h-1">
                       <div
                         className={cn(
-                          "h-2 rounded-full transition-all duration-500",
-                          item.rank === 1 && "bg-gradient-to-r from-yellow-400 to-orange-500",
-                          item.rank === 2 && "bg-gradient-to-r from-gray-300 to-gray-500",
-                          item.rank === 3 && "bg-gradient-to-r from-orange-400 to-red-500",
-                          item.rank === 4 && "bg-gradient-to-r from-blue-400 to-blue-600",
-                          item.rank === 5 && "bg-gradient-to-r from-green-400 to-green-600"
+                          "h-1 rounded-full transition-all duration-700 ease-out",
+                          getProgressBarColor(item.rank)
                         )}
                         style={{ width: `${item.percentage}%` }}
                       />
@@ -259,14 +242,18 @@ const OvertimeReasonsLeaderboard = forwardRef<OvertimeReasonsLeaderboardHandle, 
           )}
         </CardContent>
         {leaderboardData.length > 0 && (
-          <CardFooter className="flex-col items-start gap-2 text-sm">
-            <div className="flex gap-2 leading-none font-medium">
-              Top reason accounts for {leaderboardData[0]?.percentage.toFixed(1)}% of all overtime reasons
-              <TrendingUp className="h-4 w-4" />
-            </div>
-            <div className="text-muted-foreground leading-none">
-              Showing top 5 reasons from {filteredTotal} total requests
-              {selectedDepartment !== "all" && ` in ${selectedDepartment} department`}
+          <CardFooter className="pt-3 border-t border-slate-100">
+            <div className="flex items-center justify-between w-full">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="h-3 w-3 text-slate-500" />
+                <span className="text-xs font-medium text-slate-700">
+                  Leading cause: {leaderboardData[0]?.percentage.toFixed(1)}% of all cases
+                </span>
+              </div>
+              <div className="text-xs text-slate-500">
+                {filteredTotal} total requests
+                {selectedDepartment !== TimeRange.ALL && ` • ${selectedDepartment}`}
+              </div>
             </div>
           </CardFooter>
         )}

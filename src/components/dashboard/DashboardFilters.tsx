@@ -25,6 +25,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { ChevronDown, RefreshCw } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useDebounce } from "@/hooks/useDebounce"
+import { TimeRange, OvertimeStatus, UserRole } from "@/types/enums"
 
 export interface DashboardFiltersProps {
   onFiltersChange: (filters: DashboardFilters) => void
@@ -41,9 +42,20 @@ export interface DashboardFilters {
 
 const statusOptions = [
   { value: "all", label: "All Statuses" },
-  { value: "approved", label: "Approved" },
-  { value: "rejected", label: "Rejected" },
-  { value: "pending", label: "Pending" },
+  { value: OvertimeStatus.APPROVED, label: "Approved" },
+  { value: OvertimeStatus.REJECTED, label: "Rejected" },
+  { value: OvertimeStatus.PENDING, label: "Pending" },
+]
+
+// Time range configuration - maps enum values to display labels
+const timeRangeOptions = [
+  { value: TimeRange.CALENDAR_MONTH, label: "Calendar Month" },
+  { value: TimeRange.LAST_CALENDAR_MONTH, label: "Last Calendar Month" },
+  { value: TimeRange.SEVEN_DAYS, label: "Last 7 days" },
+  { value: TimeRange.THIRTY_DAYS, label: "Last 30 days" },
+  { value: TimeRange.NINETY_DAYS, label: "Last 3 months" },
+  { value: TimeRange.THREE_SIXTY_FIVE_DAYS, label: "Last year" },
+  { value: TimeRange.ALL, label: "All time" },
 ]
 
 export default function DashboardFilters({ 
@@ -54,7 +66,7 @@ export default function DashboardFilters({
 }: DashboardFiltersProps) {
   // Single state for filters that apply immediately
   const [filters, setFilters] = useState<DashboardFilters>({
-    timeRange: "30d",
+    timeRange: TimeRange.THIRTY_DAYS,
     departments: [],
     statuses: []
   })
@@ -103,7 +115,7 @@ export default function DashboardFilters({
 
   const handleReset = () => {
     setFilters({
-      timeRange: "30d",
+      timeRange: TimeRange.THIRTY_DAYS,
       departments: [],
       statuses: []
     })
@@ -113,7 +125,7 @@ export default function DashboardFilters({
     return (
       filters.departments.length > 0 || 
       filters.statuses.length > 0 ||
-      filters.timeRange !== "30d"
+      filters.timeRange !== TimeRange.THIRTY_DAYS
     )
   }
 
@@ -151,13 +163,11 @@ export default function DashboardFilters({
                 <SelectValue placeholder="Select range" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="calendar_month">Calendar Month</SelectItem>
-                <SelectItem value="last_calendar_month">Last Calendar Month</SelectItem>
-                <SelectItem value="7d">Last 7 days</SelectItem>
-                <SelectItem value="30d">Last 30 days</SelectItem>
-                <SelectItem value="90d">Last 3 months</SelectItem>
-                <SelectItem value="365d">Last year</SelectItem>
-                <SelectItem value="all">All time</SelectItem>
+                {timeRangeOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

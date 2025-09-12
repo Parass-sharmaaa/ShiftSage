@@ -1,8 +1,10 @@
 // import { useMemo } from 'react';
 import { OvertimeRequest, User } from "@/types"
 import { useAuth } from '@/contexts/auth';
+import { UserRole } from '@/types/enums';
 // import { useEmployees } from '@/contexts/employees/EmployeesContext';
 import { ResidencyType } from '@/contexts/employees/EmployeesContext';
+import { getMonthAbbreviation } from '@/constants/months';
 
 /**
  * Hook for overtime analytics functionality
@@ -19,7 +21,7 @@ export const useAnalyticsData = (
       let totalHours = 0;
       
       // Filter by company if superadmin
-      const filteredRequests = user?.role === 'super_admin' && user?.companyId
+      const filteredRequests = user?.role === UserRole.SUPER_ADMIN && user?.companyId
         ? overtimeRequests.filter(req => {
             // For superadmins, we want to filter by their current company
             const employee = employees.find(emp => emp.id === req.employeeId);
@@ -51,7 +53,7 @@ export const useAnalyticsData = (
   const getOvertimeTrend = () => {
     try {
       // Filter requests based on user context
-      const filteredRequests = user?.role === 'super_admin' && user?.companyId
+      const filteredRequests = user?.role === UserRole.SUPER_ADMIN && user?.companyId
         ? overtimeRequests.filter(req => {
             const employee = employees.find(emp => emp.id === req.employeeId);
             return employee && employee.companyId === user.companyId;
@@ -76,7 +78,7 @@ export const useAnalyticsData = (
               if (request.date.includes('-')) {
                 const dateObj = new Date(request.date);
                 if (!isNaN(dateObj.getTime())) {
-                  month = dateObj.toLocaleString('default', { month: 'short' });
+                  month = getMonthAbbreviation(dateObj.getMonth());
                 } else {
                   // Fallback for invalid dates
                   month = request.date.substring(0, 3); // Take first 3 chars as month abbr
@@ -88,7 +90,7 @@ export const useAnalyticsData = (
             } else if (request.date && typeof request.date === 'object' && 'getMonth' in request.date) {
               // Safely check if it's a Date object by looking for Date methods
               const dateObj = request.date as Date; // Explicit type cast for TypeScript
-              month = dateObj.toLocaleString('default', { month: 'short' });
+              month = getMonthAbbreviation(dateObj.getMonth());
             } else {
               // Fallback for unknown type
               month = 'Unknown';
@@ -134,12 +136,12 @@ export const useAnalyticsData = (
   const getDepartmentComparison = () => {
     try {
       // Filter employees based on user context
-      const filteredEmployees = user?.role === 'super_admin' && user?.companyId
+      const filteredEmployees = user?.role === UserRole.SUPER_ADMIN && user?.companyId
         ? employees.filter(emp => emp.companyId === user.companyId)
         : employees;
       
       // Filter requests based on user context
-      const filteredRequests = user?.role === 'super_admin' && user?.companyId
+      const filteredRequests = user?.role === UserRole.SUPER_ADMIN && user?.companyId
         ? overtimeRequests.filter(req => {
             const employee = employees.find(emp => emp.id === req.employeeId);
             return employee && employee.companyId === user.companyId;
@@ -181,11 +183,11 @@ export const useAnalyticsData = (
   const getShiftOvertimeTrends = () => {
     try {
       // Filter employees and requests based on user context
-      const filteredEmployees = user?.role === 'super_admin' && user?.companyId
+      const filteredEmployees = user?.role === UserRole.SUPER_ADMIN && user?.companyId
         ? employees.filter(emp => emp.companyId === user.companyId)
         : employees;
         
-      const filteredRequests = user?.role === 'super_admin' && user?.companyId
+      const filteredRequests = user?.role === UserRole.SUPER_ADMIN && user?.companyId
         ? overtimeRequests.filter(req => {
             const employee = employees.find(emp => emp.id === req.employeeId);
             return employee && employee.companyId === user.companyId;
@@ -193,7 +195,7 @@ export const useAnalyticsData = (
         : overtimeRequests;
 
       // Create a map for months to ensure consistent data format
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const months = Array.from({ length: 12 }, (_, i) => getMonthAbbreviation(i));
       const shiftMonthData: Record<string, { morningShift: number, afternoonShift: number, nightShift: number }> = {};
       
       // Initialize data structure with all months
@@ -220,7 +222,7 @@ export const useAnalyticsData = (
               // It's a full date string
               const dateObj = new Date(req.date);
               if (!isNaN(dateObj.getTime())) {
-                month = dateObj.toLocaleString('default', { month: 'short' });
+                month = getMonthAbbreviation(dateObj.getMonth());
               } else {
                 month = req.date.substring(0, 3);
               }
@@ -231,7 +233,7 @@ export const useAnalyticsData = (
           } else if (req.date && typeof req.date === 'object' && 'getMonth' in req.date) {
             // Safely check if it's a Date object by looking for Date methods
             const dateObj = req.date as Date; // Explicit type cast for TypeScript
-            month = dateObj.toLocaleString('default', { month: 'short' });
+                month = getMonthAbbreviation(dateObj.getMonth());
           } else {
             month = 'Unknown';
           }
@@ -276,11 +278,11 @@ export const useAnalyticsData = (
   const getResidencyData = () => {
     try {
       // Filter employees and requests based on user context
-      const filteredEmployees = user?.role === 'super_admin' && user?.companyId
+      const filteredEmployees = user?.role === UserRole.SUPER_ADMIN && user?.companyId
         ? employees.filter(emp => emp.companyId === user.companyId)
         : employees;
         
-      const filteredRequests = user?.role === 'super_admin' && user?.companyId
+      const filteredRequests = user?.role === UserRole.SUPER_ADMIN && user?.companyId
         ? overtimeRequests.filter(req => {
             const employee = employees.find(emp => emp.id === req.employeeId);
             return employee && employee.companyId === user.companyId;

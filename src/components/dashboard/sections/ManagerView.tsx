@@ -4,10 +4,12 @@ import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList"
 import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics"
 import { OvertimeRequest, OvertimeTrend } from "@/types"
 import { useAuth } from "@/contexts/auth"
+import { UserRole, OvertimeStatus } from "@/types/enums"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { ShieldAlert } from "lucide-react"
 import { useEffect, useState } from "react"
 import { supabase } from "@/integrations/supabase/client"
+import { getStatusColor } from "@/utils/statusUtils"
 
 
 interface ManagerViewProps {
@@ -34,8 +36,9 @@ const ManagerView = ({ loading, pendingRequests, trendData }: ManagerViewProps) 
           return;
         }
         
-        if (data && data.length > 0 && data[0].max_overtime_hours) {
-          setMaxOvertimeHours(data[0].max_overtime_hours);
+        if (data && data.length > 0 && data[0] && 'max_overtime_hours' in data[0]) {
+          const maxHoursData = data[0] as { max_overtime_hours: number };
+          setMaxOvertimeHours(maxHoursData.max_overtime_hours);
         }
       } catch {
         // Error handled silently
@@ -46,10 +49,10 @@ const ManagerView = ({ loading, pendingRequests, trendData }: ManagerViewProps) 
   }, []);
 
   const vpRequests = pendingRequests.filter(
-    req => req.vp_approval_required || req.status === 'pending_vp_approval'
+    req => req.vp_approval_required || req.status === OvertimeStatus.PENDING_VP_APPROVAL
   );
   
-  const showVpAlert = user?.role === 'super_admin' && vpRequests.length > 0;
+  const showVpAlert = user?.role === UserRole.SUPER_ADMIN && vpRequests.length > 0;
   
   return (
     <>
@@ -63,7 +66,7 @@ const ManagerView = ({ loading, pendingRequests, trendData }: ManagerViewProps) 
             <Button 
               variant="outline" 
               size="sm" 
-              className="mt-2 bg-amber-100 dark:bg-amber-900/50 border-amber-400 dark:border-amber-700 hover:bg-amber-200 dark:hover:bg-amber-800/70 text-amber-800 dark:text-amber-300"
+              className={`mt-2 ${getStatusColor('warning', 'light')} hover:bg-amber-200 dark:hover:bg-amber-800/70`}
               onClick={() => navigate("/pending-requests")}
             >
               Review Requests
@@ -76,7 +79,7 @@ const ManagerView = ({ loading, pendingRequests, trendData }: ManagerViewProps) 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-bold">
-              {user?.role === 'super_admin' 
+              {user?.role === UserRole.SUPER_ADMIN 
                 ? "Pending Super Admin Approvals" 
                 : "Pending Approvals"}
             </h2>
@@ -89,7 +92,7 @@ const ManagerView = ({ loading, pendingRequests, trendData }: ManagerViewProps) 
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            {user?.role === 'super_admin' 
+            {user?.role === UserRole.SUPER_ADMIN 
               ? `Overtime requests exceeding ${maxOvertimeHours} hours requiring your approval` 
               : "Overtime requests awaiting your approval"}
           </p>

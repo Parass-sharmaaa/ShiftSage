@@ -8,6 +8,7 @@ import { User, UserRole } from "@/types";
 import { AlertCircle, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { inviteService } from "@/services/inviteService";
 
 /**
  * Data structure for role assignment
@@ -90,12 +91,7 @@ export function AssignRoleModal({
    */
   const callInviteSuperintendent = async (): Promise<{ success: boolean; error?: string; data?: any }> => {
     try {
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-      if (sessionError || !session?.access_token) {
-        throw new Error('No valid session found. Please log in again.');
-      }
-
-      // Build payload (same as before)
+      // Build payload
       const department = Array.isArray(selectedEmployee?.department) 
         ? selectedEmployee.department[0] || null
         : selectedEmployee?.department || null;
@@ -116,35 +112,16 @@ export function AssignRoleModal({
         throw new Error('Employee name is required');
       }
 
-      // ✅ Use the Supabase client to call the Edge Function
-      const { data: responseData, error: invokeError } = await supabase.functions.invoke(
-        'invite-superintendent',
-        {
-          body: payload,
-          headers: {
-            // Supabase client will include the apikey internally; we add the bearer for your auth check
-            Authorization: `Bearer ${session.access_token}`,
-          },
-        }
-      );
-
-      if (invokeError) {
-        // normalize error with type safety
-        const status = (invokeError && 'status' in invokeError) ? invokeError.status as number : 500;
-        const message = (invokeError && 'message' in invokeError) ? invokeError.message as string : 'Failed to call function';
-        
-        if (status === 409) {
-          throw new Error('A user with this email already exists. Please use a different email address.');
-        } else if (status === 403) {
-          throw new Error('You do not have permission to invite superintendents. Please contact your administrator.');
-        } else if (status === 400) {
-          throw new Error(message);
-        } else {
-          throw new Error(message);
-        }
+      // ✅ Use the centralized invite service
+      const result = await inviteService.inviteSuperintendent(payload);
+      
+      if (result.success) {
+        console.log('✅ Superintendent invited successfully:', result.data);
+      } else {
+        console.error('❌ Superintendent invitation failed:', result.error);
       }
-
-      return { success: true, data: responseData };
+      
+      return result;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred';
       return { success: false, error: errorMessage };

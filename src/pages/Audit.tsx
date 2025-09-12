@@ -10,6 +10,9 @@ import { DataTable, DataTableColumn } from "@/components/ui/DataTable";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { UserRole, TimeRange } from "@/types/enums";
+import { getStatusColor } from "@/utils/statusUtils";
+import { MONTH_OPTIONS } from "@/constants/months";
 
 // Types for overtime data
 type DayWiseData = {
@@ -22,6 +25,9 @@ type DayWiseData = {
   createdByName?: string | null;
   approverName?: string | null;
   dateCreated?: string | null;
+  justification?: string | null;
+  reasonCategory?: string | null;
+  reason?: string | null;
 };
 
 // New type for flattened monthly rows
@@ -54,7 +60,7 @@ const Audit = () => {
   // Only pass department if department_head, superintendent, or plant_manager and userDept has entries
   const { data: overtimeRecordsResponse, isLoading, error, refetch } = useDailyOvertimeRecords({ 
     companyId: companyId || '', // Empty string if undefined
-    department: (userRole === 'department_head' || userRole === 'superintendent' || userRole === 'plant_manager') && userDept.length > 0 ? userDept : undefined,
+    department: (userRole === UserRole.DEPARTMENT_HEAD || userRole === UserRole.SUPERINTENDENT || userRole === UserRole.PLANT_MANAGER) && userDept.length > 0 ? userDept : undefined,
     enabled: !!companyId // Only run query if companyId exists
   });
   
@@ -64,23 +70,10 @@ const Audit = () => {
   };
 
   // Filter state
-  const [selectedMonth, setSelectedMonth] = useState<string>('all');
+  const [selectedMonth, setSelectedMonth] = useState<string>(TimeRange.ALL);
 
-  const monthOptions = [
-    { value: 'all', label: 'All Months' },
-    { value: '0', label: 'January' },
-    { value: '1', label: 'February' },
-    { value: '2', label: 'March' },
-    { value: '3', label: 'April' },
-    { value: '4', label: 'May' },
-    { value: '5', label: 'June' },
-    { value: '6', label: 'July' },
-    { value: '7', label: 'August' },
-    { value: '8', label: 'September' },
-    { value: '9', label: 'October' },
-    { value: '10', label: 'November' },
-    { value: '11', label: 'December' }
-  ];
+  // Use shared month options constant
+  const monthOptions = MONTH_OPTIONS;
 
   // Process the data from the response
   const overtimeRecords = useMemo(() => {
@@ -131,7 +124,7 @@ const Audit = () => {
         return 'status' in rec && typeof (rec as { status?: string }).status === 'string';
       })
       .filter((rec) => {
-        if (selectedMonth === 'all') return true;
+        if (selectedMonth === TimeRange.ALL) return true;
         try {
           const month = new Date(rec.date).getMonth();
           return month === parseInt(selectedMonth);
@@ -142,7 +135,7 @@ const Audit = () => {
       })
       // Add department filtering for department_head and superintendent
       .filter((rec) => {
-        if ((userRole === 'department_head' || userRole === 'superintendent') && userDept && userDept.length > 0) {
+        if ((userRole === UserRole.DEPARTMENT_HEAD || userRole === UserRole.SUPERINTENDENT) && userDept && userDept.length > 0) {
           return userDept.includes(rec.department);
         }
         return true;
@@ -169,6 +162,9 @@ const Audit = () => {
           created_by_name?: string | null;
           approver_name?: string | null;
           submitted_at?: string | null;
+          justification?: string | null;
+          reason_category?: string | null;
+          reason?: string | null;
           [key: string]: unknown;
         };
 
@@ -183,6 +179,9 @@ const Audit = () => {
           createdByName: recTyped.created_by_name ?? null,
           approverName: recTyped.approver_name ?? null,
           dateCreated: recTyped.submitted_at ?? null,
+          justification: recTyped.justification ?? null,
+          reasonCategory: recTyped.reason_category ?? null,
+          reason: recTyped.reason ?? null,
         };
       });
   }, [overtimeRecords, selectedMonth, userRole, userDept]);
@@ -190,7 +189,7 @@ const Audit = () => {
   // Function to handle secure CSV download
   const handleDownload = async () => {
     try {
-      const headers = ['Overtime date', 'Date created', 'Employee', 'Employee ID', 'Department', 'Hours', 'Created By', 'Approver'];
+      const headers = ['Overtime date', 'Date created', 'Employee', 'Employee ID', 'Department', 'Hours', 'Created By', 'Approver', 'Reason Category', 'Reason'];
       const csvData = dayWiseData.map(item => [
         item.date,
         item.dateCreated ? new Date(item.dateCreated).toLocaleString() : '-',
@@ -199,7 +198,9 @@ const Audit = () => {
         item.department,
         item.hours,
         item.createdByName || '-',
-        item.approverName || '-'
+        item.approverName || '-',
+        item.reasonCategory || '-',
+        item.reason || '-'
       ]);
 
       const config: CsvExportConfig = {
@@ -223,11 +224,12 @@ const Audit = () => {
       header: 'Overtime Date',
       sortable: true,
       searchable: true,
+      className: 'min-w-[100px] max-w-[120px]',
       render: (value) => (
         <div className="text-center font-medium">
-          <div className="flex items-center justify-center gap-1">
-            <Calendar className="h-3 w-3 text-muted-foreground" />
-            {String(value)}
+          <div className="flex items-center justify-center gap-1 whitespace-normal break-words">
+            <Calendar className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+            <span className="text-xs">{String(value)}</span>
           </div>
         </div>
       ),
@@ -238,11 +240,12 @@ const Audit = () => {
       header: 'Date Created',
       sortable: true,
       searchable: false,
+      className: 'min-w-[100px] max-w-[120px]',
       render: (value) => (
         <div className="text-center text-sm text-muted-foreground">
-          <div className="flex items-center justify-center gap-1">
-            <Clock className="h-3 w-3" />
-            {value ? new Date(String(value)).toLocaleDateString() : '-'}
+          <div className="flex items-center justify-center gap-1 whitespace-normal break-words">
+            <Clock className="h-3 w-3 flex-shrink-0" />
+            <span className="text-xs">{value ? new Date(String(value)).toLocaleDateString() : '-'}</span>
           </div>
         </div>
       ),
@@ -253,7 +256,7 @@ const Audit = () => {
       header: 'Employee',
       sortable: true,
       searchable: true,
-      className: 'text-left',
+      className: 'min-w-[150px] max-w-[200px] text-left',
       render: (value, row) => {
         const getInitials = (name: string): string => {
           if (!name) return '?';
@@ -263,15 +266,15 @@ const Audit = () => {
         };
 
         return (
-          <div className="flex items-center space-x-3">
-            <Avatar className="h-10 w-10 flex-shrink-0 ring-2 ring-background border-2 border-border">
-              <AvatarFallback className="bg-gradient-to-br from-blue-100 to-blue-200 text-blue-700 font-semibold">
+          <div className="flex items-center space-x-2">
+            <Avatar className="h-8 w-8 flex-shrink-0 ring-2 ring-background border-2 border-border">
+              <AvatarFallback className="bg-gradient-to-br from-blue-100 to-blue-200 text-blue-700 font-semibold text-xs">
                 {getInitials(String(value))}
               </AvatarFallback>
             </Avatar>
             <div className="flex flex-col min-w-0">
-              <span className="font-semibold text-foreground truncate">{String(value)}</span>
-              <span className="text-sm text-muted-foreground truncate">
+              <span className="font-semibold text-foreground text-xs whitespace-normal break-words">{String(value)}</span>
+              <span className="text-xs text-muted-foreground whitespace-normal break-words">
                 ID: {row.employeeDisplayId || 'Unknown'}
               </span>
             </div>
@@ -287,8 +290,9 @@ const Audit = () => {
       searchable: true,
       hidden: true,
       hideFromDropdown: true,
+      className: 'min-w-[100px] max-w-[120px]',
       render: (value) => (
-        <div className="text-center font-mono text-sm bg-muted/50 px-2 py-1 rounded border">
+        <div className="text-center font-mono text-xs bg-muted/50 px-2 py-1 rounded border whitespace-normal break-words">
           {String(value || 'Unknown')}
         </div>
       ),
@@ -299,11 +303,12 @@ const Audit = () => {
       header: 'Department',
       sortable: true,
       searchable: true,
+      className: 'min-w-[100px] max-w-[150px]',
       render: (value) => (
         <div className="text-center">
-          <Badge variant="outline" className="bg-gray-50 text-gray-600 border-gray-200 whitespace-normal">
-            <Building2 className="h-3 w-3 mr-1" />
-            {String(value)}
+          <Badge variant="outline" className="bg-gray-50 text-gray-600 border-gray-200 whitespace-normal break-words text-xs">
+            <Building2 className="h-3 w-3 mr-1 flex-shrink-0" />
+            <span className="whitespace-normal break-words">{String(value)}</span>
           </Badge>
         </div>
       ),
@@ -314,11 +319,12 @@ const Audit = () => {
       header: 'Hours',
       sortable: true,
       searchable: false,
+      className: 'min-w-[80px] max-w-[100px]',
       render: (value) => (
         <div className="text-center">
-          <Badge variant="secondary" className="px-3 py-1.5 bg-blue-50 text-blue-700 border-blue-200 font-semibold">
-            <Clock className="h-3 w-3 mr-1" />
-            {Number(value)}h
+          <Badge variant="secondary" className={`px-2 py-1 font-semibold text-xs whitespace-normal break-words ${getStatusColor('info', 'light')}`}>
+            <Clock className="h-3 w-3 mr-1 flex-shrink-0" />
+            <span className="whitespace-normal break-words">{Number(value)}h</span>
           </Badge>
         </div>
       ),
@@ -329,11 +335,12 @@ const Audit = () => {
       header: 'Created By',
       sortable: true,
       searchable: true,
+      className: 'min-w-[100px] max-w-[150px]',
       render: (value) => (
         <div className="text-center font-medium">
-          <div className="flex items-center justify-center gap-1">
-            <UserCheck className="h-3 w-3 text-muted-foreground" />
-            {String(value || '-')}
+          <div className="flex items-center justify-center gap-1 whitespace-normal break-words">
+            <UserCheck className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+            <span className="text-xs whitespace-normal break-words">{String(value || '-')}</span>
           </div>
         </div>
       ),
@@ -344,10 +351,41 @@ const Audit = () => {
       header: 'Approver',
       sortable: true,
       searchable: true,
+      className: 'min-w-[100px] max-w-[150px]',
       render: (value) => (
         <div className="text-center font-medium">
-          <div className="flex items-center justify-center gap-1">
-            <ShieldCheck className="h-3 w-3 text-muted-foreground" />
+          <div className="flex items-center justify-center gap-1 whitespace-normal break-words">
+            <ShieldCheck className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+            <span className="text-xs whitespace-normal break-words">{String(value || '-')}</span>
+          </div>
+        </div>
+      ),
+      exportRender: (value) => String(value || '-')
+    },
+    {
+      key: 'reasonCategory',
+      header: 'Reason Category',
+      sortable: true,
+      searchable: true,
+      className: 'min-w-[120px] max-w-[150px]',
+      render: (value) => (
+        <div className="text-center">
+          <Badge variant="outline" className={`whitespace-normal break-words text-xs ${getStatusColor('info', 'light')}`}>
+            {String(value || '-')}
+          </Badge>
+        </div>
+      ),
+      exportRender: (value) => String(value || '-')
+    },
+    {
+      key: 'reason',
+      header: 'Reason',
+      sortable: true,
+      searchable: true,
+      className: 'min-w-[150px] max-w-[200px]',
+      render: (value) => (
+        <div className="text-center">
+          <div className="text-sm text-muted-foreground whitespace-normal break-words px-2">
             {String(value || '-')}
           </div>
         </div>
@@ -423,24 +461,28 @@ const Audit = () => {
         </div>
 
         {/* Data Table */}
-        <DataTable
-          data={dayWiseData}
-          columns={columns}
-          title="System Audit"
-          isLoading={isLoading}
-          config={{
-            searchPlaceholder: "Search by employee, ID, department, or creator...",
-            defaultSortField: 'date',
-            defaultSortDirection: 'desc',
-            rowsPerPage: 10,
-            showSearch: true,
-            showColumnVisibility: true,
-            showExport: false, // We have custom export
-            showRefresh: false, // We have custom refresh
-            emptyStateMessage: "No overtime records found",
-            noSearchResultsMessage: "No records match your search criteria"
-          }}
-        />
+        <div className="w-full overflow-hidden">
+          <div className="overflow-x-auto">
+            <DataTable
+              data={dayWiseData}
+              columns={columns}
+              title="System Audit"
+              isLoading={isLoading}
+              config={{
+                searchPlaceholder: "Search by employee, ID, department, or creator...",
+                defaultSortField: 'date',
+                defaultSortDirection: 'desc',
+                rowsPerPage: 10,
+                showSearch: true,
+                showColumnVisibility: true,
+                showExport: false, // We have custom export
+                showRefresh: false, // We have custom refresh
+                emptyStateMessage: "No overtime records found",
+                noSearchResultsMessage: "No records match your search criteria"
+              }}
+            />
+          </div>
+        </div>
       </div>
     </div>
   );

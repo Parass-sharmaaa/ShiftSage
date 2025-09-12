@@ -1,4 +1,5 @@
 import { User, OvertimeRequest, Shift, DashboardStats, OvertimeByDepartment } from '@/types'
+import { OvertimeStatus, UserRole } from '@/types/enums'
 
 /**
  * Custom hook to provide overtime data retrieval methods
@@ -24,32 +25,32 @@ export function useOvertimeDataRetrieval(
   const getPendingRequests = (): OvertimeRequest[] => {
     if (!user) return []
     
-    if (user.role === 'super_admin') {
+    if (user.role === UserRole.SUPER_ADMIN) {
       return overtimeRequests.filter(request => 
-        request.status === 'pending_vp_approval'
+        request.status === OvertimeStatus.PENDING_VP_APPROVAL
       )
     }
     
     // For roles like department_head or plant_manager who might have multiple departments
-    if ((user.role === 'department_head' || user.role === 'plant_manager') && user.department && user.department.length > 0) {
-      if (user.role === 'department_head') {
+    if ((user.role === UserRole.DEPARTMENT_HEAD || user.role === UserRole.PLANT_MANAGER) && user.department && user.department.length > 0) {
+      if (user.role === UserRole.DEPARTMENT_HEAD) {
         // Department heads see ONLY superintendent requests with pending_dh_approval status
         return overtimeRequests.filter(request => 
           user.department!.includes(request.department) && 
-          request.created_by_role?.toLowerCase() === 'superintendent' && 
-          request.status === 'pending_dh_approval'
+          request.created_by_role?.toLowerCase() === UserRole.SUPERINTENDENT && 
+          request.status === OvertimeStatus.PENDING_DH_APPROVAL
         );
       }
-      if (user.role === 'plant_manager') {
+      if (user.role === UserRole.PLANT_MANAGER) {
         // Plant managers see pending_pm_approval (superintendent workflow) and legacy pending requests
         return overtimeRequests.filter(request => 
           user.department!.includes(request.department) && ( // request.department is string
             // 1. Superintendent requests approved by DH, needing PM approval
-            (request.created_by_role?.toLowerCase() === 'superintendent' && 
-             request.status === 'pending_pm_approval') ||
+            (request.created_by_role?.toLowerCase() === UserRole.SUPERINTENDENT && 
+             request.status === OvertimeStatus.PENDING_PM_APPROVAL) ||
             // 2. Legacy department head requests not requiring VP approval
-            (request.created_by_role?.toLowerCase() === 'department_head' && 
-             request.status === 'pending' && 
+            (request.created_by_role?.toLowerCase() === UserRole.DEPARTMENT_HEAD && 
+             request.status === OvertimeStatus.PENDING && 
              !request.vp_approval_required)
           )
         );
@@ -57,7 +58,7 @@ export function useOvertimeDataRetrieval(
     }
     
     // Superintendents don't approve requests - they only create them
-    if (user.role === 'superintendent') {
+    if (user.role === UserRole.SUPERINTENDENT) {
       return [];
     }
     
@@ -68,7 +69,7 @@ export function useOvertimeDataRetrieval(
     if (user.department && user.department.length > 0) { 
       const userDept = user.department[0]; // Default to first department if not a specific multi-dept role from above
       return overtimeRequests.filter(request => 
-        request.status === 'pending' && 
+        request.status === OvertimeStatus.PENDING && 
         request.department === userDept 
       );
     }
@@ -100,13 +101,13 @@ export function useOvertimeDataRetrieval(
   const getDashboardStats = (): DashboardStats => {
     const userRequests = getUserRequests()
     const totalRequests = userRequests.length
-    const pendingRequests = userRequests.filter(req => req.status === 'pending').length
-    const approvedRequests = userRequests.filter(req => req.status === 'approved').length
-    const rejectedRequests = userRequests.filter(req => req.status === 'rejected').length
+    const pendingRequests = userRequests.filter(req => req.status === OvertimeStatus.PENDING).length
+    const approvedRequests = userRequests.filter(req => req.status === OvertimeStatus.APPROVED).length
+    const rejectedRequests = userRequests.filter(req => req.status === OvertimeStatus.REJECTED).length
     
     const totalHours = userRequests.reduce((sum, req) => sum + req.hours, 0)
     const approvedHours = userRequests
-      .filter(req => req.status === 'approved')
+      .filter(req => req.status === OvertimeStatus.APPROVED)
       .reduce((sum, req) => sum + req.hours, 0)
     
     return {

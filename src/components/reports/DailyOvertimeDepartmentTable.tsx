@@ -10,6 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { OvertimeRequest } from "@/types";
+import { OvertimeStatus } from "@/types/enums";
 import { format as formatDate, isAfter, isBefore, isEqual } from "date-fns";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -74,7 +75,7 @@ const DailyOvertimeDepartmentTable: React.FC<DailyOvertimeDepartmentTableProps> 
   const filteredRequests = useMemo(() => {
     if (!overtimeRequests || !Array.isArray(overtimeRequests)) return [];
     return overtimeRequests.filter((req) => {
-      if (req.status !== "approved") return false;
+      if (req.status !== OvertimeStatus.APPROVED) return false;
       const reqDate = req.date ? new Date(req.date) : undefined;
       if (!reqDate || !startDate || !endDate) return false;
       reqDate.setHours(0, 0, 0, 0);

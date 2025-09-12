@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
 import { EmployeeStatus } from "@/contexts/employees/EmployeesContext"
+import { StatusBadge } from "@/utils/statusUtils"
 
 const statuses = [
   EmployeeStatus.ACTIVE,
@@ -44,20 +45,6 @@ export function ChangeStatus({ employee, onSave, onCancel }: ChangeStatusProps) 
     onSave(employee.id, newStatus, "")
   }
 
-  const getStatusBadge = (status: string) => {
-    switch(status.toLowerCase()) {
-      case EmployeeStatus.ACTIVE.toLowerCase():
-        return <Badge className="bg-green-600">Active</Badge>
-      case 'on leave':
-        return <Badge className="bg-yellow-500">On Leave</Badge>
-      case EmployeeStatus.TERMINATED.toLowerCase():
-        return <Badge className="bg-red-600">Terminated</Badge>
-      case EmployeeStatus.SUSPENDED.toLowerCase():
-        return <Badge className="bg-orange-500">Suspended</Badge>
-      default:
-        return <Badge className="bg-gray-500">{status}</Badge>
-    }
-  }
   
   return (
     <div className="space-y-6">
@@ -71,7 +58,7 @@ export function ChangeStatus({ employee, onSave, onCancel }: ChangeStatusProps) 
            <div className="space-y-2">
              <Label>Current Status</Label>
              <div className="h-10 px-3 border rounded-md bg-muted/50 w-full flex items-center justify-center">
-               {getStatusBadge(currentStatus)}
+               <StatusBadge status={currentStatus} />
              </div>
            </div>
            

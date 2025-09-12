@@ -2,6 +2,7 @@ import * as React from 'react'
 import { useEffect, useState } from 'react'
 import { useOvertime } from "@/contexts/overtime/useOvertime"
 import { useAuth } from "@/contexts/auth"
+import { UserRole } from "@/types/enums"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { AlertCircle, RefreshCw } from "lucide-react"
@@ -81,7 +82,7 @@ const AnalyticsComponent = () => {
           <p className="text-muted-foreground">
             Comprehensive analysis of overtime metrics across the organization
           </p>
-          {user?.role === 'super_admin' && (
+          {user?.role === UserRole.SUPER_ADMIN && (
             <div className="mt-2 text-sm text-muted-foreground">
               {user?.companyName ? 
                 `Viewing data for ${user.companyName}` : 

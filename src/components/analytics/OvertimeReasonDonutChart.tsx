@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/card"
 import { FileText, PieChart } from "lucide-react"
 import { OvertimeRequest } from "@/types"
+import { OvertimeStatus } from "@/types/enums"
 import ExportButton from "@/components/ui/ExportButton"
 import DonutChart, { DonutChartData } from "@/components/ui/DonutChart"
 
@@ -63,18 +64,22 @@ const OvertimeReasonDonutChart = forwardRef<OvertimeReasonDonutChartHandle, Over
     ref
   ) {
 
-  // Process overtime reason data from justification field
+  // Process overtime reason data from justification field (only approved requests)
   const reasonData = useMemo(() => {
     if (!requests?.length) return [];
 
-    const reasonCounts = requests.reduce((acc, request) => {
+    // Only process approved requests
+    const approvedRequests = requests.filter(req => req.status === OvertimeStatus.APPROVED);
+    if (!approvedRequests.length) return [];
+
+    const reasonCounts = approvedRequests.reduce((acc, request) => {
       const reason = categorizeReason(request.justification || 'Other');
       acc[reason] = (acc[reason] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
 
     // Calculate totals for percentages
-    const total = requests.length;
+    const total = approvedRequests.length;
     
     return Object.entries(reasonCounts)
       .filter(([, count]) => count > 0)
@@ -113,9 +118,9 @@ const OvertimeReasonDonutChart = forwardRef<OvertimeReasonDonutChartHandle, Over
     return config;
   }, [reasonData]);
 
-  // Calculate total requests for center label
-  const totalRequests = useMemo(() => {
-    return requests?.length || 0;
+  // Calculate approved requests for center label
+  const approvedRequests = useMemo(() => {
+    return requests?.filter(req => req.status === OvertimeStatus.APPROVED).length || 0;
   }, [requests]);
 
   // Handle CSV download
@@ -158,8 +163,8 @@ const OvertimeReasonDonutChart = forwardRef<OvertimeReasonDonutChartHandle, Over
           isLoading={isLoading}
           showLegend={true}
           showCenterLabel={true}
-          centerLabelValue={totalRequests.toString()}
-          centerLabelSubtext="Total Requests"
+          centerLabelValue={approvedRequests.toString()}
+          centerLabelSubtext="Approved Request"
           formatValue={(value) => `${value} requests`}
           height={288}
           className="flex items-center justify-center"
@@ -178,7 +183,7 @@ const OvertimeReasonDonutChart = forwardRef<OvertimeReasonDonutChartHandle, Over
   }
 
   return (
-    <Card className="shadow-md hover:shadow-lg transition-shadow duration-200 h-[400px] flex flex-col">
+    <Card className="shadow-md hover:shadow-lg transition-shadow duration-200 h-[450px] flex flex-col">
       <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0 border-b py-3 px-6">
         <CardTitle className="text-lg font-semibold text-left flex items-center">
           <FileText className="w-4 h-4 mr-2 text-primary" />
@@ -213,10 +218,12 @@ const OvertimeReasonDonutChart = forwardRef<OvertimeReasonDonutChartHandle, Over
               isLoading={isLoading}
               showLegend={true}
               showCenterLabel={true}
-              centerLabelValue={totalRequests.toString()}
-              centerLabelSubtext="Total Requests"
+              centerLabelValue={approvedRequests.toString()}
+              centerLabelSubtext="Approved Requests"
               formatValue={(value) => `${value} requests`}
               height={288}
+              innerRadius={80}
+              outerRadius={120}
               className="flex items-center justify-center"
             />
           )}
