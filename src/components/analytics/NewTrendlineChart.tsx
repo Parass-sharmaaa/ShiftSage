@@ -306,7 +306,7 @@ const OvertimeReasonsChart = forwardRef<OvertimeReasonsChartHandle, OvertimeReas
     filteredRequests.forEach(req => {
       const date = new Date(req.date);
       // For very long ranges (all, 365d, 1y), aggregate monthly to keep dataset small
-      const isLongRange = effectiveTimeRange === TimeRange.ALL || effectiveTimeRange === TimeRange.ONE_YEAR || effectiveTimeRange === TimeRange.ONE_YEAR;
+      const isLongRange = effectiveTimeRange === TimeRange.ALL || effectiveTimeRange === TimeRange.THREE_SIXTY_FIVE_DAYS || effectiveTimeRange === TimeRange.ONE_YEAR;
       const dateKey = isLongRange
         ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
         : date.toISOString().split('T')[0];
@@ -328,7 +328,7 @@ const OvertimeReasonsChart = forwardRef<OvertimeReasonsChartHandle, OvertimeReas
 
     // Generate complete range with all dates/months - ONLY within the selected range
     const completeData: Array<Record<string, string | number>> = [];
-    const isLongRange = effectiveTimeRange === TimeRange.ALL || effectiveTimeRange === TimeRange.ONE_YEAR || effectiveTimeRange === TimeRange.ONE_YEAR;
+    const isLongRange = effectiveTimeRange === TimeRange.ALL || effectiveTimeRange === TimeRange.THREE_SIXTY_FIVE_DAYS || effectiveTimeRange === TimeRange.ONE_YEAR;
     const isCalendarMonth = effectiveTimeRange === TimeRange.CALENDAR_MONTH || effectiveTimeRange === TimeRange.LAST_CALENDAR_MONTH;
     
     if (isLongRange) {

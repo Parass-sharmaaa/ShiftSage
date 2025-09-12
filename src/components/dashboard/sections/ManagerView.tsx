@@ -37,7 +37,8 @@ const ManagerView = ({ loading, pendingRequests, trendData }: ManagerViewProps) 
         }
         
         if (data && data.length > 0 && data[0] && 'max_overtime_hours' in data[0]) {
-          setMaxOvertimeHours((data[0] as any).max_overtime_hours);
+          const maxHoursData = data[0] as { max_overtime_hours: number };
+          setMaxOvertimeHours(maxHoursData.max_overtime_hours);
         }
       } catch {
         // Error handled silently
