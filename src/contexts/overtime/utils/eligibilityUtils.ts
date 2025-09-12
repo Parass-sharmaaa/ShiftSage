@@ -1,6 +1,6 @@
 import { User, OvertimeRequest } from '@/types';
-import { supabase } from "@/integrations/supabase/client"
-;
+import { supabase } from "@/integrations/supabase/client";
+import { OvertimeStatus } from "@/types/enums";
 
 // Function to get company settings for max overtime hours
 export async function getMaxOvertimeHours(): Promise<number> {
@@ -15,8 +15,8 @@ export async function getMaxOvertimeHours(): Promise<number> {
       return 104; // Default fallback
     }
     
-    return data && data.length > 0 && data[0].max_overtime_hours 
-      ? data[0].max_overtime_hours 
+    return data && data.length > 0 && data[0] && 'max_overtime_hours' in data[0]
+      ? (data[0] as any).max_overtime_hours 
       : 104; // Default fallback
   } catch {
     return 104; // Default fallback
@@ -44,7 +44,7 @@ export async function checkOvertimeMonthlyLimit(
     const reqDate = new Date(req.date);
     return (
       req.employeeId === user.id && 
-      req.status === 'approved' &&
+      req.status === OvertimeStatus.APPROVED &&
       reqDate.getMonth() === targetMonth &&
       reqDate.getFullYear() === targetYear
     );

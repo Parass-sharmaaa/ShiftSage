@@ -1,6 +1,7 @@
 import React, { useMemo, forwardRef, useImperativeHandle } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { OvertimeRequest } from "@/types";
+import { OvertimeStatus, TimeRange } from "@/types/enums";
 import { TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 ;
@@ -9,7 +10,6 @@ import ExportButton from "@/components/ui/ExportButton";
 import InteractiveBarChart from "@/components/ui/InteractiveBarChart";
 import { ChartConfig } from "@/components/ui/chart";
 import { TooltipProps } from "recharts";
-import { TimeRange } from "@/types/enums";
 
 interface DashboardFilters {
   timeRange: string;
@@ -130,7 +130,7 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
     ref
   ) {
   // Always use the passed filters (no internal state)
-  const effectiveTimeRange = filters?.timeRange || '30d';
+  const effectiveTimeRange = filters?.timeRange || TimeRange.THIRTY_DAYS;
 
   // Process data for the chart
   const { chartData, departments, chartConfig, hasData } = useMemo(() => {
@@ -145,7 +145,7 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
     }
     
     // Only include approved requests
-    const approvedRequests = requests.filter(req => req.status === 'approved');
+    const approvedRequests = requests.filter(req => req.status === OvertimeStatus.APPROVED);
     
     if (approvedRequests.length === 0) {
       return {
@@ -293,7 +293,7 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
     filteredRequests.forEach(req => {
       const date = new Date(req.date);
       // For very long ranges (all, 365d, 1y), aggregate monthly to keep dataset small
-      const isLongRange = effectiveTimeRange === 'all' || effectiveTimeRange === '365d' || effectiveTimeRange === '1y';
+      const isLongRange = effectiveTimeRange === TimeRange.ALL || effectiveTimeRange === TimeRange.ONE_YEAR || effectiveTimeRange === TimeRange.ONE_YEAR;
       const dateKey = isLongRange
         ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
         : date.toISOString().split('T')[0];
@@ -312,8 +312,8 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
 
     // Generate complete range with all dates/months - ONLY within the selected range
     const completeData: Array<Record<string, string | number>> = [];
-    const isLongRange = effectiveTimeRange === 'all' || effectiveTimeRange === '365d' || effectiveTimeRange === '1y';
-    const isCalendarMonth = effectiveTimeRange === 'calendar_month' || effectiveTimeRange === 'last_calendar_month';
+    const isLongRange = effectiveTimeRange === TimeRange.ALL || effectiveTimeRange === TimeRange.ONE_YEAR || effectiveTimeRange === TimeRange.ONE_YEAR;
+    const isCalendarMonth = effectiveTimeRange === TimeRange.CALENDAR_MONTH || effectiveTimeRange === TimeRange.LAST_CALENDAR_MONTH;
     
     if (isLongRange) {
       // Monthly buckets from start to end - ensure ALL months are included

@@ -10,11 +10,12 @@ import { AuthContextType } from '@/contexts/auth/types';
 import { OvertimeContextType } from '@/contexts/overtime/OvertimeContextTypes';
 import { QueryClient } from '@tanstack/react-query';
 import { EmployeeStatus, ResidencyType, WorkerType } from '@/contexts/employees/EmployeesContext';
+import { UserRole as UserRoleEnum } from '@/types/enums';
 
 /**
  * Create a mock user profile for testing
  */
-export const createMockUserProfile = (role: UserRole = 'department_head'): UserProfile => ({
+export const createMockUserProfile = (role: UserRole = UserRoleEnum.DEPARTMENT_HEAD): UserProfile => ({
   id: 'test-user-id',
   name: 'Test User',
   firstName: 'Test',

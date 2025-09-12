@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
 import { SystemUser } from '@/pages/user/hooks/useUserManagement';
 import { UserRole } from '@/types';
+import { UserRole as UserRoleEnum } from '@/types/enums';
 
 const statuses = [
   EmployeeStatus.ACTIVE,
@@ -17,10 +18,10 @@ const statuses = [
 ];
 
 const roles = [
-  { value: 'department_head', label: 'Department Head' },
-  { value: 'plant_manager', label: 'Plant Manager' },
-  { value: 'hr', label: 'HR' },
-  { value: 'super_admin', label: 'Super Admin' }
+  { value: UserRoleEnum.DEPARTMENT_HEAD, label: 'Department Head' },
+  { value: UserRoleEnum.PLANT_MANAGER, label: 'Plant Manager' },
+  { value: UserRoleEnum.HR, label: 'HR' },
+  { value: UserRoleEnum.SUPER_ADMIN, label: 'Super Admin' }
 ];
 
 interface Department {
@@ -72,9 +73,9 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
         setDepartments(fetchedDepartments);
         
         // If user.department is an ID, find the corresponding name
-        const currentDept = fetchedDepartments.find(d => d.id === user.department || d.name === user.department);
+        const currentDept = fetchedDepartments.find((d: any) => d.id === user.department || d.name === user.department);
         if (currentDept) {
-          setFormData(prev => ({ ...prev, department: currentDept.name }));
+          setFormData(prev => ({ ...prev, department: (currentDept as any).name }));
         } else {
           setFormData(prev => ({ ...prev, department: user.department }));
         }
@@ -106,7 +107,7 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
         };
         
         // If role is changed to something other than department_head, clear department
-        if (name === 'role' && value !== 'department_head') {
+        if (name === 'role' && value !== UserRoleEnum.DEPARTMENT_HEAD) {
           newData.department = '';
         }
         
@@ -207,7 +208,7 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
           </Select>
         </div>
 
-        {formData.role === 'department_head' && (
+        {formData.role === UserRoleEnum.DEPARTMENT_HEAD && (
           <div className="space-y-2">
             <Label htmlFor="department">Department</Label>
             <Select 
@@ -230,7 +231,7 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
           </div>
         )}
 
-        {formData.role !== 'department_head' && (
+        {formData.role !== UserRoleEnum.DEPARTMENT_HEAD && (
           <div className="space-y-2">
             <Label>Department Access</Label>
             <div className="flex items-center h-10 px-3 py-2 border border-input bg-muted rounded-md text-sm text-muted-foreground">

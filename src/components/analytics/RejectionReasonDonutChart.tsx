@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/card"
 import { XCircle, PieChart } from "lucide-react"
 import { OvertimeRequest } from "@/types"
+import { OvertimeStatus } from "@/types/enums"
 import ExportButton from "@/components/ui/ExportButton"
 import DonutChart, { DonutChartData } from "@/components/ui/DonutChart"
 
@@ -39,7 +40,7 @@ const RejectionReasonDonutChart = forwardRef<RejectionReasonDonutChartHandle, Re
     if (!requests?.length) return [];
 
     // Filter for rejected requests only
-    const rejectedRequests = requests.filter(request => request.status === 'rejected');
+    const rejectedRequests = requests.filter(request => request.status === OvertimeStatus.REJECTED);
     
     if (!rejectedRequests.length) return [];
 
@@ -125,7 +126,7 @@ const RejectionReasonDonutChart = forwardRef<RejectionReasonDonutChartHandle, Re
 
   // Calculate total rejections for center label
   const totalRejections = useMemo(() => {
-    return requests?.filter(req => req.status === 'rejected').length || 0;
+    return requests?.filter(req => req.status === OvertimeStatus.REJECTED).length || 0;
   }, [requests]);
 
   // Handle CSV download

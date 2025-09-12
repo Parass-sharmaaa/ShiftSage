@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, AlertCircle, Eye, EyeOff, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
+import { profileService } from "@/services/profileService";
 
 /**
  * Complete invitation page for invited users
@@ -27,38 +28,19 @@ export default function CompleteInvitePage() {
   const ensureProfileAndRedirect = async (email: string) => {
     try {
       console.log("🔄 Ensuring profile exists...");
-      const { data: { session } } = await supabase.auth.getSession();
       
-      if (session?.access_token) {
-        // Try to get the Supabase URL for the edge function
-        const supabaseUrl = (globalThis as any).import?.meta?.env?.VITE_SUPABASE_URL;
-        const projectId = supabaseUrl?.match(/https:\/\/([^.]+)\.supabase\.co/)?.[1];
-        
-        if (projectId) {
-          const functionUrl = `https://${projectId}.functions.supabase.co/ensure-profile`;
-          
-          const response = await fetch(functionUrl, {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${session.access_token}`,
-              'Content-Type': 'application/json'
-            }
-          });
-          
-          if (response.ok) {
-            console.log("✅ Profile ensured, redirecting to dashboard...");
-            toast.success("Welcome! You've been successfully added as a superintendent.");
-            setTimeout(() => {
-              window.location.replace("/");
-            }, 1000);
-          } else {
-            console.error("❌ Profile creation failed");
-            setError("Profile setup failed. Please contact support.");
-          }
-        } else {
-          console.error("Could not determine Supabase project ID");
-          setError("Configuration error. Please contact support.");
-        }
+      // Use the centralized profile service
+      const result = await profileService.ensureProfileWithFallback();
+      
+      if (result.success) {
+        console.log("✅ Profile ensured, redirecting to dashboard...");
+        toast.success("Welcome! You've been successfully added as a superintendent.");
+        setTimeout(() => {
+          window.location.replace("/");
+        }, 1000);
+      } else {
+        console.error("❌ Profile creation failed:", result.error);
+        setError(result.error || "Profile setup failed. Please contact support.");
       }
     } catch (error) {
       console.error("❌ Error ensuring profile:", error);

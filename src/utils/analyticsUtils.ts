@@ -1,5 +1,5 @@
 import { OvertimeRequest, User, DashboardStats } from '@/types';
-import { OvertimeStatus, UserRole } from '@/types/enums';
+import { OvertimeStatus, UserRole, TimeRange } from '@/types/enums';
 
 /**
  * Centralized analytics utilities to eliminate redundant calculations
@@ -45,38 +45,38 @@ export interface DepartmentComparisonResult {
 /**
  * Create date ranges for different time periods
  */
-export const createDateRanges = (timeRange: string = '30d'): DateRange => {
+export const createDateRanges = (timeRange: string = TimeRange.THIRTY_DAYS): DateRange => {
   const now = new Date();
   const start = new Date(now);
   let end = new Date(now);
   
   switch (timeRange) {
-    case '7d':
+    case TimeRange.SEVEN_DAYS:
       start.setDate(now.getDate() - 7);
       break;
-    case '30d':
+    case TimeRange.THIRTY_DAYS:
       start.setDate(now.getDate() - 30);
       break;
-    case '90d':
+    case TimeRange.NINETY_DAYS:
       start.setDate(now.getDate() - 90);
       break;
-    case '365d':
-    case '1y':
+    case TimeRange.THREE_SIXTY_FIVE_DAYS:
+    case TimeRange.ONE_YEAR:
       // Last year - January 1st of last year to December 31st of last year
       start.setFullYear(now.getFullYear() - 1, 0, 1);
       end.setFullYear(now.getFullYear() - 1, 11, 31);
       break;
-    case 'calendar_month':
+    case TimeRange.CALENDAR_MONTH:
       // Current calendar month - 1st to last day of current month
       start.setDate(1);
       end.setMonth(now.getMonth() + 1, 0); // Last day of current month
       break;
-    case 'last_calendar_month':
+    case TimeRange.LAST_CALENDAR_MONTH:
       // Last calendar month - 1st to last day of previous month
       start.setMonth(now.getMonth() - 1, 1);
       end.setMonth(now.getMonth(), 0); // Last day of previous month
       break;
-    case 'all':
+    case TimeRange.ALL:
       // All time - no date filtering
       start.setFullYear(2020, 0, 1); // Arbitrary start date
       end = new Date(now);
@@ -110,7 +110,7 @@ export const filterOvertimeRequests = (
 
   return requests.filter(req => {
     // Date filtering
-    if (filters.timeRange && filters.timeRange !== 'all') {
+    if (filters.timeRange && filters.timeRange !== TimeRange.ALL) {
       const { start, end } = createDateRanges(filters.timeRange);
       const reqDate = new Date(req.date || req.submittedAt || req.submitted_at);
       if (isNaN(reqDate.getTime()) || reqDate < start || reqDate > end) {
@@ -129,7 +129,7 @@ export const filterOvertimeRequests = (
     }
 
     // User role filtering - Only HR and super_admin see all departments
-    if ((user?.role === 'department_head' || user?.role === 'superintendent' || user?.role === 'plant_manager') && user.department?.length) {
+    if ((user?.role === UserRole.DEPARTMENT_HEAD || user?.role === UserRole.SUPERINTENDENT || user?.role === UserRole.PLANT_MANAGER) && user.department?.length) {
       return user.department.includes(req.department || '');
     }
 
@@ -154,7 +154,7 @@ export const filterCurrentMonthRequests = (
     
     const isCurrentMonth = reqDate >= start && reqDate <= end;
     
-    if ((user?.role === 'department_head' || user?.role === 'superintendent' || user?.role === 'plant_manager') && user.department?.length) {
+    if ((user?.role === UserRole.DEPARTMENT_HEAD || user?.role === UserRole.SUPERINTENDENT || user?.role === UserRole.PLANT_MANAGER) && user.department?.length) {
       return isCurrentMonth && user.department.includes(req.department || '');
     }
     
@@ -241,7 +241,7 @@ export const calculateWeekOnWeekTrend = (requests: OvertimeRequest[]): number | 
       return !isNaN(reqDate.getTime()) && 
              reqDate >= sevenDaysAgo && 
              reqDate <= now && 
-             req.status === 'approved';
+             req.status === OvertimeStatus.APPROVED;
     })
     .reduce((sum, req) => sum + (req.hours || 0), 0);
 
@@ -251,7 +251,7 @@ export const calculateWeekOnWeekTrend = (requests: OvertimeRequest[]): number | 
       return !isNaN(reqDate.getTime()) && 
              reqDate >= fourteenDaysAgo && 
              reqDate < sevenDaysAgo && 
-             req.status === 'approved';
+             req.status === OvertimeStatus.APPROVED;
     })
     .reduce((sum, req) => sum + (req.hours || 0), 0);
 
@@ -267,7 +267,7 @@ export const processDepartmentData = (
 ): DepartmentComparisonResult[] => {
   if (!requests?.length || !employees?.length) return [];
 
-  const approvedRequests = requests.filter(req => req.status === 'approved');
+  const approvedRequests = requests.filter(req => req.status === OvertimeStatus.APPROVED);
   if (!approvedRequests.length) return [];
 
   // Create employee lookup map
@@ -350,12 +350,12 @@ export const calculateTrends = (requests: OvertimeRequest[]) => {
     const entry = byMonth.get(key)!;
     entry.total += 1;
     
-    if (req.status === 'approved') {
+    if (req.status === OvertimeStatus.APPROVED) {
       entry.approved += 1;
       entry.hours += req.hours || 0;
     }
     
-    if (req.status === 'pending' || req.status === 'pending_vp_approval' || req.status === 'pending_dh_approval') {
+    if (req.status === OvertimeStatus.PENDING || req.status === OvertimeStatus.PENDING_VP_APPROVAL || req.status === OvertimeStatus.PENDING_DH_APPROVAL) {
       entry.pending += 1;
     }
   }
@@ -394,7 +394,7 @@ export const calculateTrends = (requests: OvertimeRequest[]) => {
     const d = new Date(req.date || req.submittedAt || req.submitted_at);
     if (isNaN(d.getTime())) continue;
     
-    const isPending = req.status === 'pending' || req.status === 'pending_vp_approval';
+    const isPending = req.status === OvertimeStatus.PENDING || req.status === OvertimeStatus.PENDING_VP_APPROVAL;
     if (!isPending) continue;
     
     if (isSameDay(d, today)) pendingToday += 1;

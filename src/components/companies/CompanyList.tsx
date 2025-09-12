@@ -2,6 +2,7 @@
 import { Company } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Edit, Trash2, Building } from "lucide-react";
+import { UserRole } from "@/types/enums";
 import { 
   Table,
   TableBody,
@@ -62,7 +63,7 @@ export const CompanyList = ({
             <TableCell className="font-medium">{company.name}</TableCell>
             <TableCell>{company.contactPerson || '-'}</TableCell>
             <TableCell>{company.contactEmail}</TableCell>
-            <TableCell>{formatRole(company.contactRole || 'app_owner')}</TableCell>
+            <TableCell>{formatRole(company.contactRole || UserRole.APP_OWNER)}</TableCell>
             <TableCell>
               {company.domains && company.domains.length > 0 
                 ? company.domains.join(", ")
@@ -95,11 +96,11 @@ export const CompanyList = ({
 
 function formatRole(role: string): string {
   switch (role) {
-    case 'app_owner':
+    case UserRole.APP_OWNER:
       return 'App Owner';
-    case 'super_admin':
+    case UserRole.SUPER_ADMIN:
       return 'Super Admin';
-    case 'hr':
+    case UserRole.HR:
       return 'HR';
     default:
       return role.charAt(0).toUpperCase() + role.slice(1).replace(/_/g, ' ');

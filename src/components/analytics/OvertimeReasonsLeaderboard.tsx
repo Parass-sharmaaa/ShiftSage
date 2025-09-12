@@ -21,6 +21,8 @@ import {
 import { useOvertimeReasonsAnalytics } from "@/hooks/useOvertimeReasonsAnalytics"
 import ExportButton from "@/components/ui/ExportButton"
 import { cn } from "@/lib/utils"
+import { TimeRange } from "@/types/enums"
+import { getRankBadgeClasses, getProgressBarColor, getWinnerStyling, getRankHoverEffects } from "@/utils/leaderboardUtils"
 
 interface OvertimeReasonsLeaderboardProps {
   className?: string
@@ -36,7 +38,7 @@ interface OvertimeReasonsLeaderboardHandle {
 
 const OvertimeReasonsLeaderboard = forwardRef<OvertimeReasonsLeaderboardHandle, OvertimeReasonsLeaderboardProps>(
   function OvertimeReasonsLeaderboard({ className, startDate, endDate }, ref) {
-    const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
+    const [selectedDepartment, setSelectedDepartment] = useState<string>(TimeRange.ALL);
     const { reasonsAnalytics, departments, isLoading, error } = useOvertimeReasonsAnalytics({ 
       selectedDepartment, 
       startDate, 
@@ -55,33 +57,11 @@ const OvertimeReasonsLeaderboard = forwardRef<OvertimeReasonsLeaderboardHandle, 
           reason: item.reason,
           count: item.count,
           percentage: item.percentage,
-          color: getColorForRank(index + 1)
+          color: getRankBadgeClasses(index + 1)
         }));
     }, [reasonsAnalytics]);
 
-    // Get color based on rank - more professional color scheme
-    function getColorForRank(rank: number): string {
-      switch (rank) {
-        case 1: return "bg-slate-700 text-white"; // Professional dark
-        case 2: return "bg-slate-600 text-white"; // Slightly lighter
-        case 3: return "bg-slate-500 text-white"; // Medium
-        case 4: return "bg-slate-400 text-slate-900"; // Light with dark text
-        case 5: return "bg-slate-300 text-slate-900"; // Lightest with dark text
-        default: return "bg-slate-200 text-slate-700";
-      }
-    }
-
-    // Get progress bar color based on rank
-    function getProgressColor(rank: number): string {
-      switch (rank) {
-        case 1: return "bg-slate-700";
-        case 2: return "bg-slate-600";
-        case 3: return "bg-slate-500";
-        case 4: return "bg-slate-400";
-        case 5: return "bg-slate-300";
-        default: return "bg-slate-200";
-      }
-    }
+    // Note: Color functions moved to utility file for better maintainability
 
     // Calculate filtered total
     const filteredTotal = useMemo(() => {
@@ -99,7 +79,7 @@ const OvertimeReasonsLeaderboard = forwardRef<OvertimeReasonsLeaderboardHandle, 
         item.reason,
         item.count.toString(),
         `${item.percentage.toFixed(1)}%`,
-        selectedDepartment === "all" ? "All Departments" : selectedDepartment
+        selectedDepartment === TimeRange.ALL ? "All Departments" : selectedDepartment
       ]);
 
       const csvContent = [
@@ -156,7 +136,7 @@ const OvertimeReasonsLeaderboard = forwardRef<OvertimeReasonsLeaderboardHandle, 
                 <SelectValue placeholder="Select department..." />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Departments</SelectItem>
+                <SelectItem value={TimeRange.ALL}>All Departments</SelectItem>
                 {departments.map((department) => (
                   <SelectItem key={department} value={department}>
                     {department}
@@ -189,7 +169,7 @@ const OvertimeReasonsLeaderboard = forwardRef<OvertimeReasonsLeaderboardHandle, 
               </div>
               <p className="text-sm font-medium text-slate-900 mb-1">No data available</p>
               <p className="text-xs text-slate-600 max-w-xs">
-                {selectedDepartment === "all" 
+                {selectedDepartment === TimeRange.ALL 
                   ? "No overtime requests with reasons found"
                   : `No overtime requests found for ${selectedDepartment} department`
                 }
@@ -200,7 +180,11 @@ const OvertimeReasonsLeaderboard = forwardRef<OvertimeReasonsLeaderboardHandle, 
               {leaderboardData.map((item, index) => (
                 <div
                   key={`${item.category}-${item.reason}`}
-                  className="group relative p-3 bg-white border border-slate-200 rounded-lg hover:border-slate-300 hover:shadow-sm transition-all duration-200"
+                  className={cn(
+                    "group relative p-3 bg-white border border-slate-200 rounded-lg hover:border-slate-300",
+                    getRankHoverEffects(item.rank),
+                    getWinnerStyling(item.rank)
+                  )}
                 >
                   <div className="flex items-center justify-between">
                     {/* Left side: Rank and content */}
@@ -246,7 +230,7 @@ const OvertimeReasonsLeaderboard = forwardRef<OvertimeReasonsLeaderboardHandle, 
                       <div
                         className={cn(
                           "h-1 rounded-full transition-all duration-700 ease-out",
-                          getProgressColor(item.rank)
+                          getProgressBarColor(item.rank)
                         )}
                         style={{ width: `${item.percentage}%` }}
                       />
@@ -268,7 +252,7 @@ const OvertimeReasonsLeaderboard = forwardRef<OvertimeReasonsLeaderboardHandle, 
               </div>
               <div className="text-xs text-slate-500">
                 {filteredTotal} total requests
-                {selectedDepartment !== "all" && ` • ${selectedDepartment}`}
+                {selectedDepartment !== TimeRange.ALL && ` • ${selectedDepartment}`}
               </div>
             </div>
           </CardFooter>

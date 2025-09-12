@@ -4,6 +4,7 @@ import { useOvertime } from "@/contexts/overtime/useOvertime";
 import DashboardHeader from "@/components/dashboard/sections/DashboardHeader";
 import DashboardContent from "@/components/dashboard/sections/DashboardContent";
 import { toast } from "sonner";
+import { OvertimeStatus, UserRole } from "@/types/enums";
 
 
 
@@ -44,7 +45,7 @@ export default function DashboardPage() {
   }, [getUserRequests]);
   
   const pendingRequests = useMemo(() => {
-    const maxOvertime = user?.role === 'plant_manager' ? 104 : undefined;
+    const maxOvertime = user?.role === UserRole.PLANT_MANAGER ? 104 : undefined;
     return getPendingRequests(maxOvertime);
   }, [getPendingRequests, user?.role]);
   
@@ -96,12 +97,12 @@ export default function DashboardPage() {
                 try {
                   // Calculate stats directly from overtimeRequests array for immediate reactivity
                   const totalRequests = overtimeRequests.length;
-                  const pendingRequests = overtimeRequests.filter(req => req.status === 'pending').length;
-                  const approvedRequests = overtimeRequests.filter(req => req.status === 'approved').length;
-                  const rejectedRequests = overtimeRequests.filter(req => req.status === 'rejected').length;
+                  const pendingRequests = overtimeRequests.filter(req => req.status === OvertimeStatus.PENDING).length;
+                  const approvedRequests = overtimeRequests.filter(req => req.status === OvertimeStatus.APPROVED).length;
+                  const rejectedRequests = overtimeRequests.filter(req => req.status === OvertimeStatus.REJECTED).length;
                   const totalHours = overtimeRequests.reduce((sum, req) => sum + (req.hours || 0), 0);
                   const approvedHours = overtimeRequests
-                    .filter(req => req.status === 'approved')
+                    .filter(req => req.status === OvertimeStatus.APPROVED)
                     .reduce((sum, req) => sum + (req.hours || 0), 0);
                   
                   return {

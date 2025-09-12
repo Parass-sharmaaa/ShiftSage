@@ -2,6 +2,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 // @ts-ignore
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { UserRole } from '../../../src/types/enums';
 
 declare const Deno: {
   env: { get(k: string): string | undefined };
@@ -87,7 +88,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    if (caller.role !== "department_head") {
+    if (caller.role !== UserRole.DEPARTMENT_HEAD) {
       return new Response(JSON.stringify({ error: "Only Department Heads can invite superintendents" }), {
         status: 403, headers: corsHeaders,
       });
@@ -137,7 +138,7 @@ Deno.serve(async (req) => {
 
     // Metadata (strings only, no nulls)
     const inviteMetadata = {
-      role: "superintendent",
+      role: UserRole.SUPERINTENDENT,
       company_id: String(caller.company_id),
       department: String(deptToAssign),
       name: employee_name,

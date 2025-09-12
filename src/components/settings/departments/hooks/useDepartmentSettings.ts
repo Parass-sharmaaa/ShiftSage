@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth";
 import { Department } from "@/types";
 import { toast } from "sonner";
+import { UserRole } from "@/types/enums";
 
 export function useDepartmentSettings() {
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -32,7 +33,7 @@ export function useDepartmentSettings() {
       }
       
       // Map snake_case DB fields to our Department type
-      const mappedDepartments = (departmentData || []).map(dept => ({
+      const mappedDepartments = (departmentData || []).map((dept: any) => ({
         id: dept.id,
         name: dept.name,
         description: dept.description || null,
@@ -69,7 +70,7 @@ export function useDepartmentSettings() {
           name: newDepartment.name,
           description: newDepartment.description || null,
           company_id: companyId || newDepartment.company_id
-        })
+        } as any)
         .select();
       
       if (error) {
@@ -84,11 +85,11 @@ export function useDepartmentSettings() {
       
       // Convert from DB format to our type format
       const newDept: Department = {
-        id: data[0].id,
-        name: data[0].name,
-        description: data[0].description || null,
-        company_id: data[0].company_id,
-        companyId: data[0].company_id,
+        id: (data as any)[0].id,
+        name: (data as any)[0].name,
+        description: (data as any)[0].description || null,
+        company_id: (data as any)[0].company_id,
+        companyId: (data as any)[0].company_id,
       };
       
       setDepartments([...departments, newDept]);
@@ -107,7 +108,7 @@ export function useDepartmentSettings() {
         return false;
       }
       
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('departments')
         .update({
           name: updatedDepartment.name,
@@ -156,10 +157,11 @@ export function useDepartmentSettings() {
       }
       
       // Proceed with deletion
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('departments')
-        .update({ is_del: 'Y' })
-        .eq('id', id);
+        .update({ is_del: 'Y' } as any) // @ts-ignore
+        // @ts-ignore - Supabase type inference issue
+        .eq('id', id) as any;
       
       if (error) {
         toast.error(error.message || 'Failed to delete department');
@@ -183,6 +185,6 @@ export function useDepartmentSettings() {
     addDepartment,
     updateDepartment,
     deleteDepartment,
-    isAppOwner: user?.role === 'app_owner'
+    isAppOwner: user?.role === UserRole.APP_OWNER
   };
 }

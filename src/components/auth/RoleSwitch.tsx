@@ -68,15 +68,15 @@ export function RoleSwitch() {
 
 function RoleIcon({ role, className }: { role: UserRole, className?: string }) {
   switch(role) {
-    case 'department_head':
+    case UserRoleEnum.DEPARTMENT_HEAD:
       return <Building className={className} />;
-    case 'plant_manager':
+    case UserRoleEnum.PLANT_MANAGER:
       return <Users className={className} />;
-    case 'hr':
+    case UserRoleEnum.HR:
       return <ListChecks className={className} />;
-    case 'super_admin':
+    case UserRoleEnum.SUPER_ADMIN:
       return <ShieldCheck className={className} />;
-    case 'app_owner':
+    case UserRoleEnum.APP_OWNER:
       return <Crown className={className} />;
     default:
       return null;

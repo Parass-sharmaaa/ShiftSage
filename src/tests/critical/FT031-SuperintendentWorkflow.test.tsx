@@ -1,5 +1,7 @@
+// @ts-ignore
 import { describe, test, expect, jest, beforeEach } from '@jest/globals';
 import { User } from '@/types';
+import { UserRole, OvertimeStatus } from '@/types/enums';
 
 /**
  * FT-031: Superintendent Overtime Request Workflow Tests
@@ -19,7 +21,7 @@ const mockSuperintendent: User = {
   id: 'super-001',
   name: 'John Superintendent',
   email: 'john.super@company.com',
-  role: 'superintendent',
+  role: UserRole.SUPERINTENDENT,
   department: 'Engineering',
   position: 'Superintendent',
   shift: 'Day',
@@ -32,7 +34,7 @@ const mockDepartmentHead: User = {
   id: 'dh-001',
   name: 'Jane DeptHead',
   email: 'jane.dh@company.com',
-  role: 'department_head',
+  role: UserRole.DEPARTMENT_HEAD,
   department: 'Engineering',
   position: 'Department Head',
   shift: 'Day',
@@ -45,7 +47,7 @@ const mockPlantManager: User = {
   id: 'pm-001',
   name: 'Bob PlantMgr',
   email: 'bob.pm@company.com',
-  role: 'plant_manager',
+  role: UserRole.PLANT_MANAGER,
   department: 'Engineering',
   position: 'Plant Manager',
   shift: 'Day',
@@ -58,7 +60,7 @@ const mockSuperAdmin: User = {
   id: 'sa-001',
   name: 'Alice SuperAdmin',
   email: 'alice.sa@company.com',
-  role: 'super_admin',
+  role: UserRole.SUPER_ADMIN,
   department: 'Management',
   position: 'VP Operations',
   shift: 'Day',
@@ -83,8 +85,8 @@ describe('FT-031: Superintendent Overtime Request Workflow', () => {
         department: 'Engineering',
         date: '2025-01-28',
         hours: 5,
-        status: 'pending_dh_approval',
-        created_by_role: 'superintendent',
+        status: OvertimeStatus.PENDING_DH_APPROVAL,
+        created_by_role: UserRole.SUPERINTENDENT,
         created_by_id: mockSuperintendent.id,
         created_by_name: mockSuperintendent.name,
         vp_approval_required: false,
@@ -93,11 +95,11 @@ describe('FT-031: Superintendent Overtime Request Workflow', () => {
 
       // Verify routing logic
       const isUnderThreshold = !underThresholdRequest.vp_approval_required;
-      const expectedStatus = isUnderThreshold ? 'pending_dh_approval' : 'pending_vp_approval';
+      const expectedStatus = isUnderThreshold ? OvertimeStatus.PENDING_DH_APPROVAL : OvertimeStatus.PENDING_VP_APPROVAL;
       
       expect(isUnderThreshold).toBe(true);
       expect(underThresholdRequest.status).toBe(expectedStatus);
-      expect(underThresholdRequest.created_by_role).toBe('superintendent');
+      expect(underThresholdRequest.created_by_role).toBe(UserRole.SUPERINTENDENT);
     });
 
     test('should route superintendent over-threshold request directly to pending_vp_approval', () => {
@@ -108,8 +110,8 @@ describe('FT-031: Superintendent Overtime Request Workflow', () => {
         department: 'Engineering',
         date: '2025-01-28',
         hours: 15,
-        status: 'pending_vp_approval',
-        created_by_role: 'superintendent',
+        status: OvertimeStatus.PENDING_VP_APPROVAL,
+        created_by_role: UserRole.SUPERINTENDENT,
         created_by_id: mockSuperintendent.id,
         created_by_name: mockSuperintendent.name,
         vp_approval_required: true,
@@ -118,12 +120,12 @@ describe('FT-031: Superintendent Overtime Request Workflow', () => {
 
       // Verify over-threshold routing bypasses DH/PM
       const isOverThreshold = overThresholdRequest.vp_approval_required;
-      const expectedStatus = isOverThreshold ? 'pending_vp_approval' : 'pending_dh_approval';
+      const expectedStatus = isOverThreshold ? OvertimeStatus.PENDING_VP_APPROVAL : OvertimeStatus.PENDING_DH_APPROVAL;
       
       expect(isOverThreshold).toBe(true);
       expect(overThresholdRequest.status).toBe(expectedStatus);
-      expect(overThresholdRequest.status).not.toBe('pending_dh_approval');
-      expect(overThresholdRequest.status).not.toBe('pending_pm_approval');
+      expect(overThresholdRequest.status).not.toBe(OvertimeStatus.PENDING_DH_APPROVAL);
+      expect(overThresholdRequest.status).not.toBe(OvertimeStatus.PENDING_PM_APPROVAL);
     });
 
   });
@@ -133,38 +135,38 @@ describe('FT-031: Superintendent Overtime Request Workflow', () => {
     test('should allow DH to approve superintendent pending_dh_approval request', () => {
       const request = {
         id: 'req-003',
-        status: 'pending_dh_approval',
-        created_by_role: 'superintendent',
+        status: OvertimeStatus.PENDING_DH_APPROVAL,
+        created_by_role: UserRole.SUPERINTENDENT,
         department: 'Engineering'
       };
 
       // Simulate DH approval logic
       const canDHApprove = (
-        mockDepartmentHead.role === 'department_head' &&
-        request.status === 'pending_dh_approval' &&
-        request.created_by_role === 'superintendent' &&
+        mockDepartmentHead.role === UserRole.DEPARTMENT_HEAD &&
+        request.status === OvertimeStatus.PENDING_DH_APPROVAL &&
+        request.created_by_role === UserRole.SUPERINTENDENT &&
         mockDepartmentHead.department === request.department
       );
 
-      const nextStatus = canDHApprove ? 'pending_pm_approval' : 'error';
+      const nextStatus = canDHApprove ? OvertimeStatus.PENDING_PM_APPROVAL : 'error';
 
       expect(canDHApprove).toBe(true);
-      expect(nextStatus).toBe('pending_pm_approval');
+      expect(nextStatus).toBe(OvertimeStatus.PENDING_PM_APPROVAL);
     });
 
     test('should prevent DH from approving non-superintendent requests', () => {
       const nonSuperintendentRequest = {
         id: 'req-004',
-        status: 'pending',
-        created_by_role: 'employee',
+        status: OvertimeStatus.PENDING,
+        created_by_role: UserRole.EMPLOYEE,
         department: 'Engineering'
       };
 
       // DH should NOT be able to approve non-superintendent requests
       const canDHApprove = (
-        mockDepartmentHead.role === 'department_head' &&
-        nonSuperintendentRequest.status === 'pending_dh_approval' &&
-        nonSuperintendentRequest.created_by_role === 'superintendent'
+        mockDepartmentHead.role === UserRole.DEPARTMENT_HEAD &&
+        nonSuperintendentRequest.status === OvertimeStatus.PENDING_DH_APPROVAL &&
+        nonSuperintendentRequest.created_by_role === UserRole.SUPERINTENDENT
       );
 
       expect(canDHApprove).toBe(false);
@@ -173,22 +175,22 @@ describe('FT-031: Superintendent Overtime Request Workflow', () => {
     test('should terminate workflow when DH rejects superintendent request', () => {
       const request = {
         id: 'req-005',
-        status: 'pending_dh_approval',
-        created_by_role: 'superintendent'
+        status: OvertimeStatus.PENDING_DH_APPROVAL,
+        created_by_role: UserRole.SUPERINTENDENT
       };
 
       // Simulate DH rejection
       const rejectedRequest = {
         ...request,
-        status: 'rejected',
+        status: OvertimeStatus.REJECTED,
         approver_id: mockDepartmentHead.id,
         approver_name: mockDepartmentHead.name,
         approver_comment: 'Insufficient justification',
         updated_at: new Date().toISOString()
       };
 
-      expect(rejectedRequest.status).toBe('rejected');
-      expect(rejectedRequest.status).not.toBe('pending_pm_approval');
+      expect(rejectedRequest.status).toBe(OvertimeStatus.REJECTED);
+      expect(rejectedRequest.status).not.toBe(OvertimeStatus.PENDING_PM_APPROVAL);
       expect(rejectedRequest.approver_id).toBe(mockDepartmentHead.id);
     });
 
@@ -199,35 +201,35 @@ describe('FT-031: Superintendent Overtime Request Workflow', () => {
     test('should allow PM to approve superintendent pending_pm_approval request', () => {
       const request = {
         id: 'req-006',
-        status: 'pending_pm_approval',
-        created_by_role: 'superintendent',
+        status: OvertimeStatus.PENDING_PM_APPROVAL,
+        created_by_role: UserRole.SUPERINTENDENT,
         department: 'Engineering'
       };
 
       // Simulate PM approval logic
       const canPMApprove = (
-        mockPlantManager.role === 'plant_manager' &&
-        request.status === 'pending_pm_approval' &&
-        request.created_by_role === 'superintendent'
+        mockPlantManager.role === UserRole.PLANT_MANAGER &&
+        request.status === OvertimeStatus.PENDING_PM_APPROVAL &&
+        request.created_by_role === UserRole.SUPERINTENDENT
       );
 
-      const nextStatus = canPMApprove ? 'approved' : 'error';
+      const nextStatus = canPMApprove ? OvertimeStatus.APPROVED : 'error';
 
       expect(canPMApprove).toBe(true);
-      expect(nextStatus).toBe('approved');
+      expect(nextStatus).toBe(OvertimeStatus.APPROVED);
     });
 
     test('should prevent PM from approving pending_dh_approval requests', () => {
       const dhPendingRequest = {
         id: 'req-007',
-        status: 'pending_dh_approval',
-        created_by_role: 'superintendent'
+        status: OvertimeStatus.PENDING_DH_APPROVAL,
+        created_by_role: UserRole.SUPERINTENDENT
       };
 
       // PM should NOT see or approve pending_dh_approval requests
       const canPMApprove = (
-        mockPlantManager.role === 'plant_manager' &&
-        dhPendingRequest.status === 'pending_pm_approval'
+        mockPlantManager.role === UserRole.PLANT_MANAGER &&
+        dhPendingRequest.status === OvertimeStatus.PENDING_PM_APPROVAL
       );
 
       expect(canPMApprove).toBe(false);
@@ -236,21 +238,21 @@ describe('FT-031: Superintendent Overtime Request Workflow', () => {
     test('should terminate workflow when PM rejects superintendent request', () => {
       const request = {
         id: 'req-008',
-        status: 'pending_pm_approval',
-        created_by_role: 'superintendent'
+        status: OvertimeStatus.PENDING_PM_APPROVAL,
+        created_by_role: UserRole.SUPERINTENDENT
       };
 
       // Simulate PM rejection
       const rejectedRequest = {
         ...request,
-        status: 'rejected',
+        status: OvertimeStatus.REJECTED,
         approver_id: mockPlantManager.id,
         approver_name: mockPlantManager.name,
         approver_comment: 'Budget constraints',
         updated_at: new Date().toISOString()
       };
 
-      expect(rejectedRequest.status).toBe('rejected');
+      expect(rejectedRequest.status).toBe(OvertimeStatus.REJECTED);
       expect(rejectedRequest.approver_id).toBe(mockPlantManager.id);
     });
 
@@ -261,42 +263,42 @@ describe('FT-031: Superintendent Overtime Request Workflow', () => {
     test('should allow VP to approve over-threshold superintendent requests', () => {
       const request = {
         id: 'req-009',
-        status: 'pending_vp_approval',
-        created_by_role: 'superintendent',
+        status: OvertimeStatus.PENDING_VP_APPROVAL,
+        created_by_role: UserRole.SUPERINTENDENT,
         vp_approval_required: true
       };
 
       // Simulate VP approval logic
       const canVPApprove = (
-        mockSuperAdmin.role === 'super_admin' &&
-        request.status === 'pending_vp_approval'
+        mockSuperAdmin.role === UserRole.SUPER_ADMIN &&
+        request.status === OvertimeStatus.PENDING_VP_APPROVAL
       );
 
-      const nextStatus = canVPApprove ? 'approved' : 'error';
+      const nextStatus = canVPApprove ? OvertimeStatus.APPROVED : 'error';
 
       expect(canVPApprove).toBe(true);
-      expect(nextStatus).toBe('approved');
+      expect(nextStatus).toBe(OvertimeStatus.APPROVED);
     });
 
     test('should terminate workflow when VP rejects over-threshold request', () => {
       const request = {
         id: 'req-010',
-        status: 'pending_vp_approval',
-        created_by_role: 'superintendent',
+        status: OvertimeStatus.PENDING_VP_APPROVAL,
+        created_by_role: UserRole.SUPERINTENDENT,
         vp_approval_required: true
       };
 
       // Simulate VP rejection
       const rejectedRequest = {
         ...request,
-        status: 'rejected',
+        status: OvertimeStatus.REJECTED,
         approver_id: mockSuperAdmin.id,
         approver_name: mockSuperAdmin.name,
         approver_comment: 'Exceeds department budget',
         updated_at: new Date().toISOString()
       };
 
-      expect(rejectedRequest.status).toBe('rejected');
+      expect(rejectedRequest.status).toBe(OvertimeStatus.REJECTED);
       expect(rejectedRequest.approver_id).toBe(mockSuperAdmin.id);
     });
 
@@ -306,17 +308,17 @@ describe('FT-031: Superintendent Overtime Request Workflow', () => {
     
     test('should show correct requests to Department Head', () => {
       const allRequests = [
-        { id: 'req-011', status: 'pending_dh_approval', created_by_role: 'superintendent', department: 'Engineering' },
-        { id: 'req-012', status: 'pending_pm_approval', created_by_role: 'superintendent', department: 'Engineering' },
-        { id: 'req-013', status: 'pending_vp_approval', created_by_role: 'superintendent', department: 'Engineering' },
-        { id: 'req-014', status: 'pending', created_by_role: 'employee', department: 'Engineering' }
+        { id: 'req-011', status: OvertimeStatus.PENDING_DH_APPROVAL, created_by_role: UserRole.SUPERINTENDENT, department: 'Engineering' },
+        { id: 'req-012', status: OvertimeStatus.PENDING_PM_APPROVAL, created_by_role: UserRole.SUPERINTENDENT, department: 'Engineering' },
+        { id: 'req-013', status: OvertimeStatus.PENDING_VP_APPROVAL, created_by_role: UserRole.SUPERINTENDENT, department: 'Engineering' },
+        { id: 'req-014', status: OvertimeStatus.PENDING, created_by_role: UserRole.EMPLOYEE, department: 'Engineering' }
       ];
 
       // DH should ONLY see superintendent requests with pending_dh_approval
       const dhVisibleRequests = allRequests.filter(req => 
         req.department === mockDepartmentHead.department &&
-        req.created_by_role === 'superintendent' &&
-        req.status === 'pending_dh_approval'
+        req.created_by_role === UserRole.SUPERINTENDENT &&
+        req.status === OvertimeStatus.PENDING_DH_APPROVAL
       );
 
       expect(dhVisibleRequests).toHaveLength(1);
@@ -325,19 +327,19 @@ describe('FT-031: Superintendent Overtime Request Workflow', () => {
 
     test('should show correct requests to Plant Manager', () => {
       const allRequests = [
-        { id: 'req-015', status: 'pending_dh_approval', created_by_role: 'superintendent', department: 'Engineering' },
-        { id: 'req-016', status: 'pending_pm_approval', created_by_role: 'superintendent', department: 'Engineering' },
-        { id: 'req-017', status: 'pending', created_by_role: 'department_head', department: 'Engineering', vp_approval_required: false },
-        { id: 'req-018', status: 'pending_vp_approval', created_by_role: 'superintendent', department: 'Engineering' },
-        { id: 'req-019', status: 'pending_pm_approval', created_by_role: 'superintendent', department: 'Marketing' } // Different department
+        { id: 'req-015', status: OvertimeStatus.PENDING_DH_APPROVAL, created_by_role: UserRole.SUPERINTENDENT, department: 'Engineering' },
+        { id: 'req-016', status: OvertimeStatus.PENDING_PM_APPROVAL, created_by_role: UserRole.SUPERINTENDENT, department: 'Engineering' },
+        { id: 'req-017', status: OvertimeStatus.PENDING, created_by_role: UserRole.DEPARTMENT_HEAD, department: 'Engineering', vp_approval_required: false },
+        { id: 'req-018', status: OvertimeStatus.PENDING_VP_APPROVAL, created_by_role: UserRole.SUPERINTENDENT, department: 'Engineering' },
+        { id: 'req-019', status: OvertimeStatus.PENDING_PM_APPROVAL, created_by_role: UserRole.SUPERINTENDENT, department: 'Marketing' } // Different department
       ];
 
       // PM should see: superintendent pending_pm_approval + department_head pending (non-VP) 
       // BUT ONLY from their assigned department
       const pmVisibleRequests = allRequests.filter(req => 
         req.department === mockPlantManager.department && (
-          (req.created_by_role === 'superintendent' && req.status === 'pending_pm_approval') ||
-          (req.created_by_role === 'department_head' && req.status === 'pending' && !req.vp_approval_required)
+          (req.created_by_role === UserRole.SUPERINTENDENT && req.status === OvertimeStatus.PENDING_PM_APPROVAL) ||
+          (req.created_by_role === UserRole.DEPARTMENT_HEAD && req.status === OvertimeStatus.PENDING && !req.vp_approval_required)
         )
       );
 
@@ -356,17 +358,17 @@ describe('FT-031: Superintendent Overtime Request Workflow', () => {
       };
 
       const allRequests = [
-        { id: 'req-020', status: 'pending_pm_approval', created_by_role: 'superintendent', department: 'Engineering' },
-        { id: 'req-021', status: 'pending_pm_approval', created_by_role: 'superintendent', department: 'QA' },
-        { id: 'req-022', status: 'pending_pm_approval', created_by_role: 'superintendent', department: 'Marketing' },
-        { id: 'req-023', status: 'pending', created_by_role: 'department_head', department: 'Engineering', vp_approval_required: false }
+        { id: 'req-020', status: OvertimeStatus.PENDING_PM_APPROVAL, created_by_role: UserRole.SUPERINTENDENT, department: 'Engineering' },
+        { id: 'req-021', status: OvertimeStatus.PENDING_PM_APPROVAL, created_by_role: UserRole.SUPERINTENDENT, department: 'QA' },
+        { id: 'req-022', status: OvertimeStatus.PENDING_PM_APPROVAL, created_by_role: UserRole.SUPERINTENDENT, department: 'Marketing' },
+        { id: 'req-023', status: OvertimeStatus.PENDING, created_by_role: UserRole.DEPARTMENT_HEAD, department: 'Engineering', vp_approval_required: false }
       ];
 
       // PM should see requests from ALL their assigned departments (Engineering AND QA)
       const pmVisibleRequests = allRequests.filter(req => 
         multiDeptPlantManager.department.includes(req.department) && (
-          (req.created_by_role === 'superintendent' && req.status === 'pending_pm_approval') ||
-          (req.created_by_role === 'department_head' && req.status === 'pending' && !req.vp_approval_required)
+          (req.created_by_role === UserRole.SUPERINTENDENT && req.status === OvertimeStatus.PENDING_PM_APPROVAL) ||
+          (req.created_by_role === UserRole.DEPARTMENT_HEAD && req.status === OvertimeStatus.PENDING && !req.vp_approval_required)
         )
       );
 
@@ -379,17 +381,17 @@ describe('FT-031: Superintendent Overtime Request Workflow', () => {
 
     test('should show correct requests to Super Admin', () => {
       const allRequests = [
-        { id: 'req-019', status: 'pending_dh_approval', created_by_role: 'superintendent' },
-        { id: 'req-020', status: 'pending_pm_approval', created_by_role: 'superintendent' },
-        { id: 'req-021', status: 'pending_vp_approval', created_by_role: 'superintendent' },
-        { id: 'req-022', status: 'pending_vp_approval', created_by_role: 'department_head' },
-        { id: 'req-023', status: 'pending', created_by_role: 'plant_manager' }
+        { id: 'req-019', status: OvertimeStatus.PENDING_DH_APPROVAL, created_by_role: UserRole.SUPERINTENDENT },
+        { id: 'req-020', status: OvertimeStatus.PENDING_PM_APPROVAL, created_by_role: UserRole.SUPERINTENDENT },
+        { id: 'req-021', status: OvertimeStatus.PENDING_VP_APPROVAL, created_by_role: UserRole.SUPERINTENDENT },
+        { id: 'req-022', status: OvertimeStatus.PENDING_VP_APPROVAL, created_by_role: UserRole.DEPARTMENT_HEAD },
+        { id: 'req-023', status: OvertimeStatus.PENDING, created_by_role: UserRole.PLANT_MANAGER }
       ];
 
       // VP should see: pending_vp_approval (any role) + plant_manager pending
       const vpVisibleRequests = allRequests.filter(req => 
-        req.status === 'pending_vp_approval' ||
-        (req.status === 'pending' && req.created_by_role === 'plant_manager')
+        req.status === OvertimeStatus.PENDING_VP_APPROVAL ||
+        (req.status === OvertimeStatus.PENDING && req.created_by_role === UserRole.PLANT_MANAGER)
       );
 
       expect(vpVisibleRequests).toHaveLength(3);
@@ -404,62 +406,62 @@ describe('FT-031: Superintendent Overtime Request Workflow', () => {
       // Step 1: Superintendent creates under-threshold request
       let request = {
         id: 'req-024',
-        status: 'pending_dh_approval',
-        created_by_role: 'superintendent',
+        status: OvertimeStatus.PENDING_DH_APPROVAL,
+        created_by_role: UserRole.SUPERINTENDENT,
         created_by_id: mockSuperintendent.id,
         vp_approval_required: false,
         department: 'Engineering'
       };
 
-      expect(request.status).toBe('pending_dh_approval');
+      expect(request.status).toBe(OvertimeStatus.PENDING_DH_APPROVAL);
 
       // Step 2: Department Head approves
       request = {
         ...request,
-        status: 'pending_pm_approval',
+        status: OvertimeStatus.PENDING_PM_APPROVAL,
         approver_id: mockDepartmentHead.id,
         approver_name: mockDepartmentHead.name,
         approver_comment: 'Approved by DH'
       } as any;
 
-      expect(request.status).toBe('pending_pm_approval');
+      expect(request.status).toBe(OvertimeStatus.PENDING_PM_APPROVAL);
 
       // Step 3: Plant Manager approves
       request = {
         ...request,
-        status: 'approved',
+        status: OvertimeStatus.APPROVED,
         approver_id: mockPlantManager.id,
         approver_name: mockPlantManager.name,
         approver_comment: 'Final approval by PM'
       } as any;
 
-      expect(request.status).toBe('approved');
+      expect(request.status).toBe(OvertimeStatus.APPROVED);
     });
 
     test('should complete over-threshold flow: Superintendent → VP → Approved', () => {
       // Step 1: Superintendent creates over-threshold request
       let request = {
         id: 'req-025',
-        status: 'pending_vp_approval',
-        created_by_role: 'superintendent',
+        status: OvertimeStatus.PENDING_VP_APPROVAL,
+        created_by_role: UserRole.SUPERINTENDENT,
         created_by_id: mockSuperintendent.id,
         vp_approval_required: true
       };
 
-      expect(request.status).toBe('pending_vp_approval');
-      expect(request.status).not.toBe('pending_dh_approval');
-      expect(request.status).not.toBe('pending_pm_approval');
+      expect(request.status).toBe(OvertimeStatus.PENDING_VP_APPROVAL);
+      expect(request.status).not.toBe(OvertimeStatus.PENDING_DH_APPROVAL);
+      expect(request.status).not.toBe(OvertimeStatus.PENDING_PM_APPROVAL);
 
       // Step 2: Super Admin approves
       request = {
         ...request,
-        status: 'approved',
+        status: OvertimeStatus.APPROVED,
         approver_id: mockSuperAdmin.id,
         approver_name: mockSuperAdmin.name,
         approver_comment: 'VP approval for over-threshold request'
       } as any;
 
-      expect(request.status).toBe('approved');
+      expect(request.status).toBe(OvertimeStatus.APPROVED);
     });
 
   });
@@ -468,18 +470,18 @@ describe('FT-031: Superintendent Overtime Request Workflow', () => {
     
     test('should prevent invalid status transitions', () => {
       const invalidTransitions = [
-        { from: 'pending_dh_approval', to: 'approved', role: 'department_head' }, // DH should go to pending_pm_approval
-        { from: 'pending_pm_approval', to: 'pending_dh_approval', role: 'plant_manager' }, // Cannot go backwards
-        { from: 'approved', to: 'pending', role: 'super_admin' }, // Cannot reverse approval
-        { from: 'rejected', to: 'pending_pm_approval', role: 'plant_manager' } // Cannot reverse rejection
+        { from: OvertimeStatus.PENDING_DH_APPROVAL, to: OvertimeStatus.APPROVED, role: UserRole.DEPARTMENT_HEAD }, // DH should go to pending_pm_approval
+        { from: OvertimeStatus.PENDING_PM_APPROVAL, to: OvertimeStatus.PENDING_DH_APPROVAL, role: UserRole.PLANT_MANAGER }, // Cannot go backwards
+        { from: OvertimeStatus.APPROVED, to: OvertimeStatus.PENDING, role: UserRole.SUPER_ADMIN }, // Cannot reverse approval
+        { from: OvertimeStatus.REJECTED, to: OvertimeStatus.PENDING_PM_APPROVAL, role: UserRole.PLANT_MANAGER } // Cannot reverse rejection
       ];
 
       invalidTransitions.forEach(transition => {
         const isValidTransition = (
-          (transition.from === 'pending_dh_approval' && transition.to === 'pending_pm_approval' && transition.role === 'department_head') ||
-          (transition.from === 'pending_pm_approval' && transition.to === 'approved' && transition.role === 'plant_manager') ||
-          (transition.from === 'pending_vp_approval' && transition.to === 'approved' && transition.role === 'super_admin') ||
-          (transition.to === 'rejected') // Rejection always valid
+          (transition.from === OvertimeStatus.PENDING_DH_APPROVAL && transition.to === OvertimeStatus.PENDING_PM_APPROVAL && transition.role === UserRole.DEPARTMENT_HEAD) ||
+          (transition.from === OvertimeStatus.PENDING_PM_APPROVAL && transition.to === OvertimeStatus.APPROVED && transition.role === UserRole.PLANT_MANAGER) ||
+          (transition.from === OvertimeStatus.PENDING_VP_APPROVAL && transition.to === OvertimeStatus.APPROVED && transition.role === UserRole.SUPER_ADMIN) ||
+          (transition.to === OvertimeStatus.REJECTED) // Rejection always valid
         );
 
         expect(isValidTransition).toBe(false);
@@ -487,31 +489,31 @@ describe('FT-031: Superintendent Overtime Request Workflow', () => {
     });
 
     test('should ensure no requests remain in pending state after rejection', () => {
-      const pendingStatuses = ['pending_dh_approval', 'pending_pm_approval', 'pending_vp_approval'];
+      const pendingStatuses = [OvertimeStatus.PENDING_DH_APPROVAL, OvertimeStatus.PENDING_PM_APPROVAL, OvertimeStatus.PENDING_VP_APPROVAL];
       
       pendingStatuses.forEach(status => {
         const request = { id: 'test', status };
         
-        // After rejection, status must be 'rejected'
-        const rejectedRequest = { ...request, status: 'rejected' };
+        // After rejection, status must be OvertimeStatus.REJECTED
+        const rejectedRequest = { ...request, status: OvertimeStatus.REJECTED };
         
-        expect(rejectedRequest.status).toBe('rejected');
+        expect(rejectedRequest.status).toBe(OvertimeStatus.REJECTED);
         expect(pendingStatuses.includes(rejectedRequest.status)).toBe(false);
       });
     });
 
     test('should enforce final states are only approved or rejected', () => {
-      const validFinalStates = ['approved', 'rejected'];
-      const invalidFinalStates = ['pending', 'pending_dh_approval', 'pending_pm_approval', 'pending_vp_approval'];
+      const validFinalStates = [OvertimeStatus.APPROVED, OvertimeStatus.REJECTED];
+      const invalidFinalStates = [OvertimeStatus.PENDING, OvertimeStatus.PENDING_DH_APPROVAL, OvertimeStatus.PENDING_PM_APPROVAL, OvertimeStatus.PENDING_VP_APPROVAL];
       
       // Test that only approved/rejected are considered final
       validFinalStates.forEach(status => {
-        const isFinal = ['approved', 'rejected'].includes(status);
+        const isFinal = [OvertimeStatus.APPROVED, OvertimeStatus.REJECTED].includes(status);
         expect(isFinal).toBe(true);
       });
 
       invalidFinalStates.forEach(status => {
-        const isFinal = ['approved', 'rejected'].includes(status);
+        const isFinal = [OvertimeStatus.APPROVED, OvertimeStatus.REJECTED].includes(status);
         expect(isFinal).toBe(false);
       });
     });

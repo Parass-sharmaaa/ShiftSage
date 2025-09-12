@@ -1,5 +1,6 @@
 import { User, Shift } from '@/types';
 import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
+import { UserRole } from '@/types/enums';
 
 // Create mock user data that matches the User interface
 export const createMockUser = (overrides?: Partial<User>): User => ({
@@ -8,7 +9,7 @@ export const createMockUser = (overrides?: Partial<User>): User => ({
   name: 'Test User',
   firstName: 'Test',
   lastName: 'User',
-  role: 'employee',
+  role: UserRole.EMPLOYEE,
   department: 'Engineering',
   position: 'Software Developer',
   shift: 'Morning',
@@ -27,7 +28,7 @@ export const createMockEmployee = (overrides?: Partial<User>): User => ({
   name: 'Test Employee',
   firstName: 'Test',
   lastName: 'Employee',
-  role: 'employee',
+  role: UserRole.EMPLOYEE,
   department: 'Engineering',
   position: 'Developer',
   shift: 'Morning',

@@ -4,6 +4,7 @@ import { EmployeeTable } from "../EmployeeTable";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileQuestion } from "lucide-react";
 import { EmployeeModal } from "../EmployeeModal";
+import { UserRole } from "@/types/enums";
 
 interface EmployeesListProps {
   users: User[];
@@ -73,7 +74,7 @@ export function EmployeesList({
                 residency: employeeData.residency,
                 workerType: employeeData.workerType,
                 employee_id: employeeData.employee_id,
-                role: 'employee' as const // Default role for new employees
+                role: UserRole.EMPLOYEE // Default role for new employees
               };
               return addEmployee?.(transformedData, shiftAssignment);
             }}

@@ -13,7 +13,7 @@ import { OvertimeStatus, TimeRange, UserRole as UserRoleEnum } from "@/types/enu
 
 const MyRequests = () => {
   const { user } = useAuth()
-  const [activeTab, setActiveTab] = useState("all")
+  const [activeTab, setActiveTab] = useState<string>(TimeRange.ALL)
   
   const { getUserRequests, loading } = useOvertime()
   
@@ -39,9 +39,9 @@ const MyRequests = () => {
           <CardTitle>Overtime Requests</CardTitle>
         </CardHeader>
         <CardContent className="pt-6">
-          <Tabs defaultValue="all" value={activeTab} onValueChange={setActiveTab}>
+          <Tabs defaultValue={TimeRange.ALL} value={activeTab} onValueChange={setActiveTab}>
             <TabsList className="mb-4">
-              <TabsTrigger value="all">
+              <TabsTrigger value={TimeRange.ALL}>
                 All
                 <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs">
                   {allRequests.length}
@@ -75,7 +75,7 @@ const MyRequests = () => {
               </TabsTrigger>
             </TabsList>
             
-            <TabsContent value="all">
+            <TabsContent value={TimeRange.ALL}>
               <RequestTable 
                 requests={allRequests} 
                 title="My Overtime Requests" 
@@ -91,7 +91,7 @@ const MyRequests = () => {
                 isLoading={loading} 
               />
             </TabsContent>
-            {user?.role === 'department_head' && (
+            {user?.role === UserRoleEnum.DEPARTMENT_HEAD && (
               <TabsContent value="pending_vp">
                 <RequestTable 
                   requests={pendingVpRequests} 

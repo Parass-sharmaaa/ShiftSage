@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase } from '@/integrations/supabase/client'
 import { NotificationService } from '@/services/notificationService'
 import { OvertimeRequest } from '@/types'
+import { OvertimeStatus, UserRole } from '@/types/enums'
 import { toast } from "sonner";
 import { useAuth } from '@/contexts/auth';
 
@@ -66,14 +67,15 @@ export async function submitDirectOvertimeHours({
         created_by_id_param: user?.id || null,
         created_by_name_param: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
         created_by_role_param: user?.role || null,
-        status_param: user?.role === 'super_admin' ? 'approved' : 
-                      (user?.role === 'superintendent' ? 
-                        (vpApprovalRequired ? 'pending_vp_approval' : 'pending_dh_approval') : 'pending'),
+        status_param: user?.role === UserRole.SUPER_ADMIN ? OvertimeStatus.APPROVED : 
+                      (user?.role === UserRole.SUPERINTENDENT ? 
+                        (vpApprovalRequired ? OvertimeStatus.PENDING_VP_APPROVAL : OvertimeStatus.PENDING_DH_APPROVAL) : OvertimeStatus.PENDING),
         justification_param: justification, // Always use predefined reason ID
         other_reason_main_title_param: null,
         other_reason_text_param: null,
       };
     
+      // @ts-expect-error - RPC function parameter type issue
       const { error } = await supabase.rpc('add_employee_overtime', rpcParams);
     
       if (!error) {
@@ -106,9 +108,9 @@ export async function submitDirectOvertimeHours({
       start_time: startTime,
       end_time: endTime,
       justification: justification, // Use the ID here
-      status: user?.role === 'super_admin' ? 'approved' : 
-              (user?.role === 'superintendent' ? 
-                (vpApprovalRequired ? 'pending_vp_approval' : 'pending_dh_approval') : 'pending'),
+      status: user?.role === UserRole.SUPER_ADMIN ? OvertimeStatus.APPROVED : 
+              (user?.role === UserRole.SUPERINTENDENT ? 
+                (vpApprovalRequired ? OvertimeStatus.PENDING_VP_APPROVAL : OvertimeStatus.PENDING_DH_APPROVAL) : OvertimeStatus.PENDING),
       submitted_at: new Date().toISOString(),
       vp_approval_required: vpApprovalRequired,
       created_by_id: user?.id || null,
@@ -118,7 +120,7 @@ export async function submitDirectOvertimeHours({
     
     const { error } = await supabase
       .from('overtime_requests')
-      .insert(overtimeData);
+      .insert(overtimeData as any);
       
     if (error) {
       console.error('Direct table insertion failed:', error);
@@ -152,11 +154,11 @@ export function useDirectApiSubmission() {
 
     try {
       let vpApprovalRequired = false;
-      let requestStatus = 'pending'; // Default for non-superintendent roles
+      let requestStatus = OvertimeStatus.PENDING; // Default for non-superintendent roles
       
       // Superintendent routing logic
-      if (user.role === 'superintendent') {
-        requestStatus = 'pending_dh_approval'; // Will be updated if VP approval required
+      if (user.role === UserRole.SUPERINTENDENT) {
+        requestStatus = OvertimeStatus.PENDING_DH_APPROVAL; // Will be updated if VP approval required
       }
       
       try {
@@ -167,9 +169,9 @@ export function useDirectApiSubmission() {
           .eq('id', request.employee_id)
           .single();
         
-        if (employeeData?.company_id) {
+        if (employeeData && (employeeData as any).company_id) {
           // Get company threshold
-          const companyThreshold = await getCompanyOvertimeThreshold(employeeData.company_id);
+          const companyThreshold = await getCompanyOvertimeThreshold((employeeData as any).company_id);
           
           // Calculate current monthly hours
           const currentMonthlyHours = await calculateMonthlyOvertimeHours(
@@ -184,10 +186,10 @@ export function useDirectApiSubmission() {
           
           if (vpApprovalRequired) {
             // Over threshold: Direct to VP approval (skip DH/PM)
-            requestStatus = 'pending_vp_approval';
-          } else if (user.role === 'superintendent') {
+            requestStatus = OvertimeStatus.PENDING_VP_APPROVAL;
+          } else if (user.role === UserRole.SUPERINTENDENT) {
             // Under threshold: Superintendent → DH → PM workflow
-            requestStatus = 'pending_dh_approval';
+            requestStatus = OvertimeStatus.PENDING_DH_APPROVAL;
           }
         }
       } catch { /* no-op */ }
@@ -200,14 +202,14 @@ export function useDirectApiSubmission() {
           .eq('id', request.employee_id)
           .single()
 
-        if (profile?.company_id) {
+        if (profile && (profile as any).company_id) {
           try {
-            const config = await NotificationService.getNotificationConfig(profile.company_id)
+            const config = await NotificationService.getNotificationConfig((profile as any).company_id)
             
             if (config && request.hours > config.threshold_hours) {
               // Send threshold notification
               await NotificationService.sendThresholdNotification({
-                companyId: profile.company_id,
+                companyId: (profile as any).company_id,
                 employeeId: request.employee_id,
                 employeeName: request.employee_name,
                 approverId: request.approver_id || '',
@@ -239,7 +241,7 @@ export function useDirectApiSubmission() {
           created_by_id: request.created_by_id || null,
           created_by_name: request.created_by_name || null,
           created_by_role: request.created_by_role || null
-        })
+        } as any)
         .select()
 
       if (submissionError) {

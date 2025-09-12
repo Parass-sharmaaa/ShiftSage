@@ -11,7 +11,7 @@ import RejectionReasonDonutChart from "@/components/analytics/RejectionReasonDon
 import EmployeeOvertimeTable from "@/components/analytics/EmployeeOvertimeTable";
 import DashboardFilters, { DashboardFilters as FilterType } from "@/components/dashboard/DashboardFilters";
 import { useConsolidatedAnalytics } from "@/hooks/useConsolidatedAnalytics";
-import { TimeRange } from "@/types/enums";
+import { TimeRange, UserRole, StatIcon } from "@/types/enums";
 import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -41,11 +41,11 @@ const Index = () => {
   } = useConsolidatedAnalytics(currentFilters);
 
   // Helper function to check if user can access pending requests
-  const canAccessPendingRequests = user?.role === 'plant_manager' || 
-           user?.role === 'hr' || 
-           user?.role === 'super_admin' || 
-                                   user?.role === 'superintendent' || 
-           user?.role === 'department_head';
+  const canAccessPendingRequests = user?.role === UserRole.PLANT_MANAGER || 
+           user?.role === UserRole.HR || 
+           user?.role === UserRole.SUPER_ADMIN || 
+           user?.role === UserRole.SUPERINTENDENT || 
+           user?.role === UserRole.DEPARTMENT_HEAD;
 
   // Handle click on pending requests card
   const handlePendingRequestsClick = () => {
@@ -127,7 +127,7 @@ const Index = () => {
                     </TooltipProvider>
                   </div>}
                   value={totalRequestsMonth !== null ? totalRequestsMonth : "..."}
-                  icon="productivity"
+                  icon={StatIcon.PRODUCTIVITY}
                   trend={trends?.totalReqTrend ? {
                     value: Number(trends.totalReqTrend.toFixed(2)),
                     label: "vs last month",
@@ -159,7 +159,7 @@ const Index = () => {
                     </TooltipProvider>
                   </div>}
                   value={overtimeHoursMonth !== null ? overtimeHoursMonth : "..."}
-                  icon="hours"
+                  icon={StatIcon.HOURS}
                   trend={trends?.totalHoursTrend ? {
                     value: Number(trends.totalHoursTrend.toFixed(2)),
                     label: "vs last month",
@@ -191,7 +191,7 @@ const Index = () => {
                     </TooltipProvider>
                   </div>}
                   value={approvalRateMonth !== null ? `${approvalRateMonth.toFixed(1)}%` : "..."}
-                  icon="approval"
+                  icon={StatIcon.APPROVAL}
                   trend={trends?.approvalRateTrend ? {
                     value: Number(trends.approvalRateTrend.toFixed(2)),
                     label: "vs last month",
@@ -223,7 +223,7 @@ const Index = () => {
                     </TooltipProvider>
                   </div>}
                   value={pendingRequestsAll !== null ? pendingRequestsAll : "..."}
-                  icon="alert"
+                  icon={StatIcon.ALERT}
                   trend={trends?.pendingTrend ? {
                     value: Number(trends.pendingTrend.toFixed(2)),
                     label: "vs yesterday",
@@ -259,7 +259,7 @@ const Index = () => {
                     </TooltipProvider>
                   </div>}
                   value={weekOnWeekTrendMonth !== null ? `${weekOnWeekTrendMonth.toFixed(1)}%` : "..."}
-                  icon="approval"
+                  icon={StatIcon.APPROVAL}
                   trend={undefined}
                 />
               </div>

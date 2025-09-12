@@ -1,4 +1,5 @@
 import { OvertimeRequest, AnalyticsSummary, User } from '@/types'
+import { OvertimeStatus, UserRole } from '@/types/enums'
 ;
 
 /**
@@ -18,7 +19,8 @@ export const useAnalytics = (overtimeRequests: OvertimeRequest[], user: User | n
       // If no user or user doesn't have permission, return realistic demo data
       if (
         !user || 
-        !['super_admin', 'hr', 'plant_manager', 'department_head'].includes(user?.role || '')
+        !user.role ||
+        ![UserRole.SUPER_ADMIN, UserRole.HR, UserRole.PLANT_MANAGER, UserRole.DEPARTMENT_HEAD].includes(user.role)
       ) {
         // Return demo data instead of zeros
         return {
@@ -60,7 +62,7 @@ export const useAnalytics = (overtimeRequests: OvertimeRequest[], user: User | n
         : overtimeRequests;
       
       // 1. Calculate average overtime hours per employee
-      const approvedRequests = companyRequests.filter(req => req.status === 'approved');
+      const approvedRequests = companyRequests.filter(req => req.status === OvertimeStatus.APPROVED);
       const totalHours = approvedRequests.reduce((sum, req) => sum + (req.hours || 0), 0);
       
       // Get unique employee IDs
@@ -87,7 +89,7 @@ export const useAnalytics = (overtimeRequests: OvertimeRequest[], user: User | n
         return reqDate.getMonth() === currentMonth && reqDate.getFullYear() === currentYear;
       });
       
-      const approvedThisMonth = thisMonthRequests.filter(req => req.status === 'approved').length;
+      const approvedThisMonth = thisMonthRequests.filter(req => req.status === OvertimeStatus.APPROVED).length;
       const totalThisMonth = thisMonthRequests.length || 1; // Avoid division by zero
       const approvedRequestsThisMonth = Math.floor((approvedThisMonth / totalThisMonth) * 100 * 10) / 10;
       
@@ -153,7 +155,7 @@ export const useAnalytics = (overtimeRequests: OvertimeRequest[], user: User | n
       
       const employeeRequests = overtimeRequests.filter(req => 
         req.employeeId === employeeId && 
-        req.status === 'approved'
+        req.status === OvertimeStatus.APPROVED
       );
       
       return employeeRequests.reduce((total, req) => {

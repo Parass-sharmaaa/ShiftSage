@@ -2,6 +2,7 @@ import React, { ReactNode, useMemo, useCallback, useState, useEffect } from 'rea
 import type { OvertimeRequest } from '@/types/supabase-types'
 import { OvertimeContext } from './OvertimeContext'
 import { useAuth } from '@/contexts/auth'
+import { UserRole } from '@/types/enums'
 
 import { useOvertimeData } from './hooks/useOvertimeData'
 import { useApprovalHandlers } from './hooks/useApprovalHandlers'
@@ -188,7 +189,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
             const employees = (data || []).map(emp => ({
               id: emp.id,
               email: emp.email || '',
-              role: emp.role || 'employee',
+              role: emp.role || UserRole.EMPLOYEE,
               firstName: emp.first_name || '',
               lastName: emp.last_name || '',
               name: `${emp.first_name || ''} ${emp.last_name || ''}`.trim(),

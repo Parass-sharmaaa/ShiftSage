@@ -15,6 +15,7 @@ import { useAuth } from "@/contexts/auth";
 import { supabase } from "@/integrations/supabase/client"
 import * as XLSX from 'xlsx';
 import { useOvertime } from '@/contexts/overtime/useOvertime';
+import { OvertimeStatus, TimeRange } from '@/types/enums';
 
 interface ReportType {
   id: string
@@ -44,7 +45,7 @@ const ReportGenerator = ({ startDate, setStartDate, endDate, setEndDate }: Repor
   // We're using useAuth() to ensure the component has access to auth context
   useAuth()
   const { overtimeRequests, loading } = useOvertime();
-  const [department, setDepartment] = useState("all")
+  const [department, setDepartment] = useState(TimeRange.ALL)
   const [reportFormat, setReportFormat] = useState("pdf")
   const [selectedReports, setSelectedReports] = useState<string[]>(["daily-overtime", "department-allocation"])
   const [departments, setDepartments] = useState<Department[]>([])
@@ -187,12 +188,12 @@ const ReportGenerator = ({ startDate, setStartDate, endDate, setEndDate }: Repor
             .from('departments')
             .select('name')
             .order('name');
-          const departmentList = Array.from(new Set((depts || []).map(d => d.name))).sort();
+          const departmentList = Array.from(new Set((depts || []).map((d: any) => d.name))).sort();
           let query = supabase
             .from('overtime_requests')
             .select('department, date, hours, shift_assignment_id, shift_id')
-            .eq('status', 'approved');
-          if (department && department !== 'all') {
+            .eq('status', OvertimeStatus.APPROVED);
+          if (department && department !== TimeRange.ALL) {
             query = query.eq('department', department);
           }
           if (startDate) {
@@ -205,8 +206,8 @@ const ReportGenerator = ({ startDate, setStartDate, endDate, setEndDate }: Repor
           // Generate all dates in range
           const allDates = getAllDatesInRange(startDate, endDate);
           // Group requests by date
-          const requestsByDate = {};
-          (overtimeRequests || []).forEach(req => {
+          const requestsByDate: Record<string, any[]> = {};
+          (overtimeRequests || []).forEach((req: any) => {
             if (!req.date) return;
             if (!requestsByDate[req.date]) requestsByDate[req.date] = [];
             requestsByDate[req.date].push(req);
@@ -220,7 +221,7 @@ const ReportGenerator = ({ startDate, setStartDate, endDate, setEndDate }: Repor
               total: 0,
               ...Object.fromEntries(departmentList.map(dept => [dept, 0]))
             };
-            (requestsByDate[dateStr] || []).forEach(req => {
+            (requestsByDate[dateStr] || []).forEach((req: any) => {
               if (req.department && departmentList.includes(req.department)) {
                 const hours = Number(req.hours) || 0;
                 row[req.department] = (Number(row[req.department]) || 0) + hours;
@@ -241,15 +242,15 @@ const ReportGenerator = ({ startDate, setStartDate, endDate, setEndDate }: Repor
             .select('department')
             .not('department', 'is', null);
           const empCountMap: Record<string, number> = {};
-          (employees || []).forEach(emp => {
+          (employees || []).forEach((emp: any) => {
             if (!emp.department) return;
             empCountMap[emp.department] = Number(empCountMap[emp.department] || 0) + 1;
           });
           let query = supabase
             .from('overtime_requests')
             .select('department, hours, shift_assignment_id, shift_id')
-            .eq('status', 'approved');
-          if (department && department !== 'all') {
+            .eq('status', OvertimeStatus.APPROVED);
+          if (department && department !== TimeRange.ALL) {
             query = query.eq('department', department);
           }
           if (startDate) {
@@ -260,13 +261,13 @@ const ReportGenerator = ({ startDate, setStartDate, endDate, setEndDate }: Repor
           }
           const { data: overtimeRequests } = await query;
           const deptHours: Record<string, number> = {};
-          (overtimeRequests || []).forEach(req => {
+          (overtimeRequests || []).forEach((req: any) => {
             if (!req.department) return;
             deptHours[req.department] = Number(deptHours[req.department] || 0) + Number(req.hours || 0);
           });
           const totalHours = Object.values(deptHours).reduce((sum: number, hours: number) => sum + hours, 0);
           const chartData = (departments || [])
-            .map(dept => {
+            .map((dept: any) => {
               const hours = deptHours[dept.name] || 0;
               const empCount = empCountMap[dept.name] || 0;
               return {
@@ -419,12 +420,12 @@ const ReportGenerator = ({ startDate, setStartDate, endDate, setEndDate }: Repor
       {/* Department */}
       <div className="space-y-2">
         <label className="text-sm font-medium">Department</label>
-        <Select value={department} onValueChange={setDepartment}>
+        <Select value={department} onValueChange={(value) => setDepartment(value as TimeRange)}>
           <SelectTrigger>
             <SelectValue placeholder="Select department" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Departments</SelectItem>
+            <SelectItem value={TimeRange.ALL}>All Departments</SelectItem>
             {departments.map((dept) => (
               <SelectItem key={dept.id} value={dept.name}>{dept.name}</SelectItem>
             ))}

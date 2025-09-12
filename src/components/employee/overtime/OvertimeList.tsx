@@ -12,6 +12,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { OvertimeRequest } from "@/types/supabase-types";
+import { OvertimeStatus } from "@/types/enums";
 
 
 interface OvertimeRecord {
@@ -89,7 +90,7 @@ function OvertimeListComponent({ employeeId, startDate, endDate, searchQuery }: 
       
       if (error) throw error;
       
-      const mappedData = data?.map((record: OvertimeRequest) => ({
+      const mappedData = data?.map((record: OvertimeRequest & { shift_assignment_id?: string, shift_id?: string }) => ({
         id: record.id,
         date: record.date,
         hours: record.hours,
@@ -149,12 +150,12 @@ function OvertimeListComponent({ employeeId, startDate, endDate, searchQuery }: 
 
   // Memoize the status color function
   const getStatusColor = useCallback((status: string) => {
-    switch (status.toLowerCase()) {
-      case 'approved':
+    switch (status) {
+      case OvertimeStatus.APPROVED:
         return 'bg-green-100 text-green-800';
-      case 'rejected':
+      case OvertimeStatus.REJECTED:
         return 'bg-red-100 text-red-800';
-      case 'pending':
+      case OvertimeStatus.PENDING:
         return 'bg-yellow-100 text-yellow-800';
       default:
         return 'bg-gray-100 text-gray-800';

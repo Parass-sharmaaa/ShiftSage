@@ -6,6 +6,7 @@
 import { useAuth } from "@/contexts/auth";
 import { useEmployees } from "@/hooks/useQueryHooks";
 import { User } from "@/types";
+import { UserRole } from "@/types/enums";
 import { Users, UserCheck, UserX } from "lucide-react";
 import { EmployeesList } from "@/components/employee/sections/EmployeesList";
 import { AssignRoleModal } from "@/components/employee/AssignRoleModal";
@@ -34,7 +35,7 @@ export default function DepartmentHeadEmployeesPage() {
     id: emp.id,
     name: emp.name || 'Unknown',
     email: emp.email || '',
-    role: emp.role || 'employee',
+    role: emp.role || UserRole.EMPLOYEE,
     department: emp.department || '',
     position: emp.position || '',
     shift: emp.shift || '',

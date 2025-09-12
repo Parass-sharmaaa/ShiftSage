@@ -1,5 +1,6 @@
 import { OvertimeRequest } from "@/types"
 import { supabase } from "@/integrations/supabase/client"
+import { OvertimeStatus } from "@/types/enums"
 ;
 
 /**
@@ -18,14 +19,14 @@ export const useApprovals = (
     
     try {
       const updateData = {
-        status: 'approved', 
+        status: OvertimeStatus.APPROVED, 
         approver_comment: reason,
         approver_id: user?.id,
         approver_name: user?.name,
         updated_at: new Date().toISOString()
-      }
+      } as any
       
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('overtime_requests')
         .update(updateData)
         .eq('id', requestId)
@@ -36,7 +37,7 @@ export const useApprovals = (
         prevRequests.map(req =>
           req.id === requestId ? { 
             ...req, 
-            status: 'approved', 
+            status: OvertimeStatus.APPROVED, 
             approverComment: reason,
             approverId: user?.id,
             approverName: user?.name,
@@ -65,14 +66,14 @@ export const useApprovals = (
     
     try {
       const updateData = {
-        status: 'rejected', 
+        status: OvertimeStatus.REJECTED, 
         approver_comment: reason,
         approver_id: user?.id,
         approver_name: user?.name,
         updated_at: new Date().toISOString()
-      }
+      } as any
       
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('overtime_requests')
         .update(updateData)
         .eq('id', requestId)
@@ -83,7 +84,7 @@ export const useApprovals = (
         prevRequests.map(req =>
           req.id === requestId ? { 
             ...req, 
-            status: 'rejected', 
+            status: OvertimeStatus.REJECTED, 
             approverComment: reason,
             approverId: user?.id,
             approverName: user?.name,

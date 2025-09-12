@@ -1,6 +1,7 @@
 import React from 'react';
 import { ExtendedOvertimeRequest } from '@/types/supabase-types';
 import { formatDate, formatHours } from '@/lib/utils';
+import { OvertimeStatus } from '@/types/enums';
 import {
   Dialog,
   DialogContent,
@@ -125,13 +126,13 @@ export function RequestDetailsModal({
 
   const getStatusBadge = (status: string) => {
     switch (status.toLowerCase()) {
-      case 'approved':
+      case OvertimeStatus.APPROVED:
         return <Badge className="bg-green-100 text-green-800 border-green-300">Approved</Badge>;
-      case 'rejected':
+      case OvertimeStatus.REJECTED:
         return <Badge className="bg-red-100 text-red-800 border-red-300">Rejected</Badge>;
-      case 'pending':
+      case OvertimeStatus.PENDING:
         return <Badge className="bg-yellow-100 text-yellow-800 border-yellow-300">Pending</Badge>;
-      case 'pending_vp_approval':
+      case OvertimeStatus.PENDING_VP_APPROVAL:
         return <Badge className="bg-purple-100 text-purple-800 border-purple-300">Pending VP</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
@@ -214,7 +215,7 @@ export function RequestDetailsModal({
             </div>
           </div>
 
-          {(request.vp_approval_required || request.status === 'pending_vp_approval') && (
+          {(request.vp_approval_required || request.status === OvertimeStatus.PENDING_VP_APPROVAL) && (
             <div className="bg-amber-50 p-3 rounded-md border border-amber-200 flex items-start gap-2 mt-2">
               <ShieldAlert className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
               <div>
@@ -232,7 +233,7 @@ export function RequestDetailsModal({
             Close
           </Button>
           <div className="flex gap-2">
-            {(request.status === 'pending' || request.status === 'pending_vp_approval') && (
+            {(request.status === OvertimeStatus.PENDING || request.status === OvertimeStatus.PENDING_VP_APPROVAL) && (
               <>
                 <Button 
                   variant="destructive" 

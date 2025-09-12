@@ -1,6 +1,7 @@
 import React, { useMemo } from "react"
 import { DataTable, DataTableColumn } from "@/components/ui/DataTable"
 import { OvertimeRequest } from "@/types"
+import { OvertimeStatus, Theme } from "@/types/enums"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Calendar, Clock, Building2 } from "lucide-react"
@@ -8,7 +9,7 @@ import { useEmployees } from '@/contexts/employees/EmployeesContext'
 import { getOvertimeColorScheme, getBadgeClasses, getRowColor } from '@/utils/overtimeColorCoding'
 import { OvertimeColorLegend } from '@/components/ui/OvertimeColorLegend'
 import { useTheme } from "next-themes"
-import { Theme } from "@/types/enums"
+import { isResident, getResidencyDisplayValue } from '@/utils/residencyUtils'
 
 export interface EmployeeOvertimeRow extends Record<string, unknown> {
   employeeName: string
@@ -55,7 +56,7 @@ export function EmployeeOvertimeTable({
     const groupMap = new Map<string, EmployeeOvertimeRow>();
     
     data.forEach(req => {
-      if (req.status !== 'approved') return; // Only approved requests
+      if (req.status !== OvertimeStatus.APPROVED) return; // Only approved requests
       
       // Find employee data using primary key match
       const employee = employees.find(e => e.id === req.employee_id);
@@ -69,8 +70,8 @@ export function EmployeeOvertimeTable({
       // Use department from request (already filtered by department for dept heads)
       const department = req.department || employee?.department || 'Unknown';
       
-      // Use residency from employee data with fallback
-      const residency = employee?.residency || 'Unknown';
+      // Use residency from employee data with fallback and normalize display value
+      const residency = getResidencyDisplayValue(employee?.residency);
       
       const reqDate = new Date(req.date);
       
@@ -82,13 +83,8 @@ export function EmployeeOvertimeTable({
         const monthIdx = new Date(`${monthName} 1, ${year}`).getMonth();
         
         let periodStart, periodEnd;
-        // Handle various residency value formats from database
-        const isResident = residency === 'Resident' || 
-                          residency === 'RESIDENT' || 
-                          residency === 'Residence' || 
-                          residency === 'RESIDENCE';
-        
-        if (isResident) {
+        // Use utility function to check residency
+        if (isResident(residency)) {
           // 25th of previous month to 24th of current month
           periodStart = new Date(year, monthIdx - 1, 25); // previous month, 25th
           periodEnd = new Date(year, monthIdx, 24, 23, 59, 59, 999); // current month, 24th end of day

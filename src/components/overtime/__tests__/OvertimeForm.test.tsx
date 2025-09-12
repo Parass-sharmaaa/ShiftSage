@@ -9,6 +9,7 @@ import { OvertimeForm } from '../OvertimeForm';
 import { useOvertimeForm } from '../hooks/useOvertimeForm';
 import { createMockUser } from '@/test/testHelpers';
 import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
+import { UserRole } from '@/types/enums';
 
 // Mock the useOvertimeForm hook
 jest.mock('../hooks/useOvertimeForm', () => ({
@@ -57,7 +58,7 @@ describe('OvertimeForm', () => {
       email: 'emp1@test.com', 
       firstName: 'Employee', 
       lastName: '1', 
-      role: 'employee', 
+      role: UserRole.EMPLOYEE, 
       department: 'Engineering', 
       position: 'Developer',
       shift: 'Morning',

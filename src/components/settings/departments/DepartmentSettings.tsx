@@ -9,8 +9,8 @@ import { DepartmentDialogs } from "./components/DepartmentDialogs";
 import { DeleteDepartmentDialog } from "./components/DeleteDepartmentDialog";
 import { Department } from "@/types";
 import { toast } from "sonner";
-import { useAuth } from "@/contexts/auth"
-;
+import { useAuth } from "@/contexts/auth";
+import { UserRole } from "@/types/enums";
 import { Building2, Plus } from "lucide-react";
 
 export function DepartmentSettings() {
@@ -68,7 +68,7 @@ export function DepartmentSettings() {
     }
   };
 
-  const canManageDepartments = user?.role === 'hr' || user?.role === 'super_admin' || isAppOwner;
+  const canManageDepartments = user?.role === UserRole.HR || user?.role === UserRole.SUPER_ADMIN || isAppOwner;
 
   if (error) {
     return <DepartmentError error={error} />;

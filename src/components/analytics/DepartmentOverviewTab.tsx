@@ -1,13 +1,14 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { OvertimeRequest } from "@/types"
+import { OvertimeStatus } from "@/types/enums"
 
 interface DepartmentOverviewTabProps {
   departmentRequests: OvertimeRequest[]
 }
 
 const DepartmentOverviewTab = ({ departmentRequests }: DepartmentOverviewTabProps) => {
-  const approvedRequests = departmentRequests.filter(req => req.status === 'approved')
-  const pendingRequests = departmentRequests.filter(req => req.status === 'pending')
+  const approvedRequests = departmentRequests.filter(req => req.status === OvertimeStatus.APPROVED)
+  const pendingRequests = departmentRequests.filter(req => req.status === OvertimeStatus.PENDING)
   
   return (
     <div className="space-y-6">

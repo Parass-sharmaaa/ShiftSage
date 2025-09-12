@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useAuth } from "@/contexts/auth"
+import { UserRole } from "@/types/enums"
 import { CompanySettings } from "@/components/settings/CompanySettings"
 import { ShiftSettings } from "@/components/settings/ShiftSettings"
 import { DepartmentSettings } from "@/components/settings/departments/DepartmentSettings"
@@ -12,7 +13,7 @@ import UserManagementPage from "@/pages/UserManagement"
 const Settings = () => {
   const [activeTab, setActiveTab] = useState("organization")
   const { user } = useAuth()
-  const canEditSettings = user?.role === 'hr' || user?.role === 'super_admin'
+  const canEditSettings = user?.role === UserRole.HR || user?.role === UserRole.SUPER_ADMIN
   
   if (!canEditSettings) {
     return (

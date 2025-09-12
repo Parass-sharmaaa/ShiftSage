@@ -2,6 +2,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { User, OvertimeRequest } from '@/types';
 import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
+import { OvertimeStatus, UserRole } from '@/types/enums';
 // Logger import removed as it's not being used;
 
 /**
@@ -21,7 +22,7 @@ export const useDataRetrieval = (
     }
     const userRole = user.role?.toLowerCase();
     // For department_head, superintendent, and plant_manager, show all requests created by their role
-    if (userRole === 'department_head' || userRole === 'superintendent' || userRole === 'plant_manager') {
+    if (userRole === UserRole.DEPARTMENT_HEAD || userRole === UserRole.SUPERINTENDENT || userRole === UserRole.PLANT_MANAGER) {
       return overtimeRequests.filter(request =>
         (request.created_by_role?.toLowerCase() === userRole) ||
         request.employee_id === user.id ||
@@ -40,14 +41,14 @@ export const useDataRetrieval = (
   const getPendingRequests = () => {
     if (!user) return [];
 
-    if (user?.role === 'super_admin') {
+    if (user?.role === UserRole.SUPER_ADMIN) {
       // Super admin should see pending_vp_approval requests (threshold exceeded)
       return overtimeRequests.filter(request =>
-        request.status === 'pending_vp_approval'
+        request.status === OvertimeStatus.PENDING_VP_APPROVAL
       );
     }
 
-    if (user?.role === 'plant_manager') {
+    if (user?.role === UserRole.PLANT_MANAGER) {
       // Plant manager sees pending_pm_approval requests (superintendent workflow) 
       // and legacy pending requests that don't require VP approval
       // BUT ONLY from their assigned departments
@@ -55,23 +56,23 @@ export const useDataRetrieval = (
       
       return overtimeRequests.filter(request =>
         user.department.includes(request.department) && (
-          (request.status?.toLowerCase() === 'pending_pm_approval') ||
-          (request.status?.toLowerCase() === 'pending' && !request.vpApprovalRequired)
+          (request.status?.toLowerCase() === OvertimeStatus.PENDING_PM_APPROVAL) ||
+          (request.status?.toLowerCase() === OvertimeStatus.PENDING && !request.vpApprovalRequired)
         )
       );
     }
 
-    if (user?.role === 'department_head') {
+    if (user?.role === UserRole.DEPARTMENT_HEAD) {
       // Department head sees pending_dh_approval requests (superintendent workflow) 
       // and legacy pending requests from their departments
       return overtimeRequests.filter(request =>
         user.department?.includes(request.department) && // request.department is string
-        (request.status?.toLowerCase() === 'pending_dh_approval' ||
-         request.status?.toLowerCase() === 'pending')
+        (request.status?.toLowerCase() === OvertimeStatus.PENDING_DH_APPROVAL ||
+         request.status?.toLowerCase() === OvertimeStatus.PENDING)
       );
     }
 
-    if (user?.role === 'superintendent') {
+    if (user?.role === UserRole.SUPERINTENDENT) {
       // Superintendents don't approve requests - they only create them
       return [];
     }
@@ -102,7 +103,7 @@ export const useDataRetrieval = (
       }
       
       if (data && data.length > 0) {
-        const mappedEmployees = data.map(emp => ({
+        const mappedEmployees = data.map((emp: any) => ({
           id: emp.id,
           name: `${emp.first_name} ${emp.last_name}`,
           firstName: emp.first_name,
@@ -137,7 +138,7 @@ export const useDataRetrieval = (
       }
       
       if (data && data.length > 0) {
-        const mappedEmployees = data.map(emp => ({
+        const mappedEmployees = data.map((emp: any) => ({
           id: emp.id,
           name: `${emp.first_name} ${emp.last_name}`,
           firstName: emp.first_name,

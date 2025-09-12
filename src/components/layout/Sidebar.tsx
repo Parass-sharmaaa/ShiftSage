@@ -2,6 +2,7 @@ import { useMemo, memo } from "react"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/contexts/auth"
 import { NavLink, useLocation } from "react-router-dom"
+import { UserRole } from "@/types/enums"
 import { 
   HomeIcon, 
   CheckSquareIcon, 
@@ -143,19 +144,19 @@ export function Sidebar({ className }: React.HTMLAttributes<HTMLDivElement>) {
         { title: undefined, links: commonLinks }
       ];
 
-      if (user?.role === 'department_head' && departmentHeadLinks.length > 0) {
+      if (user?.role === UserRole.DEPARTMENT_HEAD && departmentHeadLinks.length > 0) {
         sections.push({ title: "Department", links: departmentHeadLinks });
       }
-      if (user?.role === 'plant_manager') {
+      if (user?.role === UserRole.PLANT_MANAGER) {
         sections.push({ title: "Management", links: plantManagerLinks });
       }
-      if (user?.role === 'hr') {
+      if (user?.role === UserRole.HR) {
         sections.push({ title: "HR Tools", links: hrLinks });
       }
-      if (user?.role === 'super_admin') {
+      if (user?.role === UserRole.SUPER_ADMIN) {
         sections.push({ title: "Administration", links: superAdminLinks });
       }
-      if (user?.role === 'app_owner') {
+      if (user?.role === UserRole.APP_OWNER) {
         sections.push({ title: "App Owner", links: appOwnerLinks });
       }
 

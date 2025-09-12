@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/card"
 import { FileText, PieChart } from "lucide-react"
 import { OvertimeRequest } from "@/types"
+import { OvertimeStatus } from "@/types/enums"
 import ExportButton from "@/components/ui/ExportButton"
 import DonutChart, { DonutChartData } from "@/components/ui/DonutChart"
 
@@ -68,7 +69,7 @@ const OvertimeReasonDonutChart = forwardRef<OvertimeReasonDonutChartHandle, Over
     if (!requests?.length) return [];
 
     // Only process approved requests
-    const approvedRequests = requests.filter(req => req.status === 'approved');
+    const approvedRequests = requests.filter(req => req.status === OvertimeStatus.APPROVED);
     if (!approvedRequests.length) return [];
 
     const reasonCounts = approvedRequests.reduce((acc, request) => {
@@ -119,7 +120,7 @@ const OvertimeReasonDonutChart = forwardRef<OvertimeReasonDonutChartHandle, Over
 
   // Calculate approved requests for center label
   const approvedRequests = useMemo(() => {
-    return requests?.filter(req => req.status === 'approved').length || 0;
+    return requests?.filter(req => req.status === OvertimeStatus.APPROVED).length || 0;
   }, [requests]);
 
   // Handle CSV download

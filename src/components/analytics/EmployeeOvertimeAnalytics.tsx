@@ -8,6 +8,7 @@ import { Download, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { exportSecureCSV, type CsvExportConfig } from "@/utils/csvSecurity";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { OvertimeStatus, UserRole, TimeRange } from "@/types/enums";
 
 // Types for overtime data
 type DayWiseData = {
@@ -39,7 +40,7 @@ const EmployeeOvertimeAnalytics = () => {
   // Only pass department if department_head
   const { data: overtimeRecordsResponse, isLoading, error, refetch } = useDailyOvertimeRecords({ 
     companyId: companyId || '', // Empty string if undefined
-    department: userRole === 'department_head' ? userDept : undefined,
+    department: userRole === UserRole.DEPARTMENT_HEAD ? userDept : undefined,
     enabled: !!companyId // Only run query if companyId exists
   });
   
@@ -57,10 +58,10 @@ const EmployeeOvertimeAnalytics = () => {
 
   // Sorting/filter state
   const [sortField, setSortField] = useState<SortField>('date');
-  const [selectedMonth, setSelectedMonth] = useState<string>('all');
+  const [selectedMonth, setSelectedMonth] = useState<string>(TimeRange.ALL);
 
   const monthOptions = [
-    { value: 'all', label: 'All Months' },
+    { value: TimeRange.ALL, label: 'All Months' },
     { value: '0', label: 'January' },
     { value: '1', label: 'February' },
     { value: '2', label: 'March' },
@@ -120,9 +121,9 @@ const EmployeeOvertimeAnalytics = () => {
     }
     
     return overtimeRecords
-      .filter((rec: unknown): rec is { status: string } => typeof rec === 'object' && rec !== null && 'status' in rec && rec.status === 'approved')
+      .filter((rec: unknown): rec is { status: string } => typeof rec === 'object' && rec !== null && 'status' in rec && rec.status === OvertimeStatus.APPROVED)
       .filter((rec: { date: string; status: string }): boolean => {
-        if (selectedMonth === 'all') return true;
+        if (selectedMonth === TimeRange.ALL) return true;
         try {
           const month = new Date(rec.date).getMonth();
           return month === parseInt(selectedMonth);

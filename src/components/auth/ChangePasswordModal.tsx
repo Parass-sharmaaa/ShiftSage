@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Lock, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/contexts/auth';
-import { supabase } from '@/integrations/supabase/client';
+import { passwordService } from '@/services/passwordService';
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
@@ -50,71 +50,27 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
     setIsLoading(true);
 
     try {
-      // Validate inputs before sending to Edge Function
-      if (!newPassword) {
-        throw new Error('Missing new password');
-      }
+      // Use the centralized password service
+      const result = await passwordService.changePassword(newPassword);
       
-      if (newPassword.length < 8) {
-        throw new Error('Password must be at least 8 characters long');
-      }
-      
-      // Call Edge Function using supabase.functions.invoke (same pattern as admin-password-reset)
-      const { data, error } = await supabase.functions.invoke('self-service-password-change', {
-        body: {
-          newPassword
-        }
-      });
-      
-      if (error) {
-        console.error('Self-service password change error:', error);
-        
-        // Handle specific error cases with better user feedback
-        if (error.message.includes('User profile not found')) {
-          toast.error('User profile not found. Please contact support.');
-        } else if (error.message.includes('Password must be at least 8 characters long')) {
-          toast.error('Password must be at least 8 characters long.');
-        } else if (error.message.includes('Invalid or expired token')) {
-          toast.error('Your session has expired. Please log in again.');
-        } else if (error.message.includes('Server configuration error')) {
-          toast.error('Server configuration issue. Please contact support.');
-        } else {
-          toast.error(`Failed to change password: ${error.message}`);
-        }
-        throw error;
-      }
-
-      if (data?.error) {
-        toast.error(`Failed to change password: ${data.error}`);
-        throw new Error(data.error);
-      }
-      
-      if (data?.success) {
+      if (result.success) {
         toast.success('Password changed successfully! You will be logged out for security.');
+        handleClose();
+        
+        // Auto-logout for security after password change
+        setTimeout(async () => {
+          await logout();
+          // The auth context will handle redirecting to login page and show logout success message
+        }, 2000); // 2 second delay to show the success message
       } else {
-        toast.success('Password change completed! You will be logged out for security.');
+        // Show the specific error message from the service
+        toast.error(result.error || 'Failed to change password');
       }
-      
-      handleClose();
-      
-      // Auto-logout for security after password change
-      setTimeout(async () => {
-        await logout();
-        // The auth context will handle redirecting to login page and show logout success message
-      }, 2000); // 2 second delay to show the success message
 
     } catch (error) {
       console.error('Password change error:', error);
-      // Error toast already shown in specific error handling above
-      // Only show generic message if we haven't already shown a specific one
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      if (!errorMessage.includes('User profile not found') && 
-          !errorMessage.includes('Password must be at least 8 characters long') &&
-          !errorMessage.includes('Invalid or expired token') &&
-          !errorMessage.includes('Server configuration error') &&
-          !errorMessage.includes('Failed to change password')) {
-        toast.error('An unexpected error occurred while changing the password.');
-      }
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      toast.error(`An unexpected error occurred: ${errorMessage}`);
     } finally {
       setIsLoading(false);
     }

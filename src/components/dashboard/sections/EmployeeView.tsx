@@ -2,6 +2,7 @@ import { OvertimeRequest, OvertimeTrend, DashboardStats } from "@/types";
 import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics";
 import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList";
 import RecentActivity from "@/components/dashboard/RecentActivity";
+import { OvertimeStatus } from "@/types/enums";
 
 interface EmployeeViewProps {
   loading: boolean;
@@ -48,7 +49,7 @@ const EmployeeView = ({
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-bold">My Requests</h2>
           </div>
-          <PendingApprovalsList requests={userRequests.filter(req => req.status === 'pending')} loading={loading} />
+          <PendingApprovalsList requests={userRequests.filter(req => req.status === OvertimeStatus.PENDING)} loading={loading} />
         </div>
       </div>
 

@@ -50,7 +50,7 @@ export function useUserManagement() {
       
       if (error) throw error;
       
-      const transformedUsers: SystemUser[] = (data || []).map(profile => {
+      const transformedUsers: SystemUser[] = (data || []).map((profile: any) => {
         // Only department heads should have specific departments assigned
         const isDepartmentHead = profile.role === UserRoleEnum.DEPARTMENT_HEAD;
         const userDepartment = isDepartmentHead 
@@ -124,20 +124,22 @@ export function useUserManagement() {
     try {
       
       // Only assign department if the user is a department head
-      const isDepartmentHead = updatedUser.role === 'department_head';
+      const isDepartmentHead = updatedUser.role === UserRoleEnum.DEPARTMENT_HEAD;
       const assignedDepartment = isDepartmentHead ? updatedUser.department : '';
       
-      const { error } = await supabase
+      const updateData = {
+        name: updatedUser.name,
+        email: updatedUser.email,
+        role: updatedUser.role,
+        department: assignedDepartment,
+        position: updatedUser.position,
+        status: updatedUser.status,
+        updated_at: new Date().toISOString()
+      };
+      
+      const { error } = await (supabase as any)
         .from('profiles')
-        .update({
-          name: updatedUser.name,
-          email: updatedUser.email,
-          role: updatedUser.role,
-          department: assignedDepartment,
-          position: updatedUser.position,
-          status: updatedUser.status,
-          updated_at: new Date().toISOString()
-        })
+        .update(updateData)
         .eq('id', updatedUser.id);
       
       if (error) throw error;
@@ -156,19 +158,21 @@ export function useUserManagement() {
       
       // Check if the user is a department head
       const user = users.find(u => u.id === userId);
-      if (!user || user.role !== 'department_head') {
+      if (!user || user.role !== UserRoleEnum.DEPARTMENT_HEAD) {
         toast.error('Only department heads can have departments assigned');
         return;
       }
       
       const displayDepartment = newDepartment === "" ? "Unassigned" : newDepartment;
       
-      const { error } = await supabase
+      const updateData = { 
+        department: newDepartment,
+        updated_at: new Date().toISOString()
+      };
+      
+      const { error } = await (supabase as any)
         .from('profiles')
-        .update({ 
-          department: newDepartment,
-          updated_at: new Date().toISOString()
-        })
+        .update(updateData)
         .eq('id', userId);
         
       if (error) throw error;
@@ -184,12 +188,14 @@ export function useUserManagement() {
   const saveStatusChange = async (userId: string, newStatus: string) => {
     try {
       
-      const { error } = await supabase
+      const updateData = { 
+        status: newStatus,
+        updated_at: new Date().toISOString()
+      };
+      
+      const { error } = await (supabase as any)
         .from('profiles')
-        .update({ 
-          status: newStatus,
-          updated_at: new Date().toISOString()
-        })
+        .update(updateData)
         .eq('id', userId)
         .select('*');
         

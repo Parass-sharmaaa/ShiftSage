@@ -6,6 +6,7 @@ import { useOvertimeReasons } from "./hooks/useOvertimeReasons";
 import { OvertimeReason } from "@/types/supabase-types";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/auth";
+import { UserRole } from "@/types/enums";
 import { Clock, Plus } from "lucide-react";
 
 export function OvertimeReasonsSettings() {
@@ -67,7 +68,7 @@ export function OvertimeReasonsSettings() {
     }
   };
 
-  const canManageReasons = user?.role === 'hr' || user?.role === 'super_admin';
+  const canManageReasons = user?.role === UserRole.HR || user?.role === UserRole.SUPER_ADMIN;
 
   if (error) {
     return (

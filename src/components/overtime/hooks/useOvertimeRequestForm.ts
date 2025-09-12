@@ -6,6 +6,7 @@ import { useEmployeeShiftData } from "@/hooks/useEmployeeShiftData";
 import { getShiftDetailsForDay } from "@/utils/shiftFormUtils";
 import { User, Shift, OvertimeRequest, DayTimeDeduction } from "@/types";
 import { toast as sonnerToast } from "sonner";
+import { OvertimeStatus, UserRole } from "@/types/enums";
 import { getApprovedOvertimeHoursForDate } from "@/services/employeeOvertimeService";
 import { type Holiday } from "@/utils/holidayUtils";
 import { v4 as uuidv4 } from 'uuid';
@@ -201,7 +202,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
       if (recordDate.getMonth() === currentMonth && recordDate.getFullYear() === currentYear) {
         // Add up hours for each employee
         records.forEach(record => {
-          if (record.status === 'approved') {
+          if (record.status === OvertimeStatus.APPROVED) {
             const employeeId = record.employee_id;
             stats[employeeId] = (stats[employeeId] || 0) + Number(record.hours || 0);
           }
@@ -539,7 +540,6 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
       
       // Check if shift selection is required for employees without assigned shifts
       if (selectedShiftData === undefined) {
-        // Still loading shift data - block submission
         setError("Please wait for shift information to load");
         return;
       }
@@ -547,7 +547,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
       // FIXED: Only require shift selection if employee has NO assigned shift
       const hasAssignedShift = !!employeeShiftData?.id;
       const hasDropdownShift = !!selectedShiftData?.id;
-
+      
       if (!hasAssignedShift && !hasDropdownShift && options?.shiftDataLoaded === true) {
         setError("Please select a shift from the dropdowns above");
         return;
@@ -639,15 +639,15 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
         start_time: startTime,
         end_time: endTime,
         justification: justificationId,
-        status: user?.role === 'super_admin' ? 'approved' : 
-                (user?.role === 'superintendent' ? 
-                  (overMax ? 'pending_vp_approval' : 'pending_dh_approval') : 'pending'),
+        status: user?.role === UserRole.SUPER_ADMIN ? OvertimeStatus.APPROVED : 
+                (user?.role === UserRole.SUPERINTENDENT ? 
+                  (overMax ? OvertimeStatus.PENDING_VP_APPROVAL : OvertimeStatus.PENDING_DH_APPROVAL) : OvertimeStatus.PENDING),
         submitted_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         vp_approval_required: overMax,
-        approver_id: user?.role === 'super_admin' ? user?.id : null,
-        approver_name: user?.role === 'super_admin' ? (user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim()) : null,
-        approver_comment: user?.role === 'super_admin' ? 'Approved' : null,
+        approver_id: user?.role === UserRole.SUPER_ADMIN ? user?.id : null,
+        approver_name: user?.role === UserRole.SUPER_ADMIN ? (user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim()) : null,
+        approver_comment: user?.role === UserRole.SUPER_ADMIN ? 'Approved' : null,
         created_by_name: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
         created_by_role: user?.role || null
       };
@@ -656,6 +656,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
       addOvertimeRequestToState(newRequest);
 
       // Use the new RPC function instead of direct table insert
+      // @ts-expect-error - Supabase type issue
       const { data: rpcData, error: rpcError } = await supabase.rpc('add_employee_overtime', {
         employee_id_param: selectedEmployee.id,
         employee_name_param: employeeName,
@@ -670,12 +671,12 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
         created_by_id_param: user?.id || null,
         created_by_name_param: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || null,
         created_by_role_param: user?.role || null,
-        status_param: overMax ? 'pending_vp_approval' :
-                      (user?.role === 'super_admin' ? 'approved' : 
-                       user?.role === 'superintendent' ? 'pending_dh_approval' : 'pending'),
-        approver_id_param: user?.role === 'super_admin' ? user?.id : null,
-        approver_name_param: user?.role === 'super_admin' ? (user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim()) : null,
-        approver_comment_param: user?.role === 'super_admin' ? 'Approved' : null,
+        status_param: overMax ? OvertimeStatus.PENDING_VP_APPROVAL :
+                      (user?.role === UserRole.SUPER_ADMIN ? OvertimeStatus.APPROVED : 
+                       user?.role === UserRole.SUPERINTENDENT ? OvertimeStatus.PENDING_DH_APPROVAL : OvertimeStatus.PENDING),
+        approver_id_param: user?.role === UserRole.SUPER_ADMIN ? user?.id : null,
+        approver_name_param: user?.role === UserRole.SUPER_ADMIN ? (user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim()) : null,
+        approver_comment_param: user?.role === UserRole.SUPER_ADMIN ? 'Approved' : null,
         // FIXED: Pass only ONE shift source - prioritize assigned shift over dropdown
         shift_assignment_id_param: shiftAssignmentId || null,
         shift_id_param: shiftAssignmentId ? null : (selectedShiftData?.id || null)
@@ -686,8 +687,8 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
         removeOvertimeRequestFromState(newRequest.id);
         
         // Handle structured errors from the RPC function
-        if (rpcData && rpcData.error) {
-          setError(`${rpcData.error}${rpcData.details ? ` - ${rpcData.details}` : ''}`);
+        if (rpcData && (rpcData as any).error) {
+          setError(`${(rpcData as any).error}${(rpcData as any).details ? ` - ${(rpcData as any).details}` : ''}`);
         } else {
           setError(`Failed to submit overtime request: ${rpcError.message}`);
         }
@@ -695,16 +696,16 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
       }
 
       // Check if RPC returned an error object
-      if (rpcData && rpcData.error) {
+      if (rpcData && (rpcData as any).error) {
         // ✅ NEW: Rollback local state on RPC error
         removeOvertimeRequestFromState(newRequest.id);
-        setError(`${rpcData.error}${rpcData.details ? ` - ${rpcData.details}` : ''}`);
+        setError(`${(rpcData as any).error}${(rpcData as any).details ? ` - ${(rpcData as any).details}` : ''}`);
         return;
       }
       
       // ✅ NEW: Update the request with real ID from RPC response
-      if (rpcData && rpcData.id) {
-        const updatedRequest = { ...newRequest, id: rpcData.id };
+      if (rpcData && (rpcData as any).id) {
+        const updatedRequest = { ...newRequest, id: (rpcData as any).id };
         updateOvertimeRequestInState(updatedRequest);
       }
 
@@ -719,8 +720,8 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
       // Move all heavy operations to happen after modal closes for better UX
       setTimeout(() => {
         // Show success message with break deduction details if applicable
-        if (rpcData && rpcData.break_deducted) {
-          sonnerToast(`Overtime request submitted successfully! Break time of ${rpcData.break_hours_applied}h was deducted. Final hours: ${rpcData.hours_final}h`);
+        if (rpcData && (rpcData as any).break_deducted) {
+          sonnerToast(`Overtime request submitted successfully! Break time of ${(rpcData as any).break_hours_applied}h was deducted. Final hours: ${(rpcData as any).hours_final}h`);
         } else {
           sonnerToast("Overtime request submitted successfully");
         }
@@ -728,7 +729,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
         // Warning for threshold exceeded
         if (overMax) {
           sonnerToast(
-              user?.role !== 'super_admin' 
+              user?.role !== UserRole.SUPER_ADMIN 
                 ? 'VP Approval Required - Exceeds threshold' 
                 : 'Auto-approved (Super Admin)'
           );

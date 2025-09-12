@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { EmployeeShiftInfo } from '../EmployeeShiftInfo';
 import { useEmployeeShiftData } from '@/hooks/useEmployeeShiftData';
 import { DayTimeDeduction } from '@/types';
+import { DayNumber } from '@/types/enums';
 
 // Mock the hooks
 jest.mock('@/hooks/useEmployeeShiftData', () => ({
@@ -37,13 +38,13 @@ describe('EmployeeShiftInfo', () => {
       code: 'DAY',
       day_time_deduction: [
         {
-          day: 1,
+          day: DayNumber.SUNDAY,
           start_time: '09:00',
           end_time: '17:00',
           break_hrs: 1
         },
         {
-          day: 2,
+          day: DayNumber.MONDAY,
           start_time: '09:00',
           end_time: '17:00',
           break_hrs: 1
