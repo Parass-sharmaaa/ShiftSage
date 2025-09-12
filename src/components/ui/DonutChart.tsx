@@ -124,14 +124,14 @@ const DonutChart = ({
                         <tspan
                           x={viewBox.cx}
                           y={viewBox.cy}
-                          className="fill-foreground text-3xl font-bold"
+                          className="fill-foreground text-2xl font-bold"
                         >
                           {displayValue}
                         </tspan>
                         <tspan
                           x={viewBox.cx}
-                          y={(viewBox.cy || 0) + 24}
-                          className="fill-muted-foreground text-sm"
+                          y={(viewBox.cy || 0) + 20}
+                          className="fill-muted-foreground text-xs"
                         >
                           {centerLabelSubtext}
                         </tspan>
@@ -148,12 +148,17 @@ const DonutChart = ({
               content={({ payload }) => {
                 if (!payload?.length) return null
                 
+                // Limit to 10 items, show remaining count
+                const maxItems = 10
+                const visibleItems = payload.slice(0, maxItems)
+                const remainingCount = payload.length - maxItems
+                
                 return (
                   <div
                     className={`flex items-center justify-center ${legendGap} flex-wrap px-2 overflow-hidden`}
                     style={{ maxHeight: legendHeight }}
                   >
-                    {payload.map((item, index) => {
+                    {visibleItems.map((item, index) => {
                       // Access the name from the data entry
                       const dataEntry = data.find(d => d.fill === item.color)
                       const itemName = dataEntry?.name || item.value || `Item ${index + 1}`
@@ -177,6 +182,14 @@ const DonutChart = ({
                         </div>
                       )
                     })}
+                    {remainingCount > 0 && (
+                      <div className="flex items-center gap-1.5">
+                        <div className="h-2 w-2 shrink-0 rounded-[2px] bg-muted-foreground/30" />
+                        <span className={`${legendTextSize} text-muted-foreground/70 leading-tight`}>
+                          +{remainingCount} more
+                        </span>
+                      </div>
+                    )}
                   </div>
                 )
               }}

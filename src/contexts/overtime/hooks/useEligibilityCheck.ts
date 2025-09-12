@@ -1,6 +1,7 @@
 import { OvertimeRequest } from '@/types'
 import { supabase } from '@/integrations/supabase/client'
 import { toast } from 'sonner'
+import { OvertimeStatus } from '@/types/enums'
 
 /**
  * Hook for checking employee overtime eligibility
@@ -28,8 +29,8 @@ export const useEligibilityCheck = (overtimeRequests: OvertimeRequest[]) => {
           throw error;
         }
         
-        if (data && data[0]?.max_overtime_hours) {
-          maxOvertime = data[0].max_overtime_hours;
+        if (data && data[0] && 'max_overtime_hours' in data[0]) {
+          maxOvertime = (data[0] as any).max_overtime_hours;
         }
       } catch {
         // Continue with default maxOvertime
@@ -41,7 +42,7 @@ export const useEligibilityCheck = (overtimeRequests: OvertimeRequest[]) => {
       const currentYear = now.getFullYear();
       
       const currentEmployeeRequests = overtimeRequests.filter(req => 
-        req.employeeId === employeeId && req.status === 'approved'
+        req.employeeId === employeeId && req.status === OvertimeStatus.APPROVED
       );
       
       const monthlyHours = currentEmployeeRequests.reduce((total, req) => {

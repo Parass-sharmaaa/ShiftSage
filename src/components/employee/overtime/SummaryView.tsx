@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OvertimeRequest } from "@/types/supabase-types"
+import { OvertimeStatus } from "@/types/enums"
 
 
 // Define props for SummaryView
@@ -106,7 +107,7 @@ export function SummaryView({ employeeId, startDate, endDate, searchQuery }: Sum
       return { totalHours: 0, approvedHours: 0, approvalRate: 0 };
     }
     
-    const approvedRequests = filteredHistory.filter(req => req.status === 'approved');
+    const approvedRequests = filteredHistory.filter(req => req.status === OvertimeStatus.APPROVED);
     const totalHours = filteredHistory.reduce((sum, req) => sum + (req.hours || 0), 0);
     const approvedHours = approvedRequests.reduce((sum, req) => sum + (req.hours || 0), 0);
     const approvalRate = filteredHistory.length > 0 

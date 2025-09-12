@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { OvertimeRequest, OvertimeRequestInsert, OvertimeRequestUpdate } from '@/types/supabase-types'
+import { OvertimeStatus } from '@/types/enums';
 ;
 
 // We don't need to extend OvertimeRequest since it already has all the fields we need
@@ -19,7 +20,7 @@ export async function fetchEmployeeOvertimeHours(employeeId: string) {
 export async function submitOvertimeRequest(request: OvertimeRequestInsert) {
   const { data, error } = await supabase
     .from('overtime_requests')
-    .insert(request)
+    .insert(request as any)
     .select()
     .single();
 
@@ -28,7 +29,7 @@ export async function submitOvertimeRequest(request: OvertimeRequestInsert) {
 }
 
 export async function updateOvertimeRequest(id: string, updates: OvertimeRequestUpdate) {
-  const { data, error } = await supabase
+  const { data, error } = await (supabase as any)
     .from('overtime_requests')
     .update(updates)
     .eq('id', id)
@@ -55,7 +56,7 @@ export async function addOvertimeHours(record: OvertimeHourRecord) {
     const userId = sessionData.session?.user.id;
     
     // Default to 'pending' status if not provided
-    const status = record.status || 'pending';
+    const status = record.status || OvertimeStatus.PENDING;
     
     const { data, error } = await supabase
       .from('overtime_requests')
@@ -65,7 +66,7 @@ export async function addOvertimeHours(record: OvertimeHourRecord) {
         submitted_at: new Date().toISOString(),
         // Store the current user as approver_id if they are submitting for someone else
         approver_id: record.employee_id !== userId ? userId : null
-      })
+      } as any)
       .select() as { data: OvertimeRequest[] | null, error: unknown };
       
     if (error) throw error;
@@ -78,10 +79,10 @@ export async function addOvertimeHours(record: OvertimeHourRecord) {
 
 export async function approveOvertimeHours(id: string, approverId?: string, approverName?: string) {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from('overtime_requests')
       .update({
-        status: 'approved',
+        status: OvertimeStatus.APPROVED,
         updated_at: new Date().toISOString(),
         approver_id: approverId,
         approver_name: approverName
@@ -99,10 +100,10 @@ export async function approveOvertimeHours(id: string, approverId?: string, appr
 
 export async function rejectOvertimeHours(id: string, approverId?: string, approverName?: string, reason?: string) {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from('overtime_requests')
       .update({
-        status: 'rejected',
+        status: OvertimeStatus.REJECTED,
         updated_at: new Date().toISOString(),
         approver_id: approverId,
         approver_name: approverName,
@@ -125,7 +126,7 @@ export async function calculateTotalOvertimeHours(employeeId: string, startDate?
       .from('overtime_requests')
       .select('hours')
       .eq('employee_id', employeeId)
-      .eq('status', 'approved'); // Only count approved overtime
+      .eq('status', OvertimeStatus.APPROVED); // Only count approved overtime
       
     if (startDate) {
       query = query.gte('date', startDate);
@@ -139,7 +140,7 @@ export async function calculateTotalOvertimeHours(employeeId: string, startDate?
     
     if (error) throw error;
     
-    const totalHours = Array.isArray(data) ? data.reduce((sum, record) => sum + parseFloat(record.hours.toString()), 0) : 0;
+    const totalHours = Array.isArray(data) ? data.reduce((sum, record: any) => sum + parseFloat(record.hours.toString()), 0) : 0;
     return totalHours;
   } catch {
     return 0;
@@ -159,11 +160,11 @@ export async function getApprovedOvertimeHoursForDate(employeeId: string, date: 
       .select('hours')
       .eq('employee_id', employeeId)
       .eq('date', date)
-      .eq('status', 'approved');
+      .eq('status', OvertimeStatus.APPROVED);
     
     if (error) throw error;
     
-    const totalHours = Array.isArray(data) ? data.reduce((sum, record) => sum + parseFloat(record.hours.toString()), 0) : 0;
+    const totalHours = Array.isArray(data) ? data.reduce((sum, record: any) => sum + parseFloat(record.hours.toString()), 0) : 0;
     return totalHours;
   } catch {
     return 0;

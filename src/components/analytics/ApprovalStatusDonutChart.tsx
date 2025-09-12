@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/card"
 import { PieChart } from "lucide-react"
 import { OvertimeRequest } from "@/types"
+import { OvertimeStatus } from "@/types/enums"
 import ExportButton from "@/components/ui/ExportButton"
 import DonutChart, { DonutChartData } from "@/components/ui/DonutChart"
 
@@ -39,8 +40,20 @@ const ApprovalStatusDonutChart = forwardRef<ApprovalStatusDonutChartHandle, Appr
     if (!requests?.length) return [];
 
     const statusCounts = requests.reduce((acc, request) => {
-      const status = request.status === 'approved' ? 'Approved' : 
-                   request.status === 'rejected' ? 'Rejected' : 'Pending';
+      let status: string;
+      if (request.status === OvertimeStatus.APPROVED) {
+        status = 'Approved';
+      } else if (request.status === OvertimeStatus.REJECTED) {
+        status = 'Rejected';
+      } else if (request.status === OvertimeStatus.PENDING || 
+                 request.status === OvertimeStatus.PENDING_VP_APPROVAL ||
+                 request.status === OvertimeStatus.PENDING_DH_APPROVAL ||
+                 request.status === OvertimeStatus.PENDING_PM_APPROVAL) {
+        status = 'Pending';
+      } else {
+        // Handle any other statuses (like cancelled) as 'Other'
+        status = 'Other';
+      }
       acc[status] = (acc[status] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
@@ -64,13 +77,14 @@ const ApprovalStatusDonutChart = forwardRef<ApprovalStatusDonutChartHandle, Appr
       const colorMap = {
         'Approved': 'hsl(var(--chart-2))', // Green
         'Rejected': 'hsl(var(--chart-1))', // Red
-        'Pending': 'hsl(var(--chart-3))'   // Orange
+        'Pending': 'hsl(var(--chart-3))',  // Orange
+        'Other': 'hsl(var(--chart-4))'     // Gray
       };
       
       return {
         name: item.name,
         value: item.value,
-        fill: colorMap[item.name as keyof typeof colorMap] || 'hsl(var(--chart-4))'
+        fill: colorMap[item.name as keyof typeof colorMap] || 'hsl(var(--chart-5))'
       };
     });
   }, [statusData]);
@@ -87,7 +101,8 @@ const ApprovalStatusDonutChart = forwardRef<ApprovalStatusDonutChartHandle, Appr
       const colorMap = {
         'Approved': 'hsl(var(--chart-2))', // Green
         'Rejected': 'hsl(var(--chart-1))', // Red
-        'Pending': 'hsl(var(--chart-3))'   // Orange
+        'Pending': 'hsl(var(--chart-3))',  // Orange
+        'Other': 'hsl(var(--chart-4))'     // Gray
       };
       
       config[item.name] = {
@@ -102,7 +117,7 @@ const ApprovalStatusDonutChart = forwardRef<ApprovalStatusDonutChartHandle, Appr
   // Calculate approval rate for center label
   const approvalRate = useMemo(() => {
     if (!requests?.length) return 0;
-    const approvedCount = requests.filter(req => req.status === 'approved').length;
+    const approvedCount = requests.filter(req => req.status === OvertimeStatus.APPROVED).length;
     return ((approvedCount / requests.length) * 100).toFixed(1);
   }, [requests]);
 
@@ -166,7 +181,7 @@ const ApprovalStatusDonutChart = forwardRef<ApprovalStatusDonutChartHandle, Appr
   }
 
   return (
-    <Card className="shadow-md hover:shadow-lg transition-shadow duration-200 h-[400px] flex flex-col">
+    <Card className="shadow-md hover:shadow-lg transition-shadow duration-200 h-[450px] flex flex-col">
       <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0 border-b py-3 px-6">
         <CardTitle className="text-lg font-semibold text-left flex items-center">
           <PieChart className="w-4 h-4 mr-2 text-primary" />
@@ -205,6 +220,8 @@ const ApprovalStatusDonutChart = forwardRef<ApprovalStatusDonutChartHandle, Appr
               centerLabelSubtext="Approval Rate"
               formatValue={(value) => `${value} requests`}
               height={288}
+              innerRadius={80}
+              outerRadius={120}
               className="flex items-center justify-center"
             />
           )}

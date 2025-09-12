@@ -1,5 +1,6 @@
 import { Employee, DepartmentGroup, Shift, ShiftCategory } from '@/types/shifts';
 import { SHIFT_LABELS } from '@/constants/ui';
+import { StatIcon } from '@/types/enums';
 
 /**
  * Groups employees by department
@@ -90,10 +91,10 @@ export function formatBreakHours(breakHrs: number | null): string {
   const minutes = totalMinutes % 60;
   
   if (minutes === 0) {
-    return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+    return `${hours} ${hours === 1 ? 'hour' : StatIcon.HOURS}`;
   }
   
-  return `${hours} ${hours === 1 ? 'hour' : 'hours'} and ${minutes} minutes`;
+  return `${hours} ${hours === 1 ? 'hour' : StatIcon.HOURS} and ${minutes} minutes`;
 }
 
 /**

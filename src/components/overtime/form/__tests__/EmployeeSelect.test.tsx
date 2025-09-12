@@ -5,6 +5,7 @@ import { EmployeeSelect } from '../EmployeeSelect';
 // import { useSearchableInfiniteEmployees } from '@/hooks/useQueryHooks';
 import { User } from '@/types';
 import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
+import { UserRole } from '@/types/enums';
 
 describe('EmployeeSelect', () => {
   const mockEmployees = [
@@ -16,7 +17,7 @@ describe('EmployeeSelect', () => {
       email: 'john@example.com',
       employee_id: 'E001',
       department: 'Engineering',
-      role: 'employee',
+      role: UserRole.EMPLOYEE,
       position: 'Engineer',
       shift: 'day',
       status: EmployeeStatus.ACTIVE,

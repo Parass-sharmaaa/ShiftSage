@@ -9,6 +9,8 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import AnalyticsTabs from "./AnalyticsTabs";
 import ExportButton from "@/components/ui/ExportButton";
+import { StatIcon } from "@/types/enums";
+import { getMonthAbbreviation, getMonthName } from "@/constants/months";
 
 // Extended type for overtime requests with reason data
 interface OvertimeRequestWithReason extends OvertimeRequest {
@@ -78,14 +80,14 @@ const MonthlyOvertimeBarChart = forwardRef<MonthlyOvertimeBarChartHandle, Monthl
     },
     ref
   ) {
-  const [activeTabState, setActiveTabState] = useState<string>("hours");
+  const [activeTabState, setActiveTabState] = useState<string>(StatIcon.HOURS);
   const [hoveredBar, setHoveredBar] = useState<string | null>(null);
   
   // Use the forced activeTab if provided, otherwise use the state
   const activeTab = forcedActiveTab || activeTabState;
   
   const tabs = [
-    { id: "hours", label: "Hours" },
+    { id: StatIcon.HOURS, label: "Hours" },
     { id: "reason", label: "Reason" }
   ];
 
@@ -111,8 +113,9 @@ const MonthlyOvertimeBarChart = forwardRef<MonthlyOvertimeBarChartHandle, Monthl
     for (let i = 11; i >= 0; i--) {
       const date = new Date();
       date.setMonth(today.getMonth() - i);
-      const monthShort = date.toLocaleString('default', { month: 'short' });
-      const monthFull = date.toLocaleString('default', { month: 'long', year: 'numeric' });
+      const monthIndex = date.getMonth();
+      const monthShort = getMonthAbbreviation(monthIndex);
+      const monthFull = `${getMonthName(monthIndex)} ${date.getFullYear()}`;
       months.push(monthShort);
       fullMonths.push(monthFull);
     }
@@ -139,7 +142,7 @@ const MonthlyOvertimeBarChart = forwardRef<MonthlyOvertimeBarChartHandle, Monthl
       const date = new Date(dateField);
         if (isNaN(date.getTime())) return; // Skip invalid dates
       
-      const monthKey = date.toLocaleString('default', { month: 'short' });
+      const monthKey = getMonthAbbreviation(date.getMonth());
       
       // Only process if the month is in our 12-month window
       if (monthlyHours[monthKey]) {
@@ -178,7 +181,7 @@ const MonthlyOvertimeBarChart = forwardRef<MonthlyOvertimeBarChartHandle, Monthl
   const handleDownload = () => {
     try {
       // Create CSV content based on active tab
-      if (activeTab === "hours") {
+      if (activeTab === StatIcon.HOURS) {
         const headers = ['Month', 'Hours'];
         const csvContent = [
           headers.join(','),
@@ -421,7 +424,7 @@ const MonthlyOvertimeBarChart = forwardRef<MonthlyOvertimeBarChartHandle, Monthl
           </div>
         ) : (
           <>
-      {activeTab === "hours" && renderHoursChart()}
+      {activeTab === StatIcon.HOURS && renderHoursChart()}
       {activeTab === "reason" && renderReasonChart()}
           </>
         )}
@@ -442,15 +445,15 @@ const MonthlyOvertimeBarChart = forwardRef<MonthlyOvertimeBarChartHandle, Monthl
           {title}
         </CardTitle>
         <div className="flex items-center gap-2 ml-auto">
-          <ExportButton onClick={handleDownload} disabled={(activeTab === "hours" && !hasDataHours) || (activeTab === "reason" && !hasDataReason) || isLoading} />
+          <ExportButton onClick={handleDownload} disabled={(activeTab === StatIcon.HOURS && !hasDataHours) || (activeTab === "reason" && !hasDataReason) || isLoading} />
         </div>
       </CardHeader>
       <CardContent className="pt-0 pb-4">
         {chartContent}
       </CardContent>
-      {(activeTab === "hours" && peakMonth) || (activeTab === "reason" && hasDataReason) ? (
+      {(activeTab === StatIcon.HOURS && peakMonth) || (activeTab === "reason" && hasDataReason) ? (
         <CardFooter className="flex-col items-start gap-2 text-sm">
-          {activeTab === "hours" && peakMonth && (
+          {activeTab === StatIcon.HOURS && peakMonth && (
             <div className="flex gap-2 font-medium leading-none">
               {peakMonth.month} has the highest overtime ({peakMonth.hours}h)
               <TrendingUp className="h-4 w-4" />
@@ -463,7 +466,7 @@ const MonthlyOvertimeBarChart = forwardRef<MonthlyOvertimeBarChartHandle, Monthl
             </div>
           )}
           <div className="leading-none text-muted-foreground">
-            {activeTab === "hours" 
+            {activeTab === StatIcon.HOURS 
               ? `Total of ${totalHours} overtime hours recorded`
               : `Showing top ${chartDataReason.length} overtime reasons`
             }

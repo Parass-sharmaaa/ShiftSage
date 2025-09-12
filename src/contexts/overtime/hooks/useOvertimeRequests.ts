@@ -1,6 +1,7 @@
 import { OvertimeRequest } from "@/types"
 import { toast } from "sonner"
 import { supabase } from "@/integrations/supabase/client"
+import { OvertimeStatus, UserRole, CompanySettingKey } from "@/types/enums"
 
 
 // Define a reason structure
@@ -35,23 +36,23 @@ export const useOvertimeRequests = (
       if (user.companyId) {
         const { data: companyData, error: companyError } = await supabase
           .from('companies')
-          .select('max_overtime_hours')
+          .select(CompanySettingKey.MAX_OVERTIME_HOURS)
           .eq('id', user.companyId)
           .maybeSingle()
         
-        if (!companyError && companyData && companyData.max_overtime_hours) {
-          maxOvertime = companyData.max_overtime_hours
+        if (!companyError && companyData && (companyData as any)[CompanySettingKey.MAX_OVERTIME_HOURS]) {
+          maxOvertime = (companyData as any)[CompanySettingKey.MAX_OVERTIME_HOURS]
         }
       } else {
         // If no company ID, get default from companies table
         const { data: companyData, error: companyError } = await supabase
           .from('companies')
-          .select('max_overtime_hours')
+          .select(CompanySettingKey.MAX_OVERTIME_HOURS)
           .limit(1)
           .maybeSingle()
         
-        if (!companyError && companyData && companyData.max_overtime_hours) {
-          maxOvertime = companyData.max_overtime_hours
+        if (!companyError && companyData && (companyData as any)[CompanySettingKey.MAX_OVERTIME_HOURS]) {
+          maxOvertime = (companyData as any)[CompanySettingKey.MAX_OVERTIME_HOURS]
         }
       }
       
@@ -67,7 +68,7 @@ export const useOvertimeRequests = (
         .from('overtime_requests')
         .select('hours, date')
         .eq('employee_id', employeeId)
-        .eq('status', 'approved')
+        .eq('status', OvertimeStatus.APPROVED)
       
       if (requestsError) {
         setError("Could not check existing overtime hours")
@@ -100,20 +101,20 @@ export const useOvertimeRequests = (
         start_time: request.startTime,
         end_time: request.endTime,
         justification: request.justification,
-        status: user.role === 'super_admin' ? 'approved' : 
-                (user.role === 'superintendent' ? 
-                  (vpApprovalRequired ? 'pending_vp_approval' : 'pending_dh_approval') : 'pending'),
+        status: user.role === UserRole.SUPER_ADMIN ? OvertimeStatus.APPROVED : 
+                (user.role === UserRole.SUPERINTENDENT ? 
+                  (vpApprovalRequired ? OvertimeStatus.PENDING_VP_APPROVAL : OvertimeStatus.PENDING_DH_APPROVAL) : OvertimeStatus.PENDING),
         submitted_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         vp_approval_required: vpApprovalRequired,
         created_by_id: user.id,
         created_by_name: user.name || 'Unknown',
-        created_by_role: user.role || 'employee'
+        created_by_role: user.role || UserRole.EMPLOYEE
       }
       
       const { data, error } = await supabase
         .from('overtime_requests')
-        .insert(requestData)
+        .insert(requestData as any)
         .select()
       
       if (error) {
@@ -127,17 +128,17 @@ export const useOvertimeRequests = (
       }
       
       const newRequest = {
-        ...data[0],
-        employeeId: data[0].employee_id,
-        employeeName: data[0].employee_name,
-        startTime: data[0].start_time,
-        endTime: data[0].end_time,
-        submittedAt: data[0].submitted_at,
-        updatedAt: data[0].updated_at,
-        vpApprovalRequired: data[0].vp_approval_required,
-        created_by_id: data[0].created_by_id,
-        created_by_name: data[0].created_by_name,
-        created_by_role: data[0].created_by_role
+        ...(data[0] as any),
+        employeeId: (data[0] as any).employee_id,
+        employeeName: (data[0] as any).employee_name,
+        startTime: (data[0] as any).start_time,
+        endTime: (data[0] as any).end_time,
+        submittedAt: (data[0] as any).submitted_at,
+        updatedAt: (data[0] as any).updated_at,
+        vpApprovalRequired: (data[0] as any).vp_approval_required,
+        created_by_id: (data[0] as any).created_by_id,
+        created_by_name: (data[0] as any).created_by_name,
+        created_by_role: (data[0] as any).created_by_role
       }
       
       setOvertimeRequests(prevRequests => [newRequest, ...prevRequests])
@@ -160,23 +161,23 @@ export const useOvertimeRequests = (
       if (user && user.companyId) {
         const { data: companyData, error: companyError } = await supabase
           .from('companies')
-          .select('max_overtime_hours')
+          .select(CompanySettingKey.MAX_OVERTIME_HOURS)
           .eq('id', user.companyId)
           .maybeSingle()
         
-        if (!companyError && companyData && companyData.max_overtime_hours) {
-          maxOvertime = companyData.max_overtime_hours
+        if (!companyError && companyData && (companyData as any)[CompanySettingKey.MAX_OVERTIME_HOURS]) {
+          maxOvertime = (companyData as any)[CompanySettingKey.MAX_OVERTIME_HOURS]
         }
       } else {
         // If no company ID, get default from companies table
         const { data: companyData, error: companyError } = await supabase
           .from('companies')
-          .select('max_overtime_hours')
+          .select(CompanySettingKey.MAX_OVERTIME_HOURS)
           .limit(1)
           .maybeSingle()
         
-        if (!companyError && companyData && companyData.max_overtime_hours) {
-          maxOvertime = companyData.max_overtime_hours
+        if (!companyError && companyData && (companyData as any)[CompanySettingKey.MAX_OVERTIME_HOURS]) {
+          maxOvertime = (companyData as any)[CompanySettingKey.MAX_OVERTIME_HOURS]
         }
       }
       
@@ -189,7 +190,7 @@ export const useOvertimeRequests = (
         .from('overtime_requests')
         .select('hours, date')
         .eq('employee_id', employeeId)
-        .eq('status', 'approved')
+        .eq('status', OvertimeStatus.APPROVED)
       
       if (requestsError) {
         throw new Error("Could not check existing overtime hours")
@@ -254,7 +255,7 @@ export const useOvertimeRequests = (
 
       // Filter based on user role and department
       // For department_head, superintendent, and plant_manager roles, filter by their assigned departments
-      if ((user.role === 'department_head' || user.role === 'superintendent' || user.role === 'plant_manager') && 
+      if ((user.role === UserRole.DEPARTMENT_HEAD || user.role === UserRole.SUPERINTENDENT || user.role === UserRole.PLANT_MANAGER) && 
           user.department && user.department.length > 0) {
         // Assuming 'overtime_requests.department' is a single text field,
         // and we want to fetch requests where this field is one of the user's departments.
@@ -273,7 +274,7 @@ export const useOvertimeRequests = (
       }
 
       // Transform the data to match our frontend model
-      const transformedRequests = data.map(request => {
+      const transformedRequests = data.map((request: any) => {
         return {
           ...request,
           employeeId: request.employee_id,

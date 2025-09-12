@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/auth';
 import { toast } from 'sonner';
 import { UserRole } from '@/types';
+import { UserRole as UserRoleEnum } from '@/types/enums';
 import { adminPasswordResetService } from '@/services/adminPasswordResetService';
 import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
 
@@ -12,7 +13,7 @@ export interface SystemUser extends Record<string, unknown> {
   name: string;
   email: string;
   role: UserRole;
-  department: string;
+  department: string | string[];
   position: string;
   status: string;
   company_id?: string;
@@ -49,12 +50,11 @@ export function useUserManagement() {
       
       if (error) throw error;
       
-      const transformedUsers: SystemUser[] = (data || []).map(profile => {
-        // Only department heads should have specific departments assigned
-        const isDepartmentHead = profile.role === "department_head";
-        const userDepartment = isDepartmentHead 
-          ? (Array.isArray(profile.department) ? profile.department.join(', ') : (profile.department || ''))
-          : '';
+      const transformedUsers: SystemUser[] = (data || []).map((profile: any) => {
+        // Keep department as array for multi-select compatibility
+        const userDepartment = Array.isArray(profile.department) 
+          ? profile.department 
+          : (profile.department ? [profile.department] : []);
 
         return {
           id: profile.id,
@@ -122,21 +122,24 @@ export function useUserManagement() {
   const saveEditedUser = async (updatedUser: SystemUser) => {
     try {
       
-      // Only assign department if the user is a department head
-      const isDepartmentHead = updatedUser.role === 'department_head';
-      const assignedDepartment = isDepartmentHead ? updatedUser.department : '';
+      // Handle department array for database storage
+      const departmentArray = Array.isArray(updatedUser.department) 
+        ? updatedUser.department 
+        : (updatedUser.department ? [updatedUser.department] : []);
       
-      const { error } = await supabase
+      const updateData = {
+        name: updatedUser.name,
+        email: updatedUser.email,
+        role: updatedUser.role,
+        department: departmentArray,
+        position: updatedUser.position,
+        status: updatedUser.status,
+        updated_at: new Date().toISOString()
+      };
+      
+      const { error } = await (supabase as any)
         .from('profiles')
-        .update({
-          name: updatedUser.name,
-          email: updatedUser.email,
-          role: updatedUser.role,
-          department: assignedDepartment,
-          position: updatedUser.position,
-          status: updatedUser.status,
-          updated_at: new Date().toISOString()
-        })
+        .update(updateData)
         .eq('id', updatedUser.id);
       
       if (error) throw error;
@@ -155,19 +158,21 @@ export function useUserManagement() {
       
       // Check if the user is a department head
       const user = users.find(u => u.id === userId);
-      if (!user || user.role !== 'department_head') {
+      if (!user || user.role !== UserRoleEnum.DEPARTMENT_HEAD) {
         toast.error('Only department heads can have departments assigned');
         return;
       }
       
       const displayDepartment = newDepartment === "" ? "Unassigned" : newDepartment;
       
-      const { error } = await supabase
+      const updateData = { 
+        department: newDepartment,
+        updated_at: new Date().toISOString()
+      };
+      
+      const { error } = await (supabase as any)
         .from('profiles')
-        .update({ 
-          department: newDepartment,
-          updated_at: new Date().toISOString()
-        })
+        .update(updateData)
         .eq('id', userId);
         
       if (error) throw error;
@@ -183,12 +188,14 @@ export function useUserManagement() {
   const saveStatusChange = async (userId: string, newStatus: string) => {
     try {
       
-      const { error } = await supabase
+      const updateData = { 
+        status: newStatus,
+        updated_at: new Date().toISOString()
+      };
+      
+      const { error } = await (supabase as any)
         .from('profiles')
-        .update({ 
-          status: newStatus,
-          updated_at: new Date().toISOString()
-        })
+        .update(updateData)
         .eq('id', userId)
         .select('*');
         

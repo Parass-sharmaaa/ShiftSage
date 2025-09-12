@@ -3,12 +3,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { MultiSelect, MultiSelectOption } from '@/components/ui/multi-select';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
 import { SystemUser } from '@/pages/user/hooks/useUserManagement';
 import { UserRole } from '@/types';
+import { UserRole as UserRoleEnum } from '@/types/enums';
 
 const statuses = [
   EmployeeStatus.ACTIVE,
@@ -17,10 +19,10 @@ const statuses = [
 ];
 
 const roles = [
-  { value: 'department_head', label: 'Department Head' },
-  { value: 'plant_manager', label: 'Plant Manager' },
-  { value: 'hr', label: 'HR' },
-  { value: 'super_admin', label: 'Super Admin' }
+  { value: UserRoleEnum.DEPARTMENT_HEAD, label: 'Department Head' },
+  { value: UserRoleEnum.PLANT_MANAGER, label: 'Plant Manager' },
+  { value: UserRoleEnum.HR, label: 'HR' },
+  { value: UserRoleEnum.SUPER_ADMIN, label: 'Super Admin' }
 ];
 
 interface Department {
@@ -39,7 +41,7 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
     name: user.name,
     email: user.email,
     position: user.position,
-    department: user.department,
+    department: Array.isArray(user.department) ? user.department : (user.department ? [user.department] : []),
     status: user.status || "active",
     role: user.role,
   });
@@ -52,7 +54,7 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
       name: user.name,
       email: user.email,
       position: user.position,
-      department: user.department,
+      department: Array.isArray(user.department) ? user.department : (user.department ? [user.department] : []),
       status: user.status || "active",
       role: user.role,
     });
@@ -70,14 +72,6 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
         if (error) throw error;
         const fetchedDepartments = data || [];
         setDepartments(fetchedDepartments);
-        
-        // If user.department is an ID, find the corresponding name
-        const currentDept = fetchedDepartments.find(d => d.id === user.department || d.name === user.department);
-        if (currentDept) {
-          setFormData(prev => ({ ...prev, department: currentDept.name }));
-        } else {
-          setFormData(prev => ({ ...prev, department: user.department }));
-        }
       } catch {
         toast.error('Failed to load departments');
       } finally {
@@ -86,6 +80,20 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
     };
     fetchDepartments();
   }, [user.department]);
+
+  // Re-initialize form data when departments are loaded and user is a department head
+  useEffect(() => {
+    if (departments.length > 0 && user.role === UserRoleEnum.DEPARTMENT_HEAD) {
+      const userDepartments = Array.isArray(user.department) 
+        ? user.department 
+        : (user.department ? [user.department] : []);
+      
+      setFormData(prev => ({
+        ...prev,
+        department: userDepartments
+      }));
+    }
+  }, [departments, user.department, user.role]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
@@ -106,8 +114,8 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
         };
         
         // If role is changed to something other than department_head, clear department
-        if (name === 'role' && value !== 'department_head') {
-          newData.department = '';
+        if (name === 'role' && value !== UserRoleEnum.DEPARTMENT_HEAD) {
+          newData.department = [];
         }
         
         return newData;
@@ -115,17 +123,21 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
     }
   }
 
-  const handleSubmit = () => {
-    // Find department ID corresponding to the name in formData
-    const departmentObj = departments.find(d => d.name === formData.department);
-    const departmentValueToSend = departmentObj ? departmentObj.id : formData.department;
+  const handleDepartmentChange = (selectedDepartments: string[]) => {
+    setFormData(prev => ({
+      ...prev,
+      department: selectedDepartments
+    }));
+  }
 
+  const handleSubmit = () => {
+    // Convert department names to department names (keep as array for multi-select)
     const updatedUser: SystemUser = {
       ...user,
       name: formData.name,
       email: formData.email,
       position: formData.position,
-      department: departmentValueToSend,
+      department: formData.department, // Already an array of department names
       status: formData.status,
       role: formData.role as UserRole,
     };
@@ -135,10 +147,6 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold">Edit User</h2>
-        <p className="text-muted-foreground">Update user information and settings</p>
-      </div>
       
       {/* Avatar and basic info section */}
       <div className="flex items-center space-x-4 p-4 border rounded-lg">
@@ -207,30 +215,21 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
           </Select>
         </div>
 
-        {formData.role === 'department_head' && (
+        {formData.role === UserRoleEnum.DEPARTMENT_HEAD && (
           <div className="space-y-2">
-            <Label htmlFor="department">Department</Label>
-            <Select 
-              value={formData.department || ""} 
-              onValueChange={(value) => handleSelectChange('department', value)}
+            <Label htmlFor="department">Departments</Label>
+            <MultiSelect
+              options={departments.map(dept => ({ label: dept.name, value: dept.name }))}
+              selected={formData.department}
+              onChange={handleDepartmentChange}
+              placeholder={isLoadingDepartments ? "Loading..." : "Select departments..."}
               disabled={isLoadingDepartments}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={isLoadingDepartments ? "Loading..." : "Select department"} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="">Unassigned</SelectItem>
-                {departments.map((dept) => (
-                  <SelectItem key={dept.id} value={dept.name}>
-                    {dept.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              maxDisplay={2}
+            />
           </div>
         )}
 
-        {formData.role !== 'department_head' && (
+        {formData.role !== UserRoleEnum.DEPARTMENT_HEAD && (
           <div className="space-y-2">
             <Label>Department Access</Label>
             <div className="flex items-center h-10 px-3 py-2 border border-input bg-muted rounded-md text-sm text-muted-foreground">

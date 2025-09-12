@@ -1,77 +1,58 @@
 import { supabase } from "@/integrations/supabase/client";
 import { UserProfile, UserRole } from "@/types";
+import { UserRole as UserRoleEnum } from "@/types/enums";
 import { EmployeeStatus, ResidencyType, WorkerType } from '@/contexts/employees/EmployeesContext';
 import { User as SupabaseUser } from "@supabase/supabase-js";
 import { toast } from "sonner";
+import { profileService } from '@/services/profileService';
 
 export const useProfileFetching = (logout: () => Promise<void>) => {
   const fetchUserProfile = async (supabaseUser: SupabaseUser) => {
     try {
       // Use the get_profile_by_id RPC function to avoid RLS recursion
+      // @ts-expect-error - Supabase type inference issue
       const { data: initialRpcData, error } = await supabase.rpc('get_profile_by_id', {
         user_id: supabaseUser.id
-      });
-      let rpcData = initialRpcData;
+      } as any);
+      let rpcData = initialRpcData as any;
       
       if (error || !rpcData || rpcData.length === 0) {
         // For newly invited users, try calling ensure-profile to create the profile
         console.log('Profile not found, attempting to create it via ensure-profile...');
         
         try {
-          const { data: { session } } = await supabase.auth.getSession();
-          if (session?.access_token) {
-            // Try to get the Supabase URL for the edge function
-            const supabaseUrl = (globalThis as any).import?.meta?.env?.VITE_SUPABASE_URL;
-            const projectId = supabaseUrl?.match(/https:\/\/([^.]+)\.supabase\.co/)?.[1];
+          // ✅ Use the centralized profile service
+          const result = await profileService.ensureProfile();
+          
+          if (result.success) {
+            console.log('Profile created successfully, retrying fetch...');
+            // Small delay to ensure profile is created
+            await new Promise(resolve => setTimeout(resolve, 500));
             
-            if (projectId) {
-              const functionUrl = `https://${projectId}.functions.supabase.co/ensure-profile`;
-              
-              const response = await fetch(functionUrl, {
-                method: 'POST',
-                headers: {
-                  'Authorization': `Bearer ${session.access_token}`,
-                  'Content-Type': 'application/json'
-                }
-              });
-              
-              if (response.ok) {
-                console.log('Profile created successfully, retrying fetch...');
-                // Small delay to ensure profile is created
-                await new Promise(resolve => setTimeout(resolve, 500));
-                
-                // Retry the profile fetch
-                const { data: retryRpcData, error: retryError } = await supabase.rpc('get_profile_by_id', {
-                  user_id: supabaseUser.id
-                });
-                
-                if (!retryError && retryRpcData && retryRpcData.length > 0) {
-                  // Continue with profile processing below
-                  rpcData = retryRpcData;
-                  console.log('Profile fetch successful after creation');
-                } else {
-                  console.error('Profile creation succeeded but fetch still failed');
-                  toast.error('Profile setup incomplete. Please refresh the page or contact support.');
-                  return null; // Don't logout, just return null to allow retry
-                }
-              } else {
-                const errorText = await response.text();
-                console.error('Profile creation failed:', errorText);
-                toast.error('Profile setup failed. Please refresh the page or contact support.');
-                return null; // Don't logout, just return null to allow retry
-              }
+            // Retry the profile fetch
+            // @ts-expect-error - Supabase type inference issue
+            const { data: retryRpcData, error: retryError } = await supabase.rpc('get_profile_by_id', {
+              user_id: supabaseUser.id
+            } as any);
+            
+            if (!retryError && retryRpcData && (retryRpcData as any).length > 0) {
+              // Continue with profile processing below
+              rpcData = retryRpcData;
+              console.log('Profile fetch successful after creation');
             } else {
-              console.error('Could not determine Supabase project ID');
-              toast.error('Configuration error. Please contact support.');
-              await logout();
-              return null;
+              console.error('Profile creation succeeded but fetch still failed');
+              toast.error('Profile setup incomplete. Please refresh the page or contact support.');
+              return null; // Don't logout, just return null to allow retry
             }
           } else {
-            console.error('No valid session found');
-            toast.error('Authentication session not found. Please log in again.');
-        await logout();
-        return null;
-          }
+            console.error('Profile creation failed:', result.error);
+            // Log more details for debugging
+            if (result.error) {
+                console.error('Error message:', result.error);
+              }
+              toast.error('Profile setup failed. Please refresh the page or contact support.');
+              return null; // Don't logout, just return null to allow retry
+            }
         } catch (error) {
           console.error('Error creating profile:', error);
           // For invited users who might have temporary network issues, don't logout immediately
@@ -82,15 +63,16 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
       
       
       // Since we have the profile basics from the RPC, now get company information
-      const userRole = (rpcData[0].role as UserRole) || 'employee';
+      const userRole = ((rpcData as any)[0].role as UserRole) || UserRoleEnum.EMPLOYEE;
       let companyId = null;
       let companyName = null;
       
       try {
         // Use the get_user_company_id function to get company ID
-        const { data: companyIdData } = await supabase.rpc('get_user_company_id', {
+        // @ts-expect-error - Supabase type inference issue
+        const { data: companyIdData } = await (supabase.rpc('get_user_company_id', {
           user_id: supabaseUser.id
-        });
+        } as any) as any);
         
         if (companyIdData) {
           companyId = companyIdData;
@@ -104,7 +86,7 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
               .single();
               
             if (companyData) {
-              companyName = companyData.name;
+              companyName = (companyData as any).name;
             }
           }
         }
@@ -121,9 +103,9 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
         
       // Create the profile with core data plus any additional details
       const userProfile: UserProfile = {
-        id: rpcData[0].id,
-        email: rpcData[0].email,
-        name: rpcData[0].email.split('@')[0], // Default fallback
+        id: (rpcData as any)[0].id,
+        email: (rpcData as any)[0].email,
+        name: (rpcData as any)[0].email.split('@')[0], // Default fallback
         firstName: '',
         lastName: '',
         role: userRole,
@@ -143,18 +125,18 @@ export const useProfileFetching = (logout: () => Promise<void>) => {
       
       // Update with profile details if available
       if (!profileDetailsError && profileDetails) {
-        userProfile.firstName = profileDetails.first_name || '';
-        userProfile.lastName = profileDetails.last_name || '';
-        userProfile.name = `${profileDetails.first_name || ''} ${profileDetails.last_name || ''}`.trim() || userProfile.name;
+        userProfile.firstName = (profileDetails as any).first_name || '';
+        userProfile.lastName = (profileDetails as any).last_name || '';
+        userProfile.name = `${(profileDetails as any).first_name || ''} ${(profileDetails as any).last_name || ''}`.trim() || userProfile.name;
         // Handle department as string
-        userProfile.department = profileDetails.department || '';
-        userProfile.position = profileDetails.position || '';
-        userProfile.shift = profileDetails.shift || '';
-        userProfile.avatar = profileDetails.avatar || '';
-        userProfile.isActive = profileDetails.is_active !== false;
-        userProfile.createdAt = profileDetails.created_at || userProfile.createdAt;
-        userProfile.updatedAt = profileDetails.updated_at || userProfile.updatedAt;
-        userProfile.workerType = profileDetails.worker_type || userProfile.workerType;
+        userProfile.department = (profileDetails as any).department || '';
+        userProfile.position = (profileDetails as any).position || '';
+        userProfile.shift = (profileDetails as any).shift || '';
+        userProfile.avatar = (profileDetails as any).avatar || '';
+        userProfile.isActive = (profileDetails as any).is_active !== false;
+        userProfile.createdAt = (profileDetails as any).created_at || userProfile.createdAt;
+        userProfile.updatedAt = (profileDetails as any).updated_at || userProfile.updatedAt;
+        userProfile.workerType = (profileDetails as any).worker_type || userProfile.workerType;
       }
       
       return userProfile;

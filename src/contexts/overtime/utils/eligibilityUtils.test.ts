@@ -1,6 +1,7 @@
 import { checkOvertimeMonthlyLimit } from './eligibilityUtils';
 import { User, OvertimeRequest } from '@/types';
 import { EmployeeStatus, ResidencyType } from '@/contexts/employees/EmployeesContext';
+import { OvertimeStatus, UserRole } from '@/types/enums';
 
 describe('checkOvertimeMonthlyLimit', () => {
   const currentDate = new Date('2023-05-15T12:00:00Z')
@@ -12,7 +13,7 @@ describe('checkOvertimeMonthlyLimit', () => {
     firstName: 'John',
     lastName: 'Doe',
     email: 'john@example.com',
-    role: 'employee',
+    role: UserRole.EMPLOYEE,
     department: 'Engineering',
     position: 'Developer',
     shift: 'Day',
@@ -21,7 +22,7 @@ describe('checkOvertimeMonthlyLimit', () => {
   }
   
   // Helper function to create test OvertimeRequest objects with required snake_case properties
-  const createTestRequest = (id: string, employeeId: string, date: string, hours: number, status: string = 'approved') => ({
+  const createTestRequest = (id: string, employeeId: string, date: string, hours: number, status: string = OvertimeStatus.APPROVED) => ({
     id,
     employeeId,
     employee_id: employeeId,
@@ -153,9 +154,9 @@ describe('checkOvertimeMonthlyLimit', () => {
       // Approved - counts
       createTestRequest('1', '1', '2023-05-10', 40),
       // Pending - ignored
-      createTestRequest('2', '1', '2023-05-12', 30, 'pending'),
+      createTestRequest('2', '1', '2023-05-12', 30, OvertimeStatus.PENDING),
       // Rejected - ignored
-      createTestRequest('3', '1', '2023-05-15', 25, 'rejected')
+      createTestRequest('3', '1', '2023-05-15', 25, OvertimeStatus.REJECTED)
     ]
     const requestedHours = 70
     
@@ -232,7 +233,7 @@ describe('checkOvertimeMonthlyLimit', () => {
       firstName: 'Jane',
       lastName: 'Smith',
       email: 'jane@example.com',
-      role: 'employee',
+      role: UserRole.EMPLOYEE,
       department: 'Engineering',
       position: 'Developer',
       shift: 'Day',
@@ -276,8 +277,8 @@ describe('checkOvertimeMonthlyLimit', () => {
 describe.skip('Overtime break deduction (Legacy - Moved to Database)', () => {
   it('should reduce the latest request by 0.75h if total reaches 8 hours or more', async () => {
     const requests = [
-      { hours: 4, status: 'approved' },
-      { hours: 4, status: 'pending' },
+      { hours: 4, status: OvertimeStatus.APPROVED },
+      { hours: 4, status: OvertimeStatus.PENDING },
     ];
     // Simulate logic: last request should be stored as 3.25
     const total = requests[0].hours + (requests[1].hours - 0.75);
@@ -286,8 +287,8 @@ describe.skip('Overtime break deduction (Legacy - Moved to Database)', () => {
 
   it('should allow more than 8 hours in a day with break deduction', async () => {
     const requests = [
-      { hours: 4, status: 'approved' },
-      { hours: 4, status: 'pending' },
+      { hours: 4, status: OvertimeStatus.APPROVED },
+      { hours: 4, status: OvertimeStatus.PENDING },
     ];
     // Try to add another 1 hour request
     const sum = requests[0].hours + requests[1].hours;
@@ -302,9 +303,9 @@ describe.skip('Overtime break deduction (Legacy - Moved to Database)', () => {
 
   it('should sum both approved and pending requests', async () => {
     const requests = [
-      { hours: 2, status: 'approved' },
-      { hours: 3, status: 'pending' },
-      { hours: 2.25, status: 'approved' },
+      { hours: 2, status: OvertimeStatus.APPROVED },
+      { hours: 3, status: OvertimeStatus.PENDING },
+      { hours: 2.25, status: OvertimeStatus.APPROVED },
     ];
     const sum = requests.reduce((acc, r) => acc + r.hours, 0);
     expect(sum).toBeCloseTo(7.25);

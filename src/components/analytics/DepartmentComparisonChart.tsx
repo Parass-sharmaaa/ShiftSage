@@ -8,6 +8,7 @@ import {
 import { PieChart } from "lucide-react"
 import { DepartmentComparison } from "@/types"
 import { useAuth } from "@/contexts/auth"
+import { UserRole as UserRoleEnum } from "@/types/enums"
 import ExportButton from "@/components/ui/ExportButton"
 import DonutChart, { DonutChartData } from "@/components/ui/DonutChart"
 
@@ -42,7 +43,7 @@ const DepartmentComparisonChart = forwardRef<DepartmentComparisonChartHandle, De
 
     // Filter departments based on user role
     let filteredData = data;
-    if (user?.role === "department_head" && user.department && Array.isArray(user.department)) {
+    if (user?.role === UserRoleEnum.DEPARTMENT_HEAD && user.department && Array.isArray(user.department)) {
       filteredData = data.filter(dept => user.department.includes(dept.department));
     }
 
@@ -142,7 +143,7 @@ const DepartmentComparisonChart = forwardRef<DepartmentComparisonChartHandle, De
   }
 
   return (
-    <Card className="shadow-md hover:shadow-lg transition-shadow duration-200 h-[400px] flex flex-col">
+    <Card className="shadow-md hover:shadow-lg transition-shadow duration-200 h-[450px] flex flex-col">
       <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0 border-b py-3 px-6">
         <CardTitle className="text-lg font-semibold text-left flex items-center">
           <PieChart className="w-4 h-4 mr-2 text-primary" />
@@ -181,6 +182,8 @@ const DepartmentComparisonChart = forwardRef<DepartmentComparisonChartHandle, De
               centerLabelSubtext="Total Hours"
               formatValue={(value) => `${value.toFixed(1)}h`}
               height={288}
+              innerRadius={80}
+              outerRadius={120}
               className="flex items-center justify-center"
             />
           )}

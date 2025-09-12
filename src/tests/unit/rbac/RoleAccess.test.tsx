@@ -5,6 +5,7 @@ import '@testing-library/jest-dom';
 import { AuthContext } from '@/contexts/auth/AuthContext.helpers';
 import { UserRole } from '@/types';
 import { createMockUserProfile, createMockAuthContext } from '@/tests/helpers/testUtils';
+import { UserRole as UserRoleEnum } from '@/types/enums';
 
 // Create a protected route component for testing
 interface ProtectedRouteProps {
@@ -66,11 +67,11 @@ describe('Role-Based Access Control', () => {
   };
 
   test('should allow access to users with correct role', () => {
-    const user = createMockUserProfile('department_head');
+    const user = createMockUserProfile(UserRoleEnum.DEPARTMENT_HEAD);
     const mockAuthContext = createMockAuthContext(true, false, user);
     
     renderWithAuth(
-      <ProtectedRoute allowedRoles={['department_head', 'plant_manager']}>
+      <ProtectedRoute allowedRoles={[UserRoleEnum.DEPARTMENT_HEAD, UserRoleEnum.PLANT_MANAGER]}>
         <div>Protected Content</div>
       </ProtectedRoute>,
       mockAuthContext
@@ -80,11 +81,11 @@ describe('Role-Based Access Control', () => {
   });
 
   test('should deny access to users with incorrect role', () => {
-    const user = createMockUserProfile('employee');
+    const user = createMockUserProfile(UserRoleEnum.EMPLOYEE);
     const mockAuthContext = createMockAuthContext(true, false, user);
     
     renderWithAuth(
-      <ProtectedRoute allowedRoles={['department_head', 'plant_manager']}>
+      <ProtectedRoute allowedRoles={[UserRoleEnum.DEPARTMENT_HEAD, UserRoleEnum.PLANT_MANAGER]}>
         <div>Protected Content</div>
       </ProtectedRoute>,
       mockAuthContext
@@ -95,11 +96,11 @@ describe('Role-Based Access Control', () => {
   });
 
   test('should redirect unauthenticated users to login', () => {
-    const user = createMockUserProfile('employee');
+    const user = createMockUserProfile(UserRoleEnum.EMPLOYEE);
     const mockAuthContext = createMockAuthContext(false, false, user); // not authenticated
     
     renderWithAuth(
-      <ProtectedRoute allowedRoles={['employee']}>
+      <ProtectedRoute allowedRoles={[UserRoleEnum.EMPLOYEE]}>
         <div>Protected Content</div>
       </ProtectedRoute>,
       mockAuthContext
@@ -110,11 +111,11 @@ describe('Role-Based Access Control', () => {
   });
 
   test('should grant access only to explicitly allowed roles', () => {
-    const user = createMockUserProfile('super_admin');
+    const user = createMockUserProfile(UserRoleEnum.SUPER_ADMIN);
     const mockAuthContext = createMockAuthContext(true, false, user);
     
     renderWithAuth(
-      <ProtectedRoute allowedRoles={['department_head']}>
+      <ProtectedRoute allowedRoles={[UserRoleEnum.DEPARTMENT_HEAD]}>
         <div>Department Only Content</div>
       </ProtectedRoute>,
       mockAuthContext
@@ -129,7 +130,7 @@ describe('Role-Based Access Control', () => {
   });
 
   test('should grant access to department_head for their own department', () => {
-    const user = createMockUserProfile('department_head');
+    const user = createMockUserProfile(UserRoleEnum.DEPARTMENT_HEAD);
     user.department = 'Engineering';
     
     const mockAuthContext = createMockAuthContext(true, false, user);
@@ -145,7 +146,7 @@ describe('Role-Based Access Control', () => {
 
       const { user: contextUser, isAuthenticated } = context;
       
-      if (!isAuthenticated || !contextUser || contextUser.role !== 'department_head') {
+      if (!isAuthenticated || !contextUser || contextUser.role !== UserRoleEnum.DEPARTMENT_HEAD) {
         return <div>Access Denied</div>;
       }
       

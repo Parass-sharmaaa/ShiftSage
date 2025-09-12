@@ -60,6 +60,14 @@
     --chart-10: 204 70% 53%; /* Light blue */
     --chart-11: 210 14% 53%; /* Gray */
     --chart-12: 282 44% 47%; /* Dark purple */
+    --chart-13: 158 64% 52%; /* Green */
+    --chart-14: 32 95% 44%;  /* Orange */
+    --chart-15: 0 84% 60%;   /* Red */
+    --chart-16: 213 93% 68%; /* Blue */
+    --chart-17: 283 39% 53%; /* Purple */
+    --chart-18: 28 79% 52%;  /* Orange */
+    --chart-19: 210 22% 30%; /* Dark gray */
+    --chart-20: 168 76% 42%; /* Turquoise */
     
     /* Semantic chart colors for light mode */
     --chart-success: 158 64% 52%;    /* Green */
@@ -126,7 +134,15 @@
     --chart-9: 24 95% 64%;    /* Orange variant */
     --chart-10: 238 84% 77%;  /* Indigo */
     --chart-11: 173 80% 56%;  /* Teal */
-    --chart-12: 262 83% 70%;  /* Violet */
+    --chart-12: 212 80% 60%;  /* Vibrant blue */
+    --chart-13: 38 92% 50%;   /* Bright orange */
+    --chart-14: 142 71% 73%;  /* Bright green */
+    --chart-15: 300 90% 80%;  /* Bright pink/purple */
+    --chart-16: 188 100% 43%; /* Cyan/teal */
+    --chart-17: 258 90% 76%;  /* Purple */
+    --chart-18: 0 84% 70%;    /* Red */
+    --chart-19: 84 81% 56%;   /* Lime */
+    --chart-20: 24 95% 64%;   /* Orange variant */
     
     /* Semantic chart colors for dark mode */
     --chart-success: 142 71% 73%;    /* Green - vibrant */
@@ -199,24 +215,56 @@ html, body, #root {
   overflow: hidden;
 }
 
-/* Fix calendar icon visibility in dark mode for all date inputs */
+/* Fix calendar icon visibility for all date inputs - Cross-platform and theme support */
 .date-input::-webkit-calendar-picker-indicator {
   cursor: pointer;
   opacity: 1;
+  filter: none;
+  background-color: transparent;
+  background-image: none;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 16px 16px;
+  margin-right: 4px;
+  /* Use CSS custom properties for theme-aware colors */
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3crect x='3' y='4' width='18' height='18' rx='2' ry='2'/%3e%3cline x1='16' y1='2' x2='16' y2='6'/%3e%3cline x1='8' y1='2' x2='8' y2='6'/%3e%3cline x1='3' y1='10' x2='21' y2='10'/%3e%3c/svg%3e");
 }
 
-/* Dark mode support using CSS media queries */
+/* Dark mode support - works with both system preference and Tailwind dark class */
 @media (prefers-color-scheme: dark) {
   .date-input::-webkit-calendar-picker-indicator {
-    filter: invert(1);
-    cursor: pointer;
-    opacity: 1;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ccc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3crect x='3' y='4' width='18' height='18' rx='2' ry='2'/%3e%3cline x1='16' y1='2' x2='16' y2='6'/%3e%3cline x1='8' y1='2' x2='8' y2='6'/%3e%3cline x1='3' y1='10' x2='21' y2='10'/%3e%3c/svg%3e");
   }
 }
 
-/* Dark mode support using Tailwind's dark: class selector */
 .dark .date-input::-webkit-calendar-picker-indicator {
-  filter: invert(1);
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ccc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3crect x='3' y='4' width='18' height='18' rx='2' ry='2'/%3e%3cline x1='16' y1='2' x2='16' y2='6'/%3e%3cline x1='8' y1='2' x2='8' y2='6'/%3e%3cline x1='3' y1='10' x2='21' y2='10'/%3e%3c/svg%3e");
+}
+
+/* Windows-specific fixes */
+.date-input::-ms-calendar-picker-indicator {
   cursor: pointer;
   opacity: 1;
+  background-color: transparent;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3crect x='3' y='4' width='18' height='18' rx='2' ry='2'/%3e%3cline x1='16' y1='2' x2='16' y2='6'/%3e%3cline x1='8' y1='2' x2='8' y2='6'/%3e%3cline x1='3' y1='10' x2='21' y2='10'/%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 16px 16px;
+  width: 20px;
+  height: 20px;
+  margin-right: 4px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .date-input::-ms-calendar-picker-indicator {
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ccc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3crect x='3' y='4' width='18' height='18' rx='2' ry='2'/%3e%3cline x1='16' y1='2' x2='16' y2='6'/%3e%3cline x1='8' y1='2' x2='8' y2='6'/%3e%3cline x1='3' y1='10' x2='21' y2='10'/%3e%3c/svg%3e");
+  }
+}
+
+.dark .date-input::-ms-calendar-picker-indicator {
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ccc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3crect x='3' y='4' width='18' height='18' rx='2' ry='2'/%3e%3cline x1='16' y1='2' x2='16' y2='6'/%3e%3cline x1='8' y1='2' x2='8' y2='6'/%3e%3cline x1='3' y1='10' x2='21' y2='10'/%3e%3c/svg%3e");
 }

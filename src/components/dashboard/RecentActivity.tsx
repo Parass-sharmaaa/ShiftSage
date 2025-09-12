@@ -4,6 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Avatar } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { formatDistanceToNow } from "date-fns"
+import { OvertimeStatus } from "@/types/enums"
+import { StatusBadge } from "@/utils/statusUtils"
 
 interface RecentActivityProps {
   requests: OvertimeRequest[]
@@ -33,16 +35,16 @@ const RecentActivity = ({ requests }: RecentActivityProps) => {
               <div className="flex items-center justify-between">
                 <div>
                   <span className="font-medium">{request.employee_name}</span>
-                  {request.status === 'pending' && (
+                  {request.status === OvertimeStatus.PENDING && (
                     <span className="text-muted-foreground"> requested </span>
                   )}
-                  {request.status === 'pending_vp_approval' && (
+                  {request.status === OvertimeStatus.PENDING_VP_APPROVAL && (
                     <span className="text-muted-foreground"> requested VP approval for </span>
                   )}
-                  {request.status === 'approved' && (
+                  {request.status === OvertimeStatus.APPROVED && (
                     <span className="text-muted-foreground"> approved </span>
                   )}
-                  {request.status === 'rejected' && (
+                  {request.status === OvertimeStatus.REJECTED && (
                     <span className="text-muted-foreground"> rejected </span>
                   )}
                   <span className="text-muted-foreground">{request.hours} hours of overtime in </span>
@@ -63,20 +65,5 @@ const RecentActivity = ({ requests }: RecentActivityProps) => {
   )
 }
 
-const StatusBadge = ({ status }: { status: OvertimeRequest['status'] }) => {
-  if (status === 'pending') {
-    return <Badge variant="outline" className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100">pending</Badge>
-  }
-  if (status === 'pending_vp_approval') {
-    return <Badge variant="outline" className="bg-purple-100 text-purple-800 hover:bg-purple-100">pending VP</Badge>
-  }
-  if (status === 'approved') {
-    return <Badge variant="outline" className="bg-green-100 text-green-800 hover:bg-green-100">approved</Badge>
-  }
-  if (status === 'rejected') {
-    return <Badge variant="outline" className="bg-red-100 text-red-800 hover:bg-red-100">rejected</Badge>
-  }
-  return null
-}
 
 export default RecentActivity

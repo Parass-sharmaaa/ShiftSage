@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { User, OvertimeRequest } from '@/types'
+import { OvertimeStatus, UserRole } from '@/types/enums'
 import { supabase } from '@/integrations/supabase/client'
 import { v4 as uuidv4 } from 'uuid'
 import { 
@@ -61,9 +62,9 @@ export function useSubmissionHandlers(
       )
       // Check if VP approval is required based on dynamic threshold
       const requiresVpApproval = totalMonthlyHours > threshold;
-      const requestStatus = user.role === 'super_admin' ? 'approved' : 
-                           (user.role === 'superintendent' ? 
-                             (requiresVpApproval ? 'pending_vp_approval' : 'pending_dh_approval') : 'pending')
+      const requestStatus = user.role === UserRole.SUPER_ADMIN ? OvertimeStatus.APPROVED : 
+                           (user.role === UserRole.SUPERINTENDENT ? 
+                             (requiresVpApproval ? OvertimeStatus.PENDING_VP_APPROVAL : OvertimeStatus.PENDING_DH_APPROVAL) : OvertimeStatus.PENDING)
       const formattedDate = date ? formatDate(new Date(date), 'yyyy-MM-dd') : formatDate(new Date(), 'yyyy-MM-dd');
       const { startTime, endTime, justification } = requestData;
       const newRequest: OvertimeRequest = {
@@ -102,7 +103,7 @@ export function useSubmissionHandlers(
           vp_approval_required: newRequest.vp_approval_required,
           created_by_name: user.name || null,
           created_by_role: user.role || null
-        })
+        } as any)
         .select();
       if (error) {
         // Critical error: submission failed

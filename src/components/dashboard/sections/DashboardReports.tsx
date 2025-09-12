@@ -8,6 +8,7 @@ import DailyOvertimeDepartmentTable from "@/components/reports/DailyOvertimeDepa
 import OvertimeReasonsBarChart from "@/components/analytics/OvertimeReasonsBarChart"
 import OvertimeReasonsLeaderboard from "@/components/analytics/OvertimeReasonsLeaderboard"
 import { DatePicker } from 'antd';
+import { TimeRange, OvertimeStatus } from "@/types/enums";
 import 'antd/dist/reset.css';
 import dayjs from 'dayjs';
 import {
@@ -32,7 +33,7 @@ function getChartData(overtimeRequests, startDate, endDate) {
   if (!startDate || !endDate) return [];
   const dateMap = {};
   overtimeRequests.forEach(req => {
-    if (!req.date || req.status !== 'approved') return;
+    if (!req.date || req.status !== OvertimeStatus.APPROVED) return;
     const dateStr = req.date;
     if (!dateMap[dateStr]) dateMap[dateStr] = 0;
     dateMap[dateStr] += Number(req.hours) || 0;
@@ -192,6 +193,8 @@ const DashboardReports = () => {
                         requests={overtimeRequests || []}
                         title="Department Overtime Distribution"
                         isLoading={loading}
+                        startDate={startDate}
+                        endDate={endDate}
                       />
                     </div>
                     <div className="mt-8">

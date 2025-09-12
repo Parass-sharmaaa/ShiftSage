@@ -1,8 +1,8 @@
-import { UserRole } from "@/types";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth";
 import { EmployeeStatus, ResidencyType, WorkerType } from "@/contexts/employees/EmployeesContext";
+import { UserRole, OvertimeStatus } from "@/types/enums";
 // logger removed
 
 /**
@@ -84,6 +84,11 @@ export function useDailyOvertimeRecords({
             approver_name,
             created_by_name,
             submitted_at,
+            justification,
+            overtime_reasons!justification(
+              main_title,
+              reason
+            ),
             employees!overtime_requests_employee_id_fkey(
               company_id,
               employee_id
@@ -103,7 +108,7 @@ export function useDailyOvertimeRecords({
         
         // Fetch all data in chunks to bypass Supabase's 1000 row limit
         const { data, totalCount } = await fetchDataInChunks<any>(
-          query.eq('status', 'approved').order('date', { ascending: false })
+          query.eq('status', OvertimeStatus.APPROVED).order('date', { ascending: false })
         );
         
         // Error handling is now done within the chunk fetching loop
@@ -123,6 +128,9 @@ export function useDailyOvertimeRecords({
           created_by_name: string;
           submitted_at: string | null;
           employee_display_id?: string; // Human-readable employee ID from employees table
+          justification: string | null;
+          reason_category: string | null;
+          reason: string | null;
         }
 
         const dailyRecords: { [date: string]: DailyOvertimeRecordEntry[] } = {};
@@ -142,17 +150,35 @@ export function useDailyOvertimeRecords({
             employeeDisplayId = employeeData.employee_id || 'Unknown';
           }
           
+          // Extract reason information from overtime_reasons relation
+          let reasonCategory = null;
+          let reason = null;
+          if (record.overtime_reasons) {
+            if (Array.isArray(record.overtime_reasons) && record.overtime_reasons.length > 0) {
+              // Handle array format (inner join)
+              reasonCategory = record.overtime_reasons[0].main_title || null;
+              reason = record.overtime_reasons[0].reason || null;
+            } else if (typeof record.overtime_reasons === 'object' && record.overtime_reasons !== null) {
+              // Handle object format (regular join)
+              reasonCategory = record.overtime_reasons.main_title || null;
+              reason = record.overtime_reasons.reason || null;
+            }
+          }
+          
           dailyRecords[date].push({
             date: record.date,
             employee_id: record.employee_id,
             employee_name: employeeName,
             department: record.department || 'Unknown',
             hours: record.hours || 0,
-            status: record.status || 'pending',
+            status: record.status || OvertimeStatus.PENDING,
             approver_name: record.approver_name || '',
             created_by_name: record.created_by_name || '',
             submitted_at: record.submitted_at || null,
-            employee_display_id: employeeDisplayId
+            employee_display_id: employeeDisplayId,
+            justification: record.justification || null,
+            reason_category: reasonCategory,
+            reason: reason
           });
         });
         
@@ -263,7 +289,7 @@ export function useEmployees({
         const employees = data.map(emp => ({
           id: emp.id,
           email: emp.email || '',
-          role: emp.role || 'employee',
+          role: emp.role || UserRole.EMPLOYEE,
           firstName: emp.first_name || '',
           lastName: emp.last_name || '',
           name: `${emp.first_name || ''} ${emp.last_name || ''}`.trim(),
@@ -342,7 +368,7 @@ export function useAllEmployees({
         const employees = data.map(emp => ({
           id: emp.id,
           email: emp.email || '',
-          role: emp.role || 'employee',
+          role: emp.role || UserRole.EMPLOYEE,
           firstName: emp.first_name || '',
           lastName: emp.last_name || '',
           name: `${emp.first_name || ''} ${emp.last_name || ''}`.trim(),
@@ -467,12 +493,12 @@ export function useInfiniteEmployees({
           throw new Error(`Failed to fetch employees: ${error.message}`);
         }
         
-        const employees = data.map(emp_db => {
+        const employees = data.map((emp_db: any) => {
           const constructedName = `${emp_db.first_name || ''} ${emp_db.last_name || ''}`.trim();
           return {
             id: emp_db.id,
             email: emp_db.email || '',
-            role: emp_db.role || 'employee',
+            role: emp_db.role || UserRole.EMPLOYEE,
             firstName: emp_db.first_name || '',
             lastName: emp_db.last_name || '',
             name: constructedName, // Use only the constructed name
@@ -616,10 +642,10 @@ export function useSearchableInfiniteEmployees({
           throw new Error(`Failed to fetch employees: ${error.message}`);
         }
         
-        const employees = data.map(emp_db => {
+        const employees = data.map((emp_db: any) => {
           const constructedName = `${emp_db.first_name || ''} ${emp_db.last_name || ''}`.trim();
           // Ensure role is a valid UserRole
-          const role = (emp_db.role || 'employee') as UserRole;
+          const role = (emp_db.role || UserRole.EMPLOYEE) as UserRole;
           
           return {
             id: emp_db.id,
@@ -835,7 +861,7 @@ export function useDepartments() {
           throw error;
         }
         
-        return data?.map(dept => dept.name) || [];
+        return data?.map((dept: any) => dept.name) || [];
       } catch {
         // Re-throw the error
       }

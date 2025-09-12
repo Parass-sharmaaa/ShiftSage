@@ -2,6 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { FormContent } from "./form/FormContent"
 import { useOvertimeForm } from "./hooks/useOvertimeForm"
 import { userProfileToUser } from "@/utils/typeAdapters"
+import { UserRole } from "@/types/enums"
 
 interface OvertimeFormProps {
   onRequestSubmitted?: () => void;
@@ -50,7 +51,7 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
       <FormContent
         user={adaptedUser}
         employees={employees}
-        shifts={shifts}
+        shifts={shifts as any}
         selectedEmployeeId={selectedEmployeeId}
         selectedEmployeeName={selectedEmployeeName}
         selectedShift={selectedShift}
@@ -64,7 +65,6 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
         onShiftSelect={handleShiftSelect}
         onHoursChange={setHours}
         onJustificationChange={handleJustificationChange}
-        onCustomReasonData={handleCustomReasonData}
         onTimeChange={handleTimeChange}
         startTime={startTime}
         endTime={endTime}
@@ -79,7 +79,7 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
       <CardHeader>
         <CardTitle>Submit Overtime Request</CardTitle>
         <CardDescription>
-          {adaptedUser?.role === 'department_head' 
+          {adaptedUser?.role === UserRole.DEPARTMENT_HEAD 
             ? "Submit an overtime request for an employee in your department" 
             : "Fill out the form to request overtime hours"
           }
@@ -89,7 +89,7 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
         <FormContent 
           user={adaptedUser}
           employees={employees}
-          shifts={shifts}
+          shifts={shifts as any}
           selectedEmployeeId={selectedEmployeeId}
           selectedEmployeeName={selectedEmployeeName}
           date={date}

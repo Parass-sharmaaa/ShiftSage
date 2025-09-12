@@ -2,6 +2,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { useOvertimeFormEffects } from '../useOvertimeFormEffects';
 import { useOvertime } from '@/contexts/overtime/useOvertime';
 import { createMockUserProfile } from '@/tests/helpers/testUtils';
+import { UserRole } from '@/types/enums';
 
 // Mock the useOvertime hook
 jest.mock('@/contexts/overtime/useOvertime', () => ({
@@ -28,7 +29,7 @@ describe('useOvertimeFormEffects', () => {
       name: "Employee 1",
       position: "Developer",
       residency: "Local",
-      role: "employee",
+      role: UserRole.EMPLOYEE,
       shift: "Morning",
       status: "Active"
     },
@@ -42,7 +43,7 @@ describe('useOvertimeFormEffects', () => {
       name: "Employee 2",
       position: "Developer",
       residency: "Local",
-      role: "employee",
+      role: UserRole.EMPLOYEE,
       shift: "Morning",
       status: "Active"
     }
@@ -59,7 +60,7 @@ describe('useOvertimeFormEffects', () => {
       name: "Employee 1",
       position: "Developer",
       residency: "Local",
-      role: "employee",
+      role: UserRole.EMPLOYEE,
       shift: "Morning",
       status: "Active"
     },
@@ -73,7 +74,7 @@ describe('useOvertimeFormEffects', () => {
       name: "Employee 2",
       position: "Sales Rep",
       residency: "Local",
-      role: "employee",
+      role: UserRole.EMPLOYEE,
       shift: "Morning",
       status: "Active"
     }
@@ -88,7 +89,8 @@ describe('useOvertimeFormEffects', () => {
       name: "Morning Shift",
       startTime: "08:00",
       start_time: "08:00",
-      updated_at: "2023-01-01T00:00:00Z"
+      updated_at: "2023-01-01T00:00:00Z",
+      day_time_deduction: []
     },
     {
       created_at: "2023-01-01T00:00:00Z",
@@ -98,7 +100,8 @@ describe('useOvertimeFormEffects', () => {
       name: "Evening Shift",
       startTime: "17:00",
       start_time: "08:00",
-      updated_at: "2023-01-01T00:00:00Z"
+      updated_at: "2023-01-01T00:00:00Z",
+      day_time_deduction: []
     }
   ];
   
@@ -142,8 +145,8 @@ describe('useOvertimeFormEffects', () => {
     const setHours = jest.fn();
     const setRequiresSuperAdminApproval = jest.fn();
     
-    const user = createMockUserProfile('department_head');
-    // @ts-expect-error - Temporarily overriding department type for test
+    const user = createMockUserProfile(UserRole.DEPARTMENT_HEAD);
+    // @ts-expect-error - Test override for department type
     user.department = ['Engineering']; // Implementation expects an array and uses department[0]
     
     // Based on the actual implementation, it uses the first department in the array
@@ -181,8 +184,7 @@ describe('useOvertimeFormEffects', () => {
     const setHours = jest.fn();
     const setRequiresSuperAdminApproval = jest.fn();
     
-    const user = createMockUserProfile('plant_manager');
-    // @ts-expect-error - Temporarily setting department for test
+    const user = createMockUserProfile(UserRole.PLANT_MANAGER);
     user.department = 'Engineering';
     
     renderHook(() => useOvertimeFormEffects({
@@ -213,7 +215,7 @@ describe('useOvertimeFormEffects', () => {
     const setRequiresSuperAdminApproval = jest.fn();
 
     // Use department_head so the effect triggers department employee logic
-    const user = createMockUserProfile('department_head');
+    const user = createMockUserProfile(UserRole.DEPARTMENT_HEAD);
     // @ts-expect-error - Test override for department type
     user.department = ['Engineering'];
 
@@ -246,8 +248,7 @@ describe('useOvertimeFormEffects', () => {
     const setHours = jest.fn();
     const setRequiresSuperAdminApproval = jest.fn();
     
-    const user = createMockUserProfile('employee');
-    // @ts-expect-error - Test override for department type
+    const user = createMockUserProfile(UserRole.EMPLOYEE);
     user.department = 'Engineering';
     
     renderHook(() => useOvertimeFormEffects({
@@ -276,8 +277,7 @@ describe('useOvertimeFormEffects', () => {
     const setRequiresSuperAdminApproval = jest.fn();
     
     // Use plant_manager since employee role doesn't fall into the logic that loads employees
-    const user = createMockUserProfile('plant_manager');
-    // @ts-expect-error - Test override for department type  
+    const user = createMockUserProfile(UserRole.PLANT_MANAGER);
     user.department = 'Engineering';
     
     // Mock eligibility check to return requiresVPApproval = true

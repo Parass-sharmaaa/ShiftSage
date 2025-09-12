@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useAuth } from "@/contexts/auth";
 import { Company } from "@/types";
+import { UserRole } from "@/types/enums";
 import { EditCompanyDialog } from "@/components/companies/EditCompanyDialog";
 import { CompanyHeader } from "@/components/companies/CompanyHeader";
 import { CompanyCard } from "@/components/companies/CompanyCard";
@@ -32,7 +33,7 @@ const Companies = () => {
   } = useCompanyDelete((deletedId) => removeCompany(deletedId));
   
   // Check if user is app owner
-  if (user?.role !== 'app_owner') {
+  if (user?.role !== UserRole.APP_OWNER) {
     return <AccessDenied />;
   }
   

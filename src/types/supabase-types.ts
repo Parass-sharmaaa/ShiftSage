@@ -44,6 +44,7 @@ export type Database = {
           description: string | null;
           company_id: string;
           created_at: string;
+          is_del: string;
         };
         Insert: {
           id?: string;
@@ -51,6 +52,7 @@ export type Database = {
           description?: string | null;
           company_id: string;
           created_at?: string;
+          is_del?: string;
         };
         Update: {
           id?: string;
@@ -58,6 +60,7 @@ export type Database = {
           description?: string | null;
           company_id?: string;
           created_at?: string;
+          is_del?: string;
         };
       };
       shifts: {

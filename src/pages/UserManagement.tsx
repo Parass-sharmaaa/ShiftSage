@@ -11,6 +11,7 @@ const UserManagementPage = () => {
     isPasswordResetDialogOpen,
     selectedUser,
     viewUserProfile,
+    handleEditUser,
     saveEditedUser,
     saveDepartmentChange,
     saveStatusChange,
@@ -27,6 +28,7 @@ const UserManagementPage = () => {
     <>
       <UserTabs
         onViewProfile={viewUserProfile}
+        onEditUser={handleEditUser}
         onResetPassword={onResetPassword}
       />
       

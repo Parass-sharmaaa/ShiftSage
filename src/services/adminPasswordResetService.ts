@@ -1,7 +1,6 @@
-import { supabase } from "@/integrations/supabase/client";
- 
+import { passwordService } from "./passwordService";
 import { toast } from "sonner";
-;
+import { UserRole } from "@/types/enums";
 
 export const adminPasswordResetService = {
   /**
@@ -11,61 +10,18 @@ export const adminPasswordResetService = {
    */
   resetUserPassword: async (userId: string, newPassword: string): Promise<void> => {
     try {
-      // Validate inputs before sending to Edge Function
-      if (!userId || !newPassword) {
-        throw new Error('Missing userId or newPassword');
-      }
+      // Use the centralized password service
+      const result = await passwordService.resetUserPassword(userId, newPassword);
       
-      if (newPassword.length < 8) {
-        throw new Error('Password must be at least 8 characters long');
-      }
-      
-      // Call Edge Function for admin password reset
-      const { data, error } = await supabase.functions.invoke('admin-password-reset', {
-        body: {
-          userId,
-          newPassword
-        }
-      });
-      
-      if (error) {
-        
-        
-        // Handle specific error cases with better user feedback
-        if (error.message.includes('User not found') || error.message.includes('Target user not found')) {
-          toast.error('User not found. They may have been deleted.');
-        } else if (error.message.includes('Password should be') || error.message.includes('Password must be')) {
-          toast.error('Password does not meet security requirements. Use at least 8 characters.');
-        } else if (error.message.includes('insufficient privileges') || error.message.includes('Insufficient privileges')) {
-          toast.error('You do not have permission to reset user passwords.');
-        } else if (error.message.includes('Company mismatch') || error.message.includes('outside your company')) {
-          toast.error('You can only reset passwords for users in your company.');
-        } else if (error.message.includes('Invalid or expired token')) {
-          toast.error('Your session has expired. Please log in again.');
-        } else if (error.message.includes('Server configuration error')) {
-          toast.error('Server configuration issue. Please contact support.');
-        } else if (error.message.includes('Edge Function returned a non-2xx status code')) {
-          // This is the main error we're trying to fix
-          toast.error(`Password reset failed: ${error.message}. Check console for details.`);
-        } else {
-          toast.error(`Failed to reset password: ${error.message}`);
-        }
-        throw error;
-      }
-
-      if (data?.error) {
-        toast.error(`Failed to reset password: ${data.error}`);
-        throw new Error(data.error);
-      }
-      
-      if (data?.success) {
+      if (result.success) {
         toast.success('Password has been reset successfully!');
       } else {
-        toast.success('Password reset completed!');
+        // Show the specific error message from the service
+        toast.error(result.error || 'Failed to reset password');
+        throw new Error(result.error || 'Failed to reset password');
       }
       
     } catch (error) {
-      
       // Only show generic message if we haven't already shown a specific one
       const errorMessage = error instanceof Error ? error.message : String(error);
       if (!errorMessage.includes('User not found') && 
@@ -90,7 +46,7 @@ export const adminPasswordResetService = {
    * @param userRole - The role of the current user
    */
   canResetPasswords: (userRole: string): boolean => {
-    const adminRoles = ['super_admin', 'app_owner', 'hr', 'plant_manager'];
-    return adminRoles.includes(userRole);
+    const adminRoles = [UserRole.SUPER_ADMIN, UserRole.APP_OWNER, UserRole.HR, UserRole.PLANT_MANAGER];
+    return adminRoles.includes(userRole as UserRole);
   }
 }; 

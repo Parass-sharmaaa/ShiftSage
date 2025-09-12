@@ -7,6 +7,7 @@ import DashboardAnalytics from "@/components/dashboard/sections/DashboardAnalyti
 import DashboardReports from "@/components/dashboard/sections/DashboardReports"
 import { useState } from "react"
 import { User, DashboardStats, OvertimeByDepartment, OvertimeTrend, OvertimeRequest, ProductivityMetric, DepartmentComparison, ShiftOvertimeTrend, ResidencyData } from "@/types"
+import { UserRole } from "@/types/enums"
 
 interface DashboardContentProps {
   user: User
@@ -37,7 +38,7 @@ const DashboardContent = ({
   shiftOvertimeTrends,
   residencyData
 }: DashboardContentProps) => {
-  const isEmployee = user.role === 'employee'
+  const isEmployee = user.role === UserRole.EMPLOYEE
   
   // Define available tabs
   const dashboardTabs = [

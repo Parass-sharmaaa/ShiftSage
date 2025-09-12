@@ -9,6 +9,7 @@ import { EmployeeSelectionListProps, Employee, DepartmentGroup } from '@/types/s
 import { calculateDepartmentSelectionState, getDeptSelectionState, DeptSelectionState } from '@/utils/shiftUtils';
 import { SHIFT_LABELS } from '@/constants/ui';
 import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
+import { StatusBadge } from '@/utils/statusUtils';
 
 /**
  * Employee row component with checkbox selection
@@ -22,20 +23,6 @@ const EmployeeRow = React.memo<{
     onToggle(employee.id);
   }, [employee.id, onToggle]);
 
-  const getStatusBadge = (status: string) => {
-    switch (status.toLowerCase()) {
-      case EmployeeStatus.ACTIVE.toLowerCase():
-        return <Badge className="bg-green-600 hover:bg-green-700">Active</Badge>;
-      case EmployeeStatus.INACTIVE.toLowerCase():
-        return <Badge className="bg-red-600 hover:bg-red-700">Inactive</Badge>;
-      case EmployeeStatus.SUSPENDED.toLowerCase():
-        return <Badge className="bg-yellow-600 hover:bg-yellow-700">Suspended</Badge>;
-      case EmployeeStatus.TERMINATED.toLowerCase():
-        return <Badge className="bg-gray-600 hover:bg-gray-700">Terminated</Badge>;
-      default:
-        return <Badge variant="outline">{status}</Badge>;
-    }
-  };
 
   return (
     <div
@@ -66,7 +53,7 @@ const EmployeeRow = React.memo<{
             {employee.position}
           </div>
         </div>
-        {getStatusBadge(employee.status)}
+        <StatusBadge status={employee.status} />
       </div>
     </div>
   );

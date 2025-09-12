@@ -6,6 +6,7 @@ import OvertimeStatistics from "@/components/dashboard/OvertimeStatistics"
 import PendingApprovalsList from "@/components/dashboard/PendingApprovalsList"
 import { Button } from "@/components/ui/button"
 import { DashboardStats, OvertimeByDepartment, OvertimeTrend, OvertimeRequest, User } from "@/types"
+import { UserRole, OvertimeStatus } from "@/types/enums"
 
 interface DashboardOverviewProps {
   user: User
@@ -30,7 +31,7 @@ const DashboardOverview = ({
 }: DashboardOverviewProps) => {
   const navigate = useNavigate()
   // Updated role check to use valid roles
-  const isManager = user.role === 'plant_manager' || user.role === 'super_admin' || user.role === 'hr'
+  const isManager = user.role === UserRole.PLANT_MANAGER || user.role === UserRole.SUPER_ADMIN || user.role === UserRole.HR
   
   return (
     <>
@@ -80,7 +81,7 @@ const DashboardOverview = ({
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-bold">My Requests</h2>
             </div>
-            <PendingApprovalsList requests={userRequests.filter(req => req.status === 'pending')} loading={loading} />
+            <PendingApprovalsList requests={userRequests.filter(req => req.status === OvertimeStatus.PENDING)} loading={loading} />
           </div>
         )}
       </div>

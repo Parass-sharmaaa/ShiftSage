@@ -4,6 +4,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 // @ts-ignore: JSR import for Sentry Deno SDK
 import * as Sentry from 'jsr:@sentry/deno@^8.26.0';
+import { UserRole } from '../../../src/types/enums';
 
 // Deno global declaration for TypeScript
 declare const Deno: {
@@ -153,7 +154,7 @@ Deno.serve(async (req) => {
     console.log(`Admin password reset: User profile found - Role: ${userProfile.role}, Company: ${userProfile.company_id}`);
 
     // Check if user has admin privileges
-    const adminRoles = ['super_admin', 'app_owner', 'hr', 'plant_manager'];
+    const adminRoles = [UserRole.SUPER_ADMIN, UserRole.APP_OWNER, UserRole.HR, UserRole.PLANT_MANAGER];
     if (!adminRoles.includes(userProfile.role)) {
       console.error('Admin password reset failed: Insufficient privileges', { 
         userRole: userProfile.role,
@@ -239,7 +240,7 @@ Deno.serve(async (req) => {
     console.log(`Admin password reset: Target user found - Email: ${targetUserProfile.email}, Company: ${targetUserProfile.company_id}`);
 
     // Security check: Ensure both users belong to the same company (unless super_admin/app_owner)
-    const isSuperUser = ['super_admin', 'app_owner'].includes(userProfile.role);
+    const isSuperUser = [UserRole.SUPER_ADMIN, UserRole.APP_OWNER].includes(userProfile.role);
     if (!isSuperUser && userProfile.company_id !== targetUserProfile.company_id) {
       console.error('Admin password reset failed: Company mismatch', { 
         requestingUserCompany: userProfile.company_id,

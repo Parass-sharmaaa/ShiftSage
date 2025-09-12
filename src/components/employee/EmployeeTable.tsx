@@ -7,6 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 
 import { DataTable, DataTableColumn } from "@/components/ui/DataTable";
 import { User } from "@/types";
+import { StatusBadge, getStatusColor } from "@/utils/statusUtils";
 
 interface EmployeeTableProps {
   // ✅ FIXED: Restore proper User[] type for type safety
@@ -40,18 +41,6 @@ export const EmployeeTable = React.memo(function EmployeeTable({
     return (names[0].charAt(0) + names[names.length - 1].charAt(0)).toUpperCase();
   }, []);
 
-  const getStatusBadge = useCallback((status: string): { variant: BadgeProps['variant'], text: string, className: string } => {
-    switch (status?.toLowerCase()) {
-      case 'active':
-        return { variant: 'default', text: 'Active', className: 'bg-green-100 text-green-800 border-green-200' };
-      case 'inactive':
-        return { variant: 'secondary', text: 'Inactive', className: 'bg-red-100 text-red-800 border-red-200' };
-      case 'suspended':
-        return { variant: 'destructive', text: 'Suspended', className: 'bg-yellow-100 text-yellow-800 border-yellow-200' };
-      default:
-        return { variant: 'outline', text: status || 'Unknown', className: 'bg-gray-100 text-gray-800 border-gray-200' };
-    }
-  }, []);
 
   const columns: DataTableColumn<User>[] = useMemo(() => [
     {
@@ -93,7 +82,7 @@ export const EmployeeTable = React.memo(function EmployeeTable({
       searchable: true,
       render: (value) => (
         <div className="text-center">
-          <Badge variant="outline" className="bg-gray-50 text-gray-600 border-gray-200 whitespace-normal">
+          <Badge variant="outline" className={`whitespace-normal ${getStatusColor('neutral', 'light')}`}>
             {String(value || "All Departments")}
           </Badge>
         </div>
@@ -116,12 +105,12 @@ export const EmployeeTable = React.memo(function EmployeeTable({
       sortable: true,
       searchable: true,
       render: (value) => {
-        const statusConfig = getStatusBadge(String(value || ''));
         return (
           <div className="text-center">
-            <Badge variant={statusConfig.variant} className={`font-medium ${statusConfig.className}`}>
-              {statusConfig.text}
-            </Badge>
+            <StatusBadge 
+              status={String(value || '')}
+              className="font-medium"
+            />
           </div>
         );
       }
@@ -163,7 +152,7 @@ export const EmployeeTable = React.memo(function EmployeeTable({
         </div>
       )
     }])
-  ], [getInitials, getStatusBadge, viewEmployeeProfile, handleEditUser, viewOvertimeHistory, openChangeStatusDialog, isReadOnly]);
+  ], [getInitials, viewEmployeeProfile, handleEditUser, viewOvertimeHistory, openChangeStatusDialog, isReadOnly]);
 
   return (
     <div className="rounded-lg border bg-card">

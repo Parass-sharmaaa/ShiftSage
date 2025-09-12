@@ -5,6 +5,7 @@ import { Loader2, User2 } from "lucide-react";
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { User, UserRole } from '@/types';
+import { UserRole as UserRoleEnum } from '@/types/enums';
 import { useDebounce } from '@/hooks/useDebounce';
 import { EmployeeStatus, ResidencyType, WorkerType } from '@/contexts/employees/EmployeesContext';
 import { useAuth } from '@/contexts/auth';
@@ -65,7 +66,7 @@ export function SearchEmployeeInput({
       query = query.eq('status', EmployeeStatus.ACTIVE);
 
       // Department filtering
-      if ((userRole === "department_head" || userRole === "superintendent" || userRole === "plant_manager") && userDepartment?.length) {
+      if ((userRole === UserRoleEnum.DEPARTMENT_HEAD || userRole === UserRoleEnum.SUPERINTENDENT || userRole === UserRoleEnum.PLANT_MANAGER) && userDepartment?.length) {
         query = query.in('department', userDepartment);
       }
 
@@ -87,7 +88,7 @@ export function SearchEmployeeInput({
       return (data || []).map(emp => ({
         id: emp.id,
         email: emp.email || '',
-        role: 'employee' as UserRole,
+        role: UserRoleEnum.EMPLOYEE as UserRole,
         firstName: emp.first_name || '',
         lastName: emp.last_name || '',
         name: `${emp.first_name || ''} ${emp.last_name || ''}`.trim(),

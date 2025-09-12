@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { OvertimeStatus } from "@/types/enums";
 
 /**
  * Calculate the total overtime hours for an employee in a specific month
@@ -29,12 +30,12 @@ export async function calculateMonthlyOvertimeHours(
       .from('overtime_requests')
       .select('hours')
       .eq('employee_id', employeeId)
-      .eq('status', 'approved') // Only count approved requests
+      .eq('status', OvertimeStatus.APPROVED) // Only count approved requests
       .gte('date', startDate)
       .lt('date', endDate);
     
     // Calculate the total approved hours
-    let totalHours = data?.reduce((sum, request) => sum + parseFloat(String(request.hours)), 0) || 0;
+    let totalHours = data?.reduce((sum, request) => sum + parseFloat(String((request as any).hours)), 0) || 0;
     
     // Add current request hours if needed
     if (includeCurrentRequest) {
@@ -64,8 +65,8 @@ export async function getCompanyOvertimeThreshold(companyId: string): Promise<nu
       .eq('is_deleted', false)
       .single();
     
-    if (companyData?.max_overtime_hours !== undefined && companyData?.max_overtime_hours !== null) {
-      return companyData.max_overtime_hours;
+    if (companyData && 'max_overtime_hours' in companyData && (companyData as any).max_overtime_hours !== undefined && (companyData as any).max_overtime_hours !== null) {
+      return (companyData as any).max_overtime_hours;
     }
     
     // If no specific company threshold, get the default from any active company
@@ -76,8 +77,8 @@ export async function getCompanyOvertimeThreshold(companyId: string): Promise<nu
       .limit(1)
       .single();
     
-    if (defaultData?.max_overtime_hours !== undefined && defaultData?.max_overtime_hours !== null) {
-      return defaultData.max_overtime_hours;
+    if (defaultData && 'max_overtime_hours' in defaultData && (defaultData as any).max_overtime_hours !== undefined && (defaultData as any).max_overtime_hours !== null) {
+      return (defaultData as any).max_overtime_hours;
     }
     
     return 104; // Default threshold as fallback

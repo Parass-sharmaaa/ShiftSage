@@ -11,9 +11,10 @@ import { EmployeeDialogs } from "./components/EmployeeDialogs";
 import { EmployeeTabs } from "./components/EmployeeTabs";
 import { UpdateShiftPage } from "@/components/shifts/UpdateShiftPage";
 import { EmployeeModal } from "@/components/employee/EmployeeModal";
+import { DepartmentMetric } from "@/types/enums";
 
 const ManagementPage = () => {
-  const [activeTab, setActiveTab] = useState("employees");
+  const [activeTab, setActiveTab] = useState<string>(DepartmentMetric.EMPLOYEES);
   
   // ✅ UPDATED: Use centralized state from useEmployeeManagement
   const {
@@ -21,7 +22,6 @@ const ManagementPage = () => {
     employees,
     activeEmployees,
     inactiveEmployees,
-    // employeesByDepartment,
     isLoadingEmployees,
     employeesError,
     
@@ -79,7 +79,7 @@ const ManagementPage = () => {
   return (
     <div className="container mx-auto p-6">
       <Tabs 
-        defaultValue="employees" 
+        defaultValue={DepartmentMetric.EMPLOYEES} 
         value={activeTab} 
         onValueChange={setActiveTab}
         className="w-full"
@@ -88,7 +88,7 @@ const ManagementPage = () => {
         <div className="flex items-center justify-between">
           <TabsList className="grid w-full max-w-xs grid-cols-2 bg-background border border-border shadow-sm">
             <TabsTrigger 
-              value="employees" 
+              value={DepartmentMetric.EMPLOYEES} 
               className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm transition-all duration-200"
             >
               Employees
@@ -116,7 +116,7 @@ const ManagementPage = () => {
         
         {/* Tab Content - EXACT same spacing as settings page */}
         <div className="mt-6">
-          <TabsContent value="employees" className="space-y-6">
+          <TabsContent value={DepartmentMetric.EMPLOYEES} className="space-y-6">
             {/* ✅ NEW: Employee Statistics Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
               <div className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/50 dark:to-blue-900/50 p-4 rounded-lg border border-blue-200/50 dark:border-blue-800/50">

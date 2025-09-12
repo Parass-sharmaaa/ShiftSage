@@ -1,19 +1,21 @@
+import { UserRole, OvertimeStatus } from '@/types/enums';
+
 describe('FT-029: Approval for Requests Below Threshold', () => {
   
   describe('Phase 1: Department head request creation', () => {
     test('should create overtime request with pending status', () => {
       const initialRequest = {
         id: 'req-123',
-        status: 'pending',
+        status: OvertimeStatus.PENDING,
         hours: 6,
         employee_id: 'emp-123',
         employee_department: 'Engineering',
-        created_by_role: 'department_head'
+        created_by_role: UserRole.DEPARTMENT_HEAD
       };
       
       // Verify status = "Pending"
-      expect(initialRequest.status).toBe('pending');
-      expect(initialRequest.created_by_role).toBe('department_head');
+      expect(initialRequest.status).toBe(OvertimeStatus.PENDING);
+      expect(initialRequest.created_by_role).toBe(UserRole.DEPARTMENT_HEAD);
     });
   });
 
@@ -24,18 +26,18 @@ describe('FT-029: Approval for Requests Below Threshold', () => {
         employee_id: 'emp-123',
         employee_department: 'Engineering',
         hours: 6,
-        status: 'pending',
-        created_by_role: 'department_head'
+        status: OvertimeStatus.PENDING,
+        created_by_role: UserRole.DEPARTMENT_HEAD
       };
 
       const plantManager = {
         id: 'plant-mgr-123',
-        role: 'plant_manager',
+        role: UserRole.PLANT_MANAGER,
         canApprove: true
       };
 
       // Test approval authority - Plant Manager can approve below-threshold requests
-      const canApprove = plantManager.role === 'plant_manager' || plantManager.role === 'hr';
+      const canApprove = plantManager.role === UserRole.PLANT_MANAGER || plantManager.role === UserRole.HR;
       
       expect(canApprove).toBe(true);
       expect(plantManager.canApprove).toBe(true);
@@ -43,22 +45,22 @@ describe('FT-029: Approval for Requests Below Threshold', () => {
       // Simulate approval process
       const approval = {
         approver_id: 'plant-mgr-123',
-        approver_role: 'plant_manager',
-        action: 'approved',
+        approver_role: UserRole.PLANT_MANAGER,
+        action: OvertimeStatus.APPROVED,
         timestamp: new Date().toISOString(),
         comments: 'Approved for project deadline'
       };
 
       const updatedRequest = {
         ...requestData,
-        status: 'approved',
+        status: OvertimeStatus.APPROVED,
         approvals: [approval],
         approved_at: approval.timestamp,
         approved_by: approval.approver_id
       };
 
       // Verify status = "Approved"
-      expect(updatedRequest.status).toBe('approved');
+      expect(updatedRequest.status).toBe(OvertimeStatus.APPROVED);
     });
 
     test('should allow HR to approve below-threshold request', () => {
@@ -67,18 +69,18 @@ describe('FT-029: Approval for Requests Below Threshold', () => {
         employee_id: 'emp-123',
         employee_department: 'Engineering',
         hours: 6,
-        status: 'pending',
-        created_by_role: 'department_head'
+        status: OvertimeStatus.PENDING,
+        created_by_role: UserRole.DEPARTMENT_HEAD
       };
 
       const hrUser = {
         id: 'hr-123',
-        role: 'hr',
+        role: UserRole.HR,
         canApprove: true
       };
 
       // Test approval authority - HR can approve below-threshold requests
-      const canApprove = hrUser.role === 'plant_manager' || hrUser.role === 'hr';
+      const canApprove = hrUser.role === UserRole.PLANT_MANAGER || hrUser.role === UserRole.HR;
       
       expect(canApprove).toBe(true);
       expect(hrUser.canApprove).toBe(true);
@@ -86,22 +88,22 @@ describe('FT-029: Approval for Requests Below Threshold', () => {
       // Simulate approval process
       const approval = {
         approver_id: 'hr-123',
-        approver_role: 'hr',
-        action: 'approved',
+        approver_role: UserRole.HR,
+        action: OvertimeStatus.APPROVED,
         timestamp: new Date().toISOString(),
         comments: 'Approved for urgent business need'
       };
 
       const updatedRequest = {
         ...requestData,
-        status: 'approved',
+        status: OvertimeStatus.APPROVED,
         approvals: [approval],
         approved_at: approval.timestamp,
         approved_by: approval.approver_id
       };
 
       // Verify status = "Approved"
-      expect(updatedRequest.status).toBe('approved');
+      expect(updatedRequest.status).toBe(OvertimeStatus.APPROVED);
     });
   });
 
@@ -114,14 +116,14 @@ describe('FT-029: Approval for Requests Below Threshold', () => {
           employee_name: 'John Doe',
           date: '2024-06-15',
           hours: 6,
-          status: 'pending',
+          status: OvertimeStatus.PENDING,
           created_at: '2024-06-14T10:00:00Z'
         }
       ];
       
       // Check request appears in pending list
       expect(pendingRequests).toHaveLength(1);
-      expect(pendingRequests[0].status).toBe('pending');
+      expect(pendingRequests[0].status).toBe(OvertimeStatus.PENDING);
       expect(pendingRequests[0].id).toBe('req-123');
     });
 
@@ -132,13 +134,13 @@ describe('FT-029: Approval for Requests Below Threshold', () => {
         employee_name: 'John Doe',
         date: '2024-06-15',
         hours: 6,
-        status: 'approved',
+        status: OvertimeStatus.APPROVED,
         approved_at: '2024-06-14T14:30:00Z',
         approved_by: 'plant-mgr-123'
       };
       
       // Verify user can see approved status
-      expect(approvedRequest.status).toBe('approved');
+      expect(approvedRequest.status).toBe(OvertimeStatus.APPROVED);
       expect(approvedRequest.approved_at).toBeDefined();
       expect(approvedRequest.approved_by).toBe('plant-mgr-123');
     });
@@ -148,7 +150,7 @@ describe('FT-029: Approval for Requests Below Threshold', () => {
         id: 'req-123',
         employee_id: 'emp-456',
         employee_email: 'employee@company.com',
-        status: 'approved',
+        status: OvertimeStatus.APPROVED,
         approver_id: 'plant-mgr-123',
         approver_name: 'John Manager'
       };
@@ -174,14 +176,14 @@ describe('FT-029: Approval for Requests Below Threshold', () => {
           request_id: 'req-123',
           action: 'created',
           actor_id: 'dept-head-123',
-          actor_role: 'department_head',
+          actor_role: UserRole.DEPARTMENT_HEAD,
           timestamp: '2024-06-14T10:00:00Z'
         },
         {
           request_id: 'req-123',
-          action: 'approved',
+          action: OvertimeStatus.APPROVED,
           actor_id: 'plant-mgr-123',
-          actor_role: 'plant_manager',
+          actor_role: UserRole.PLANT_MANAGER,
           timestamp: '2024-06-14T14:30:00Z',
           comments: 'Approved for project deadline'
         }
@@ -190,8 +192,8 @@ describe('FT-029: Approval for Requests Below Threshold', () => {
       // Check audit trail records
       expect(auditTrail).toHaveLength(2);
       expect(auditTrail[0].action).toBe('created');
-      expect(auditTrail[1].action).toBe('approved');
-      expect(auditTrail[1].actor_role).toBe('plant_manager');
+      expect(auditTrail[1].action).toBe(OvertimeStatus.APPROVED);
+      expect(auditTrail[1].actor_role).toBe(UserRole.PLANT_MANAGER);
     });
   });
 }); 
