@@ -149,17 +149,8 @@ export function NewOvertimeRequestModal({
       if (!user?.companyId) return;
       try {
         const shiftsData = await fetchActiveShiftsForCompany(user.companyId);
-        // Transform the data to match our Shift interface
-        const transformedShifts: Shift[] = shiftsData.map((shift: Record<string, unknown>) => ({
-          id: shift.id as string,
-          name: shift.name as string,
-          code: shift.code as string,
-          day_time_deduction: (shift.day_time_deduction as any[]) || [],
-          is_active: (shift.is_active as boolean) ?? true,
-          is_del: (shift.is_del as boolean) ?? false,
-          in_working_hours: (shift.in_working_hours as boolean) ?? false
-        }));
-        setShifts(transformedShifts);
+        // Data is already properly typed from the service
+        setShifts(shiftsData);
       } catch {
         // Handle error silently
       }
