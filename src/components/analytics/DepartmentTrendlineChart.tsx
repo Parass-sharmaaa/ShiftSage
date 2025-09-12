@@ -236,11 +236,7 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
         // Fallback to a reasonable default if no data
         startDate.setFullYear(today.getFullYear() - 1, 0, 1); // 1 year ago
       }
-    } else if (effectiveTimeRange === TimeRange.THREE_SIXTY_FIVE_DAYS) {
-      // Last year - January 1st of last year to December 31st of last year
-      startDate.setFullYear(today.getFullYear() - 1, 0, 1);
-      endDate.setFullYear(today.getFullYear() - 1, 11, 31);
-    } else if (effectiveTimeRange === TimeRange.ONE_YEAR) {
+    } else if (effectiveTimeRange === TimeRange.THREE_SIXTY_FIVE_DAYS || effectiveTimeRange === TimeRange.ONE_YEAR) {
       // Last year - January 1st of last year to December 31st of last year
       startDate.setFullYear(today.getFullYear() - 1, 0, 1);
       endDate.setFullYear(today.getFullYear() - 1, 11, 31);
@@ -303,7 +299,7 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
     filteredRequests.forEach(req => {
       const date = new Date(req.date);
       // For very long ranges (all, 365d, 1y), aggregate monthly to keep dataset small
-      const isLongRange = effectiveTimeRange === TimeRange.ALL || effectiveTimeRange === TimeRange.ONE_YEAR || effectiveTimeRange === TimeRange.ONE_YEAR;
+      const isLongRange = effectiveTimeRange === TimeRange.ALL || effectiveTimeRange === TimeRange.THREE_SIXTY_FIVE_DAYS || effectiveTimeRange === TimeRange.ONE_YEAR;
       const dateKey = isLongRange
         ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
         : date.toISOString().split('T')[0];
@@ -322,7 +318,7 @@ const DepartmentTrendlineChart = forwardRef<DepartmentTrendlineChartHandle, Depa
 
     // Generate complete range with all dates/months - ONLY within the selected range
     const completeData: Array<Record<string, string | number>> = [];
-    const isLongRange = effectiveTimeRange === TimeRange.ALL || effectiveTimeRange === TimeRange.ONE_YEAR || effectiveTimeRange === TimeRange.ONE_YEAR;
+    const isLongRange = effectiveTimeRange === TimeRange.ALL || effectiveTimeRange === TimeRange.THREE_SIXTY_FIVE_DAYS || effectiveTimeRange === TimeRange.ONE_YEAR;
     const isCalendarMonth = effectiveTimeRange === TimeRange.CALENDAR_MONTH || effectiveTimeRange === TimeRange.LAST_CALENDAR_MONTH;
     
     if (isLongRange) {
