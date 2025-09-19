@@ -122,37 +122,33 @@ export class ApiClient {
    * This is more reliable and handles authentication automatically
    */
   async invokeEdgeFunction(
-    functionName: string,
-    options: {
-      body?: any;
-      headers?: Record<string, string>;
-    } = {}
-  ): Promise<{ data: any; error: any }> {
-    try {
-      const { body, headers = {} } = options;
-      const authHeaders = await this.getAuthHeaders();
-      
-      const { data, error } = await supabase.functions.invoke(functionName, {
-        body,
-        headers: {
-          ...authHeaders,
-          ...headers
-        }
-      });
+  functionName: string,
+  options: {
+    body?: any;
+    headers?: Record<string, string>;
+  } = {}
+): Promise<{ data: any; error: any }> {
+  try {
+    const { body, headers = {} } = options;    
+    // Don't add auth headers - supabase.functions.invoke handles this automatically
+    const { data, error } = await supabase.functions.invoke(functionName, {
+      body,
+      headers // Only pass custom headers, not auth headers
+    });
 
-      return { data, error };
+    return { data, error };
 
-    } catch (error) {
-      console.error(`❌ Error invoking edge function ${functionName}:`, error);
-      return {
-        data: null,
-        error: {
-          message: error instanceof Error ? error.message : 'Unknown error occurred',
-          originalError: error
-        }
-      };
-    }
+  } catch (error) {
+    console.error(`❌ Error invoking edge function ${functionName}:`, error);
+    return {
+      data: null,
+      error: {
+        message: error instanceof Error ? error.message : 'Unknown error occurred',
+        originalError: error
+      }
+    };
   }
+}
 
   /**
    * Make a generic HTTP request with authentication
