@@ -130,18 +130,17 @@ export class ApiClient {
   ): Promise<{ data: any; error: any }> {
     try {
       const { body, headers = {} } = options;
-      const authHeaders = await this.getAuthHeaders();
+  
+      console.log("Calling edge function with:", { body, headers });
       
+      // Don't add auth headers - supabase.functions.invoke handles this automatically
       const { data, error } = await supabase.functions.invoke(functionName, {
         body,
-        headers: {
-          ...authHeaders,
-          ...headers
-        }
+        headers // Only pass custom headers, not auth headers
       });
-
+  
       return { data, error };
-
+  
     } catch (error) {
       console.error(`❌ Error invoking edge function ${functionName}:`, error);
       return {

@@ -13,6 +13,7 @@ import DailyOvertimeReport from './DailyOvertimeReport';
 import DepartmentAllocationReport from './DepartmentAllocationReport';
 import { useAuth } from "@/contexts/auth";
 import { supabase } from "@/integrations/supabase/client"
+import { OvertimeRequest } from "@/types"
 import * as XLSX from 'xlsx';
 import { useOvertime } from '@/contexts/overtime/useOvertime';
 import { OvertimeStatus, TimeRange } from '@/types/enums';
@@ -206,8 +207,8 @@ const ReportGenerator = ({ startDate, setStartDate, endDate, setEndDate }: Repor
           // Generate all dates in range
           const allDates = getAllDatesInRange(startDate, endDate);
           // Group requests by date
-          const requestsByDate: Record<string, any[]> = {};
-          (overtimeRequests || []).forEach((req: any) => {
+          const requestsByDate: Record<string, OvertimeRequest[]> = {};
+          (overtimeRequests || []).forEach((req: OvertimeRequest) => {
             if (!req.date) return;
             if (!requestsByDate[req.date]) requestsByDate[req.date] = [];
             requestsByDate[req.date].push(req);

@@ -6,6 +6,13 @@
 - Consolidated StatusBadge components and status color utilities across entire codebase
 - Fixed dashboard filter inconsistencies, improved donut chart spacing and legend display
 - Extended overtime request date selection to 3 days in the past, fixed date picker icon visibility
+- Fixed duplicate TimeRange.ONE_YEAR condition in NewTrendlineChart.tsx (2 instances)
+- Improved type safety in NewOvertimeRequestModal.tsx by removing type assertions
+- Enhanced fetchActiveShiftsForCompany service to return properly typed Shift[] data
+- Fixed type safety issues in employeeShiftService.ts by properly typing Supabase operations
+- Improved type safety in ReportGenerator.tsx by replacing any types with OvertimeRequest[]
+- Enhanced type safety in ManagerView.tsx by using proper type assertion instead of any
+- Resolved 6 merge conflicts across 6 files for better code quality and type safety
 
 ## [2025-09-09]
 - Fixed OT request validation for employees with assigned shifts
