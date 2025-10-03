@@ -136,4 +136,77 @@ export const mockLogger = {
 export const mockToast = {
   error: jest.fn(),
   success: jest.fn(),
-}; 
+};
+
+/**
+ * Create a mock employee for testing (with duty roster support)
+ */
+export interface MockEmployeeOptions {
+  id?: string;
+  name?: string;
+  email?: string;
+  department?: string;
+  residency?: 'residence' | 'non_residence' | 'Residence' | 'Non-Residence';
+  isDutyRoster?: boolean;
+  dutyRosterGroupId?: string | null;
+  shift?: string;
+  status?: string;
+}
+
+export const createMockEmployee = (options: MockEmployeeOptions = {}) => ({
+  id: options.id || 'test-employee-id',
+  employee_name: options.name || 'Test Employee',
+  email: options.email || 'employee@test.com',
+  department: options.department || 'IT',
+  residency: options.residency || 'residence',
+  is_duty_roster: options.isDutyRoster || false,
+  duty_roster_group_id: options.dutyRosterGroupId || null,
+  shift: options.shift || 'Morning',
+  status: options.status || 'Active',
+  company_id: 'test-company-id',
+  created_at: '2023-01-01T00:00:00.000Z',
+  updated_at: '2023-01-01T00:00:00.000Z'
+});
+
+/**
+ * Create a mock shift for testing (with in_working_hours support)
+ */
+export interface MockShiftOptions {
+  id?: string;
+  name?: string;
+  code?: string;
+  inWorkingHours?: boolean;
+  isActive?: boolean;
+}
+
+export const createMockShift = (options: MockShiftOptions = {}) => ({
+  id: options.id || 'test-shift-id',
+  name: options.name || 'Test Shift',
+  code: options.code || 'TS',
+  day_time_deduction: [],
+  is_active: options.isActive !== undefined ? options.isActive : true,
+  is_del: false,
+  in_working_hours: options.inWorkingHours !== undefined ? options.inWorkingHours : false,
+  company_id: 'test-company-id'
+});
+
+/**
+ * Create a mock duty roster group for testing
+ */
+export interface MockDutyRosterGroupOptions {
+  id?: string;
+  name?: string;
+  residencyType?: 'residence' | 'non_residence';
+  companyId?: string;
+  isActive?: boolean;
+}
+
+export const createMockDutyRosterGroup = (options: MockDutyRosterGroupOptions = {}) => ({
+  id: options.id || 'test-group-id',
+  group_name: options.name || 'Test Group',
+  residency_type: options.residencyType || 'residence',
+  company_id: options.companyId || 'test-company-id',
+  is_active: options.isActive !== undefined ? options.isActive : true,
+  created_at: '2023-01-01T00:00:00.000Z',
+  updated_at: '2023-01-01T00:00:00.000Z'
+}); 

@@ -32,7 +32,9 @@ const ShiftSelectionForm = memo<{
         setError(null);
         
         const shifts = await ShiftService.fetchShifts(user.companyId);
-        setAllShifts(shifts);
+        // Filter shifts to show only those with in_working_hours = FALSE
+        const filteredShifts = shifts.filter(shift => shift.in_working_hours === false);
+        setAllShifts(filteredShifts);
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : 'Failed to load shifts';
         setError(errorMessage);

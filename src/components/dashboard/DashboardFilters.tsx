@@ -25,7 +25,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { ChevronDown, RefreshCw } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useDebounce } from "@/hooks/useDebounce"
-import { TimeRange, OvertimeStatus, UserRole } from "@/types/enums"
+import { TimeRange, OvertimeStatus } from "@/types/enums"
 
 export interface DashboardFiltersProps {
   onFiltersChange: (filters: DashboardFilters) => void

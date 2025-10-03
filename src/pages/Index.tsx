@@ -31,7 +31,6 @@ const Index = () => {
   // Use consolidated analytics hook - eliminates all redundant calculations
   const {
     filteredRequests: chartOvertimeRequests,
-    currentMonthRequests,
     dashboardStats,
     departmentData: filteredDepartmentData,
     availableDepartments,

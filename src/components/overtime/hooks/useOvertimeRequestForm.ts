@@ -656,8 +656,7 @@ export function useOvertimeRequestForm({ onSuccess, companyId, selectedShiftData
       addOvertimeRequestToState(newRequest);
 
       // Use the new RPC function instead of direct table insert
-      // @ts-expect-error - Supabase type issue
-      const { data: rpcData, error: rpcError } = await supabase.rpc('add_employee_overtime', {
+      const { data: rpcData, error: rpcError } = await supabase.rpc('add_employee_overtime_unified', {
         employee_id_param: selectedEmployee.id,
         employee_name_param: employeeName,
         department_param: Array.isArray(selectedEmployee.department) 

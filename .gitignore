@@ -34,3 +34,16 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Development and temporary files
+*.tmp
+*.temp
+
+# Legacy directories
+src/test/
+src/components/layouts/
+
+# Documentation drafts and redundant files
+*_draft.md
+*_backup.md
+*_old.md

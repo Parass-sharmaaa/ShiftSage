@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import { 
   Table, 
   TableBody, 
@@ -11,8 +10,6 @@ import * as React from 'react';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
-import { OvertimeRequest } from "@/types/supabase-types";
-import { OvertimeStatus } from "@/types/enums";
 import { getStatusColor } from "@/utils/statusUtils";
 
 
@@ -91,20 +88,20 @@ function OvertimeListComponent({ employeeId, startDate, endDate, searchQuery }: 
       
       if (error) throw error;
       
-      const mappedData = data?.map((record: OvertimeRequest & { shift_assignment_id?: string, shift_id?: string }) => ({
-        id: record.id,
-        date: record.date,
-        hours: record.hours,
-        justification: record.justification,
-        status: record.status,
-        startTime: record.start_time,
-        endTime: record.end_time,
-        approverName: record.approver_name,
-        approverComment: record.approver_comment,
-        submittedAt: record.submitted_at,
-        updatedAt: record.updated_at,
-        shiftAssignmentId: record.shift_assignment_id,
-        shiftId: record.shift_id
+      const mappedData = data?.map((record: Record<string, unknown>) => ({
+        id: String(record.id),
+        date: String(record.date),
+        hours: Number(record.hours),
+        justification: String(record.justification),
+        status: String(record.status),
+        startTime: record.start_time ? String(record.start_time) : null,
+        endTime: record.end_time ? String(record.end_time) : null,
+        approverName: record.approver_name ? String(record.approver_name) : null,
+        approverComment: record.approver_comment ? String(record.approver_comment) : null,
+        submittedAt: String(record.submitted_at),
+        updatedAt: record.updated_at ? String(record.updated_at) : null,
+        shiftAssignmentId: record.shift_assignment_id ? String(record.shift_assignment_id) : null,
+        shiftId: record.shift_id ? String(record.shift_id) : null
       })) || [];
       setOvertimeHistory(mappedData);
       setFilteredHistory(mappedData);
@@ -174,9 +171,9 @@ function OvertimeListComponent({ employeeId, startDate, endDate, searchQuery }: 
               <TableCell>{record.hours}</TableCell>
               <TableCell>{record.justification}</TableCell>
               <TableCell>
-                <Badge className={getStatusColor(record.status, 'light')}>
+                <span className={getStatusColor(record.status, 'light')}>
                   {record.status}
-                </Badge>
+                </span>
               </TableCell>
               <TableCell>{record.approverName || '-'}</TableCell>
               <TableCell>{record.approverComment || '-'}</TableCell>

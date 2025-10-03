@@ -12,7 +12,7 @@ export const useEligibilityCheck = (overtimeRequests: OvertimeRequest[]) => {
     hours: number
   ) => {
     try {
-      // Note: Shift validation is now handled by the backend add_employee_overtime function
+      // Note: Shift validation is now handled by the backend add_employee_overtime_unified function
       // which properly checks working hours against the shifts table
 
       // Default max overtime hours if we can't query the database

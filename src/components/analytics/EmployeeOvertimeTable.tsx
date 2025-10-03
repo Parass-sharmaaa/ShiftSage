@@ -73,7 +73,7 @@ export function EmployeeOvertimeTable({
       const department = req.department || employee?.department || 'Unknown';
       
       // Use residency from employee data with fallback and normalize display value
-      const residency = getResidencyDisplayValue(employee?.residency);
+      const residency = getResidencyDisplayValue(employee?.residency || '');
       
       const reqDate = new Date(req.date);
       

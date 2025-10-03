@@ -17,7 +17,8 @@ import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
 import Companies from "./pages/Companies";
 import ImpersonateUsers from "./pages/ImpersonateUsers";
-import RequestDetails from "./pages/RequestDetails"; 
+import RequestDetails from "./pages/RequestDetails";
+import DutyRosterManagementPage from "./pages/DutyRosterManagement"; 
 
 import PendingRequests from "./pages/PendingRequests"; 
 import ApproveRequest from "./pages/ApproveRequest";
@@ -25,7 +26,6 @@ import RejectRequest from "./pages/RejectRequest";
 
 import Index from "./pages/Index";
 // Department import removed
-import UserManagement from "./pages/UserManagement";
 
 
 // Auth components
@@ -46,14 +46,16 @@ import { OvertimeProvider } from "./contexts/overtime";
 // Employees context
 import { EmployeesProvider } from "./contexts/employees";
 
-// Create a client
+// Create a client with optimized configuration for duty roster performance
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 5 * 60 * 1000, // 5 minutes
+      staleTime: 5 * 60 * 1000, // 5 minutes - increased for better caching
       gcTime: 30 * 60 * 1000, // 30 minutes (garbage collection time)
-      refetchOnWindowFocus: true,
+      refetchOnWindowFocus: false, // Disabled to prevent unnecessary refetches
+      refetchOnMount: false, // Use cached data when available
       retry: 1,
+      retryDelay: 1000, // 1 second delay between retries
     },
   },
 });
@@ -135,6 +137,11 @@ function App() {
             <Route path="reports" element={
               <AuthGuard allowedRoles={[UserRoleEnum.HR, UserRoleEnum.SUPER_ADMIN]}>
                 <Reports />
+              </AuthGuard>
+            } />
+            <Route path="duty-roster" element={
+              <AuthGuard allowedRoles={[UserRoleEnum.HR, UserRoleEnum.SUPER_ADMIN]}>
+                <DutyRosterManagementPage />
               </AuthGuard>
             } />
             <Route path="settings" element={<Settings />} />

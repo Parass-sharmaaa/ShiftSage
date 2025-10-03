@@ -1,5 +1,5 @@
 import React from 'react';
-import { BarChart, Bar, XAxis, YAxis, TooltipProps } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis } from 'recharts';
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import {

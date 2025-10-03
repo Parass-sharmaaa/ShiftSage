@@ -1,4 +1,4 @@
-// @ts-ignore
+// @ts-expect-error - Jest globals import
 import { describe, test, expect, jest, beforeEach } from '@jest/globals';
 import { User } from '@/types';
 import { UserRole, OvertimeStatus } from '@/types/enums';

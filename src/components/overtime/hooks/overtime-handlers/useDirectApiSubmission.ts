@@ -75,8 +75,7 @@ export async function submitDirectOvertimeHours({
         other_reason_text_param: null,
       };
     
-      // @ts-expect-error - RPC function parameter type issue
-      const { error } = await supabase.rpc('add_employee_overtime', rpcParams);
+      const { error } = await supabase.rpc('add_employee_overtime_unified', rpcParams);
     
       if (!error) {
         const message = vpApprovalRequired 
@@ -120,7 +119,7 @@ export async function submitDirectOvertimeHours({
     
     const { error } = await supabase
       .from('overtime_requests')
-      .insert(overtimeData as any);
+      .insert(overtimeData as Record<string, unknown>);
       
     if (error) {
       console.error('Direct table insertion failed:', error);
@@ -169,9 +168,9 @@ export function useDirectApiSubmission() {
           .eq('id', request.employee_id)
           .single();
         
-        if (employeeData && (employeeData as any).company_id) {
+        if (employeeData && (employeeData as Record<string, unknown>).company_id) {
           // Get company threshold
-          const companyThreshold = await getCompanyOvertimeThreshold((employeeData as any).company_id);
+          const companyThreshold = await getCompanyOvertimeThreshold((employeeData as Record<string, unknown>).company_id as string);
           
           // Calculate current monthly hours
           const currentMonthlyHours = await calculateMonthlyOvertimeHours(
@@ -202,9 +201,9 @@ export function useDirectApiSubmission() {
           .eq('id', request.employee_id)
           .single()
 
-        if (profile && (profile as any).company_id) {
+        if (profile && (profile as Record<string, unknown>).company_id) {
           try {
-            const config = await NotificationService.getNotificationConfig((profile as any).company_id)
+            const config = await NotificationService.getNotificationConfig((profile as Record<string, unknown>).company_id as string)
             
             if (config && request.hours > config.threshold_hours) {
               // Send threshold notification

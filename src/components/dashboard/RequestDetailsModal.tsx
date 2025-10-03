@@ -11,7 +11,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { CheckIcon, XIcon, Clock, CalendarIcon, Building2, User, FileText, ShieldAlert } from 'lucide-react';
 import { useOvertime } from '@/contexts/overtime/useOvertime';
 import { toast } from 'sonner';
@@ -62,7 +61,7 @@ export function RequestDetailsModal({
   /**
    * Finds the appropriate timing block for the given date
    */
-  const findRelevantTimingBlock = (dayTimeDeduction: any[], requestDate?: string) => {
+  const findRelevantTimingBlock = (dayTimeDeduction: Array<{ day: number | number[]; start_time: string; end_time: string }>, requestDate?: string) => {
     if (!requestDate) return dayTimeDeduction[0];
     
     const requestDay = new Date(requestDate).getDay();
@@ -79,7 +78,7 @@ export function RequestDetailsModal({
   /**
    * Builds the formatted shift display string
    */
-  const buildShiftDisplayString = (shiftName: string, timingBlock: any): string => {
+  const buildShiftDisplayString = (shiftName: string, timingBlock: { start_time?: string; end_time?: string; break_hrs?: number }): string => {
     const startTime = timingBlock.start_time || 'N/A';
     const endTime = timingBlock.end_time || 'N/A';
     const breakHours = timingBlock.break_hrs || 0;

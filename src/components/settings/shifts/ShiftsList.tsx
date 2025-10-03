@@ -16,7 +16,7 @@ import {
 import { useState } from "react"
 import { formatDayGroupsForDisplay } from "@/utils/shiftFormUtils"
 import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
-import { getStatusColor, StatusBadge } from "@/utils/statusUtils";
+import { StatusBadge } from "@/utils/statusUtils";
 
 type ShiftRow = Database['ShiftSage']['Tables']['shifts']['Row']
 

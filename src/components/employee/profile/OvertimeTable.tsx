@@ -6,9 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
-import { OvertimeStatus } from "@/types/enums";
 import { StatusBadge } from "@/utils/statusUtils";
 
 interface OvertimeRecord {

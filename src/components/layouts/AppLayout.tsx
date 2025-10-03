@@ -3,13 +3,18 @@ import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import TopNavbar from "../layout/TopNavbar";
 import Sidebar from "../layout/Sidebar";
 import { useAuth } from "@/contexts/auth";
-import { Loader2 } from "lucide-react"
-;
+import { Loader2 } from "lucide-react";
+import { useDutyRosterGroups, useShifts } from "@/hooks/useQueryHooks";
 
 export function AppLayout() {
   const { isAuthenticated, user, isLoadingAuth } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Prefetch duty roster groups and shifts for performance optimization
+  // This ensures data is available when OT modal opens
+  useDutyRosterGroups(user?.companyId || '');
+  useShifts(user?.companyId || '');
 
   // Map route to page title
   const routeTitleMap: Record<string, string> = {
@@ -18,6 +23,7 @@ export function AppLayout() {
     "/employees": "Employee Management",
     "/department-employees": "Department Employees",
     "/users": "User Management",
+    "/duty-roster": "Duty Roster Management",
 
     "/my-requests": "My Overtime Requests",
     "/audit": "Overtime Audit",

@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts"
 import { OvertimeTrend } from "@/types"
 import { Skeleton } from "@/components/ui/skeleton"
-import { eachMonthOfInterval, startOfMonth, endOfMonth, addMonths, format } from "date-fns"
+import { eachMonthOfInterval, startOfMonth, endOfMonth, addMonths } from "date-fns"
 import { toast } from "sonner"
 import { getMonthAbbreviation } from "@/constants/months"
 

@@ -9,7 +9,6 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select"
-import { Badge } from "@/components/ui/badge"
 import { EmployeeStatus } from "@/contexts/employees/EmployeesContext"
 import { StatusBadge } from "@/utils/statusUtils"
 

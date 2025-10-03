@@ -32,7 +32,7 @@ interface DepartmentTrendlineChartHandle {
 }
 
 // Custom legend component for department trend chart
-const CustomDepartmentLegend = ({ payload }: { payload?: any[] }) => {
+const CustomDepartmentLegend = ({ payload }: { payload?: Array<{ value: string; color: string }> }) => {
   if (!payload?.length) {
     return null;
   }
@@ -40,7 +40,7 @@ const CustomDepartmentLegend = ({ payload }: { payload?: any[] }) => {
   // Sort by value (count) and take top 10
   const sortedPayload = payload
     .filter(item => typeof item.value === 'number' && item.value > 0)
-    .sort((a, b) => (b.value as number) - (a.value as number));
+    .sort((a, b) => (b.value as unknown as number) - (a.value as unknown as number));
   
   const top10 = sortedPayload.slice(0, 10);
   const remainingCount = sortedPayload.length - 10;

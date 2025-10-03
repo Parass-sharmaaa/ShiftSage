@@ -17,7 +17,6 @@ import {
 } from "@/hooks/useAnalyticsQueryHooks"
 
 const EnhancedAnalyticsContainer = () => {
-  const currentYear = new Date().getFullYear();
   
   // Use React Query hooks for data fetching with automatic caching and loading states
   const analyticsSummaryData = useAnalyticsSummary();

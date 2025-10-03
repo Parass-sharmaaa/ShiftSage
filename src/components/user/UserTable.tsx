@@ -8,12 +8,12 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator 
 } from "@/components/ui/dropdown-menu";
-import { Badge, BadgeProps } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { Edit, MoreHorizontal, ToggleRight, User as UserIcon, Key, Crown, Shield, Settings } from "lucide-react";
 import { SystemUser } from "@/pages/user/hooks/useUserManagement";
 import { UserRole as UserRoleEnum } from "@/types/enums";
 import { DataTable, DataTableColumn } from "@/components/ui/DataTable";
-import { getStatusBadge, StatusBadge, getStatusColor } from "@/utils/statusUtils";
+import { StatusBadge, getStatusColor } from "@/utils/statusUtils";
 
 interface UserTableProps {
   users: SystemUser[];
@@ -25,7 +25,6 @@ interface UserTableProps {
 export const UserTable = React.memo(function UserTable({
   users,
   viewUserProfile,
-  onEditUser,
   onResetPassword
 }: UserTableProps) {
 

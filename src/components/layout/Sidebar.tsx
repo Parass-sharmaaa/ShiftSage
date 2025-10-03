@@ -13,7 +13,8 @@ import {
   ShieldCheck,
   Crown,
   Building,
-  ChevronRight
+  ChevronRight,
+  Calendar
 } from "lucide-react"
 import ShiftSageLogo from '@/images/Shift-Sage.png'
 
@@ -122,6 +123,7 @@ export function Sidebar({ className }: React.HTMLAttributes<HTMLDivElement>) {
     const hrLinks = [
       { path: "/pending-requests", icon: <CheckSquareIcon className="h-4 w-4" />, label: "Pending Requests" },
       { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Management" },
+      { path: "/duty-roster", icon: <Calendar className="h-4 w-4" />, label: "Duty Roster" },
       { path: "/reports", icon: <FileTextIcon className="h-4 w-4" />, label: "Reports" },
       { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Company Settings" },
       ];
@@ -130,6 +132,7 @@ export function Sidebar({ className }: React.HTMLAttributes<HTMLDivElement>) {
     const superAdminLinks = [
       { path: "/pending-requests", icon: <ShieldCheck className="h-4 w-4" />, label: "Approvals" },
       { path: "/employees", icon: <UsersIcon className="h-4 w-4" />, label: "Management" },
+      { path: "/duty-roster", icon: <Calendar className="h-4 w-4" />, label: "Duty Roster" },
       { path: "/settings", icon: <SettingsIcon className="h-4 w-4" />, label: "Settings" },
       ];
     

@@ -88,5 +88,24 @@
             "Restore original session cleanly on logout"
         ],
         "status": "Pending"
+    },
+    {
+        "feature": "Duty Roster Management UI",
+        "roles": [
+            "HR",
+            "Super Admin"
+        ],
+        "subtasks": [
+            "Create DutyRosterManagement page with tabs structure",
+            "Implement Group Management with residency type selection",
+            "Build Working Days management with residency-based calculation",
+            "Add Off Days management with holiday override display",
+            "Create Employee Assignment with residency validation",
+            "Enhance OT Form with group indicators and holiday shifting",
+            "Add navigation menu item for duty roster access",
+            "Test end-to-end functionality of all components"
+        ],
+        "status": "In Progress",
+        "progress": "Phase 1: Core Duty Roster Management Page - Starting implementation"
     }
 ]

@@ -73,7 +73,9 @@ export function useShiftManagement() {
       setError(null);
       
       const employeeData = await ShiftService.fetchEmployees(user.companyId);
-      setEmployees(employeeData);
+      // ✅ NEW: Filter out duty roster employees - only show regular shift employees
+      const nonDutyRosterEmployees = employeeData.filter(emp => !emp.is_duty_roster);
+      setEmployees(nonDutyRosterEmployees);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : SHIFT_LABELS.LOAD_EMPLOYEES_ERROR;
       setError(errorMessage);

@@ -44,7 +44,7 @@ export function OvertimeProvider({ children }: { children: ReactNode }): JSX.Ele
   } = useOvertimeData()
   
   // Use our new hooks - cast the shifts to the expected type
-  const { shifts: shiftData, getShifts } = useShifts(defaultShifts as any[])
+  const { shifts: shiftData } = useShifts(defaultShifts as any[])
   const shifts = shiftData as any[] // temporary type fix
   const { getAnalyticsSummary, getEmployeeMonthlyOvertimeHours, getOvertimeTrend } = useAnalytics(overtimeRequests, undefined)
 // TODO: Replace 'undefined' with the correct user if available

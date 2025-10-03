@@ -25,7 +25,7 @@ export default function CompleteInvitePage() {
   const [isSettingPassword, setIsSettingPassword] = useState(false);
   const [userEmail, setUserEmail] = useState<string>("");
 
-  const ensureProfileAndRedirect = async (email: string) => {
+  const ensureProfileAndRedirect = async () => {
     try {
       console.log("🔄 Ensuring profile exists...");
       
@@ -61,7 +61,7 @@ export default function CompleteInvitePage() {
           const { data: user } = await supabase.auth.getUser();
           if (user?.user && user.user.email_confirmed_at) {
             console.log("✅ User already confirmed, redirecting to dashboard...");
-            await ensureProfileAndRedirect(user.user.email || "");
+            await ensureProfileAndRedirect();
             return;
           }
         }
@@ -178,7 +178,7 @@ export default function CompleteInvitePage() {
       await new Promise(resolve => setTimeout(resolve, 1000));
       
       // Now complete the profile setup and redirect
-      await ensureProfileAndRedirect(userEmail);
+      await ensureProfileAndRedirect();
       
     } catch (error) {
       console.error("❌ Error setting password:", error);

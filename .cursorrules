@@ -1,5 +1,6 @@
 {
     "rules": [
+        
         {
             "description": "Do not overwrite existing components or logic unless explicitly asked or justified in functionality-breakdowns.md.",
             "pattern": "**/*"
@@ -50,6 +51,170 @@
         },
         {
             "description": "Always update the CHANGELOG.md file with any changes (cleaning up, adding, editing, or removing things). Each entry must be placed at the top of the file under the date in UTC+5:30 (India time), with a clear description of what was changed.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "NEVER create new files without first searching the codebase for existing implementations. Always reuse existing components, utilities, and patterns.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "All utility functions must be placed in the Utils folder for centralized organization. Check existing utils before creating new ones.",
+            "pattern": "src/utils/**/*"
+        },
+        {
+            "description": "Use enums for all constant values instead of magic strings or numbers. Define enums in src/types/enums.ts and reference tableSchemas.ts for database-related constants.",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "Maintain consistent codebase structure: components in src/components/, services in src/services/, hooks in src/hooks/, types in src/types/, utils in src/utils/.",
+            "pattern": "src/**/*"
+        },
+        {
+            "description": "Before creating new components, search for similar existing components and generalize them if needed. Store generalized components in appropriate common/shared folders.",
+            "pattern": "src/components/**/*"
+        },
+        {
+            "description": "Always test connectivity and edge cases before moving to the next phase. Implement soft testing for database connections, API endpoints, and component interactions.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Follow TypeScript best practices: strict typing, proper interfaces, no any types, comprehensive error handling.",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "Use React best practices: proper hooks usage, memoization when needed, clean component structure, proper prop typing.",
+            "pattern": "src/components/**/*.tsx"
+        },
+        {
+            "description": "Implement proper error boundaries and loading states for all user-facing components.",
+            "pattern": "src/components/**/*.tsx"
+        },
+        {
+            "description": "Use consistent naming conventions: PascalCase for components, camelCase for functions/variables, kebab-case for files.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Always validate data at component boundaries and service layers. Use proper TypeScript types and runtime validation.",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "Implement proper logging and debugging capabilities. Use the existing logger utility for consistent logging across the application.",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "Follow Supabase best practices: proper RLS policies, efficient queries, proper error handling, and connection management.",
+            "pattern": "src/services/**/*"
+        },
+        {
+            "description": "Ensure all database operations are properly typed using tableSchemas.ts definitions. Never use hardcoded table or column names.",
+            "pattern": "src/services/**/*"
+        },
+        {
+            "description": "Implement proper caching strategies using React Query for server state management and avoid unnecessary re-renders.",
+            "pattern": "src/hooks/**/*"
+        },
+        {
+            "description": "Use Shadcn UI components consistently. Do not create custom UI components unless absolutely necessary.",
+            "pattern": "src/components/**/*.tsx"
+        },
+        {
+            "description": "Implement responsive design principles: mobile-first approach, proper breakpoints, and touch-friendly interfaces.",
+            "pattern": "src/components/**/*.tsx"
+        },
+        {
+            "description": "Follow security best practices: proper authentication checks, input sanitization, and secure data handling.",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "Implement proper accessibility features: ARIA labels, keyboard navigation, and screen reader support.",
+            "pattern": "src/components/**/*.tsx"
+        },
+        {
+            "description": "Use proper Git practices: meaningful commit messages, proper branching strategy, and code review processes.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Document complex business logic and algorithms. Use JSDoc comments for public APIs and complex functions.",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "Implement proper testing strategies: unit tests for utilities, integration tests for services, and component tests for UI.",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "Use proper performance optimization: lazy loading, code splitting, memoization, and efficient data structures.",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "Follow clean code principles: single responsibility, DRY (Don't Repeat Yourself), and SOLID principles.",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "Implement proper state management: local state for component-specific data, global state only when necessary.",
+            "pattern": "src/**/*.ts?(x)"
+        },
+        {
+            "description": "Use proper async/await patterns and error handling for all asynchronous operations.",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "Implement proper data validation and sanitization at all input boundaries.",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "Use proper environment variable management and configuration patterns.",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "Implement proper monitoring and observability: error tracking, performance monitoring, and user analytics.",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "Follow proper API design principles: RESTful endpoints, proper HTTP status codes, and consistent response formats.",
+            "pattern": "src/services/**/*"
+        },
+        {
+            "description": "Implement proper data migration strategies and version control for database changes.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Use proper dependency management: keep dependencies up to date, avoid unnecessary dependencies, and use proper versioning.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Implement proper backup and recovery strategies for critical data and configurations.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Follow proper deployment practices: staging environments, proper CI/CD pipelines, and rollback strategies.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Implement proper user feedback mechanisms: loading states, error messages, and success notifications.",
+            "pattern": "src/components/**/*.tsx"
+        },
+        {
+            "description": "Implement proper offline support and data synchronization strategies where applicable.",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "Follow proper data privacy and compliance requirements: GDPR, data retention, and user consent.",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "Implement proper audit trails and logging for all critical operations and user actions.",
+            "pattern": "**/*.ts?(x)"
+        },
+        {
+            "description": "Use proper code review practices: peer reviews, automated checks, and quality gates.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Implement proper documentation: README files, API documentation, and user guides.",
+            "pattern": "**/*"
+        },
+        {
+            "description": "Follow proper maintenance practices: regular updates, security patches, and performance optimizations.",
             "pattern": "**/*"
         }
     ],

@@ -2,7 +2,6 @@
 import { OvertimeRequest } from "@/types"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Avatar } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
 import { formatDistanceToNow } from "date-fns"
 import { OvertimeStatus } from "@/types/enums"
 import { StatusBadge } from "@/utils/statusUtils"

@@ -7,7 +7,6 @@ import { SearchEmployeeInput } from "@/components/overtime/components/SearchEmpl
 import { User, UserRole } from "@/types";
 import { AlertCircle, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { inviteService } from "@/services/inviteService";
 
 /**
@@ -89,7 +88,7 @@ export function AssignRoleModal({
    * 2. Sends magic link email that goes directly to dashboard
    * 3. Database trigger automatically creates profile
    */
-  const callInviteSuperintendent = async (): Promise<{ success: boolean; error?: string; data?: any }> => {
+  const callInviteSuperintendent = async (): Promise<{ success: boolean; error?: string; data?: { email: string; company: string } }> => {
     try {
       // Build payload
       const department = Array.isArray(selectedEmployee?.department) 
@@ -146,7 +145,6 @@ export function AssignRoleModal({
         
         const responseData = result.data;
         const invitedEmail = responseData?.email || email.trim();
-        const companyName = responseData?.company || 'your company';
         
         // Show detailed success message
         toast.success(

@@ -8,7 +8,7 @@ import DailyOvertimeDepartmentTable from "@/components/reports/DailyOvertimeDepa
 import OvertimeReasonsBarChart from "@/components/analytics/OvertimeReasonsBarChart"
 import OvertimeReasonsLeaderboard from "@/components/analytics/OvertimeReasonsLeaderboard"
 import { DatePicker } from 'antd';
-import { TimeRange, OvertimeStatus } from "@/types/enums";
+import { OvertimeStatus } from "@/types/enums";
 import 'antd/dist/reset.css';
 import dayjs from 'dayjs';
 import {

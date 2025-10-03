@@ -19,6 +19,9 @@ interface Employee {
   residency: string;
   workerType?: string; // Make optional to match User type
   employee_id?: string; // Make optional to match User type
+  is_duty_roster?: boolean; // NEW: Duty roster flag
+  group_id?: string; // NEW: Group assignment for duty roster employees
+  group_name?: string; // NEW: Group name for display
 }
 
 interface Department {
@@ -105,7 +108,10 @@ export function useEmployeeManagement() {
           shift: emp.shift || '',
           residency: emp.residency || ResidencyType.RESIDENT,
           workerType: emp.worker_type || undefined, // Handle optional field
-          employee_id: emp.employee_id || undefined // Handle optional field
+          employee_id: emp.employee_id || undefined, // Handle optional field
+          is_duty_roster: emp.is_duty_roster || false, // NEW: Duty roster flag
+          group_id: emp.group_id || undefined, // NEW: Group assignment
+          group_name: emp.group_name || undefined // NEW: Group name
         }));
         
         setEmployees(transformedEmployees);
@@ -220,7 +226,10 @@ export function useEmployeeManagement() {
         shift: emp.shift as string || '',
         residency: emp.residency as string || ResidencyType.RESIDENT, 
         workerType: emp.worker_type as string || 'full_time',
-        employee_id: emp.employee_id || '' // Add missing employee_id property
+        employee_id: emp.employee_id || '', // Add missing employee_id property
+        is_duty_roster: emp.is_duty_roster || false, // NEW: Duty roster flag
+        group_id: emp.group_id || undefined, // NEW: Group assignment
+        group_name: emp.group_name || undefined // NEW: Group name
       };
     });
   }, [employeeData]);
@@ -268,7 +277,7 @@ export function useEmployeeManagement() {
   }, []);
 
   // ✅ UPDATED: Data update handlers with instant state updates
-  const createNewUser = async (employeeData: { name: string; email?: string; department: string; position?: string; residency?: string; workerType?: string; employee_id?: string }, shiftAssignment?: { shiftId: string; fromDate: string; toDate?: string }) => {
+  const createNewUser = async (employeeData: { name: string; email?: string; department: string; position?: string; residency?: string; workerType?: string; employee_id?: string; is_duty_roster?: boolean; group_id?: string }, shiftAssignment?: { shiftId: string; fromDate: string; toDate?: string }) => {
     try {
       if (!user?.companyId) {
         toast.error('Cannot create employee: User profile is missing company association');
@@ -293,11 +302,12 @@ export function useEmployeeManagement() {
         p_company_id: user?.companyId,
         p_created_by: user?.id,
         p_shift_id: shiftAssignment?.shiftId || null,
-        p_assigned_from: shiftAssignment?.fromDate || new Date().toISOString().split('T')[0]
+        p_assigned_from: shiftAssignment?.fromDate || new Date().toISOString().split('T')[0],
+        p_is_duty_roster: employeeData.is_duty_roster || false,
+        p_group_id: employeeData.group_id || null
       };
       
-      // @ts-expect-error - Supabase type inference issue
-      const { data, error } = await (supabase.rpc('add_employee_with_shift', rpcParams as any) as any);
+      const { data, error } = await supabase.rpc('add_employee_with_shift', rpcParams);
 
       if (error) throw error;
 
@@ -313,7 +323,10 @@ export function useEmployeeManagement() {
         shift: shiftAssignment?.shiftId || '',
         residency: employeeData.residency || ResidencyType.RESIDENT,
         workerType: employeeData.workerType || undefined, // Handle optional field
-        employee_id: employeeData.employee_id || undefined // Handle optional field
+        employee_id: employeeData.employee_id || undefined, // Handle optional field
+        is_duty_roster: employeeData.is_duty_roster || false, // NEW: Duty roster flag
+        group_id: employeeData.group_id || undefined, // NEW: Group assignment
+        group_name: undefined // NEW: Will be populated when group data is loaded
       };
 
       // ✅ NEW: Add to local state immediately
@@ -345,7 +358,10 @@ export function useEmployeeManagement() {
         position: updatedEmployee.position,
         residency: updatedEmployee.residency,
         workerType: updatedEmployee.workerType,
-        employee_id: updatedEmployee.employee_id
+        employee_id: updatedEmployee.employee_id,
+        is_duty_roster: updatedEmployee.is_duty_roster,
+        group_id: updatedEmployee.group_id,
+        group_name: updatedEmployee.group_name
         // Status is NOT included - it stays unchanged from originalEmployee
       };
 
@@ -358,7 +374,6 @@ export function useEmployeeManagement() {
       const lastName = nameParts.slice(1).join(' ');
 
       // Call the database function
-      // @ts-expect-error - Supabase type inference issue
       const { error } = await supabase.rpc('edit_employee', {
         p_employee_id: updatedEmployee.id,
         p_first_name: firstName,
@@ -368,8 +383,10 @@ export function useEmployeeManagement() {
         p_position: updatedEmployee.position || null,
         p_residency: updatedEmployee.residency || null,
         p_worker_type: updatedEmployee.workerType || null,
-        p_employee_code: updatedEmployee.employee_id || null
-      } as any) as any;
+        p_employee_code: updatedEmployee.employee_id || null,
+        p_is_duty_roster: updatedEmployee.is_duty_roster !== undefined ? updatedEmployee.is_duty_roster : null,
+        p_group_id: updatedEmployee.group_id || null
+      });
 
       if (error) throw error;
 
@@ -534,6 +551,23 @@ export function useEmployeeManagement() {
     setIsPasswordResetDialogOpen(open);
   };
 
+  // ✅ NEW: Duty roster utility functions
+  const getDutyRosterEmployees = useCallback(() => {
+    return employees.filter(emp => emp.is_duty_roster === true);
+  }, [employees]);
+
+  const getNonDutyRosterEmployees = useCallback(() => {
+    return employees.filter(emp => emp.is_duty_roster === false);
+  }, [employees]);
+
+  const getEmployeesByGroup = useCallback((groupId: string) => {
+    return employees.filter(emp => emp.group_id === groupId);
+  }, [employees]);
+
+  const getUngroupedDutyRosterEmployees = useCallback(() => {
+    return employees.filter(emp => emp.is_duty_roster === true && !emp.group_id);
+  }, [employees]);
+
   return {
     // ✅ NEW: Centralized state
     employees,
@@ -586,6 +620,12 @@ export function useEmployeeManagement() {
     handleChangeStatusDialogClose,
     handleNewUserDialogClose,
     handlePasswordResetDialogClose,
-    isNewUserDialogOpen
+    isNewUserDialogOpen,
+    
+    // ✅ NEW: Duty roster utility functions
+    getDutyRosterEmployees,
+    getNonDutyRosterEmployees,
+    getEmployeesByGroup,
+    getUngroupedDutyRosterEmployees
   };
 }

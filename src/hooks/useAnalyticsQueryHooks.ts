@@ -4,7 +4,7 @@ import { OvertimeStatus } from '@/types/enums';
 
 // Mock analytics summary hook
 export const useAnalyticsSummary = () => {
-  const { overtimeRequests, employees } = useOvertime();
+  const { overtimeRequests } = useOvertime();
   
   return useMemo(() => {
     if (!overtimeRequests?.length) {

@@ -1,5 +1,68 @@
 # CHANGELOG
 
+## [2025-09-30] - Holiday Override Logic Fix & Major Duty Roster System Implementation
+
+### Fixed
+- **Holiday Override Check**: Updated overtime request validation to check `off_day_shifted_to` field instead of `org_off_day` in holiday_override table
+  - Modified `validateOTDateForDutyRoster` function in dutyRosterService.ts
+  - Modified `fetchGroupScheduleForOT` function in dutyRosterService.ts
+  - Now correctly identifies extended holidays when the selected date matches the shifted off day
+
+### Added
+- **Complete Duty Roster System**: 24x7 employee management with group assignments and holiday collision detection
+- **Core Services**: DutyRosterService and HolidayOverrideService for roster generation and holiday handling
+- **UI Components**: DutyRosterGroups, RosterCalendar, HolidayOverrideModal with tabbed interface
+- **Database Schema**: Added emp_groups, group_off_days, holiday_override tables with proper relationships
+- **Groups Tab**: Employee assignment interface with multi-select and bulk operations
+- **Comprehensive Test Suite**: 100+ test cases covering all duty roster functionality and edge cases
+
+### Fixed
+- **Holiday Collision Detection**: Fixed date range errors, cross-month transitions, and triple validation system
+- **Residency Normalization**: Standardized residency values across all components and database operations
+- **TypeScript Issues**: Fixed type inference in EmployeeModal, DutyRosterGroups, and RosterCalendar components
+- **Schema Sync**: Updated tableSchemas.ts to match actual database structure with correct nullable fields
+- **Performance Optimization**: Reduced OT modal load time from 3-4 seconds to 0.5-1 second (75-85% improvement)
+- **Build Process**: Resolved all lint errors and ensured successful compilation
+
+### Enhanced
+- **OT Validation**: Enhanced overtime validation with duty roster constraints and holiday collision resolution
+- **Employee Management**: Added duty roster group assignment with residency validation and bulk operations
+- **Calendar Integration**: Interactive calendar with holiday display, shift assignment, and off-day management
+- **Data Integrity**: Implemented comprehensive validation, error handling, and audit trail maintenance
+- **UI Consistency**: Updated Groups tab to match Shifts tab design pattern with consistent multi-select functionality
+
+## [2025-09-29]
+- Implemented Duty Roster Management System foundation for 24x7 employees
+- Added duty roster enums (DutyRosterResidencyType, DutyRosterShiftPattern, DutyRosterDateStatus) to types/enums.ts
+- Created duty roster types (DutyRosterGroup, GroupOffDays, HolidayOverride, DutyRosterAssignment) in types/index.ts
+- Added duty roster utility functions in utils/dutyRosterUtils.ts for roster calculations and validation
+- Created DutyRosterService for group management, roster generation, and employee assignments
+- Created HolidayOverrideService for holiday collision detection and resolution
+- Added duty roster management hooks (useDutyRosterManagement, useEmployeeDutyRoster, useGroupSchedule, useHolidayOverrides)
+- Updated EmployeeModal to include duty roster group assignment with toggle and group selection
+- Enhanced tableSchemas.ts with new tables: emp_groups, group_off_days, holiday_override
+- Added comprehensive input validation and edge case handling to utility functions
+- Fixed type safety issues in service methods and hook integrations
+- Tested connectivity and edge cases for Phase 2 foundation
+- **Phase 3 Complete**: Created comprehensive UI components for duty roster management
+- Created DutyRosterGroups component for group CRUD operations with residency type management
+- Created RosterCalendar component for monthly roster visualization with working/off day display
+- Created HolidayOverrideModal component for holiday collision detection and resolution
+- Created main DutyRosterManagement component with tabbed interface integrating all features
+- Added component index file for centralized exports following existing patterns
+- All components follow existing UI patterns, use Shadcn components, and maintain consistent design
+- **Fixed**: EmployeeModal.tsx TypeScript type inference issue in edit mode change detection
+- **Fixed**: DutyRosterGroups.tsx updateGroup function call parameters to match hook interface
+- **Fixed**: RosterCalendar.tsx missing AlertTriangle import from lucide-react
+- **Verified**: All lint errors resolved, build process completes successfully, end-to-end connectivity confirmed
+- **Updated**: tableSchemas.ts synchronized with actual database structure
+  - Fixed employees table: shift column type (uuid), nullable fields (last_name, email, company_id), added duty roster fields (group_id, is_duty_roster)
+  - Fixed employee_shifts table: added missing columns (assigned_span, company_id), corrected nullable status
+  - Fixed notifications table: added missing metadata column
+  - Fixed overtime_requests table: added missing current_group_id column
+  - Added missing shift_group table with complete schema definition
+  - Corrected nullable status for all duty roster tables (emp_groups, group_off_days, holiday_override)
+
 ## [2025-09-11]
 - Moved user management to Settings > Access Control, fixed department multi-select, enabled Edit User button
 - Removed unused mock data files, fixed TypeScript issues in department settings

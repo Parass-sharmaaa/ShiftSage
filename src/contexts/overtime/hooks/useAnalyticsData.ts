@@ -5,6 +5,7 @@ import { UserRole } from '@/types/enums';
 // import { useEmployees } from '@/contexts/employees/EmployeesContext';
 import { ResidencyType } from '@/contexts/employees/EmployeesContext';
 import { getMonthAbbreviation } from '@/constants/months';
+import { normalizeResidency, RESIDENCY_VALUES } from '@/utils/residencyUtils';
 
 /**
  * Hook for overtime analytics functionality
@@ -297,7 +298,8 @@ export const useAnalyticsData = (
         const employee = filteredEmployees.find(emp => emp.id === req.employeeId);
         if (!employee) return;
         
-        if (employee.residency === ResidencyType.RESIDENT) {
+        // Use normalized residency comparison
+        if (normalizeResidency(employee.residency) === RESIDENCY_VALUES.RESIDENCE) {
           residentHours += req.hours;
         } else {
           nonResidentHours += req.hours;

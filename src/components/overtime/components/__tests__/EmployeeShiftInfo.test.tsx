@@ -1,7 +1,9 @@
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EmployeeShiftInfo } from '../EmployeeShiftInfo';
 import { useEmployeeShiftData } from '@/hooks/useEmployeeShiftData';
+import { useEmployeeDutyRosterStatus } from '@/hooks/useDutyRosterEmployeeData';
 import { DayTimeDeduction } from '@/types';
 import { DayNumber } from '@/types/enums';
 
@@ -10,10 +12,14 @@ jest.mock('@/hooks/useEmployeeShiftData', () => ({
   useEmployeeShiftData: jest.fn()
 }));
 
+jest.mock('@/hooks/useDutyRosterEmployeeData', () => ({
+  useEmployeeDutyRosterStatus: jest.fn()
+}));
+
 // Mock the ShiftInfoTable component
 jest.mock('../ShiftInfoTable', () => ({
   __esModule: true,
-  default: ({ shiftData, otDate, showNoWorkingHoursMessage }: any) => (
+  default: ({ shiftData, otDate, showNoWorkingHoursMessage }: { shiftData: { name: string; day_time_deduction: unknown[] }; otDate: string; showNoWorkingHoursMessage: boolean }) => (
     <div data-testid="shift-info-table">
       <div data-testid="shift-name">{shiftData.name}</div>
       <div data-testid="ot-date">{otDate}</div>
@@ -30,6 +36,7 @@ jest.mock('@/components/ui/SkeletonLoader', () => ({
 
 describe('EmployeeShiftInfo', () => {
   const mockUseEmployeeShiftData = useEmployeeShiftData as jest.MockedFunction<typeof useEmployeeShiftData>;
+  const mockUseEmployeeDutyRosterStatus = useEmployeeDutyRosterStatus as jest.MockedFunction<typeof useEmployeeDutyRosterStatus>;
   
   const mockShiftData = {
     shifts: {
@@ -61,8 +68,30 @@ describe('EmployeeShiftInfo', () => {
     className: 'test-class'
   };
 
+  // Helper function to render with QueryClient
+  const renderWithQueryClient = (ui: React.ReactElement) => {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: {
+          retry: false,
+        },
+      },
+    });
+    return render(
+      <QueryClientProvider client={queryClient}>
+        {ui}
+      </QueryClientProvider>
+    );
+  };
+
   beforeEach(() => {
     jest.clearAllMocks();
+    // Default mock for duty roster status - not duty roster
+    mockUseEmployeeDutyRosterStatus.mockReturnValue({
+      data: { isDutyRoster: false },
+      isLoading: false,
+      error: null
+    } as any);
   });
 
   it('renders nothing when no employee is selected', () => {
@@ -76,9 +105,9 @@ describe('EmployeeShiftInfo', () => {
       isFetching: false,
       refetch: jest.fn(),
       status: 'idle'
-    } as any);
+    } as unknown as ReturnType<typeof useEmployeeShiftData>);
 
-    const { container } = render(<EmployeeShiftInfo employeeId={null} />);
+    const { container } = renderWithQueryClient(<EmployeeShiftInfo employeeId={null} />);
     expect(container.firstChild).toBeNull();
   });
 
@@ -87,9 +116,9 @@ describe('EmployeeShiftInfo', () => {
       data: undefined,
       isLoading: true,
       error: null
-    } as any);
+    } as unknown as ReturnType<typeof useEmployeeShiftData>);
 
-    render(<EmployeeShiftInfo {...mockProps} />);
+    renderWithQueryClient(<EmployeeShiftInfo {...mockProps} />);
     expect(screen.getByTestId('shift-skeleton')).toBeInTheDocument();
   });
 
@@ -98,9 +127,9 @@ describe('EmployeeShiftInfo', () => {
       data: undefined,
       isLoading: false,
       error: new Error('Failed to fetch')
-    } as any);
+    } as unknown as ReturnType<typeof useEmployeeShiftData>);
 
-    render(<EmployeeShiftInfo {...mockProps} />);
+    renderWithQueryClient(<EmployeeShiftInfo {...mockProps} />);
     expect(screen.getByText('Failed to load shift information')).toBeInTheDocument();
   });
 
@@ -109,9 +138,9 @@ describe('EmployeeShiftInfo', () => {
       data: undefined,
       isLoading: false,
       error: null
-    } as any);
+    } as unknown as ReturnType<typeof useEmployeeShiftData>);
 
-    render(<EmployeeShiftInfo {...mockProps} />);
+    renderWithQueryClient(<EmployeeShiftInfo {...mockProps} />);
     expect(screen.getByText('No active shift assignment found')).toBeInTheDocument();
   });
 
@@ -120,9 +149,9 @@ describe('EmployeeShiftInfo', () => {
       data: { shifts: null },
       isLoading: false,
       error: null
-    } as any);
+    } as unknown as ReturnType<typeof useEmployeeShiftData>);
 
-    render(<EmployeeShiftInfo {...mockProps} />);
+    renderWithQueryClient(<EmployeeShiftInfo {...mockProps} />);
     expect(screen.getByText('No active shift assignment found for this employee')).toBeInTheDocument();
   });
 
@@ -131,9 +160,9 @@ describe('EmployeeShiftInfo', () => {
       data: mockShiftData,
       isLoading: false,
       error: null
-    } as any);
+    } as unknown as ReturnType<typeof useEmployeeShiftData>);
 
-    render(<EmployeeShiftInfo {...mockProps} />);
+    renderWithQueryClient(<EmployeeShiftInfo {...mockProps} />);
     
     expect(screen.getByTestId('shift-info-table')).toBeInTheDocument();
     expect(screen.getByTestId('shift-name')).toHaveTextContent('Day Shift');
@@ -146,9 +175,9 @@ describe('EmployeeShiftInfo', () => {
       data: mockShiftData,
       isLoading: false,
       error: null
-    } as any);
+    } as unknown as ReturnType<typeof useEmployeeShiftData>);
 
-    const { container } = render(<EmployeeShiftInfo {...mockProps} className="custom-class" />);
+    const { container } = renderWithQueryClient(<EmployeeShiftInfo {...mockProps} className="custom-class" />);
     expect(container.firstChild).toHaveClass('custom-class');
   });
 
@@ -159,9 +188,9 @@ describe('EmployeeShiftInfo', () => {
       data: { shifts: null },
       isLoading: false,
       error: null
-    } as any);
+    } as unknown as ReturnType<typeof useEmployeeShiftData>);
 
-    render(
+    renderWithQueryClient(
       <EmployeeShiftInfo 
         {...mockProps} 
         onShiftSelectionNeeded={mockOnShiftSelectionNeeded}
@@ -180,9 +209,9 @@ describe('EmployeeShiftInfo', () => {
       data: mockShiftData,
       isLoading: false,
       error: null
-    } as any);
+    } as unknown as ReturnType<typeof useEmployeeShiftData>);
 
-    render(
+    renderWithQueryClient(
       <EmployeeShiftInfo 
         {...mockProps} 
         onShiftDataLoaded={mockOnShiftDataLoaded}
@@ -211,9 +240,9 @@ describe('EmployeeShiftInfo', () => {
       data: invalidShiftData,
       isLoading: false,
       error: null
-    } as any);
+    } as unknown as ReturnType<typeof useEmployeeShiftData>);
 
-    render(<EmployeeShiftInfo {...mockProps} />);
+    renderWithQueryClient(<EmployeeShiftInfo {...mockProps} />);
     
     // Should still render the table but with empty deduction array
     expect(screen.getByTestId('shift-info-table')).toBeInTheDocument();
@@ -234,9 +263,9 @@ describe('EmployeeShiftInfo', () => {
       data: incompleteShiftData,
       isLoading: false,
       error: null
-    } as any);
+    } as unknown as ReturnType<typeof useEmployeeShiftData>);
 
-    render(<EmployeeShiftInfo {...mockProps} />);
+    renderWithQueryClient(<EmployeeShiftInfo {...mockProps} />);
     
     // Should still render the table but with empty deduction array
     expect(screen.getByTestId('shift-info-table')).toBeInTheDocument();
@@ -250,9 +279,9 @@ describe('EmployeeShiftInfo', () => {
       data: mockShiftData,
       isLoading: false,
       error: null
-    } as any);
+    } as unknown as ReturnType<typeof useEmployeeShiftData>);
 
-    render(
+    renderWithQueryClient(
       <EmployeeShiftInfo 
         {...mockProps} 
         onShiftSelectionNeeded={mockOnShiftSelectionNeeded}
@@ -278,9 +307,9 @@ describe('EmployeeShiftInfo', () => {
       isFetching: false,
       refetch: jest.fn(),
       status: 'idle'
-    } as any);
+    } as unknown as ReturnType<typeof useEmployeeShiftData>);
 
-    render(
+    renderWithQueryClient(
       <EmployeeShiftInfo 
         employeeId={null}
         onShiftSelectionNeeded={mockOnShiftSelectionNeeded}

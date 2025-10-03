@@ -5,12 +5,13 @@
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Plus, Users, UserCheck, UserX } from "lucide-react";
+import { Plus, Users, UserCheck, UserX, Calendar } from "lucide-react";
 import { useEmployeeManagement } from "./hooks/useEmployeeManagement";
 import { EmployeeDialogs } from "./components/EmployeeDialogs";
 import { EmployeeTabs } from "./components/EmployeeTabs";
 import { UpdateShiftPage } from "@/components/shifts/UpdateShiftPage";
 import { EmployeeModal } from "@/components/employee/EmployeeModal";
+import { DutyRosterEmployeesList } from "@/components/employee/sections/DutyRosterEmployeesList";
 import { DepartmentMetric } from "@/types/enums";
 
 const ManagementPage = () => {
@@ -21,7 +22,6 @@ const ManagementPage = () => {
     // Centralized state
     employees,
     activeEmployees,
-    inactiveEmployees,
     isLoadingEmployees,
     employeesError,
     
@@ -52,8 +52,16 @@ const ManagementPage = () => {
     handleChangeDeptDialogClose,
     handleChangeStatusDialogClose,
     isNewUserDialogOpen,
-    handleNewUserDialogClose
+    handleNewUserDialogClose,
+    // NEW: Duty roster utility functions
+    getDutyRosterEmployees,
+    getNonDutyRosterEmployees
   } = useEmployeeManagement();
+
+
+  // Calculate duty roster statistics
+  const dutyRosterEmployees = getDutyRosterEmployees();
+  const nonDutyRosterEmployees = getNonDutyRosterEmployees();
 
   // ✅ NEW: Wrapper functions to handle the reason parameter expected by EmployeeDialogs
   const handleDepartmentChangeWithReason = (userId: string, newDepartment: string) => {
@@ -86,12 +94,18 @@ const ManagementPage = () => {
       >
         {/* Header with Tabs and New Employee Button */}
         <div className="flex items-center justify-between">
-          <TabsList className="grid w-full max-w-xs grid-cols-2 bg-background border border-border shadow-sm">
+          <TabsList className="grid w-full max-w-md grid-cols-3 bg-background border border-border shadow-sm">
             <TabsTrigger 
               value={DepartmentMetric.EMPLOYEES} 
               className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm transition-all duration-200"
             >
               Employees
+            </TabsTrigger>
+            <TabsTrigger 
+              value="groups" 
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm transition-all duration-200"
+            >
+              Groups
             </TabsTrigger>
             <TabsTrigger 
               value="shifts" 
@@ -118,7 +132,7 @@ const ManagementPage = () => {
         <div className="mt-6">
           <TabsContent value={DepartmentMetric.EMPLOYEES} className="space-y-6">
             {/* ✅ NEW: Employee Statistics Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
               <div className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/50 dark:to-blue-900/50 p-4 rounded-lg border border-blue-200/50 dark:border-blue-800/50">
                 <div className="flex items-center space-x-3">
                   <div className="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center">
@@ -143,14 +157,26 @@ const ManagementPage = () => {
                 </div>
               </div>
               
+              <div className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950/50 dark:to-purple-900/50 p-4 rounded-lg border border-purple-200/50 dark:border-purple-800/50">
+                <div className="flex items-center space-x-3">
+                  <div className="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center">
+                    <Calendar className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-purple-700 dark:text-purple-300">Duty Roster</p>
+                    <p className="text-2xl font-bold text-purple-900 dark:text-purple-100">{dutyRosterEmployees.length}</p>
+                  </div>
+                </div>
+              </div>
+              
               <div className="bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-950/50 dark:to-amber-900/50 p-4 rounded-lg border border-amber-200/50 dark:border-amber-800/50">
                 <div className="flex items-center space-x-3">
                   <div className="w-8 h-8 bg-amber-500/20 rounded-lg flex items-center justify-center">
                     <UserX className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-amber-700 dark:text-amber-300">Inactive Employees</p>
-                    <p className="text-2xl font-bold text-amber-900 dark:text-amber-100">{inactiveEmployees.length}</p>
+                    <p className="text-sm font-medium text-amber-700 dark:text-amber-300">Regular Shift</p>
+                    <p className="text-2xl font-bold text-amber-900 dark:text-amber-100">{nonDutyRosterEmployees.length}</p>
                   </div>
                 </div>
               </div>
@@ -178,6 +204,17 @@ const ManagementPage = () => {
           
           <TabsContent value="shifts" className="space-y-6">
             <UpdateShiftPage />
+          </TabsContent>
+          
+          <TabsContent value="groups" className="space-y-6">
+            <DutyRosterEmployeesList
+              users={employees}
+              isLoading={isLoadingEmployees}
+              onViewProfile={viewEmployeeProfile}
+              onEdit={handleEditUser}
+              onViewOvertimeHistory={viewOvertimeHistory}
+              onChangeStatus={openChangeStatusDialog}
+            />
           </TabsContent>
         </div>
       </Tabs>

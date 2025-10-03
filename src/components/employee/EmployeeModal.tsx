@@ -20,6 +20,8 @@ import { ShiftSelector } from "@/components/common/ShiftSelector";
 import { validateEmployeeForm, splitFullName } from "@/utils/formValidation";
 import { ModalActions } from "@/components/common/ModalActions";
 import { Shift } from "@/types/index";
+import { useDutyRosterManagement } from "@/hooks/useDutyRosterManagement";
+import { normalizeResidency, getResidencyOptions, getResidencyLabel } from '@/utils/residencyUtils';
 
 interface Department {
   id: string;
@@ -37,6 +39,8 @@ interface EmployeeFormData {
   residency: string;
   workerType: string;
   shift?: string;
+  is_duty_roster?: boolean;
+  group_id?: string;
 }
 
 interface EmployeeModalProps {
@@ -66,6 +70,9 @@ export function EmployeeModal({
 }: EmployeeModalProps) {
   const { user } = useAuth();
   
+  // Duty roster management hook
+  const { groups: dutyRosterGroups } = useDutyRosterManagement(user?.companyId || '');
+  
   const [formData, setFormData] = useState<EmployeeFormData>({
     name: '',
     email: '',
@@ -73,7 +80,9 @@ export function EmployeeModal({
     department: '',
     position: '',
     residency: '',
-    workerType: ''
+    workerType: '',
+    is_duty_roster: false,
+    group_id: ''
   });
   
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -84,6 +93,18 @@ export function EmployeeModal({
   // Shift assignment state (only for add mode)
   const [needsShiftAssignment, setNeedsShiftAssignment] = useState(false);
   const [selectedShift, setSelectedShift] = useState<string>('');
+
+  // Filter groups by residency type for validation
+  const getFilteredGroups = () => {
+    if (!formData.residency) return dutyRosterGroups;
+    
+    const normalizedEmployeeResidency = normalizeResidency(formData.residency);
+    // Normalize both employee and group residencies for comparison (same logic as DutyRosterEmployeesList)
+    return dutyRosterGroups.filter(group => {
+      const normalizedGroupResidency = normalizeResidency(group.residency_type);
+      return normalizedGroupResidency === normalizedEmployeeResidency;
+    });
+  };
 
   // Initialize form data
   useEffect(() => {
@@ -97,7 +118,9 @@ export function EmployeeModal({
         position: employee.position,
         residency: employee.residency || '',
         workerType: employee.workerType || '',
-        shift: employee.shift
+        shift: employee.shift,
+        is_duty_roster: employee.is_duty_roster || false,
+        group_id: employee.group_id || ''
       });
       setSelectedShift(employee.shift || '');
     } else if (mode === 'add') {
@@ -109,7 +132,9 @@ export function EmployeeModal({
         department: '',
         position: '',
         residency: '',
-        workerType: ''
+        workerType: '',
+        is_duty_roster: false,
+        group_id: ''
       });
       setNeedsShiftAssignment(false);
       setSelectedShift('');
@@ -254,14 +279,29 @@ export function EmployeeModal({
         return;
       }
 
-      // Validate shift assignment for add mode
-      if (mode === 'add' && needsShiftAssignment && !selectedShift) {
+      // Validate shift assignment for add mode (only if not duty roster)
+      if (mode === 'add' && !formData.is_duty_roster && needsShiftAssignment && !selectedShift) {
         toast.error("Please select a shift for assignment");
         return;
       }
 
+      // Validate duty roster group assignment for add mode
+      if (mode === 'add' && formData.is_duty_roster && !formData.group_id) {
+        toast.error("Please select a duty roster group");
+        return;
+      }
+
+      // Validate residency-group compatibility
+      if (formData.is_duty_roster && formData.group_id && formData.residency) {
+        const selectedGroup = dutyRosterGroups.find(g => g.id === formData.group_id);
+        if (selectedGroup && normalizeResidency(selectedGroup.residency_type) !== normalizeResidency(formData.residency)) {
+          toast.error(`Selected group is for ${selectedGroup.residency_type} employees, but employee is ${formData.residency}`);
+          return;
+        }
+      }
+
       if (mode === 'add') {
-        // Add mode - split name and create employee
+        // Add mode - split name and create employeex
         const { firstName, lastName } = splitFullName(formData.name);
         
         const employeePayload = {
@@ -274,10 +314,13 @@ export function EmployeeModal({
           position: formData.position,
           residency: formData.residency,
           workerType: formData.workerType,
-          companyId
+          companyId,
+          is_duty_roster: formData.is_duty_roster,
+          group_id: formData.is_duty_roster ? formData.group_id : undefined
         };
 
-        const shiftAssignmentData = needsShiftAssignment ? {
+        // Only assign shift if not duty roster
+        const shiftAssignmentData = (!formData.is_duty_roster && needsShiftAssignment) ? {
           shiftId: selectedShift,
           fromDate: new Date().toISOString().split('T')[0],
           toDate: undefined
@@ -287,21 +330,43 @@ export function EmployeeModal({
 
         onSave(employeePayload, shiftAssignmentData);
       } else {
-        // Edit mode - detect changes and save
+        // Edit mode - handle duty roster switching logic
         const originalData = employee!;
         const changedData: Partial<EmployeeFormData> = {};
         
-        Object.keys(formData).forEach(key => {
-          const formKey = key as keyof EmployeeFormData;
-          if (formData[formKey] !== originalData[formKey]) {
-            changedData[formKey] = formData[formKey];
+        // Check for duty roster status change
+        const dutyRosterChanged = formData.is_duty_roster !== originalData.is_duty_roster;
+        
+        if (dutyRosterChanged) {
+          if (formData.is_duty_roster) {
+            // Switching from False -> True: Let database handle group_id
+            changedData.is_duty_roster = true;
+            // Don't set group_id here - let database function handle it
+          } else {
+            // Switching from True -> False: Clear group_id
+            changedData.is_duty_roster = false;
+            changedData.group_id = null;
           }
-        });
+        } else {
+          // No duty roster status change, check other fields
+          Object.keys(formData).forEach(key => {
+            const formKey = key as keyof EmployeeFormData;
+            if (formData[formKey] !== originalData[formKey]) {
+              (changedData as Record<string, unknown>)[formKey] = formData[formKey];
+            }
+          });
+        }
 
         if (Object.keys(changedData).length > 0) {
           onSave({
             id: formData.id,
-            ...formData,
+            name: formData.name,
+            email: formData.email,
+            employee_id: formData.employee_id,
+            department: formData.department,
+            position: formData.position,
+            residency: formData.residency,
+            workerType: formData.workerType,
             ...changedData
           });
         } else {
@@ -422,33 +487,35 @@ export function EmployeeModal({
               </Select>
             </div>
 
-            {/* Assign Shift Toggle - Both Add and Edit modes */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Assign Shift *</Label>
-              <div className="flex items-center space-x-2 h-9">
-                <Switch
-                  checked={mode === 'add' ? needsShiftAssignment : !!formData.shift}
-                  onCheckedChange={(checked) => {
-                    if (mode === 'add') {
-                      setNeedsShiftAssignment(checked);
-                    }
-                    // For edit mode, the toggle reflects the current shift assignment
-                  }}
-                  disabled={mode === 'edit'} // Disable toggle in edit mode, just show current state
-                />
-                <span className="text-sm text-muted-foreground">
-                  {mode === 'add' ? (needsShiftAssignment ? "Yes" : "No") : (formData.shift ? "Yes" : "No")}
-                </span>
-                                 {mode === 'edit' && (
-                   <div className="relative group">
-                     <Info className="h-4 w-4 text-muted-foreground cursor-help" />
-                     <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs bg-gray-900 text-white rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-10">
-                       Update from Shifts tab
-                     </div>
-                   </div>
-                 )}
+            {/* Assign Shift Toggle - Only show if not duty roster */}
+            {!formData.is_duty_roster && (
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Assign Shift *</Label>
+                <div className="flex items-center space-x-2 h-9">
+                  <Switch
+                    checked={mode === 'add' ? needsShiftAssignment : !!formData.shift}
+                    onCheckedChange={(checked) => {
+                      if (mode === 'add') {
+                        setNeedsShiftAssignment(checked);
+                      }
+                      // For edit mode, the toggle reflects the current shift assignment
+                    }}
+                    disabled={mode === 'edit'} // Disable toggle in edit mode, just show current state
+                  />
+                  <span className="text-sm text-muted-foreground">
+                    {mode === 'add' ? (needsShiftAssignment ? "Yes" : "No") : (formData.shift ? "Yes" : "No")}
+                  </span>
+                  {mode === 'edit' && (
+                    <div className="relative group">
+                      <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                      <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs bg-gray-900 text-white rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-10">
+                        Update from Shifts tab
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Residency, Worker Type, Shift Selection (Add mode with shift enabled) */}
@@ -456,7 +523,7 @@ export function EmployeeModal({
             <div className="space-y-2">
               <Label htmlFor="residency" className="text-sm font-medium">Residency</Label>
               <Select 
-                value={formData.residency}
+                value={formData.residency || ''}
                 onValueChange={value => handleInputChange('residency', value)}
               >
                 <SelectTrigger className="h-9">
@@ -470,11 +537,11 @@ export function EmployeeModal({
                       </SelectItem>
                     ))
                   ) : (
-                    <>
-                      <SelectItem value="Resident">Resident</SelectItem>
-                      <SelectItem value="Residence">Residence</SelectItem>
-                      <SelectItem value="Non-Resident">Non-Resident</SelectItem>
-                    </>
+                    getResidencyOptions().map(option => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))
                   )}
                 </SelectContent>
               </Select>
@@ -509,21 +576,21 @@ export function EmployeeModal({
               </Select>
             </div>
 
-            {/* Shift Selection - Both Add and Edit modes when shift is needed/assigned */}
-            {((mode === 'add' && needsShiftAssignment) || (mode === 'edit' && formData.shift)) && shifts.length > 0 ? (
-                             <ShiftSelector
-                 shifts={shifts}
-                 selectedShiftId={mode === 'add' ? selectedShift : formData.shift}
-                 onShiftChange={mode === 'add' ? setSelectedShift : (value) => handleInputChange('shift', value)}
-                 label="Select Shift *"
-                 placeholder="Select shift"
-                 className="w-full"
-                 uniqueId={mode === 'add' ? "employee-modal-add" : "employee-modal-edit"}
-                 useShiftCodeAsValue={false}
-                 showShiftInfo={false}
-                 disabled={mode === 'edit'}
-               />
-            ) : (
+            {/* Shift Selection - Only show if not duty roster and shift is needed/assigned */}
+            {!formData.is_duty_roster && ((mode === 'add' && needsShiftAssignment) || (mode === 'edit' && formData.shift)) && shifts.length > 0 ? (
+              <ShiftSelector
+                shifts={shifts.filter(shift => shift.in_working_hours === false)} // Filter to only show non-duty roster shifts
+                selectedShiftId={mode === 'add' ? selectedShift : formData.shift}
+                onShiftChange={mode === 'add' ? setSelectedShift : (value) => handleInputChange('shift', value)}
+                label="Select Shift *"
+                placeholder="Select shift"
+                className="w-full"
+                uniqueId={mode === 'add' ? "employee-modal-add" : "employee-modal-edit"}
+                useShiftCodeAsValue={false}
+                showShiftInfo={false}
+                disabled={mode === 'edit'}
+              />
+            ) : !formData.is_duty_roster ? (
               // Show empty div to maintain grid layout when no shift is selected
               <div className="space-y-2">
                 <Label className="text-sm font-medium text-muted-foreground">Shift</Label>
@@ -531,17 +598,24 @@ export function EmployeeModal({
                   No shift assigned
                 </div>
               </div>
+            ) : (
+              // Show duty roster info when duty roster is enabled
+              <div className="space-y-2">
+                <Label className="text-sm font-medium text-muted-foreground">Assignment</Label>
+                <div className="h-9 bg-blue-50 dark:bg-blue-950/20 rounded-md flex items-center px-3 text-sm text-blue-700 dark:text-blue-300">
+                  Duty Roster Employee
+                </div>
+              </div>
             )}
 
             
           </div>
 
-          {/* Shift Information Display - Both Add and Edit modes when shift is selected */}
-          {((mode === 'add' && needsShiftAssignment && selectedShift) || (mode === 'edit' && formData.shift)) && (
+          {/* Shift Information Display - Only show if not duty roster and shift is selected */}
+          {!formData.is_duty_roster && ((mode === 'add' && needsShiftAssignment && selectedShift) || (mode === 'edit' && formData.shift)) && (
             <div className="space-y-2 w-full">
-
               <ShiftSelector
-                shifts={shifts.filter(s => s.id === (mode === 'add' ? selectedShift : formData.shift))}
+                shifts={shifts.filter(s => s.id === (mode === 'add' ? selectedShift : formData.shift) && s.in_working_hours === false)} // Filter to only show non-duty roster shifts
                 selectedShiftId={mode === 'add' ? selectedShift : formData.shift}
                 onShiftChange={() => {}} // Read-only for info display
                 showShiftInfo={true}
@@ -552,6 +626,83 @@ export function EmployeeModal({
               />
             </div>
           )}
+
+          {/* Duty Roster Assignment */}
+          <div className="space-y-4 border-t pt-4">
+            <div className="flex items-center space-x-2">
+              <Switch
+                checked={formData.is_duty_roster || false}
+                onCheckedChange={(checked) => {
+                  if (mode === 'edit') {
+                    // Edit mode: Handle duty roster status change
+                    setFormData(prev => ({ 
+                      ...prev, 
+                      is_duty_roster: checked,
+                      // Clear group_id when switching to false, keep it when switching to true
+                      group_id: checked ? prev.group_id : null
+                    }));
+                  } else {
+                    // Add mode: Normal behavior
+                    setFormData(prev => ({ 
+                      ...prev, 
+                      is_duty_roster: checked,
+                      group_id: checked ? prev.group_id : ''
+                    }));
+                  }
+                }}
+              />
+              <Label className="text-sm font-medium">Follow Duty Roster Schedule</Label>
+            </div>
+
+            {formData.is_duty_roster && mode === 'add' && (
+              <div className="space-y-4">
+                {/* Residency validation warning */}
+                {formData.residency && getFilteredGroups().length === 0 && (
+                  <div className="p-3 bg-yellow-50 dark:bg-yellow-950/20 border border-yellow-200 dark:border-yellow-800 rounded-md">
+                    <div className="flex items-center gap-2 text-yellow-800 dark:text-yellow-200">
+                      <AlertCircle className="h-4 w-4" />
+                      <span className="text-sm font-medium">No groups available</span>
+                    </div>
+                    <p className="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
+                      No duty roster groups found for {getResidencyLabel(formData.residency)} employees. Please create a group first or change the residency type.
+                    </p>
+                  </div>
+                )}
+                
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="group_id" className="text-sm font-medium">Duty Roster Group *</Label>
+                    <Select 
+                      value={formData.group_id}
+                      onValueChange={value => handleInputChange('group_id', value)}
+                      disabled={getFilteredGroups().length === 0}
+                    >
+                      <SelectTrigger className="h-9">
+                        <SelectValue placeholder={
+                          getFilteredGroups().length === 0 ? "No groups available" : "Select duty roster group"
+                        } />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {getFilteredGroups().map(group => (
+                          <SelectItem key={group.id} value={group.id}>
+                            {group.group_name} ({getResidencyLabel(group.residency_type)})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-muted-foreground">Residency Type</Label>
+                    <div className="h-9 bg-muted/20 rounded-md flex items-center px-3 text-sm text-muted-foreground">
+                      {formData.residency ? getResidencyLabel(formData.residency) : 'Not specified'}
+                    </div>
+                  </div>
+                </div>
+                
+              </div>
+            )}
+          </div>
         </form>
 
         <ModalActions
@@ -560,7 +711,13 @@ export function EmployeeModal({
           isLoading={isSubmitting}
           submitLabel={mode === 'add' ? "Create Employee" : "Save Changes"}
           submitVariant="secondary"
-          submitDisabled={!formData.name.trim() || !formData.department.trim() || (mode === 'add' && needsShiftAssignment && !selectedShift)}
+          submitDisabled={
+            !formData.name.trim() || 
+            !formData.department.trim() || 
+            (mode === 'add' && !formData.is_duty_roster && needsShiftAssignment && !selectedShift) || 
+            (mode === 'add' && formData.is_duty_roster && !formData.group_id) ||
+            (mode === 'add' && formData.is_duty_roster && formData.residency && getFilteredGroups().length === 0)
+          }
         />
       </DialogContent>
     </Dialog>

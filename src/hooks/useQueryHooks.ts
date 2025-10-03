@@ -3,6 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth";
 import { EmployeeStatus, ResidencyType, WorkerType } from "@/contexts/employees/EmployeesContext";
 import { UserRole, OvertimeStatus } from "@/types/enums";
+import { ShiftService } from "@/services/shiftService";
+import { HolidayService } from "@/services/holidayService";
 // logger removed
 
 /**
@@ -869,5 +871,290 @@ export function useDepartments() {
     staleTime: 10 * 60 * 1000, // 10 minutes cache
     refetchOnWindowFocus: false,
     gcTime: 15 * 60 * 1000, // 15 minutes garbage collection time (replaces cacheTime)
+  });
+}
+
+/**
+ * Hook to fetch shifts for a company
+ */
+export function useShifts(companyId: string) {
+  return useQuery({
+    queryKey: ['shifts', companyId],
+    queryFn: () => ShiftService.fetchShifts(companyId),
+    enabled: !!companyId,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false,
+    gcTime: 15 * 60 * 1000, // 15 minutes garbage collection time (replaces cacheTime)
+  });
+}
+
+/**
+ * Hook to fetch holidays for a company within a date range
+ */
+export function useHolidays(
+  companyId: string,
+  startDate: string,
+  endDate: string
+) {
+  return useQuery({
+    queryKey: ['holidays', companyId, startDate, endDate],
+    queryFn: () => HolidayService.fetchHolidays(companyId, startDate, endDate),
+    enabled: !!companyId && !!startDate && !!endDate,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false,
+    gcTime: 15 * 60 * 1000, // 15 minutes
+  });
+}
+
+/**
+ * Hook to fetch holidays for a specific month
+ */
+export function useHolidaysForMonth(
+  companyId: string,
+  year: number,
+  month: number
+) {
+  return useQuery({
+    queryKey: ['holidays', companyId, year, month],
+    queryFn: () => HolidayService.fetchHolidaysForMonth(companyId, year, month),
+    enabled: !!companyId && !!year && !!month,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false,
+    gcTime: 15 * 60 * 1000, // 15 minutes
+  });
+}
+
+// NEW: Duty Roster Hooks
+
+/**
+ * Hook to fetch employees by duty roster status
+ */
+export function useEmployeesByDutyRosterStatus(
+  companyId: string,
+  isDutyRoster?: boolean,
+  includeInactive: boolean = false
+) {
+  return useQuery({
+    queryKey: ['employeesByDutyRosterStatus', companyId, isDutyRoster, includeInactive],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_employees_by_duty_roster_status', {
+        p_company_id: companyId,
+        p_is_duty_roster: isDutyRoster || null,
+        p_include_inactive: includeInactive
+      });
+      
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!companyId,
+    staleTime: 2 * 60 * 1000, // 2 minutes
+    refetchOnWindowFocus: false,
+    gcTime: 10 * 60 * 1000, // 10 minutes
+  });
+}
+
+/**
+ * Hook to fetch duty roster employees with their group information
+ */
+export function useDutyRosterEmployeesWithGroups(
+  companyId: string,
+  groupId?: string
+) {
+  return useQuery({
+    queryKey: ['dutyRosterEmployeesWithGroups', companyId, groupId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_duty_roster_employees_with_groups', {
+        p_company_id: companyId,
+        p_group_id: groupId || null
+      });
+      
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!companyId,
+    staleTime: 2 * 60 * 1000, // 2 minutes
+    refetchOnWindowFocus: false,
+    gcTime: 10 * 60 * 1000, // 10 minutes
+  });
+}
+
+/**
+ * Hook to validate employee-group residency compatibility
+ */
+export function useValidateEmployeeGroupResidency(
+  employeeId: string,
+  groupId: string,
+  enabled: boolean = true
+) {
+  return useQuery({
+    queryKey: ['validateEmployeeGroupResidency', employeeId, groupId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('validate_employee_group_residency', {
+        p_employee_id: employeeId,
+        p_group_id: groupId
+      });
+      
+      if (error) throw error;
+      return data;
+    },
+    enabled: enabled && !!employeeId && !!groupId,
+    staleTime: 1 * 60 * 1000, // 1 minute
+    refetchOnWindowFocus: false,
+    gcTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+/**
+ * Hook to validate employee duty roster assignment
+ */
+export function useValidateEmployeeDutyRosterAssignment(
+  employeeId: string,
+  enabled: boolean = true
+) {
+  return useQuery({
+    queryKey: ['validateEmployeeDutyRosterAssignment', employeeId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('validate_employee_duty_roster_assignment', {
+        p_employee_id: employeeId
+      });
+      
+      if (error) throw error;
+      return data;
+    },
+    enabled: enabled && !!employeeId,
+    staleTime: 1 * 60 * 1000, // 1 minute
+    refetchOnWindowFocus: false,
+    gcTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+/**
+ * Hook to fetch duty roster groups for a company
+ */
+export function useDutyRosterGroups(companyId: string) {
+  return useQuery({
+    queryKey: ['dutyRosterGroups', companyId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('emp_groups')
+        .select('*')
+        .eq('company_id', companyId)
+        .eq('is_active', true)
+        .order('group_name', { ascending: true });
+      
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!companyId,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false,
+    gcTime: 15 * 60 * 1000, // 15 minutes
+  });
+}
+
+/**
+ * Hook to fetch duty roster groups filtered by residency type
+ */
+export function useDutyRosterGroupsByResidency(
+  companyId: string,
+  residencyType?: string
+) {
+  return useQuery({
+    queryKey: ['dutyRosterGroupsByResidency', companyId, residencyType],
+    queryFn: async () => {
+      let query = supabase
+        .from('emp_groups')
+        .select('*')
+        .eq('company_id', companyId)
+        .eq('is_active', true);
+      
+      if (residencyType) {
+        query = query.eq('residency_type', residencyType);
+      }
+      
+      const { data, error } = await query.order('group_name', { ascending: true });
+      
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!companyId,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false,
+    gcTime: 15 * 60 * 1000, // 15 minutes
+  });
+}
+
+/**
+ * Hook to fetch employees in a specific duty roster group
+ */
+export function useEmployeesInGroup(groupId: string) {
+  return useQuery({
+    queryKey: ['employeesInGroup', groupId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('employees')
+        .select(`
+          id,
+          first_name,
+          last_name,
+          email,
+          department,
+          position,
+          status,
+          residency,
+          group_id,
+          is_duty_roster,
+          created_at,
+          updated_at
+        `)
+        .eq('group_id', groupId)
+        .eq('is_duty_roster', true)
+        .order('first_name', { ascending: true });
+      
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!groupId,
+    staleTime: 2 * 60 * 1000, // 2 minutes
+    refetchOnWindowFocus: false,
+    gcTime: 10 * 60 * 1000, // 10 minutes
+  });
+}
+
+/**
+ * Hook to fetch ungrouped duty roster employees
+ */
+export function useUngroupedDutyRosterEmployees(companyId: string) {
+  return useQuery({
+    queryKey: ['ungroupedDutyRosterEmployees', companyId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('employees')
+        .select(`
+          id,
+          first_name,
+          last_name,
+          email,
+          department,
+          position,
+          status,
+          residency,
+          group_id,
+          is_duty_roster,
+          created_at,
+          updated_at
+        `)
+        .eq('company_id', companyId)
+        .eq('is_duty_roster', true)
+        .is('group_id', null)
+        .order('first_name', { ascending: true });
+      
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!companyId,
+    staleTime: 2 * 60 * 1000, // 2 minutes
+    refetchOnWindowFocus: false,
+    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 }

@@ -25,7 +25,6 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
     handleShiftSelect,
     handleDateChange,
     handleJustificationChange,
-    handleCustomReasonData,
     handleSubmit,
     handleCancel,
     setHours,
@@ -51,7 +50,7 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
       <FormContent
         user={adaptedUser}
         employees={employees}
-        shifts={shifts as any}
+        shifts={shifts as unknown as Array<{ id: string; name: string; startTime: string; endTime: string }>}
         selectedEmployeeId={selectedEmployeeId}
         selectedEmployeeName={selectedEmployeeName}
         selectedShift={selectedShift}
@@ -89,7 +88,7 @@ export function OvertimeForm({ onRequestSubmitted }: OvertimeFormProps) {
         <FormContent 
           user={adaptedUser}
           employees={employees}
-          shifts={shifts as any}
+          shifts={shifts as unknown as Array<{ id: string; name: string; startTime: string; endTime: string }>}
           selectedEmployeeId={selectedEmployeeId}
           selectedEmployeeName={selectedEmployeeName}
           date={date}

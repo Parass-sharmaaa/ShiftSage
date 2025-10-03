@@ -27,12 +27,7 @@ describe('ApiClient', () => {
 
   describe('invokeEdgeFunction', () => {
     it('should call supabase.functions.invoke with correct parameters', async () => {
-      const { supabase } = require('@/integrations/supabase/client');
-      
-      // Mock successful session
-      supabase.auth.getSession.mockResolvedValue({
-        data: { session: { access_token: 'test-token' } }
-      });
+      const { supabase } = await import('@/integrations/supabase/client');
       
       // Mock successful function call
       supabase.functions.invoke.mockResolvedValue({
@@ -46,10 +41,7 @@ describe('ApiClient', () => {
 
       expect(supabase.functions.invoke).toHaveBeenCalledWith('test-function', {
         body: { test: 'data' },
-        headers: {
-          'Authorization': 'Bearer test-token',
-          'Content-Type': 'application/json'
-        }
+        headers: {}
       });
 
       expect(result).toEqual({
@@ -59,12 +51,7 @@ describe('ApiClient', () => {
     });
 
     it('should handle errors gracefully', async () => {
-      const { supabase } = require('@/integrations/supabase/client');
-      
-      // Mock successful session
-      supabase.auth.getSession.mockResolvedValue({
-        data: { session: { access_token: 'test-token' } }
-      });
+      const { supabase } = await import('@/integrations/supabase/client');
       
       // Mock error
       supabase.functions.invoke.mockRejectedValue(new Error('Network error'));

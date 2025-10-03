@@ -1,11 +1,12 @@
 import React, { useMemo, useEffect } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { useEmployeeShiftData } from '@/hooks/useEmployeeShiftData';
+import { useEmployeeDutyRosterStatus } from '@/hooks/useDutyRosterEmployeeData';
 import { EmployeeShiftSkeleton } from '@/components/ui/SkeletonLoader';
 import { hasShiftWorkingHoursForDate } from '@/utils/shiftFormUtils';
 import { DayTimeDeduction } from '@/types';
 import ShiftInfoTable from './ShiftInfoTable';
-// logger removed
+import DutyRosterEmployeeInfo from './DutyRosterEmployeeInfo';
 
 interface EmployeeShiftInfoProps {
   employeeId: string | null;
@@ -31,52 +32,82 @@ function isValidDayTimeDeduction(data: unknown): data is DayTimeDeduction[] {
 
 export const EmployeeShiftInfo: React.FC<EmployeeShiftInfoProps> = ({
   employeeId,
+  employeeName,
   otDate,
   className = '',
   onShiftSelectionNeeded,
   onShiftDataLoaded
 }) => {
-  // Simple cached hook - replaces all manual loading logic
-  const { data: shiftData, isLoading: loading, error } = useEmployeeShiftData(employeeId, otDate);
+  // Check if employee is duty roster
+  const { data: dutyRosterStatus, isLoading: dutyRosterLoading } = useEmployeeDutyRosterStatus(employeeId);
   
-  const displayError = error ? 'Failed to load shift information' : 
-    (!shiftData && employeeId && !loading ? 'No active shift assignment found' : null);
+  // For non-duty roster employees, use existing logic
+  const { data: shiftData, isLoading: shiftLoading, error: shiftError } = useEmployeeShiftData(
+    employeeId, 
+    otDate
+  );
+  
+  const isLoading = dutyRosterLoading || (dutyRosterStatus?.isDutyRoster === false && shiftLoading);
+  
+  const displayError = shiftError ? 'Failed to load shift information' : 
+    (!shiftData && employeeId && !shiftLoading && dutyRosterStatus?.isDutyRoster === false ? 'No active shift assignment found' : null);
 
-  // Check if shift has working hours for the OT date
+  // Check if shift has working hours for the OT date (only for non-duty roster)
   const hasWorkingHoursForDate = useMemo(() => {
-    if (!shiftData?.shifts?.day_time_deduction || !otDate) return false;
+    if (!shiftData?.shifts?.day_time_deduction || !otDate || dutyRosterStatus?.isDutyRoster) return false;
     
     // Validate and convert the day_time_deduction to DayTimeDeduction[]
     const dayTimeDeduction = shiftData.shifts.day_time_deduction;
     if (!isValidDayTimeDeduction(dayTimeDeduction)) return false;
     
     return hasShiftWorkingHoursForDate(dayTimeDeduction, otDate);
-  }, [shiftData, otDate]);
+  }, [shiftData, otDate, dutyRosterStatus?.isDutyRoster]);
 
   // Notify parent component when shift selection is needed
   useEffect(() => {
-    if (onShiftSelectionNeeded && !loading && employeeId && otDate) {
-      const needsShiftSelection = !shiftData?.shifts;
-      onShiftSelectionNeeded(needsShiftSelection);
+    if (onShiftSelectionNeeded && !isLoading && employeeId && otDate && dutyRosterStatus) {
+      if (dutyRosterStatus.isDutyRoster) {
+        // For duty roster employees, always show shift selection
+        onShiftSelectionNeeded(true);
+      } else {
+        // For non-duty roster employees, use existing logic
+        const needsShiftSelection = !shiftData?.shifts;
+        onShiftSelectionNeeded(needsShiftSelection);
+      }
     }
-  }, [shiftData, loading, employeeId, otDate, onShiftSelectionNeeded]);
+  }, [shiftData, isLoading, employeeId, otDate, onShiftSelectionNeeded, dutyRosterStatus]);
 
   // Notify parent when shift data is loaded and working hours status is known
   useEffect(() => {
-    if (onShiftDataLoaded && !loading && employeeId) {
+    if (onShiftDataLoaded && !isLoading && employeeId) {
       // Only signal that shift data has loaded when there's an actual employee
       onShiftDataLoaded(true);
     }
-  }, [loading, onShiftDataLoaded, employeeId]);
+  }, [isLoading, onShiftDataLoaded, employeeId]);
 
   // Don't render if no employee is selected
   if (!employeeId) {
     return null;
   }
 
+  // If employee is duty roster, use the new component
+  if (dutyRosterStatus?.isDutyRoster) {
+    return (
+      <DutyRosterEmployeeInfo
+        employeeId={employeeId}
+        employeeName={employeeName}
+        otDate={otDate}
+        className={className}
+        onShiftSelectionNeeded={onShiftSelectionNeeded}
+        onShiftDataLoaded={onShiftDataLoaded}
+      />
+    );
+  }
+
+  // For non-duty roster employees, use existing logic
   return (
     <div className={`${className} w-full`}>
-        {loading ? (
+        {isLoading ? (
           <EmployeeShiftSkeleton />
         ) : displayError ? (
           <div className="flex items-center gap-2 py-1">

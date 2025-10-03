@@ -23,6 +23,9 @@ export interface User {
   companyId?: string | null; 
   companyName?: string | null;
   employee_id?: string; // Added to match employees table and support dropdown display
+  is_duty_roster?: boolean; // NEW: Duty roster flag
+  group_id?: string; // NEW: Group assignment for duty roster employees
+  group_name?: string; // NEW: Group name for display
   // Add index signature for DataTable compatibility
   [key: string]: unknown;
 }
@@ -268,4 +271,113 @@ export interface Notification {
   read: boolean;
   user_id: string;
   created_at: string;
+}
+
+// Duty Roster Types
+export interface DutyRosterGroup {
+  id: string;
+  group_name: string;
+  company_id: string;
+  residency_type: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GroupOffDays {
+  id: string;
+  month_year: string;
+  group_id: string;
+  off_days: number[];
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HolidayOverride {
+  id: string;
+  group_id: string;
+  org_off_day: string;
+  off_day_shifted_to: string;
+  collision_with: string;
+  month_year: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DutyRosterAssignment {
+  employee_id: string;
+  group_id: string;
+  date: string;
+  shift_id: string;
+  is_working_day: boolean;
+  is_off_day: boolean;
+}
+
+export interface DutyRosterValidationResult {
+  isValid: boolean;
+  errors: string[];
+  warnings: string[];
+  holidayOverride?: {
+    originalDate?: string;
+    shiftedDate?: string;
+    holidayId?: string;
+    holidayName?: string;
+  };
+}
+
+// NEW: Additional duty roster types for employee management
+export interface DutyRosterEmployee {
+  id: string;
+  name: string;
+  email: string;
+  employee_id?: string;
+  department: string;
+  position: string;
+  residency: string;
+  is_duty_roster: boolean;
+  group_id?: string;
+  group_name?: string;
+  group_residency_type?: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DutyRosterGroupSummary {
+  id: string;
+  group_name: string;
+  residency_type: string;
+  employee_count: number;
+  created_at: string;
+}
+
+export interface DutyRosterEmployeeSummary {
+  total_employees: number;
+  grouped_employees: number;
+  ungrouped_employees: number;
+  total_groups: number;
+}
+
+export interface DutyRosterAssignmentResult {
+  success: boolean;
+  employee_id: string;
+  employee_name: string;
+  group_id?: string;
+  group_name?: string;
+  message: string;
+  error?: string;
+}
+
+export interface BulkAssignmentResult {
+  total_processed: number;
+  successful_assignments: number;
+  failed_assignments: number;
+  successful_details: DutyRosterAssignmentResult[];
+  failed_details: Array<{
+    employee_id: string;
+    error: string;
+  }>;
+  message: string;
 }

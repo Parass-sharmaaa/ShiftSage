@@ -41,7 +41,8 @@ export class ShiftService {
         position: emp.position || '',
         status: emp.status || EmployeeStatus.ACTIVE,
         companyId: emp.company_id,
-        employee_id: emp.employee_id || ''
+        employee_id: emp.employee_id || '',
+        is_duty_roster: emp.is_duty_roster || false // ✅ NEW: Include duty roster field
       }));
 
       

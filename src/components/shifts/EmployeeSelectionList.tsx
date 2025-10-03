@@ -8,7 +8,6 @@ import { Users, Building, ChevronDown, ChevronRight, User } from 'lucide-react';
 import { EmployeeSelectionListProps, Employee, DepartmentGroup } from '@/types/shifts';
 import { calculateDepartmentSelectionState, getDeptSelectionState, DeptSelectionState } from '@/utils/shiftUtils';
 import { SHIFT_LABELS } from '@/constants/ui';
-import { EmployeeStatus } from '@/contexts/employees/EmployeesContext';
 import { StatusBadge } from '@/utils/statusUtils';
 
 /**

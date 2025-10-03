@@ -9,6 +9,7 @@ export interface Employee {
   employee_id?: string;
   position?: string;
   status?: string;
+  is_duty_roster?: boolean; // ✅ NEW: Add duty roster field
 }
 
 export interface Shift {

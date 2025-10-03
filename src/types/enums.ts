@@ -110,6 +110,25 @@ export enum FilterType {
   EMPLOYEE = 'employee'
 }
 
+// Duty roster residency types
+export enum DutyRosterResidencyType {
+  RESIDENCE = 'Residence',
+  NON_RESIDENCE = 'Non-Residence'
+}
+
+// Duty roster shift pattern types
+export enum DutyRosterShiftPattern {
+  SINGLE_SHIFT = 'single_shift',
+  ROTATING = 'rotating'
+}
+
+// Duty roster date status types
+export enum DutyRosterDateStatus {
+  WORKING = 'working',
+  OFF = 'off',
+  UNASSIGNED = 'unassigned'
+}
+
 // Export utility functions for enum validation
 export const isValidTheme = (value: string): value is Theme => {
   return Object.values(Theme).includes(value as Theme);
@@ -129,4 +148,16 @@ export const isValidTimeRange = (value: string): value is TimeRange => {
 
 export const isValidDayNumber = (value: number): value is DayNumber => {
   return Object.values(DayNumber).includes(value as DayNumber);
+};
+
+export const isValidDutyRosterResidencyType = (value: string): value is DutyRosterResidencyType => {
+  return Object.values(DutyRosterResidencyType).includes(value as DutyRosterResidencyType);
+};
+
+export const isValidDutyRosterShiftPattern = (value: string): value is DutyRosterShiftPattern => {
+  return Object.values(DutyRosterShiftPattern).includes(value as DutyRosterShiftPattern);
+};
+
+export const isValidDutyRosterDateStatus = (value: string): value is DutyRosterDateStatus => {
+  return Object.values(DutyRosterDateStatus).includes(value as DutyRosterDateStatus);
 };

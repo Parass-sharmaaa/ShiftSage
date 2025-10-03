@@ -177,7 +177,7 @@ const OvertimeReasonsLeaderboard = forwardRef<OvertimeReasonsLeaderboardHandle, 
             </div>
           ) : (
             <div className="space-y-1.5">
-              {leaderboardData.map((item, index) => (
+              {leaderboardData.map((item) => (
                 <div
                   key={`${item.category}-${item.reason}`}
                   className={cn(

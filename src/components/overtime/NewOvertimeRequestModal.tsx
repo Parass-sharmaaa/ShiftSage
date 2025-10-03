@@ -17,6 +17,7 @@ import { isOvertimeOverlapWithShift, isOvertimeCompletelyWithinShift } from "@/u
 import { ShiftSelector } from "@/components/common/ShiftSelector";
 import ShiftInfoTable from "./components/ShiftInfoTable";
 import { Shift } from "@/types/shifts";
+import { useDutyRosterEmployeeData } from "@/hooks/useDutyRosterEmployeeData";
 
 interface NewOvertimeRequestModalProps {
   open: boolean;
@@ -84,11 +85,40 @@ export function NewOvertimeRequestModal({
     selectedShiftData
   });
 
+  // Get duty roster employee data for shift filtering (after selectedEmployee is defined)
+  const { data: dutyRosterData } = useDutyRosterEmployeeData(selectedEmployee?.id || null, fromDate);
+
   // Calculate monthly hours for selected employee
   const monthlyHours = useMemo(() => {
     if (!selectedEmployee?.id || !overtimeStats) return 0;
     return overtimeStats[selectedEmployee.id] || 0;
   }, [selectedEmployee?.id, overtimeStats]);
+
+  // Filter shifts based on duty roster employee constraints
+  const filteredShifts = useMemo(() => {
+    if (!dutyRosterData?.isDutyRoster || !dutyRosterData.dateValidation) {
+      // For non-duty roster employees, show only shifts with in_working_hours = FALSE
+      return shifts.filter(shift => shift.in_working_hours === false);
+    }
+
+    const { dateValidation } = dutyRosterData;
+
+    if (dateValidation.isOffDay || dateValidation.isHolidayOverride) {
+      // For off days and holiday overrides, show shifts with in_working_hours = TRUE
+      return shifts.filter(shift => shift.in_working_hours === true);
+    }
+
+    if (dateValidation.isWorkingDay && dateValidation.availableShifts) {
+      // For working days, only show available shifts (in_working_hours = TRUE, excluding current shift)
+      return shifts.filter(shift => 
+        shift.in_working_hours === true && 
+        shift.id !== dateValidation.currentShift?.id
+      );
+    }
+
+    // Fallback: non-duty roster employees see in_working_hours = FALSE
+    return shifts.filter(shift => shift.in_working_hours === false);
+  }, [shifts, dutyRosterData]);
 
   // Calculate if submit button should be disabled - comprehensive validation
   const isSubmitDisabled = useMemo(() => {
@@ -143,10 +173,10 @@ export function NewOvertimeRequestModal({
     }
   }, [open, resetForm]);
 
-  // Fetch shifts when modal opens
+  // Fetch shifts when component mounts (background loading) - not when modal opens
   useEffect(() => {
     const fetchShifts = async () => {
-      if (!user?.companyId) return;
+      if (!user?.companyId || shifts.length > 0) return; // Don't refetch if already loaded
       try {
         const shiftsData = await fetchActiveShiftsForCompany(user.companyId);
         // Data is already properly typed from the service
@@ -156,7 +186,7 @@ export function NewOvertimeRequestModal({
       }
     };
     fetchShifts();
-  }, [user?.companyId]);
+  }, [user?.companyId, shifts.length]); // Added shifts.length to prevent unnecessary refetches
 
   // Check if employee has shift assignment
   useEffect(() => {
@@ -232,7 +262,7 @@ export function NewOvertimeRequestModal({
       const shiftForDate = selectedShiftData.day_time_deduction.find((dayGroup) => {
         if (!dayGroup || typeof dayGroup !== 'object') return false;
         if (Array.isArray(dayGroup.day)) {
-          return dayGroup.day.includes(dayNumber as any);
+          return dayGroup.day.includes(dayNumber as 1 | 2 | 3 | 4 | 5 | 6 | 7);
         }
         return dayGroup.day === dayNumber;
       });
@@ -295,8 +325,8 @@ export function NewOvertimeRequestModal({
   const handleShiftChange = (shiftId: string) => {
     setSelectedShiftId(shiftId);
     
-    // Find the selected shift directly from all shifts
-    const shift = shifts.find((s: Shift) => s.id === shiftId);
+    // Find the selected shift from filtered shifts (which includes duty roster constraints)
+    const shift = filteredShifts.find((s: Shift) => s.id === shiftId);
     
     if (shift) {
       // Always set the selected shift data so the info table shows
@@ -369,7 +399,7 @@ export function NewOvertimeRequestModal({
               <div className="space-y-2">
                 {/* Use the unified ShiftSelector component */}
                 <ShiftSelector
-                  shifts={shifts}
+                  shifts={filteredShifts}
                   selectedShiftId={selectedShiftId}
                   onShiftChange={handleShiftChange}
                   label="Select Shift for Overtime"
