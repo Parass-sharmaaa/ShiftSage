@@ -198,18 +198,21 @@ export const isHoliday = (date: string, holidays: Array<{ date: string }>): bool
 /**
  * Find next available working day for holiday collision resolution
  * Updated to work with async working day calculation
+ * Now recursively searches into next month(s) if no working day found in current month
  */
 export const findNextWorkingDay = async (
   groupId: string,
   startDate: string,
   holidays: Array<{ date: string }>,
-  monthYear: string
+  monthYear: string,
+  maxSearchMonths: number = 6 // Prevent infinite loops, search up to 6 months ahead
 ): Promise<string> => {
   const { year, month } = parseMonthYear(monthYear);
   const daysInMonth = new Date(year, month, 0).getDate();
   
   let currentDay = new Date(startDate).getDate();
   
+  // Search remaining days in current month
   while (currentDay <= daysInMonth) {
     currentDay++;
     const dateStr = `${year}-${month.toString().padStart(2, '0')}-${currentDay.toString().padStart(2, '0')}`;
@@ -221,7 +224,20 @@ export const findNextWorkingDay = async (
     }
   }
   
-  // If no working day found in current month, return first day of next month
+  // If no working day found in current month, search in next month
+  if (maxSearchMonths > 0) {
+    const nextMonth = month === 12 ? 1 : month + 1;
+    const nextYear = month === 12 ? year + 1 : year;
+    const nextMonthYear = `${nextYear}-${nextMonth.toString().padStart(2, '0')}`;
+    const firstDayOfNextMonth = `${nextYear}-${nextMonth.toString().padStart(2, '0')}-01`;
+    
+    // Recursively search in next month starting from day 0 (will be incremented to 1)
+    const searchDate = new Date(nextYear, nextMonth - 1, 0); // Last day of previous month
+    return findNextWorkingDay(groupId, searchDate.toISOString().split('T')[0], holidays, nextMonthYear, maxSearchMonths - 1);
+  }
+  
+  // Fallback: if exhausted search (6 months ahead), return first day of next month with warning
+  console.warn(`⚠️ No working day found within ${6 - maxSearchMonths} months ahead. Returning first day of next month as fallback.`);
   const nextMonth = month === 12 ? 1 : month + 1;
   const nextYear = month === 12 ? year + 1 : year;
   return `${nextYear}-${nextMonth.toString().padStart(2, '0')}-01`;

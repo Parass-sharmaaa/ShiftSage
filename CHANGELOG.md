@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [2025-10-07] - Shift Selection Constraint for Non-Residence Employees
+
+### Enhanced
+- **Overtime Shift Selection**: Added residency type constraint to shift filtering for non-duty roster employees
+  - Residence employees: Can only select shifts with `in_working_hours = FALSE` (existing behavior)
+  - Non-Residence employees: Can select any shift regardless of `in_working_hours` flag (new behavior)
+  - Updated `NewOvertimeRequestModal.tsx` to use normalized residency check from `residencyUtils.ts`
+  - Added `selectedEmployee` to the `filteredShifts` useMemo dependency array for proper reactivity
+
 ## [2025-09-30] - Holiday Override Logic Fix & Major Duty Roster System Implementation
 
 ### Fixed

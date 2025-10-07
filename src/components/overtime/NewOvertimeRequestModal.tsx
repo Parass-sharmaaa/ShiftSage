@@ -18,6 +18,7 @@ import { ShiftSelector } from "@/components/common/ShiftSelector";
 import ShiftInfoTable from "./components/ShiftInfoTable";
 import { Shift } from "@/types/shifts";
 import { useDutyRosterEmployeeData } from "@/hooks/useDutyRosterEmployeeData";
+import { normalizeResidency, RESIDENCY_VALUES } from "@/utils/residencyUtils";
 
 interface NewOvertimeRequestModalProps {
   open: boolean;
@@ -97,8 +98,12 @@ export function NewOvertimeRequestModal({
   // Filter shifts based on duty roster employee constraints
   const filteredShifts = useMemo(() => {
     if (!dutyRosterData?.isDutyRoster || !dutyRosterData.dateValidation) {
-      // For non-duty roster employees, show only shifts with in_working_hours = FALSE
-      return shifts.filter(shift => shift.in_working_hours === false);
+      // For non-duty roster employees, check residency type
+      const isResident = selectedEmployee && normalizeResidency(selectedEmployee.residency) === RESIDENCY_VALUES.RESIDENCE;
+      
+      // Residence employees: show only shifts with in_working_hours = FALSE
+      // Non-Residence employees: show all shifts
+      return isResident ? shifts.filter(shift => shift.in_working_hours === false) : shifts;
     }
 
     const { dateValidation } = dutyRosterData;
@@ -116,9 +121,10 @@ export function NewOvertimeRequestModal({
       );
     }
 
-    // Fallback: non-duty roster employees see in_working_hours = FALSE
-    return shifts.filter(shift => shift.in_working_hours === false);
-  }, [shifts, dutyRosterData]);
+    // Fallback: non-duty roster employees - check residency type
+    const isResident = selectedEmployee && normalizeResidency(selectedEmployee.residency) === RESIDENCY_VALUES.RESIDENCE;
+    return isResident ? shifts.filter(shift => shift.in_working_hours === false) : shifts;
+  }, [shifts, dutyRosterData, selectedEmployee]);
 
   // Calculate if submit button should be disabled - comprehensive validation
   const isSubmitDisabled = useMemo(() => {
