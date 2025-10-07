@@ -79,6 +79,39 @@ export function normalizeResidency(value: string | null | undefined): string {
 }
 
 /**
+ * Database residency format values (lowercase with underscore)
+ * These match what the database RPC functions expect
+ */
+export const DB_RESIDENCY_VALUES = {
+  RESIDENCE: 'residence' as const,
+  NON_RESIDENCE: 'non_residence' as const,
+} as const;
+
+/**
+ * Normalizes residency value to database format (lowercase with underscore)
+ * @param value - Any residency value
+ * @returns Database-compatible residency value ('residence' | 'non_residence')
+ */
+export function normalizeResidencyForDB(value: string | null | undefined): string {
+  if (!value) return DB_RESIDENCY_VALUES.NON_RESIDENCE;
+  
+  const normalized = value.trim().toLowerCase().replace(/[-_\s]/g, '');
+  
+  // Check residence variations
+  if (normalized === 'residence' || normalized === 'resident') {
+    return DB_RESIDENCY_VALUES.RESIDENCE;
+  }
+  
+  // Check non-residence variations
+  if (normalized === 'nonresidence' || normalized === 'nonresident') {
+    return DB_RESIDENCY_VALUES.NON_RESIDENCE;
+  }
+  
+  // Default to non_residence
+  return DB_RESIDENCY_VALUES.NON_RESIDENCE;
+}
+
+/**
  * Gets the display label for a residency value
  * @param value - Standardized residency value
  * @returns Display label

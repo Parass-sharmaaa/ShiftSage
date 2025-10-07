@@ -38,6 +38,7 @@ import {
   filterEmployeesByGroup,
   getUngroupedDutyRosterEmployees
 } from '@/utils/dutyRosterUtils';
+import { normalizeResidencyForDB } from '@/utils/residencyUtils';
 
 /**
  * Fetch group schedule data for OT validation
@@ -426,12 +427,15 @@ export class DutyRosterService {
         throw new Error(`Validation failed: ${validation.errors.join(', ')}`);
       }
 
+      // Normalize residency type to database format (lowercase with underscore)
+      const normalizedResidency = normalizeResidencyForDB(groupData.residency_type || '');
+
       const { data, error } = await supabase
         .from('emp_groups')
         .insert({
           group_name: groupData.group_name,
           company_id: groupData.company_id,
-          residency_type: groupData.residency_type || DutyRosterResidencyType.NON_RESIDENCE,
+          residency_type: normalizedResidency,
           is_active: groupData.is_active ?? true
         })
         .select()
@@ -481,10 +485,16 @@ export class DutyRosterService {
         throw new Error(`Validation failed: ${validation.errors.join(', ')}`);
       }
 
+      // Normalize residency type to database format if it's being updated
+      const normalizedUpdates = { ...updates };
+      if (normalizedUpdates.residency_type) {
+        normalizedUpdates.residency_type = normalizeResidencyForDB(normalizedUpdates.residency_type);
+      }
+
       const { data, error } = await supabase
         .from('emp_groups')
         .update({
-          ...updates,
+          ...normalizedUpdates,
           updated_at: new Date().toISOString()
         })
         .eq('id', groupId)
