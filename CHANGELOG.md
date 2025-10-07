@@ -9,6 +9,11 @@
   - Updated `NewOvertimeRequestModal.tsx` to use normalized residency check from `residencyUtils.ts`
   - Added `selectedEmployee` to the `filteredShifts` useMemo dependency array for proper reactivity
 
+- **Groups Tab Search Enhancement**: Added employee ID search capability to match Employees tab
+  - Added hidden searchable `employee_id` column to DutyRosterEmployeesList
+  - Updated search placeholder to "Search by name, employee ID, department, or position..."
+  - Employees can now be searched by their display employee ID (not UUID)
+
 ## [2025-09-30] - Holiday Override Logic Fix & Major Duty Roster System Implementation
 
 ### Fixed

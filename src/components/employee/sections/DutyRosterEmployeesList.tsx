@@ -287,6 +287,15 @@ export function DutyRosterEmployeesList({
       exportRender: (value) => String(value)
     },
     {
+      key: 'employee_id',
+      header: 'Employee ID',
+      sortable: true,
+      searchable: true,
+      hidden: true, // Hide column from UI but keep it searchable
+      render: (value) => String(value || ''),
+      exportRender: (value) => String(value || '')
+    },
+    {
       key: 'department',
       header: 'Department',
       sortable: true,
@@ -427,7 +436,7 @@ export function DutyRosterEmployeesList({
         title="System Employees"
         isLoading={isLoadingDutyRosterEmployees}
         config={{
-          searchPlaceholder: 'Search employees...',
+          searchPlaceholder: 'Search by name, employee ID, department, or position...',
           defaultSortField: 'name',
           rowsPerPage: 10,
           showSearch: true,
