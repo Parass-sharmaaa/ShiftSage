@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [2025-10-15] - Audit Page Enhancement with Status Visibility
+
+### Technical Details
+- **Files Modified**: 
+  - `src/hooks/useQueryHooks.ts`: Removed `.eq('status', OvertimeStatus.APPROVED)` filter from query
+  - `src/pages/Audit.tsx`: Added status column, status filter dropdown, and updated type definitions
+- **Impact**: ~36 lines changed across 2 files with zero new files created
+- **Efficiency**: 100% component reuse with no new dependencies
+
 ## [2025-10-07] - Shift Selection Constraint for Non-Residence Employees
 
 ### Enhanced

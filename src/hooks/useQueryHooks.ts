@@ -110,7 +110,7 @@ export function useDailyOvertimeRecords({
         
         // Fetch all data in chunks to bypass Supabase's 1000 row limit
         const { data, totalCount } = await fetchDataInChunks<any>(
-          query.eq('status', OvertimeStatus.APPROVED).order('date', { ascending: false })
+          query.order('date', { ascending: false })
         );
         
         // Error handling is now done within the chunk fetching loop

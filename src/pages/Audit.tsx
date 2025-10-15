@@ -10,8 +10,8 @@ import { DataTable, DataTableColumn } from "@/components/ui/DataTable";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { UserRole, TimeRange } from "@/types/enums";
-import { getStatusColor } from "@/utils/statusUtils";
+import { UserRole, TimeRange, OvertimeStatus } from "@/types/enums";
+import { getStatusColor, StatusBadge } from "@/utils/statusUtils";
 import { MONTH_OPTIONS } from "@/constants/months";
 
 // Types for overtime data
@@ -22,6 +22,7 @@ type DayWiseData = {
   employeeName: string;
   department: string;
   hours: number;
+  status: string;
   createdByName?: string | null;
   approverName?: string | null;
   dateCreated?: string | null;
@@ -71,6 +72,7 @@ const Audit = () => {
 
   // Filter state
   const [selectedMonth, setSelectedMonth] = useState<string>(TimeRange.ALL);
+  const [selectedStatus, setSelectedStatus] = useState<string>('all');
 
   // Use shared month options constant
   const monthOptions = MONTH_OPTIONS;
@@ -133,6 +135,11 @@ const Audit = () => {
           return false;
         }
       })
+      // Add status filtering
+      .filter((rec) => {
+        if (selectedStatus === 'all') return true;
+        return rec.status === selectedStatus;
+      })
       // Add department filtering for department_head and superintendent
       .filter((rec) => {
         if ((userRole === UserRole.DEPARTMENT_HEAD || userRole === UserRole.SUPERINTENDENT) && userDept && userDept.length > 0) {
@@ -176,6 +183,7 @@ const Audit = () => {
           employeeName: employeeName,
           department: department,
           hours: rec.hours || 0,
+          status: rec.status || OvertimeStatus.PENDING,
           createdByName: recTyped.created_by_name ?? null,
           approverName: recTyped.approver_name ?? null,
           dateCreated: recTyped.submitted_at ?? null,
@@ -184,13 +192,14 @@ const Audit = () => {
           reason: recTyped.reason ?? null,
         };
       });
-  }, [overtimeRecords, selectedMonth, userRole, userDept]);
+  }, [overtimeRecords, selectedMonth, selectedStatus, userRole, userDept]);
 
   // Function to handle secure CSV download
   const handleDownload = async () => {
     try {
-      const headers = ['Overtime date', 'Date created', 'Employee', 'Employee ID', 'Department', 'Hours', 'Created By', 'Approver', 'Reason Category', 'Reason'];
+      const headers = ['Status', 'Overtime date', 'Date created', 'Employee', 'Employee ID', 'Department', 'Hours', 'Created By', 'Approver', 'Reason Category', 'Reason'];
       const csvData = dayWiseData.map(item => [
+        item.status,
         item.date,
         item.dateCreated ? new Date(item.dateCreated).toLocaleString() : '-',
         item.employeeName,
@@ -219,6 +228,19 @@ const Audit = () => {
 
   // Define columns for the data table
   const columns: DataTableColumn<DayWiseData>[] = [
+    {
+      key: 'status',
+      header: 'Status',
+      sortable: true,
+      searchable: true,
+      className: 'min-w-[120px] max-w-[140px]',
+      render: (value) => (
+        <div className="flex justify-center">
+          <StatusBadge status={String(value)} showIcon={true} />
+        </div>
+      ),
+      exportRender: (value) => String(value)
+    },
     {
       key: 'date',
       header: 'Overtime Date',
@@ -432,20 +454,40 @@ const Audit = () => {
       <div className="space-y-6">
         {/* Filter Controls */}
         <div className="flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-medium whitespace-nowrap">Month:</span>
-            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Select month" />
-              </SelectTrigger>
-              <SelectContent>
-                {monthOptions.map(option => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium whitespace-nowrap">Month:</span>
+              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Select month" />
+                </SelectTrigger>
+                <SelectContent>
+                  {monthOptions.map(option => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium whitespace-nowrap">Status:</span>
+              <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="All Statuses" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  <SelectItem value={OvertimeStatus.APPROVED}>Approved</SelectItem>
+                  <SelectItem value={OvertimeStatus.PENDING}>Pending</SelectItem>
+                  <SelectItem value={OvertimeStatus.REJECTED}>Rejected</SelectItem>
+                  <SelectItem value={OvertimeStatus.PENDING_VP_APPROVAL}>Pending VP</SelectItem>
+                  <SelectItem value={OvertimeStatus.PENDING_DH_APPROVAL}>Pending DH</SelectItem>
+                  <SelectItem value={OvertimeStatus.PENDING_PM_APPROVAL}>Pending PM</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           
           <div className="flex items-center gap-2">
