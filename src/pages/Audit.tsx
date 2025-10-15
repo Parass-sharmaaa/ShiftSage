@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { UserRole, TimeRange, OvertimeStatus } from "@/types/enums";
 import { getStatusColor, StatusBadge } from "@/utils/statusUtils";
 import { MONTH_OPTIONS } from "@/constants/months";
+import { generateYearOptions, matchesYearFilter } from "@/constants/years";
 
 // Types for overtime data
 type DayWiseData = {
@@ -73,6 +74,7 @@ const Audit = () => {
   // Filter state
   const [selectedMonth, setSelectedMonth] = useState<string>(TimeRange.ALL);
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
+  const [selectedYear, setSelectedYear] = useState<string>('current');
 
   // Use shared month options constant
   const monthOptions = MONTH_OPTIONS;
@@ -113,6 +115,12 @@ const Audit = () => {
     
     return records;
   }, [overtimeRecordsResponse]);
+  
+  // Generate available years from data
+  const availableYears = useMemo(() => {
+    const dates = overtimeRecords.map((rec: { date?: string }) => rec.date).filter(Boolean) as string[];
+    return generateYearOptions(dates);
+  }, [overtimeRecords]);
 
   // Map backend records to day-wise data rows
   const dayWiseData: DayWiseData[] = useMemo(() => {
@@ -126,14 +134,23 @@ const Audit = () => {
         return 'status' in rec && typeof (rec as { status?: string }).status === 'string';
       })
       .filter((rec) => {
-        if (selectedMonth === TimeRange.ALL) return true;
-        try {
-          const month = new Date(rec.date).getMonth();
-          return month === parseInt(selectedMonth);
-        } catch (e) {
-          console.error('Error parsing date:', rec.date, e);
+        // Month filtering
+        if (selectedMonth !== TimeRange.ALL) {
+          try {
+            const month = new Date(rec.date).getMonth();
+            if (month !== parseInt(selectedMonth)) return false;
+          } catch (e) {
+            console.error('Error parsing date:', rec.date, e);
+            return false;
+          }
+        }
+        
+        // Year filtering
+        if (!matchesYearFilter(rec.date, selectedYear)) {
           return false;
         }
+        
+        return true;
       })
       // Add status filtering
       .filter((rec) => {
@@ -192,7 +209,7 @@ const Audit = () => {
           reason: recTyped.reason ?? null,
         };
       });
-  }, [overtimeRecords, selectedMonth, selectedStatus, userRole, userDept]);
+  }, [overtimeRecords, selectedMonth, selectedYear, selectedStatus, userRole, userDept]);
 
   // Function to handle secure CSV download
   const handleDownload = async () => {
@@ -463,6 +480,22 @@ const Audit = () => {
                 </SelectTrigger>
                 <SelectContent>
                   {monthOptions.map(option => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium whitespace-nowrap">Year:</span>
+              <Select value={selectedYear} onValueChange={setSelectedYear}>
+                <SelectTrigger className="w-[150px]">
+                  <SelectValue placeholder="Select year" />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableYears.map(option => (
                     <SelectItem key={option.value} value={option.value}>
                       {option.label}
                     </SelectItem>

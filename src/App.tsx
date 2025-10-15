@@ -25,8 +25,6 @@ import ApproveRequest from "./pages/ApproveRequest";
 import RejectRequest from "./pages/RejectRequest";
 
 import Index from "./pages/Index";
-// Department import removed
-
 
 // Auth components
 import Login from "./pages/auth/Login";

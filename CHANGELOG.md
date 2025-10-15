@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## [2025-10-15] - Year Filtering & Analytics Cleanup
+
+### Added
+- Year filtering on Audit page with "All Years", "Current Year", and year-specific options (defaults to Current Year)
+- Created `src/constants/years.ts` utility for year filtering logic
+
+### Fixed
+- Multi-year data bug where month filter showed data across all years instead of current year only
+
+### Removed
+- Deleted redundant analytics files: `Analytics.tsx`, `EmployeeOvertimeAnalytics.tsx`, `EnhancedAnalyticsContainer.tsx`
+- Removed analytics routes and navigation links from App.tsx and Sidebar.tsx
+
 ## [2025-10-15] - Audit Page Enhancement with Status Visibility
 
 ### Technical Details
